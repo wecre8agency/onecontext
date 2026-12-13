@@ -98,6 +98,8 @@ export async function runHook(name, handler, { budgetMs = 2500 } = {}) {
     const raw = await readStdin(Math.min(700, Math.max(100, budgetMs / 3)));
     let input = {};
     try { input = raw.trim() ? JSON.parse(raw) : {}; } catch { input = {}; }
+    // Harnesses always send an object; `null`, arrays or scalars must degrade to an empty payload, not a TypeError.
+    if (!input || typeof input !== 'object' || Array.isArray(input)) input = {};
     const ctx = { name, started, deadline, left: () => deadline - Date.now() };
     const result = await handler(input, ctx);
     if (typeof result === 'string') writeOut(result);
@@ -179,7 +181,7 @@ export async function redactDeep(value) {
 
 // ---------------------------------------------------------------- daemon
 export function daemonPort() {
-  if (process.env.ONECONTEXT_PORT) return Number(process.env.ONECONTEXT_PORT);
+  if (Number(process.env.ONECONTEXT_PORT) > 0) return Number(process.env.ONECONTEXT_PORT);
   try {
     const j = JSON.parse(fs.readFileSync(path.join(memHome(), 'daemon.json'), 'utf8'));
     if (j?.port) return Number(j.port);

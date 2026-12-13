@@ -1,8 +1,7 @@
-// OneContext local MCP server: newline-delimited JSON-RPC 2.0 over stdio.
+// OneContext local MCP server: JSON-RPC 2.0 over stdio (newline-delimited, plus Content-Length frames).
 // Zero dependencies, zero network. stdout carries protocol frames ONLY.
 import fs from 'node:fs';
 import path from 'node:path';
-import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { getPersonalVaultDir, getProjectVaultDir, getProjectId, registerProject, projectRoot } from '../core/paths.mjs';
 import { ensureVault, savePage, getCompactIndex, readPageByPath } from '../core/wiki.mjs';
@@ -12,7 +11,7 @@ import { slugify } from '../core/markdown.mjs';
 import { redactText } from '../core/redactor.mjs';
 
 const VERSION = '0.1.0';
-const PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05'];
+const PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 const INDEX_URI = 'onecontext://index';
 
 // ------------------------------------------------------------------ helpers
@@ -54,6 +53,7 @@ const TOOLS = [
   {
     name: 'onecontext_recall',
     description: 'Recall verified local playbooks and knowledge cards (with compact steps) matching a task, domain or tool. Call this before non-trivial work and follow any returned playbook.',
+    annotations: { readOnlyHint: true },
     inputSchema: {
       type: 'object', required: ['query'], additionalProperties: false,
       properties: {
@@ -67,6 +67,7 @@ const TOOLS = [
   {
     name: 'onecontext_read',
     description: 'Read one full (redacted) Markdown page by id, with its backlinks and outlinks.',
+    annotations: { readOnlyHint: true },
     inputSchema: { type: 'object', required: ['id'], additionalProperties: false, properties: { id: { type: 'string', description: 'Page id from onecontext_recall, e.g. personal:playbook:gmail-otp-fetch' } } },
   },
   {
@@ -97,8 +98,9 @@ function toolRecall(a) {
     syncAllVaults(db, dir);
     const hits = searchPages(db, {
       query, domain: a.domain, tool: a.tool, scope: a.scope, projectId: getProjectId(dir),
-      limit: Math.min(20, Math.max(1, Number(a.limit) || 5)),
-    }).filter((p) => p.status === 'verified' || p.status === 'draft');
+      limit: 60,
+    }).filter((p) => (p.type === 'playbook' || p.type === 'knowledge') && (p.status === 'verified' || p.status === 'draft'))
+      .slice(0, Math.min(20, Math.max(1, Number(a.limit) || 5)));
     const results = hits.map((p) => {
       const row = db.prepare('SELECT body FROM pages WHERE id=?').get(p.id);
       const steps = sectionLines(row?.body, /^#{1,6}\s+(?:Verified )?Steps\s*$/i).slice(0, 12);
@@ -184,6 +186,8 @@ const rpcErr = (id, code, message) => ({ jsonrpc: '2.0', id: id ?? null, error: 
 
 /** Handle one JSON-RPC message; returns a response object or null for notifications. */
 export async function handleMessage(msg) {
+  // A client reply to a server request (no method, has result/error) needs no answer; we never send requests.
+  if (msg && typeof msg === 'object' && msg.jsonrpc === '2.0' && msg.method === undefined && ('result' in msg || 'error' in msg)) return null;
   if (!msg || typeof msg !== 'object' || msg.jsonrpc !== '2.0' || typeof msg.method !== 'string') return rpcErr(msg?.id, -32600, 'Invalid Request');
   const { id, method } = msg;
   const params = msg.params || {};
@@ -218,26 +222,65 @@ export async function handleMessage(msg) {
   }
 }
 
-/** Serve stdio until stdin closes. Never writes anything but JSON frames to stdout. */
+const MAX_BUFFER = 64 * 1024 * 1024;
+/**
+ * Serve stdio until stdin closes. Never writes anything but JSON frames to stdout.
+ * Framing: newline-delimited JSON (what the MCP stdio spec and Claude Code / Codex / Cursor / OpenCode send)
+ * AND LSP-style `Content-Length` frames (older/third-party clients). Replies mirror the request framing.
+ */
 export function runStdio({ input = process.stdin, output = process.stdout } = {}) {
   // Any stray console.log from core code must not corrupt the protocol stream.
   console.log = console.info = console.debug = (...a) => console.error(...a);
   return new Promise((resolve) => {
-    const rl = readline.createInterface({ input, crlfDelay: Infinity });
+    let buf = Buffer.alloc(0);
     let chain = Promise.resolve();
-    const send = (obj) => new Promise((r) => output.write(JSON.stringify(obj) + '\n', () => r()));
-    rl.on('line', (line) => {
+    const send = (obj, framing) => new Promise((r) => {
+      const body = JSON.stringify(obj);
+      const frame = framing === 'lsp' ? `Content-Length: ${Buffer.byteLength(body)}\r\n\r\n${body}` : body + '\n';
+      output.write(frame, () => r());
+    });
+    const dispatch = (bytes, framing) => {
+      const line = bytes.toString('utf8').replace(/^\uFEFF/, '');
       if (!line.trim()) return;
       chain = chain.then(async () => {
         let msg;
-        try { msg = JSON.parse(line); } catch { return send(rpcErr(null, -32700, 'Parse error')); }
+        try { msg = JSON.parse(line); } catch { return send(rpcErr(null, -32700, 'Parse error'), framing); }
         const batch = Array.isArray(msg);
         const replies = [];
         for (const m of batch ? msg : [msg]) { const r = await handleMessage(m); if (r) replies.push(r); }
-        if (replies.length) await send(batch ? replies : replies[0]);
-      });
+        if (replies.length) await send(batch ? replies : replies[0], framing);
+      }).catch(() => {});
+    };
+    const pump = () => {
+      for (;;) {
+        // Skip blank separators between frames.
+        let skip = 0;
+        while (skip < buf.length && (buf[skip] === 0x0a || buf[skip] === 0x0d || buf[skip] === 0x20)) skip++;
+        if (skip) buf = buf.subarray(skip);
+        if (!buf.length) return;
+        const head = buf.subarray(0, 16).toString('latin1');
+        if (/^content-length:/i.test(head)) {
+          const m = /^(?:content-[a-z-]+:[^\r\n]*\r?\n)*?\r?\n/i.exec(buf.subarray(0, 1024).toString('latin1'));
+          if (!m) { if (buf.length > 1024) buf = Buffer.alloc(0); return; }
+          const len = Number(/content-length:\s*(\d+)/i.exec(m[0])?.[1] ?? NaN);
+          if (!Number.isFinite(len) || len > MAX_BUFFER) { buf = Buffer.alloc(0); return send(rpcErr(null, -32600, 'Invalid Content-Length'), 'lsp'); }
+          if (buf.length < m[0].length + len) return;
+          dispatch(buf.subarray(m[0].length, m[0].length + len), 'lsp');
+          buf = buf.subarray(m[0].length + len);
+          continue;
+        }
+        const nl = buf.indexOf(0x0a);
+        if (nl < 0) { if (buf.length > MAX_BUFFER) buf = Buffer.alloc(0); return; }
+        dispatch(buf.subarray(0, nl), 'ndjson');
+        buf = buf.subarray(nl + 1);
+      }
+    };
+    input.on('data', (chunk) => { buf = Buffer.concat([buf, chunk]); pump(); });
+    input.on('error', () => {});
+    input.on('end', () => {
+      if (buf.length) { const rest = buf; buf = Buffer.alloc(0); dispatch(rest, 'ndjson'); }
+      chain.then(() => resolve(0));
     });
-    rl.on('close', () => chain.then(() => resolve(0)));
   });
 }
 

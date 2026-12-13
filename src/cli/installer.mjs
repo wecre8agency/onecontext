@@ -120,9 +120,12 @@ function uninstallClaude(ctx, o) {
   if (fs.existsSync(file)) {
     const settings = readJson(file);
     const n = stripClaudeHooks(settings);
-    if (settings.env?.ONECONTEXT_ROOT !== undefined) { delete settings.env.ONECONTEXT_ROOT; if (!Object.keys(settings.env).length) delete settings.env; }
-    if (!o.dry) writeJson(file, settings);
-    notes.push(`removed ${n} hook(s) + env.ONECONTEXT_ROOT from ${file}`);
+    const hadEnv = settings.env?.ONECONTEXT_ROOT !== undefined;
+    if (hadEnv) { delete settings.env.ONECONTEXT_ROOT; if (!Object.keys(settings.env).length) delete settings.env; }
+    if (n || hadEnv) {
+      if (!o.dry) writeJson(file, settings);
+      notes.push(`removed ${n} hook(s)${hadEnv ? ' + env.ONECONTEXT_ROOT' : ''} from ${file}`);
+    }
   }
   for (const f of o.manifest?.claude?.skills || []) {
     if (!f.startsWith(path.join(dir, 'skills') + path.sep) || !fs.existsSync(f)) continue;
@@ -283,7 +286,7 @@ export async function cmdInstall(args, io, ctx) {
     } catch (e) { failed++; err(`  ${t.padEnd(8)} : FAILED ${e.message}`); }
   }
   if (!dry && Object.keys(manifest).length) { fs.mkdirSync(ctx.home(), { recursive: true }); writeAtomic(manifestFile(ctx), JSON.stringify(manifest, null, 2) + '\n'); }
-  out(results.length ? '\nDone. Restart your LLM tools once; they now recall your local context automatically.' : '\nNo harness detected. Use --only claude,codex,cursor,opencode to force one.');
+  out(results.length ? '\nDone. Restart your LLM tools once; they now recall your local context automatically.' : failed ? '\nNo harness was wired (see the errors above). Existing config was left untouched.' : '\nNo harness detected. Use --only claude,codex,cursor,opencode to force one.');
   out('Undo anytime: onecontext uninstall');
   return failed ? 1 : 0;
 }

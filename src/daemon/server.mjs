@@ -69,15 +69,17 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
       const url=new URL(req.url,'http://'+authority), route=url.pathname;
       const q=Object.fromEntries(url.searchParams);
       const method=req.method;
-      if (method==='GET' && (route==='/' || route.startsWith('/assets/'))) {
+      if ((method==='GET' || method==='HEAD') && (route==='/' || route.startsWith('/assets/'))) {
         const rel=route==='/' ? 'index.html' : decodeURIComponent(route.slice(1));
         const file=vaultPath(uiDir,rel);
         if (!fs.statSync(file,{throwIfNoEntry:false})?.isFile()) throw error(404,'Asset not found');
         const mime={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.svg':'image/svg+xml','.png':'image/png','.woff2':'font/woff2'};
-        res.writeHead(200,{'content-type':mime[path.extname(file)] || 'application/octet-stream','x-content-type-options':'nosniff','referrer-policy':'no-referrer'});
+        // The UI is one self-contained page: no remote scripts, styles, images or connections are ever allowed.
+        const csp="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+        res.writeHead(200,{'content-type':mime[path.extname(file)] || 'application/octet-stream','x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-frame-options':'DENY','content-security-policy':csp,'cache-control':'no-store'});
         res.end(fs.readFileSync(file));return;
       }
-      if (method==='GET' && route==='/api/health') return json(200,{ok:true,localOnly:true,host:'127.0.0.1',port:ownPort,version:'0.1.0'});
+      if (method==='GET' && route==='/api/health') return json(200,{ok:true,localOnly:true,host:'127.0.0.1',port:ownPort,pid:process.pid,version:'0.1.0'});
       if (method==='GET' && route==='/api/projects') return json(200,{projects:listProjects(),activeProjectId:active.id});
       if (method==='GET' && route==='/api/stats') {
         const graph=buildGraph(db,{vault:q.projectId ? 'project:'+q.projectId : 'all'});
@@ -117,6 +119,7 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
         if (route==='/api/page') {
           const parsed=typeof data.rawMarkdown==='string' ? parseMarkdownPage(data.rawMarkdown) : {};
           const input={...parsed.frontmatter,...data};
+          for (const key of ['title','slug']) if (input[key]!==undefined && input[key]!==null && typeof input[key]!=='string') throw error(400,key+' must be a string');
           if (!(input.title || input.slug)) throw error(400,'Page requires a title or slug');
           const v=selectVault(input);
           const page=savePage(v.vaultDir,{...input,...v});syncVaultToDb(db,v.vaultDir,v);

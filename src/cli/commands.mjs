@@ -186,8 +186,17 @@ async function cmdDaemon(args, { out, err }) {
   if (sub === 'stop') {
     let pid = 0;
     try { pid = Number(fs.readFileSync(path.join(home(), 'daemon.pid'), 'utf8')); } catch { /* */ }
-    if (!pid) { out('daemon is not running'); return 0; }
-    try { process.kill(pid, 'SIGTERM'); } catch { /* already gone */ }
+    // Only ever signal the process that actually answers as a OneContext daemon. A stale pid file may now
+    // belong to an unrelated process (PIDs are recycled), so it is never trusted on its own.
+    const health = await daemonHealth();
+    if (!health) {
+      removePidFiles();
+      out(pid ? 'daemon is not running (removed stale pid file)' : 'daemon is not running');
+      return 0;
+    }
+    const target = Number(health.pid) || pid;
+    if (!target) { err('daemon is running but its pid is unknown; stop it manually'); return 1; }
+    try { process.kill(target, 'SIGTERM'); } catch { /* already gone */ }
     for (let i = 0; i < 30; i++) { if (!(await daemonHealth())) break; await sleep(100); }
     removePidFiles();
     out('daemon stopped');
@@ -327,7 +336,8 @@ async function cmdSearch(args, { out, err }) {
   const idx = await core('core/index-db.mjs');
   const db = idx.openIndexDb();
   idx.syncAllVaults(db, projectDirFor());
-  const results = idx.searchPages(db, { query, domain: args.values.domain, limit: Number(args.values.limit) || 6 });
+  const wanted = Number(args.values.limit) || 6;
+  const results = idx.searchPages(db, { query, domain: args.values.domain, limit: wanted * 4 }).filter((r) => r.type === 'playbook' || r.type === 'knowledge').slice(0, wanted);
   db.close?.();
   if (args.values.json) { out(JSON.stringify(results, null, 2)); return 0; }
   if (!results.length) { out('no matches'); return 0; }
@@ -437,6 +447,8 @@ export async function main(argv = process.argv.slice(2), ioOverride) {
   const io = makeIo(ioOverride);
   let args;
   try { args = parseArgs({ args: argv, options: OPTIONS, allowPositionals: true, strict: false }); } catch (e) { io.err(String(e.message)); return 2; }
+  const unknown = Object.keys(args.values).filter((k) => !(k in OPTIONS));
+  if (unknown.length) { io.err(`unknown option${unknown.length > 1 ? 's' : ''}: ${unknown.map((k) => (k.length > 1 ? '--' : '-') + k).join(', ')} (see: onecontext help)`); return 2; }
   const [cmd, ...rest] = args.positionals;
   args = { ...args, positionals: rest };
   if (!cmd || cmd === 'help' || args.values.help) { io.out(HELP); return 0; }
