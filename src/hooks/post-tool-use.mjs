@@ -1,0 +1,68 @@
+#!/usr/bin/env node
+// PostToolUse: Token Firewall (updatedToolOutput ONLY when modified, exact tool
+// output schema preserved) + redacted trace_step / tool_recovery enqueue.
+import path from 'node:path';
+import {
+  runHook, loadCore, enqueue, redact, readState, writeState, vaultsFor, hostsIn, clip, personalVault,
+} from './hook-runner.mjs';
+
+function sizeOf(v) {
+  try { return Buffer.byteLength(typeof v === 'string' ? v : JSON.stringify(v ?? '')); } catch { return 0; }
+}
+
+await runHook('post-tool-use', async (input) => {
+  const tool = String(input.tool_name || '');
+  const cwd = input.cwd || process.cwd();
+  const response = input.tool_response;
+  const result = {};
+
+  // ---- Token Firewall
+  if (sizeOf(response) >= 512) {
+    try {
+      const fw = await loadCore('core/firewall.mjs');
+      if (fw?.filterToolOutput) {
+        const vaults = vaultsFor(cwd);
+        const vaultDir = (vaults[0] || { dir: personalVault() }).dir;
+        const r = await fw.filterToolOutput({ toolName: tool, toolInput: input.tool_input, toolResponse: response, vaultDir });
+        if (r?.modified && r.updatedToolOutput !== undefined) {
+          result.hookSpecificOutput = { hookEventName: 'PostToolUse', updatedToolOutput: r.updatedToolOutput };
+          // telemetry is recorded daemon-side from this event
+          await enqueue({
+            type: 'firewall', sessionId: input.session_id, tool, projectDir: vaults.find((v) => v.scope === 'project')?.projectDir || null,
+            bytesIn: r.bytesBefore, bytesOut: r.bytesAfter, estTokensSaved: r.estTokensSaved, redactedCount: r.redactedCount, rawPath: r.rawPath,
+          }, { timeoutMs: 200 });
+        }
+      }
+    } catch { /* never block the tool result */ }
+  }
+
+  // ---- trace / recovery
+  const state = readState(input.session_id);
+  let inputText = '';
+  try { inputText = JSON.stringify(input.tool_input ?? {}); } catch { /* ignore */ }
+  const hosts = hostsIn(inputText);
+  const failures = state.failures || [];
+  const idx = failures.findIndex((f) => f.tool === tool && (!f.hosts?.length || f.hosts.some((h) => hosts.includes(h))));
+  const interrupted = !!(response && typeof response === 'object' && response.interrupted);
+
+  const stepText = (await redact(clip(inputText, 700))).text;
+  const outText = (await redact(clip(typeof response === 'string' ? response : JSON.stringify(response ?? ''), 400))).text;
+  const base = {
+    sessionId: input.session_id || null, cwd, tool, toolUseId: input.tool_use_id || null, hosts,
+    pageIds: Object.keys(state.active || {}),
+  };
+  await enqueue({ type: 'trace_step', ...base, input: stepText, outputPreview: outText, ok: !interrupted });
+
+  if (idx >= 0 && !interrupted) {
+    const failed = failures[idx];
+    failures.splice(idx, 1);
+    writeState(input.session_id, { ...state, failures });
+    await enqueue({
+      type: 'tool_recovery', ...base, pageIds: failed.pageIds?.length ? failed.pageIds : base.pageIds,
+      failedInput: failed.input, input: stepText, outputPreview: outText,
+    });
+  }
+
+  if (!result.hookSpecificOutput) return;
+  return result;
+}, { budgetMs: 3200 });

@@ -1,0 +1,427 @@
+// MemWiki hook runtime: tiny, dependency-free, never throws, always exits 0.
+// Static imports are Node built-ins only; core modules are loaded lazily so a
+// missing/broken core can never break Claude Code.
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import http from 'node:http';
+import crypto from 'node:crypto';
+import { spawn } from 'node:child_process';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+export const HERE = path.dirname(fileURLToPath(import.meta.url));
+export const ROOT = path.resolve(HERE, '..', '..');
+export const DEFAULT_PORT = 41973;
+export const CTX_LIMIT = 9500;
+
+// ---------------------------------------------------------------- paths
+export function memHome() {
+  return process.env.MEMWIKI_HOME || path.join(os.homedir(), '.memwiki');
+}
+export function personalVault() {
+  return path.join(memHome(), 'personal-wiki');
+}
+/** Nearest ancestor of `cwd` that contains a `.memwiki` vault (or null). */
+export function findProjectDir(cwd) {
+  const start = path.resolve(process.env.MEMWIKI_PROJECT_DIR || cwd || process.cwd());
+  let dir = start;
+  for (let i = 0; i < 8; i++) {
+    if (fs.existsSync(path.join(dir, '.memwiki', 'wiki'))) return dir;
+    const up = path.dirname(dir);
+    if (up === dir) break;
+    dir = up;
+  }
+  return process.env.MEMWIKI_PROJECT_DIR ? start : null;
+}
+export function vaultsFor(cwd) {
+  const out = [];
+  const pd = findProjectDir(cwd);
+  if (pd) out.push({ scope: 'project', dir: path.join(pd, '.memwiki'), projectDir: pd });
+  out.push({ scope: 'personal', dir: personalVault(), projectDir: null });
+  return out.filter((v) => fs.existsSync(v.dir));
+}
+
+// ---------------------------------------------------------------- io
+export function readStdin(timeoutMs = 700) {
+  return new Promise((resolve) => {
+    if (process.stdin.isTTY) return resolve('');
+    const chunks = [];
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      resolve(Buffer.concat(chunks).toString('utf8'));
+    };
+    const t = setTimeout(finish, timeoutMs);
+    process.stdin.on('data', (c) => chunks.push(c));
+    process.stdin.on('end', () => { clearTimeout(t); finish(); });
+    process.stdin.on('error', () => { clearTimeout(t); finish(); });
+  });
+}
+
+export function writeOut(text) {
+  if (!text) return;
+  try {
+    fs.writeSync(1, text);
+  } catch {
+    try { process.stdout.write(text); } catch { /* ignore */ }
+  }
+}
+
+export function clip(s, n) {
+  s = String(s ?? '');
+  return s.length <= n ? s : s.slice(0, Math.max(0, n - 1)).trimEnd() + '…';
+}
+
+function logError(name, err) {
+  try {
+    const file = path.join(memHome(), 'hook-errors.log');
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    if (fs.existsSync(file) && fs.statSync(file).size > 200_000) fs.truncateSync(file, 0);
+    fs.appendFileSync(file, `${new Date().toISOString()} ${name} ${String(err?.stack || err).slice(0, 600)}\n`);
+  } catch { /* ignore */ }
+}
+
+/**
+ * Run a hook. handler(input, ctx) may return:
+ *   - undefined/null      -> no output
+ *   - string              -> written verbatim (plain-text stdout hooks)
+ *   - object              -> JSON.stringify'd
+ * Never throws; always exits 0 within the budget.
+ */
+export async function runHook(name, handler, { budgetMs = 2500 } = {}) {
+  const started = Date.now();
+  const deadline = started + budgetMs;
+  const watchdog = setTimeout(() => { process.exit(0); }, budgetMs + 150);
+  watchdog.unref?.();
+  try {
+    const raw = await readStdin(Math.min(700, Math.max(100, budgetMs / 3)));
+    let input = {};
+    try { input = raw.trim() ? JSON.parse(raw) : {}; } catch { input = {}; }
+    const ctx = { name, started, deadline, left: () => deadline - Date.now() };
+    const result = await handler(input, ctx);
+    if (typeof result === 'string') writeOut(result);
+    else if (result && typeof result === 'object') writeOut(JSON.stringify(result));
+  } catch (err) {
+    logError(name, err);
+  }
+  clearTimeout(watchdog);
+  process.exit(0);
+}
+
+// ---------------------------------------------------------------- lazy core
+const coreCache = new Map();
+export async function loadCore(rel) {
+  if (coreCache.has(rel)) return coreCache.get(rel);
+  let mod = null;
+  try {
+    const file = path.join(ROOT, 'src', rel);
+    if (fs.existsSync(file)) mod = await import(pathToFileURL(file).href);
+  } catch (err) { logError(`load:${rel}`, err); }
+  coreCache.set(rel, mod);
+  return mod;
+}
+
+// ---------------------------------------------------------------- redaction
+const FALLBACK_RULES = [
+  [/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g, '[REDACTED:private-key]'],
+  [/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*/g, '[REDACTED:jwt]'],
+  [/\b(?:sk-ant-|sk-|ghp_|gho_|ghs_|github_pat_|xox[abprs]-|AKIA|ASIA|sk_live_|rk_live_|pk_live_)[A-Za-z0-9_\-]{10,}/g, '[REDACTED:api-key]'],
+  [/\bBearer\s+[A-Za-z0-9._~+\/=-]{12,}/gi, 'Bearer [REDACTED:token]'],
+  [/^(\s*(?:Set-)?Cookie:).*$/gim, '$1 [REDACTED:cookie]'],
+  [/\b(password|passwd|pwd|secret|api[_-]?key|token)\s*[=:]\s*["']?[^\s"'&]{4,}/gi, '$1=[REDACTED]'],
+  [/([?&](?:token|access_token|auth|key|code|sig|signature|session)=)[^&\s#]+/gi, '$1[REDACTED]'],
+  [/\b(?:otp|code|pin|verification|verify|passcode)\b([^\n]{0,24}?)\b\d{4,8}\b/gi, (m) => m.replace(/\b\d{4,8}\b/g, '[REDACTED:otp]')],
+  [/\b\d{4,8}\b(?=[^\n]{0,24}\b(?:otp|code|pin|passcode)\b)/gi, '[REDACTED:otp]'],
+];
+function simpleRedact(text) {
+  let count = 0;
+  let s = String(text ?? '');
+  for (const [re, rep] of FALLBACK_RULES) {
+    s = s.replace(re, (...a) => {
+      count++;
+      if (typeof rep === 'function') return rep(...a);
+      // expand $1 style templates manually
+      return rep.replace(/\$(\d)/g, (_, i) => (typeof a[Number(i)] === 'string' ? a[Number(i)] : ''));
+    });
+  }
+  return { text: s, redactedCount: count };
+}
+
+/** Redact free text using core redactor when available, inline rules otherwise. */
+export async function redact(text) {
+  const mod = await loadCore('core/redactor.mjs');
+  try {
+    if (mod?.redactText) {
+      const r = mod.redactText(String(text ?? ''));
+      return { text: r.text, redactedCount: r.redactedCount || 0 };
+    }
+  } catch { /* fall through */ }
+  return simpleRedact(text);
+}
+export async function redactDeep(value) {
+  const mod = await loadCore('core/redactor.mjs');
+  try {
+    if (mod?.redactObject) {
+      const r = mod.redactObject(value);
+      return { value: r.value, redactedCount: r.redactedCount || 0 };
+    }
+  } catch { /* fall through */ }
+  let count = 0;
+  const walk = (v) => {
+    if (typeof v === 'string') { const r = simpleRedact(v); count += r.redactedCount; return r.text; }
+    if (Array.isArray(v)) return v.map(walk);
+    if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x)]));
+    return v;
+  };
+  return { value: walk(value), redactedCount: count };
+}
+
+// ---------------------------------------------------------------- daemon
+export function daemonPort() {
+  if (process.env.MEMWIKI_PORT) return Number(process.env.MEMWIKI_PORT);
+  try {
+    const j = JSON.parse(fs.readFileSync(path.join(memHome(), 'daemon.json'), 'utf8'));
+    if (j?.port) return Number(j.port);
+  } catch { /* ignore */ }
+  return DEFAULT_PORT;
+}
+
+/** HTTP to the local daemon. Resolves { status, json } or null on any failure. */
+export function daemonRequest(method, urlPath, body, timeoutMs = 400) {
+  return new Promise((resolve) => {
+    let settled = false;
+    const done = (v) => { if (!settled) { settled = true; resolve(v); } };
+    try {
+      const payload = body === undefined ? null : Buffer.from(JSON.stringify(body));
+      const req = http.request({
+        host: '127.0.0.1', port: daemonPort(), method, path: urlPath, agent: false,
+        headers: payload ? { 'content-type': 'application/json', 'content-length': payload.length } : {},
+      }, (res) => {
+        const chunks = [];
+        res.on('data', (c) => chunks.push(c));
+        res.on('end', () => {
+          let json = null;
+          try { json = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { /* ignore */ }
+          done({ status: res.statusCode, json });
+        });
+        res.on('error', () => done(null));
+      });
+      req.setTimeout(timeoutMs, () => { req.destroy(); done(null); });
+      req.on('error', () => done(null));
+      if (payload) req.write(payload);
+      req.end();
+      setTimeout(() => { try { req.destroy(); } catch { /* ignore */ } done(null); }, timeoutMs + 50).unref?.();
+    } catch { done(null); }
+  });
+}
+
+export async function daemonUp() {
+  const r = await daemonRequest('GET', '/api/health', undefined, 250);
+  return !!(r && r.status === 200 && r.json?.ok);
+}
+
+/** Start the daemon detached (best effort, never blocks). */
+export function autostartDaemon() {
+  if (process.env.MEMWIKI_AUTOSTART === '0' || process.env.MEMWIKI_NO_AUTOSTART === '1') return false;
+  try {
+    const child = spawn(process.execPath, [path.join(ROOT, 'bin', 'memwiki.mjs'), 'daemon', 'run', '--quiet'], {
+      detached: true, stdio: 'ignore', env: process.env, cwd: ROOT,
+    });
+    child.unref();
+    return true;
+  } catch { return false; }
+}
+
+// ---------------------------------------------------------------- events
+/**
+ * Redact + enqueue a background event. Daemon first (async drain), durable
+ * queue.jsonl fallback. Never throws.
+ */
+export async function enqueue(event, { timeoutMs = 350 } = {}) {
+  try {
+    const { value } = await redactDeep({ id: crypto.randomUUID(), ts: new Date().toISOString(), ...event });
+    const r = await daemonRequest('POST', '/api/ingest/event', value, timeoutMs);
+    if (r && r.status >= 200 && r.status < 300) return 'daemon';
+    const q = await loadCore('daemon/queue.mjs');
+    if (q?.enqueueEvent) { q.enqueueEvent(value); return 'queue'; }
+    fs.mkdirSync(memHome(), { recursive: true });
+    fs.appendFileSync(path.join(memHome(), 'queue.jsonl'), JSON.stringify(value) + '\n');
+    return 'file';
+  } catch (err) { logError('enqueue', err); return null; }
+}
+
+// ---------------------------------------------------------------- session state
+function stateFile(sessionId) {
+  const safe = String(sessionId || 'nosession').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) || 'nosession';
+  return path.join(memHome(), 'sessions', `${safe}.json`);
+}
+export function readState(sessionId) {
+  try { return JSON.parse(fs.readFileSync(stateFile(sessionId), 'utf8')); } catch { return { injected: [], failures: [], active: {} }; }
+}
+export function writeState(sessionId, state) {
+  try {
+    const file = stateFile(sessionId);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    const tmp = `${file}.${process.pid}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(state));
+    fs.renameSync(tmp, file);
+  } catch { /* ignore */ }
+}
+
+// ---------------------------------------------------------------- vault scan (self-contained)
+function unquote(v) {
+  v = v.trim();
+  if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) return v.slice(1, -1);
+  return v;
+}
+/** Minimal YAML subset: scalars, `- item` lists, inline [a, b], [] and {}. */
+export function parseFrontmatter(raw) {
+  const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(raw);
+  if (!m) return { fm: {}, body: raw };
+  const fm = {};
+  let key = null;
+  for (const line of m[1].split(/\r?\n/)) {
+    if (!line.trim() || line.trim().startsWith('#')) continue;
+    const li = /^\s+-\s+(.*)$/.exec(line);
+    if (li && key) { if (!Array.isArray(fm[key])) fm[key] = []; fm[key].push(unquote(li[1])); continue; }
+    const kv = /^([A-Za-z_][\w-]*):\s*(.*)$/.exec(line);
+    if (!kv) continue;
+    key = kv[1];
+    const val = kv[2].trim();
+    if (val === '') fm[key] = [];
+    else if (val === '[]') fm[key] = [];
+    else if (val === '{}') fm[key] = {};
+    else if (val.startsWith('[') && val.endsWith(']')) fm[key] = val.slice(1, -1).split(',').map((s) => unquote(s)).filter(Boolean);
+    else fm[key] = val === 'null' ? null : unquote(val);
+  }
+  return { fm, body: raw.slice(m[0].length) };
+}
+const arr = (v) => (Array.isArray(v) ? v.map(String) : v ? [String(v)] : []);
+
+export function scanVaults(cwd, { types = ['playbooks', 'knowledge'] } = {}) {
+  const pages = [];
+  for (const v of vaultsFor(cwd)) {
+    for (const t of types) {
+      const dir = path.join(v.dir, 'wiki', t);
+      let files = [];
+      try { files = fs.readdirSync(dir).filter((f) => f.endsWith('.md')); } catch { continue; }
+      for (const f of files) {
+        try {
+          const filePath = path.join(dir, f);
+          const raw = fs.readFileSync(filePath, 'utf8');
+          const { fm, body } = parseFrontmatter(raw);
+          const slug = fm.slug || f.replace(/\.md$/, '');
+          pages.push({
+            id: fm.id || `${v.scope}:${t === 'playbooks' ? 'playbook' : 'knowledge'}:${slug}`,
+            slug, title: fm.title || slug,
+            type: fm.type || (t === 'playbooks' ? 'playbook' : 'knowledge'),
+            scope: fm.scope || v.scope, status: fm.status || 'draft',
+            triggers: arr(fm.triggers), domains: arr(fm.domains).map((d) => d.toLowerCase()),
+            tools: arr(fm.tools), tags: arr(fm.tags), anchors: arr(fm.anchors),
+            verifiedAt: fm.last_verified_at || fm.updated_at || null,
+            body, filePath, vaultDir: v.dir,
+          });
+        } catch { /* skip bad file */ }
+      }
+    }
+  }
+  return pages;
+}
+
+const STOP = new Set('the and for with that this from have has into when how what where can you your are was were not but out all any use using need want get got set make run its about then than them they will would could should just like some more also here there their over under after before while does did'.split(' '));
+export function tokens(text) {
+  return String(text || '').toLowerCase().split(/[^a-z0-9_.@-]+/).map((w) => w.replace(/^[.-]+|[.-]+$/g, '')).filter((w) => w.length > 2 && !STOP.has(w));
+}
+
+/** Score pages against free text (+ optional domains/tool). Pure FS fallback. */
+export function scorePages(pages, { text = '', domains = [], tool = '' }) {
+  const lower = String(text).toLowerCase();
+  const words = new Set(tokens(text));
+  const toolL = String(tool || '').toLowerCase();
+  const out = [];
+  for (const p of pages) {
+    let score = 0;
+    const why = [];
+    for (const d of p.domains) {
+      if (domains.some((h) => h === d || h.endsWith('.' + d) || d.endsWith('.' + h)) || (d && lower.includes(d))) { score += 8; why.push(d); }
+    }
+    for (const t of p.triggers) {
+      const tl = t.toLowerCase();
+      if (tl && lower.includes(tl)) { score += 6; why.push(t); continue; }
+      const tw = tokens(tl);
+      if (tw.length && tw.every((w) => words.has(w))) { score += 4; why.push(t); }
+    }
+    if (toolL && p.tools.some((t) => toolL.includes(t.toLowerCase()) || t.toLowerCase().includes(toolL))) score += 2;
+    let tOverlap = 0;
+    for (const w of tokens(p.title)) if (words.has(w)) tOverlap++;
+    score += tOverlap * 1.5;
+    for (const tg of p.tags) if (words.has(tg.toLowerCase())) score += 1;
+    if (p.type === 'playbook') score += score > 0 ? 0.5 : 0;
+    if (score > 0) out.push({ ...p, score, why });
+  }
+  out.sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
+  return out;
+}
+
+/** Pull the "Verified Steps" (or first lines) of a page body, compact. */
+export function stepsOf(body, max = 6, lineMax = 200) {
+  const m = /^#{1,4}\s*(?:Verified\s+)?Steps[^\n]*\n([\s\S]*?)(?=^#{1,4}\s|\s*$(?![\s\S]))/im.exec(body);
+  const src = m ? m[1] : body.replace(/^#.*$/gm, '');
+  return src.split('\n').map((l) => l.trim()).filter((l) => /^(\d+[.)]|[-*])\s+/.test(l) || (!m && l)).slice(0, max).map((l) => clip(l.replace(/^[-*]\s+/, '- '), lineMax));
+}
+
+/** Extract the hostnames mentioned in free text / JSON. */
+export function hostsIn(text) {
+  const hosts = new Set();
+  const s = String(text || '');
+  for (const m of s.matchAll(/\b(?:https?|wss?):\/\/([a-z0-9.-]+\.[a-z]{2,})(?::\d+)?/gi)) hosts.add(m[1].toLowerCase());
+  return [...hosts];
+}
+
+/**
+ * Local search. Filesystem scoring is authoritative and always fresh; the daemon's
+ * FTS5/BM25 index adds body-text matches that clear a high bar (trigger/domain boost).
+ */
+export async function searchKnowledge({ text, domains = [], tool = '', cwd, limit = 3, types = ['playbooks', 'knowledge'] }) {
+  const pages = scanVaults(cwd, { types });
+  const hits = scorePages(pages, { text, domains, tool }).filter((p) => p.score >= 4);
+  try {
+    const r = await daemonRequest('POST', '/api/search', { query: text, domain: domains[0], tool: tool || undefined, limit: limit + 2 }, 450);
+    const list = r?.json?.results || r?.json?.pages || (Array.isArray(r?.json) ? r.json : null);
+    if (list?.length) {
+      const have = new Set(hits.map((h) => h.id));
+      for (const h of normalizeHits(list.filter((x) => (x.score ?? 0) >= 10), cwd)) if (!have.has(h.id)) hits.push(h);
+    }
+  } catch { /* fs result stands */ }
+  return hits.slice(0, limit);
+}
+function normalizeHits(list, cwd) {
+  // Daemon rows may lack body; enrich from disk when possible.
+  const byId = new Map(scanVaults(cwd).map((p) => [p.id, p]));
+  const out = [];
+  for (const h of list) {
+    const disk = byId.get(h.id) || [...byId.values()].find((p) => p.slug === h.slug && p.scope === (h.scope || p.scope));
+    const base = disk || { id: h.id, slug: h.slug, title: h.title, type: h.type, scope: h.scope, status: h.status, domains: h.domains || [], triggers: h.triggers || [], tools: [], tags: [], body: h.body || h.snippet || '', filePath: h.filePath || h.file_path };
+    if (base.type === 'index' || base.type === 'raw') continue;
+    out.push({ ...base, score: h.score ?? 5, why: [] });
+  }
+  return out;
+}
+
+/** Compose compact, factual context lines for matching pages. */
+export function formatHits(hits, { header, maxChars, withSteps = true, stepMax = 5 }) {
+  if (!hits.length) return '';
+  const lines = [header];
+  for (const p of hits) {
+    const flag = p.status && p.status !== 'verified' ? ` [${p.status}: may be outdated]` : p.status === 'verified' ? ' [verified]' : '';
+    const kind = p.type === 'playbook' ? 'Playbook' : 'Note';
+    const meta = [p.domains?.length ? `domains: ${p.domains.slice(0, 3).join(', ')}` : '', p.triggers?.length ? `triggers: ${p.triggers.slice(0, 3).join(' | ')}` : ''].filter(Boolean).join('; ');
+    lines.push(`- ${kind} "${p.title}"${flag}${meta ? ` (${meta})` : ''}`);
+    if (withSteps) for (const s of stepsOf(p.body || '', stepMax)) lines.push(`    ${s}`);
+    if (p.filePath) lines.push(`    file: ${p.filePath}`);
+  }
+  return clip(lines.join('\n'), maxChars);
+}
+
+export { crypto, pathToFileURL };

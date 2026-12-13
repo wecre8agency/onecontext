@@ -1,0 +1,10 @@
+{
+  "name": "memwiki",
+  "version": "0.1.0",
+  "description": "Local-first LLM wiki for Claude Code: a Karpathy-style dual-track knowledge wiki, self-healing procedural playbooks, and a cache-safe token firewall. Zero network, zero dependencies.",
+  "author": {
+    "name": "MemWiki"
+  },
+  "license": "MIT",
+  "keywords": ["memory", "llm-wiki", "playbooks", "token-firewall", "obsidian", "local-first"]
+}

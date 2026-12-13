@@ -1,0 +1,12 @@
+#!/usr/bin/env node
+// PostCompact: fast, non-blocking enqueue of the (redacted) compact summary so the
+// compiler can distill decisions into wiki/knowledge/.
+import { runHook, enqueue, clip, findProjectDir } from './hook-runner.mjs';
+
+await runHook('post-compact', async (input) => {
+  const summary = input.compact_summary || input.summary || input.custom_instructions || '';
+  await enqueue({
+    type: 'post_compact', sessionId: input.session_id || null, cwd: input.cwd, projectDir: findProjectDir(input.cwd),
+    trigger: input.trigger || null, compact_summary: clip(summary, 12000), compactSummary: clip(summary, 12000),
+  }, { timeoutMs: 300 });
+}, { budgetMs: 1800 });

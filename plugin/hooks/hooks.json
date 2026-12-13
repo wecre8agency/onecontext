@@ -1,0 +1,97 @@
+{
+  "description": "MemWiki: local wiki recall, playbook hints, token firewall, async knowledge compilation",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${MEMWIKI_ROOT:-${CLAUDE_PLUGIN_ROOT}/..}/src/hooks/session-start.mjs\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${MEMWIKI_ROOT:-${CLAUDE_PLUGIN_ROOT}/..}/src/hooks/user-prompt-submit.mjs\"",
+            "timeout": 4
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|WebFetch|mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${MEMWIKI_ROOT:-${CLAUDE_PLUGIN_ROOT}/..}/src/hooks/pre-tool-use.mjs\"",
+            "timeout": 3
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash|mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${MEMWIKI_ROOT:-${CLAUDE_PLUGIN_ROOT}/..}/src/hooks/post-tool-use.mjs\"",
+            "timeout": 4
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "Bash|WebFetch|mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${MEMWIKI_ROOT:-${CLAUDE_PLUGIN_ROOT}/..}/src/hooks/post-tool-failure.mjs\"",
+            "timeout": 3
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${MEMWIKI_ROOT:-${CLAUDE_PLUGIN_ROOT}/..}/src/hooks/pre-compact.mjs\"",
+            "timeout": 4
+          }
+        ]
+      }
+    ],
+    "PostCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${MEMWIKI_ROOT:-${CLAUDE_PLUGIN_ROOT}/..}/src/hooks/post-compact.mjs\"",
+            "timeout": 3
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${MEMWIKI_ROOT:-${CLAUDE_PLUGIN_ROOT}/..}/src/hooks/session-end.mjs\"",
+            "timeout": 2
+          }
+        ]
+      }
+    ]
+  }
+}
