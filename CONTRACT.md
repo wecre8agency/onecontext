@@ -1,0 +1,186 @@
+# MemWiki v0.1 — Internal Module & API Contract
+
+**Hard constraints (both builders must obey):**
+- Pure **Node.js ESM** (`"type": "module"`, Node 25.8.0 installed, compatible with Node >=22.5).
+- **ZERO external npm dependencies** — use Node built-ins only (`node:fs`, `node:path`, `node:os`, `node:http`, `node:crypto`, `node:child_process`, `node:sqlite`, `node:test`, `node:assert`).
+- **100% Local-First:** Never make outbound network requests by default. Daemon binds strictly to `127.0.0.1` (default port `41973`, override via `MEMWIKI_PORT`).
+- All filesystem roots honor env overrides for isolated testing:
+  - `MEMWIKI_HOME` (default: `path.join(os.homedir(), '.memwiki')`)
+  - `MEMWIKI_PROJECT_DIR` (default: `process.cwd()`)
+
+---
+
+## 1. Vault Directory Layout on Disk (Karpathy 3-Layer Dual-Track Wiki)
+
+- Personal vault: `${MEMWIKI_HOME}/personal-wiki/`
+  - `CLAUDE.md` (schema & rules)
+  - `raw/traces/`, `raw/corrections/`, `raw/runs/` (immutable, redacted)
+  - `wiki/index.md` (catalog, <=10K chars)
+  - `wiki/log.md` (append-only `## [YYYY-MM-DD HH:MM] op | title`)
+  - `wiki/knowledge/<slug>.md`
+  - `wiki/playbooks/<slug>.md`
+- Project vault: `${projectDir}/.memwiki/`
+  - Same `raw/`, `wiki/index.md`, `wiki/log.md`, `wiki/knowledge/`, `wiki/playbooks/`, plus `.gitignore` ignoring `raw/` so raw logs/traces stay local while `wiki/` can optionally be Git-tracked.
+- Registry & Index under `${MEMWIKI_HOME}/`:
+  - `projects.json` — array of `{ id, name, rootPath, addedAt, lastOpenedAt }`
+  - `index.sqlite` — SQLite FTS5 + telemetry + pages metadata (rebuildable from Markdown)
+  - `queue.jsonl` — fast append-only async queue for background compilation
+  - `daemon.pid` / `daemon.json` — `{ pid, port, startedAt }`
+
+---
+
+## 2. Canonical Page Model & Frontmatter
+
+Every Markdown file under `wiki/knowledge/*.md` or `wiki/playbooks/*.md` uses YAML frontmatter:
+```yaml
+---
+id: personal:playbook:gmail-otp-fetch
+slug: gmail-otp-fetch
+title: Fetch OTP from Gmail
+type: playbook          # knowledge | playbook | raw | index
+scope: personal         # personal | project
+projectId: null         # null for personal, project slug/hash for project
+status: verified        # verified | drifted | stale | draft
+triggers:
+  - get OTP
+  - verification code
+  - gmail otp
+domains:
+  - mail.google.com
+tools:
+  - playwright
+  - preview_act
+anchors: []             # repo-relative file paths or path:symbol for Git freshness
+anchorCommits: {}       # { "src/auth.js": "<git-sha>" }
+evidence: []            # relative paths to raw/ files
+tags:
+  - browser
+  - auth
+last_verified_at: 2026-12-13T00:00:00Z
+updated_at: 2026-12-13T00:00:00Z
+---
+```
+
+---
+
+## 3. Core Exports (`src/core/*` & `src/daemon/*`) — Owned by Delegate A (Codex)
+
+### `src/core/paths.mjs`
+- `getMemWikiHome()`
+- `getPersonalVaultDir()`
+- `getProjectVaultDir(projectDir)`
+- `getProjectId(projectDir)` -> deterministic short id (`<basename>-<6char-sha>`)
+- `registerProject(projectDir)` -> updates `${MEMWIKI_HOME}/projects.json`, returns project record
+- `listProjects()` -> returns array of project records
+
+### `src/core/redactor.mjs`
+- `redactText(text, options?)` -> `{ text, redactions: [{ kind, count }], redactedCount }`
+  - Deterministically scrubs: OTP / verification codes (4–8 digits near OTP/code/verify/pin keywords), OpenAI/Anthropic/AWS/GitHub/Stripe/generic API keys & bearer tokens, JWTs (`eyJ...`), private key blocks (`-----BEGIN ... PRIVATE KEY-----`), `Cookie:` / `Set-Cookie:` headers, `password=` / `passwd` / `secret=` assignments, and sensitive auth query params.
+- `redactObject(obj)` -> deep-clones & redacts string values recursively, returns `{ value, redactedCount, redactions }`.
+
+### `src/core/markdown.mjs`
+- `slugify(str)`
+- `parseMarkdownPage(rawContent)` -> `{ frontmatter, body, wikilinks: [{ target, alias }] }`
+- `serializeMarkdownPage(frontmatter, body)` -> string
+- `extractWikilinks(text)` -> array of `{ target, alias }` (parses `[[Target]]` and `[[Target|Alias]]`, ignores fenced code blocks)
+
+### `src/core/wiki.mjs`
+- `ensureVault(vaultDir, { scope, projectId, projectName })` -> creates directories, starter `CLAUDE.md`, `wiki/index.md`, `wiki/log.md`, `.gitignore` (for project vaults).
+- `seedStarterExamples(vaultDir, { scope, projectId })` -> seeds minimal realistic starter pages ONLY if vault has 0 pages (e.g., personal starter playbook `gmail-otp-fetch` + `browser-navigation-rules` linked via `[[wikilinks]]`, or project starter `architecture-overview` + `dev-workflow-playbook` so graph & MD preview work immediately on first launch!).
+- `savePage(vaultDir, pageInput)` -> runs `redactText`, writes `.md` atomically, refreshes `wiki/index.md` (<=9,500 chars), appends `wiki/log.md`, returns full page record.
+- `readPageByPath(filePath, meta?)` -> returns full page object `{ id, slug, title, type, scope, projectId, status, frontmatter, body, rawMarkdown, wikilinks, filePath, vaultDir }`.
+- `listVaultPages(vaultDir, { scope, projectId, includeRaw })` -> returns array of page objects (including `wiki/index.md` as type `index`, `wiki/knowledge/*.md`, `wiki/playbooks/*.md`, and optionally `raw/**/*` summary nodes as type `raw`).
+- `deletePage(filePath, vaultDir)` -> deletes `.md`, refreshes `index.md`, appends `log.md`.
+- `writeRawArtifact(vaultDir, subdir, filename, content)` -> runs `redactText`, writes immutable file under `raw/<subdir>/<filename>`, returns `{ relPath, absPath, redactedCount, originalBytes, storedBytes }`.
+- `getCompactIndex(vaultDir, maxChars = 9000)` -> returns compact `index.md` text safe for `SessionStart` `additionalContext`.
+- `exportPlaybooksToClaudeSkills(vaultDir, targetSkillsDir)` -> writes verified playbooks as `<targetSkillsDir>/memwiki-<slug>/SKILL.md` with valid frontmatter (`name`, `description`). Returns `{ exported: [...] }`.
+
+### `src/core/index-db.mjs`
+- `openIndexDb(dbPath?)` -> initializes `node:sqlite` `DatabaseSync` with:
+  - `pages` table (`id PRIMARY KEY, slug, title, type, scope, project_id, status, file_path, vault_dir, domains_json, triggers_json, anchors_json, evidence_json, tags_json, wikilinks_json, updated_at, body`)
+  - `pages_fts` FTS5 virtual table (`id UNINDEXED, title, triggers, domains, tags, body`)
+  - `telemetry_events` table (`id INTEGER PRIMARY KEY AUTOINCREMENT, ts, event_type, project_id, bytes_in, bytes_out, est_tokens_saved, redactions_count, cache_safe, detail_json`)
+- `syncVaultToDb(db, vaultDir, { scope, projectId })` -> indexes all markdown & raw artifacts from vault.
+- `syncAllVaults(db, projectDir?)` -> syncs personal vault + registered projects (and `projectDir` if given).
+- `searchPages(db, { query, domain, tool, scope, projectId, type, limit = 6 })` -> hybrid BM25 + domain/trigger exact boost, returns ranked pages with `score` and `snippet`.
+- `buildGraph(db, { vault = 'all', focusId = null, depth = 'all', type = 'all', status = 'all' })` -> returns:
+  - `{ nodes: [{ id, slug, title, type, scope, projectId, status, degree, backlinksCount, outlinksCount, unresolved?, domains, triggers, tags, filePath }], edges: [{ source, target, kind }], backlinks: { [id]: [sourceIds] }, outlinks: { [id]: [targetIds] }, focusId, depth, stats: { totalNodes, totalEdges, knowledgeCount, playbookCount, rawCount, staleCount, driftedCount } }`
+  - `edges.kind` is `'wikilink' | 'evidence' | 'domain'`.
+  - When `focusId` is provided and `depth` is `1` or `2`, returns only the BFS neighborhood within `depth` hops around `focusId` (undirected traversal across both outgoing & incoming edges!).
+- `recordTelemetry(db, event)` / `getTelemetrySummary(db, projectId?)`.
+
+### `src/core/firewall.mjs`
+- `filterToolOutput({ toolName, toolInput, toolResponse, vaultDir, thresholdBytes = 8192 })` ->
+  - Preserves exact Claude Code tool output schemas!
+  - For `Bash` (`{ stdout, stderr, interrupted, isImage }`): if combined `stdout+stderr` exceeds `thresholdBytes` (or contains noisy logs), redacts & spills verbatim output to `raw/runs/<ts>-bash.log`, builds a compact diagnostic keeping errors/failures/exit summary + first/last lines + exact raw file pointer, returns `{ modified: true, updatedToolOutput: { stdout, stderr, interrupted: Boolean(toolResponse?.interrupted), isImage: Boolean(toolResponse?.isImage) }, rawPath, bytesBefore, bytesAfter, estTokensSaved, redactedCount }`.
+  - For MCP / generic string or content-block array tools: spills when > `thresholdBytes`, returns matching string or `[{ type: 'text', text }]` shape.
+  - Under threshold: returns `{ modified: false, bytesBefore, bytesAfter: bytesBefore, estTokensSaved: 0, redactedCount: 0 }`.
+
+### `src/core/compiler.mjs`
+- `detectTeachingSignal(promptText)` -> returns `{ isTeaching: boolean, confidence, extractedRule, suspectedDomains, suggestedTitle }` (matches patterns like "always ...", "never ...", "from now on ...", "next time ...", "when getting OTP ...", "don't click ..., instead ...", "remember how to ...", "the flow is ...").
+- `processEvent(db, event)` -> handles queued hook events deterministically offline (zero network):
+  - `user_teaching`: creates or updates a playbook/knowledge page with the user's explicit direction + `[[wikilinks]]`, redacts secrets, refreshes `index.md`/`log.md` and SQLite index.
+  - `trace_step`: appends redacted tool step to session trace buffer.
+  - `session_complete` / `post_compact`: inspects buffered trace steps; if >=3 meaningful browser/CLI steps succeeded, strips failed detours and compiles a clean `wiki/playbooks/<slug>.md`; if `compact_summary` present, distills architectural decisions into `wiki/knowledge/`.
+  - `tool_failure`: if a known playbook/domain was active, marks that playbook `status: drifted` and records the failing step in `log.md`.
+  - `tool_recovery`: if a previously drifted playbook step now succeeds via a new selector/command, patches the playbook's `Verified Steps` and sets `status: verified` + updates `last_verified_at` (self-healing!).
+- `runLint(db, { projectDir })` -> checks:
+  1. Git-SHA / file-change freshness for all knowledge pages with `anchors` (runs `git log -n 1 --format=%H -- <file>` locally in repo if git repo, else mtime check; marks drifted files `status: stale`).
+  2. Unresolved `[[wikilinks]]`, orphan pages (0 incoming/outgoing links), drifted playbooks.
+  - Returns `{ stalePages, driftedPlaybooks, orphans, unresolvedLinks, checkedCount }`.
+
+### `src/daemon/queue.mjs` & `src/daemon/server.mjs`
+- `enqueueEvent(event)` -> fast sync append to `${MEMWIKI_HOME}/queue.jsonl` (<5ms).
+- `drainQueue(db)` -> reads & processes pending queue events via `processEvent`, truncates/checkpoints processed lines.
+- `startDaemonServer({ port, projectDir, uiDir })` -> starts `127.0.0.1`-only HTTP server returning `{ server, port, url, close }`.
+  - Endpoints:
+    - `GET /api/health` -> `{ ok: true, localOnly: true, host: '127.0.0.1', port, version: '0.1.0' }`
+    - `GET /api/projects` -> `{ projects, activeProjectId }`
+    - `GET /api/stats?projectId=` -> telemetry + vault counts
+    - `GET /api/graph?vault=all&focus=&depth=all&type=all&status=all` -> graph JSON
+    - `GET /api/pages?vault=all&type=all&q=&status=all` -> page list
+    - `GET /api/page?id=<id>` -> full page object (with `rawMarkdown`, `frontmatter`, `body`, `wikilinks`, `backlinks`, `outlinks`)
+    - `POST /api/page` -> create/update page `{ scope, projectDir?, type, title, slug?, body, triggers?, domains?, tools?, anchors?, tags?, status?, rawMarkdown? }` (auto-redacts & reindexes)
+    - `DELETE /api/page?id=<id>` -> deletes page & reindexes
+    - `POST /api/search` -> `{ query, domain?, tool?, scope?, projectId?, limit? }`
+    - `POST /api/ingest/event` -> enqueues event & triggers async drain, responds `202 { queued: true }` in <10ms
+    - `POST /api/lint` -> runs `runLint` & returns report
+    - `POST /api/export-skills` -> exports verified playbooks to Claude Code skills
+    - `GET /` and `GET /assets/*` -> serves `src/ui/index.html` and any local UI assets with zero external CDN dependencies.
+
+---
+
+## 4. File Ownership Split (Strict — Zero Overlap!)
+
+- **Delegate A (Codex `gpt-6.2-astra`):**
+  - `src/core/paths.mjs`
+  - `src/core/redactor.mjs`
+  - `src/core/markdown.mjs`
+  - `src/core/wiki.mjs`
+  - `src/core/index-db.mjs`
+  - `src/core/firewall.mjs`
+  - `src/core/compiler.mjs`
+  - `src/daemon/queue.mjs`
+  - `src/daemon/server.mjs`
+  - `test/core.test.mjs`
+- **Delegate B (Claude `claude-sonnet-5-5`):**
+  - `src/hooks/hook-runner.mjs`
+  - `src/hooks/session-start.mjs`
+  - `src/hooks/user-prompt-submit.mjs`
+  - `src/hooks/pre-tool-use.mjs`
+  - `src/hooks/post-tool-use.mjs`
+  - `src/hooks/post-tool-failure.mjs`
+  - `src/hooks/pre-compact.mjs`
+  - `src/hooks/post-compact.mjs`
+  - `src/hooks/session-end.mjs`
+  - `src/cli/commands.mjs`
+  - `bin/memwiki.mjs`
+  - `src/ui/index.html` (Minimal Obsidian-style MD Preview + Traversable Force-Directed Graph UI!)
+  - `plugin/.claude-plugin/plugin.json`
+  - `plugin/hooks/hooks.json`
+  - `plugin/skills/memwiki-ingest/SKILL.md`
+  - `plugin/skills/memwiki-teach/SKILL.md`
+  - `plugin/skills/memwiki-lint/SKILL.md`
+  - `plugin/skills/memwiki-handoff/SKILL.md`
+  - `README.md`
+  - `test/e2e-hooks-and-ui.test.mjs`

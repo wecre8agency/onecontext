@@ -1,0 +1,27 @@
+{
+  "name": "memwiki",
+  "version": "0.1.0",
+  "description": "Local-first Dual-Track Karpathy LLM Wiki, Procedural Playbook Engine, and Cache-Safe Token Firewall for Claude Code",
+  "type": "module",
+  "bin": {
+    "memwiki": "./bin/memwiki.mjs"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "daemon": "node ./bin/memwiki.mjs daemon start"
+  },
+  "keywords": [
+    "claude-code",
+    "llm-wiki",
+    "karpathy",
+    "local-first",
+    "memory",
+    "playbooks",
+    "knowledge-graph",
+    "obsidian"
+  ],
+  "license": "MIT"
+}
