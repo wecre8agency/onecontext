@@ -1,10 +1,27 @@
 {
-  "name": "memwiki",
+  "name": "@wecre8agency/memwiki",
   "version": "0.1.0",
   "description": "Local-first Dual-Track Karpathy LLM Wiki, Procedural Playbook Engine, and Cache-Safe Token Firewall for Claude Code",
   "type": "module",
   "bin": {
     "memwiki": "./bin/memwiki.mjs"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "plugin/",
+    "README.md"
+  ],
+  "homepage": "https://memwiki.wecre8agency.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wecre8agency/memwiki.git"
+  },
+  "bugs": {
+    "url": "https://github.com/wecre8agency/memwiki/issues"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "engines": {
     "node": ">=22.5.0"
