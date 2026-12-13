@@ -4,7 +4,16 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>OneContext — Best output. One shot. Fewer tokens.</title>
-<meta name="description" content="Local-first Markdown memory and procedural playbooks for Claude Code, Codex, and Cursor. Streamline chaotic agent runs into one-shot precision." />
+<meta name="description" content="Local-first Markdown memory and procedural playbooks for Claude Code, Codex, Cursor, and OpenCode. Streamline chaotic agent runs into one-shot precision." />
+<link rel="canonical" href="https://onecontext.wecre8agency.com/" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://onecontext.wecre8agency.com/" />
+<meta property="og:title" content="OneContext — Best output. One shot. Fewer tokens." />
+<meta property="og:description" content="100% local Markdown memory, procedural playbooks, and cache-safe token firewall for Claude Code, Codex, Cursor, and OpenCode." />
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content="OneContext — Local-First Agent Memory" />
+<meta name="twitter:description" content="Install once. Every LLM you use picks up your context automatically on 127.0.0.1." />
 <style>
   :root {
     --bg: #000000;
@@ -13,8 +22,8 @@
     --line: rgba(255, 255, 255, 0.09);
     --line-strong: rgba(255, 255, 255, 0.22);
     --ink: #f7f7f8;
-    --muted: #8a8a95;
-    --faint: #52525c;
+    --muted: #9d9da8;
+    --faint: #848492;
     --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "SF Pro Display", "Segoe UI", sans-serif;
     --font-serif: Georgia, "Times New Roman", serif;
     --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -34,11 +43,17 @@
   }
   a { color: inherit; text-decoration: none; }
   button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; padding: 0; }
+  a:focus-visible, button:focus-visible, .g-node:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
 
   .wrap {
     max-width: 1040px;
     margin: 0 auto;
-    padding: 0 28px;
+    padding-left: 28px;
+    padding-right: 28px;
   }
 
   /* Quiet Top Nav */
@@ -65,21 +80,11 @@
     font-weight: 500;
     letter-spacing: -0.015em;
   }
-  .mark {
-    width: 14px;
-    height: 14px;
-    border: 1px solid rgba(255, 255, 255, 0.75);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 3px;
-  }
-  .mark::after {
-    content: "";
-    width: 4px;
-    height: 4px;
-    background: #ffffff;
-    border-radius: 50%;
+  .mark-svg {
+    width: 18px;
+    height: 18px;
+    display: block;
+    flex-shrink: 0;
   }
   .nav-r {
     display: flex;
@@ -247,7 +252,8 @@
 
   /* Section 2: Stark Pitch-Black Evolution Manifesto */
   .evo-sec {
-    padding: 84px 0 88px;
+    padding-top: 84px;
+    padding-bottom: 88px;
     text-align: center;
   }
   .evo-svg {
@@ -278,7 +284,8 @@
 
   /* Section 3: Ultra-Minimal Interactive Local Vault (Graph + MD) */
   .vault-sec {
-    padding: 64px 0 84px;
+    padding-top: 64px;
+    padding-bottom: 84px;
   }
   .sec-head {
     display: flex;
@@ -321,13 +328,14 @@
 
   .vault-grid {
     display: grid;
-    grid-template-columns: 1.05fr 1fr;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
     border: 1px solid var(--line);
     border-radius: 12px;
     overflow: hidden;
     background: var(--surface);
   }
   .g-pane {
+    min-width: 0;
     border-right: 1px solid var(--line);
     padding: 18px;
     display: flex;
@@ -346,12 +354,15 @@
   .g-foot {
     display: flex;
     justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px 12px;
     font-family: var(--font-mono);
     font-size: 10.5px;
     color: var(--faint);
   }
 
   .m-pane {
+    min-width: 0;
     padding: 24px 26px;
     display: flex;
     flex-direction: column;
@@ -409,6 +420,12 @@
     color: var(--faint);
     display: flex;
     justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+  }
+  .m-foot span:first-child {
+    overflow-wrap: anywhere;
+    min-width: 0;
   }
 
   /* Section 4: 3 Hairline Principles (No boxed card bloat) */
@@ -439,7 +456,8 @@
 
   /* Final Minimal CTA */
   .end-cta {
-    padding: 72px 0 88px;
+    padding-top: 72px;
+    padding-bottom: 88px;
     text-align: center;
   }
   .end-cta h2 {
@@ -450,28 +468,31 @@
   }
   .end-cta p {
     margin: 0 auto 26px;
-    max-width: 420px;
+    max-width: 460px;
     font-size: 14px;
     color: var(--muted);
   }
-  .waitlist {
+  .cta-actions {
     display: inline-flex;
-    gap: 8px;
+    align-items: center;
+    gap: 12px;
     flex-wrap: wrap;
     justify-content: center;
   }
-  .waitlist input {
-    width: 240px;
-    padding: 9px 14px;
-    border-radius: 999px;
-    border: 1px solid var(--line-strong);
-    background: transparent;
+  .btn-ghost {
     color: var(--ink);
-    font: inherit;
-    font-size: 13px;
-    outline: none;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 7px 16px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    white-space: nowrap;
+    transition: border-color .15s, background .15s;
   }
-  .waitlist input:focus { border-color: #fff; }
+  .btn-ghost:hover {
+    border-color: #ffffff;
+    background: rgba(255, 255, 255, 0.06);
+  }
   .waitlist-msg {
     margin-top: 14px;
     font-family: var(--font-mono);
@@ -481,23 +502,37 @@
 
   footer {
     border-top: 1px solid rgba(255, 255, 255, 0.06);
-    padding: 24px 0 38px;
+    padding-top: 24px;
+    padding-bottom: 38px;
     display: flex;
     justify-content: space-between;
+    align-items: center;
     flex-wrap: wrap;
     gap: 10px;
     font-family: var(--font-mono);
     font-size: 11px;
     color: var(--faint);
   }
+  .foot-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--ink);
+  }
 
   @media (max-width: 760px) {
     .hero { padding: 48px 0 40px; }
     .prism-stage, .prism-stage canvas { height: 220px; }
     .prism-meta { flex-direction: column; align-items: center; gap: 10px; }
-    .vault-grid, .principles { grid-template-columns: 1fr; }
+    .vault-grid, .principles { grid-template-columns: minmax(0, 1fr); }
     .g-pane { border-right: none; border-bottom: 1px solid var(--line); }
+    .m-pane { padding: 18px 16px; }
     .nav-r a:not(.nav-cta) { display: none; }
+  }
+  @media (max-width: 480px) {
+    .wrap { padding-left: 16px; padding-right: 16px; }
+    .install-row { padding: 8px 8px 8px 14px; gap: 10px; }
+    .install-row code { font-size: 11.5px; }
   }
 </style>
 </head>
@@ -505,14 +540,16 @@
 <header>
   <div class="wrap nav">
     <a class="wordmark" href="#">
-      <span class="mark"></span>
+      <svg class="mark-svg" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+        <path d="M 82 10 L 64 10 C 47 10, 38 15, 36 24 C 34 29, 28 31, 19 31 Q 16 31 16 34 L 16 42.5 Q 16 45.5 19 45.5 L 36 45.5 L 36 74 L 19 74 Q 16 74 16 77 L 16 87 Q 16 90 19 90 L 82 90 Q 85 90 85 87 L 85 77 Q 85 74 82 74 L 65 74 C 57 74, 53 69, 53 60 L 53 40 C 53 31, 57 26, 65 26 L 82 26 Q 85 26 85 23 L 85 13 Q 85 10 82 10 Z" fill="#FFFFFF"/>
+      </svg>
       <span>OneContext</span>
     </a>
     <div class="nav-r">
       <a href="#evolution">Manifesto</a>
       <a href="#vault">Graph</a>
       <a href="https://github.com/wecre8agency/onecontext" target="_blank" rel="noreferrer">GitHub</a>
-      <a class="nav-cta" href="#access">Early Access</a>
+      <a class="nav-cta" href="#access">Install</a>
     </div>
   </div>
 </header>
@@ -533,16 +570,16 @@
     <div class="wrap">
       <div class="prism-meta">
         <div class="pm-side">
-          <b id="leftVal">184k tok</b>
-          <span>raw chaos in</span>
+          <b id="leftVal">~47k tok</b>
+          <span>noisy tool logs in (bench)</span>
         </div>
-        <div class="pm-toggle">
-          <button id="tOn" class="on" type="button">Streamlined</button>
-          <button id="tOff" type="button">Raw AI</button>
+        <div class="pm-toggle" role="group" aria-label="Simulation mode">
+          <button id="tOn" class="on" type="button" aria-pressed="true">Streamlined</button>
+          <button id="tOff" type="button" aria-pressed="false">Raw AI</button>
         </div>
         <div class="pm-side right">
-          <b id="rightVal">28k tok</b>
-          <span id="rightSub">one shot out</span>
+          <b id="rightVal">371 tok</b>
+          <span id="rightSub">99% tool cut · 77% handoff cut</span>
         </div>
       </div>
 
@@ -647,10 +684,10 @@
         <div class="sec-kicker">Your Local Vault</div>
         <h2 class="sec-title">Plain Markdown. Traversable graph.</h2>
       </div>
-      <div class="vault-tabs">
-        <button class="on" data-v="all" type="button">All</button>
-        <button data-v="personal" type="button">Personal</button>
-        <button data-v="project" type="button">Project</button>
+      <div class="vault-tabs" role="group" aria-label="Vault filter">
+        <button class="on" data-v="all" type="button" aria-pressed="true">All</button>
+        <button data-v="personal" type="button" aria-pressed="false">Personal</button>
+        <button data-v="project" type="button" aria-pressed="false">Project</button>
       </div>
     </div>
 
@@ -679,7 +716,7 @@
       <div>
         <div class="pr-num">02</div>
         <h3>Cache-safe token firewall.</h3>
-        <p>Noisy build, test, and DOM outputs spill silently to local disk while your warm prompt cache stays intact at 0.1&times; cost.</p>
+        <p>Noisy build, test, and JSON outputs spill silently to local disk while your static prompt prefix stays untouched for cheaper cached reads.</p>
       </div>
       <div>
         <div class="pr-num">03</div>
@@ -694,18 +731,23 @@
   <!-- MINIMAL ACCESS -->
   <section class="end-cta wrap" id="access">
     <h2>Command your models.</h2>
-    <p>Open local core for Claude Code today. Join early access for Codex, Cursor, OpenCode, and Token Leak Radar.</p>
-    <form class="waitlist" id="wlForm">
-      <input type="email" id="wlEmail" placeholder="you@domain.com" required />
-      <button class="btn-white" type="submit">Early Access</button>
-    </form>
-    <div class="waitlist-msg" id="wlMsg">Local Markdown · Zero telemetry · MIT core</div>
+    <p>Local core runs today across Claude Code, Codex, Cursor, and OpenCode. Reach out for team workspaces and Token Leak Radar.</p>
+    <div class="cta-actions">
+      <a class="btn-white" href="mailto:hello@wecre8agency.com?subject=OneContext%20Team%20Access">Request Team Access</a>
+      <a class="btn-ghost" href="https://github.com/wecre8agency/onecontext" target="_blank" rel="noreferrer">View on GitHub</a>
+    </div>
+    <div class="waitlist-msg">Local Markdown · Zero telemetry · MIT core · hello@wecre8agency.com</div>
   </section>
 </main>
 
 <footer class="wrap">
-  <span>OneContext</span>
-  <span>· Local Context · Procedural Playbooks · 127.0.0.1</span>
+  <span class="foot-brand">
+    <svg class="mark-svg" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+      <path d="M 82 10 L 64 10 C 47 10, 38 15, 36 24 C 34 29, 28 31, 19 31 Q 16 31 16 34 L 16 42.5 Q 16 45.5 19 45.5 L 36 45.5 L 36 74 L 19 74 Q 16 74 16 77 L 16 87 Q 16 90 19 90 L 82 90 Q 85 90 85 87 L 85 77 Q 85 74 82 74 L 65 74 C 57 74, 53 69, 53 60 L 53 40 C 53 31, 57 26, 65 26 L 82 26 Q 85 26 85 23 L 85 13 Q 85 10 82 10 Z" fill="#FFFFFF"/>
+    </svg>
+    <span>OneContext</span>
+  </span>
+  <span>Local Context · Procedural Playbooks · 127.0.0.1</span>
 </footer>
 
 <script>
@@ -752,8 +794,12 @@ function cubic(a, b, c, d, t) {
   return m*m*m*a + 3*m*m*t*b + 3*m*t*t*c + t*t*t*d;
 }
 
-function renderPrism() {
-  frame++;
+let rafId = null;
+let prismVisible = true;
+const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function drawPrismFrame(advance) {
+  if (advance) frame++;
   ctx.clearRect(0, 0, W, H);
 
   const cx = W * 0.5;
@@ -789,9 +835,9 @@ function renderPrism() {
     ctx.stroke();
   }
 
-  // 3. Rapid-fire left sparks ("धड़ाधड़" dense stream of raw tokens)
+  // 3. Rapid-fire left sparks (dense stream of raw tokens)
   for (const s of sparks) {
-    s.t = (s.t + s.speed * (streamlined ? 1 : 1.25)) % 1;
+    if (advance) s.t = (s.t + s.speed * (streamlined ? 1 : 1.25)) % 1;
     const frac = s.lane / (LANES - 1);
     const sy = H * 0.10 + frac * (H * 0.80);
     const ty = streamlined ? (cy + (frac - 0.5) * 18) : sy;
@@ -809,7 +855,6 @@ function renderPrism() {
   if (streamlined) {
     const startX = cx + lensW / 2;
 
-    // Soft beam glow
     const glow = ctx.createLinearGradient(startX, cy, W, cy);
     glow.addColorStop(0, 'rgba(255, 255, 255, 0.30)');
     glow.addColorStop(0.65, 'rgba(255, 255, 255, 0.10)');
@@ -821,7 +866,6 @@ function renderPrism() {
     ctx.lineWidth = 8;
     ctx.stroke();
 
-    // Crisp 1.4px single laser line
     const core = ctx.createLinearGradient(startX, cy, W, cy);
     core.addColorStop(0, 'rgba(255, 255, 255, 0.98)');
     core.addColorStop(0.75, 'rgba(255, 255, 255, 0.72)');
@@ -833,9 +877,8 @@ function renderPrism() {
     ctx.lineWidth = 1.4;
     ctx.stroke();
 
-    // Calm surgical light pulses gliding along the single thread
     for (const p of pulses) {
-      p.t = (p.t + p.speed) % 1;
+      if (advance) p.t = (p.t + p.speed) % 1;
       const x = startX + p.t * (W - startX);
       const a = Math.sin(p.t * Math.PI);
       const tail = ctx.createLinearGradient(x - 42, cy, x + 4, cy);
@@ -854,7 +897,7 @@ function renderPrism() {
       ctx.fill();
     }
 
-    // 5. Center Sculptural Monolith / Aperture (pure minimal glass, no heavy text)
+    // 5. Center Sculptural Monolith / Aperture
     const x0 = cx - lensW / 2;
     const y0 = cy - lensH / 2;
     const fill = ctx.createLinearGradient(x0, y0, x0 + lensW, y0 + lensH);
@@ -865,7 +908,6 @@ function renderPrism() {
     ctx.roundRect(x0, y0, lensW, lensH, 10);
     ctx.fill();
 
-    // Crisp hairline border with bright focal sheen
     const strokeG = ctx.createLinearGradient(x0, y0, x0 + lensW, y0);
     strokeG.addColorStop(0, 'rgba(255,255,255,0.22)');
     strokeG.addColorStop(0.5, 'rgba(255,255,255,0.48)');
@@ -874,7 +916,6 @@ function renderPrism() {
     ctx.lineWidth = 1;
     ctx.stroke();
 
-    // Inner focal slit & quiet wordmark
     const slitGlow = 0.45 + Math.sin(frame * 0.05) * 0.18;
     ctx.beginPath();
     ctx.moveTo(cx, y0 + 18);
@@ -889,37 +930,67 @@ function renderPrism() {
     ctx.fill();
 
     ctx.font = '500 ' + Math.max(5.5, Math.min(9, (lensW - 8) / 6.2)).toFixed(1) + 'px ui-monospace, SF Mono, Menlo, monospace';
-    ctx.fillStyle = 'rgba(255,255,255,0.58)';
+    ctx.fillStyle = 'rgba(255,255,255,0.72)';
     ctx.textAlign = 'center';
     ctx.fillText('ONECONTEXT', cx, y0 + lensH - 7);
   } else {
-    // Bypassed ghost outline
     ctx.save();
     ctx.setLineDash([3, 5]);
-    ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+    ctx.strokeStyle = 'rgba(255,255,255,0.18)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.roundRect(cx - lensW / 2, cy - lensH / 2, lensW, lensH, 10);
     ctx.stroke();
     ctx.restore();
   }
+}
 
-  requestAnimationFrame(renderPrism);
+function renderPrism() {
+  rafId = null;
+  if (!prismVisible || document.hidden) return;
+  drawPrismFrame(!reduceMotion);
+  if (!reduceMotion) rafId = requestAnimationFrame(renderPrism);
+}
+
+function startPrism() {
+  if (reduceMotion) { drawPrismFrame(false); return; }
+  if (prismVisible && !document.hidden && rafId === null) {
+    rafId = requestAnimationFrame(renderPrism);
+  }
+}
+
+function stopPrism() {
+  if (rafId !== null) {
+    cancelAnimationFrame(rafId);
+    rafId = null;
+  }
 }
 
 function setStreamMode(on) {
   streamlined = on;
-  document.getElementById('tOn').classList.toggle('on', on);
-  document.getElementById('tOff').classList.toggle('on', !on);
-  document.getElementById('rightVal').textContent = on ? '28k tok' : '184k tok';
-  document.getElementById('rightSub').textContent = on ? 'one shot out' : '3 retries · unfiltered';
+  const tOn = document.getElementById('tOn');
+  const tOff = document.getElementById('tOff');
+  tOn.classList.toggle('on', on);
+  tOff.classList.toggle('on', !on);
+  tOn.setAttribute('aria-pressed', String(on));
+  tOff.setAttribute('aria-pressed', String(!on));
+  document.getElementById('rightVal').textContent = on ? '371 tok' : '~47k tok';
+  document.getElementById('rightSub').textContent = on ? '99% tool cut · 77% handoff cut' : 'unfiltered raw output';
+  if (reduceMotion || !prismVisible) drawPrismFrame(false);
 }
 document.getElementById('tOn').onclick = () => setStreamMode(true);
 document.getElementById('tOff').onclick = () => setStreamMode(false);
-window.addEventListener('resize', resizePrism);
+window.addEventListener('resize', () => { resizePrism(); if (reduceMotion) drawPrismFrame(false); });
+document.addEventListener('visibilitychange', () => document.hidden ? stopPrism() : startPrism());
+if ('IntersectionObserver' in window) {
+  new IntersectionObserver((entries) => {
+    prismVisible = entries[0]?.isIntersecting ?? true;
+    prismVisible ? startPrism() : stopPrism();
+  }, { threshold: 0.01 }).observe(cv.parentElement);
+}
 resizePrism();
 initStream();
-renderPrism();
+startPrism();
 
 /* ================= 2. MINIMAL INTERACTIVE GRAPH + MD ================= */
 const NODES = [
@@ -963,15 +1034,24 @@ function drawVault() {
   const ns = vn.map(n => {
     const a = n.id === act, r = a ? 7.5 : 4.8;
     const lblY = n.y < 100 ? (n.y - r - 11) : (n.y + r + 15);
-    return `<g class="g-node ${a?'act':''} ${nb.has(n.id)?'':'dim'}" data-id="${n.id}">
+    return `<g class="g-node ${a?'act':''} ${nb.has(n.id)?'':'dim'}" data-id="${n.id}" role="button" tabindex="0" aria-label="${n.title} (${n.lbl})" aria-pressed="${a}">
       <circle cx="${n.x}" cy="${n.y}" r="${r+8}" fill="transparent"/>
-      <circle cx="${n.x}" cy="${n.y}" r="${r}" fill="${a ? '#ffffff' : 'rgba(255,255,255,0.58)'}" stroke="${a ? 'rgba(255,255,255,0.35)' : 'none'}" stroke-width="${a ? 6 : 0}"/>
+      <circle cx="${n.x}" cy="${n.y}" r="${r}" fill="${a ? '#ffffff' : 'rgba(255,255,255,0.68)'}" stroke="${a ? 'rgba(255,255,255,0.35)' : 'none'}" stroke-width="${a ? 6 : 0}"/>
       <text class="g-lbl" x="${n.x}" y="${lblY}" text-anchor="middle">${n.lbl}</text>
     </g>`;
   }).join('');
   const svg = document.getElementById('gSvg');
   svg.innerHTML = es + ns;
-  svg.querySelectorAll('.g-node').forEach(el => el.onclick = () => { act = el.dataset.id; drawVault(); });
+  const selectNode = (id) => { act = id; drawVault(); };
+  svg.querySelectorAll('.g-node').forEach(el => {
+    el.onclick = () => selectNode(el.dataset.id);
+    el.onkeydown = (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        selectNode(el.dataset.id);
+      }
+    };
+  });
 
   const n = NODES.find(x => x.id === act);
   const pane = document.getElementById('mPane');
@@ -979,36 +1059,53 @@ function drawVault() {
     <div class="m-tags">${n.tags.map((t,i)=>`<span class="${i===0?'hi':''}">${t}</span>`).join('')}</div>
     <h3>${n.title}</h3>
     <ol>${n.steps.map(s=>`<li>${s}</li>`).join('')}</ol>
-    <div class="wlinks">${n.links.map(id => { const t = NODES.find(x=>x.id===id); return t ? `<span class="wlink" data-go="${t.id}">[[${t.lbl}]]</span>` : ''; }).join('')}</div>
+    <div class="wlinks">${n.links.map(id => { const t = NODES.find(x=>x.id===id); return t ? `<button type="button" class="wlink" data-go="${t.id}">[[${t.lbl}]]</button>` : ''; }).join('')}</div>
     <div class="m-foot"><span>${n.foot}</span><span>MD Preview</span></div>`;
   pane.querySelectorAll('[data-go]').forEach(el => el.onclick = () => {
     act = el.dataset.go;
     if (!visNodes().some(x => x.id === act)) {
       vault = 'all';
-      document.querySelectorAll('.vault-tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === 'all'));
+      document.querySelectorAll('.vault-tabs button').forEach(b => {
+        const isAll = b.dataset.v === 'all';
+        b.classList.toggle('on', isAll);
+        b.setAttribute('aria-pressed', String(isAll));
+      });
     }
     drawVault();
   });
 }
 document.querySelectorAll('.vault-tabs button').forEach(b => b.onclick = () => {
   vault = b.dataset.v;
-  document.querySelectorAll('.vault-tabs button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.vault-tabs button').forEach(x => {
+    const isThis = x === b;
+    x.classList.toggle('on', isThis);
+    x.setAttribute('aria-pressed', String(isThis));
+  });
   drawVault();
 });
 drawVault();
 
+const INSTALL_CMD = 'gh repo clone wecre8agency/onecontext && node onecontext/bin/onecontext.mjs install';
 document.getElementById('copyBtn').onclick = async () => {
   const b = document.getElementById('copyBtn');
-  try { await navigator.clipboard.writeText('gh repo clone wecre8agency/onecontext && node onecontext/bin/onecontext.mjs install'); } catch {}
-  b.textContent = 'Copied';
+  let ok = false;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    try { await navigator.clipboard.writeText(INSTALL_CMD); ok = true; } catch {}
+  }
+  if (!ok) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = INSTALL_CMD;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      ok = document.execCommand('copy');
+      ta.remove();
+    } catch {}
+  }
+  b.textContent = ok ? 'Copied' : 'Copy failed';
   setTimeout(() => b.textContent = 'Copy', 1500);
-};
-document.getElementById('wlForm').onsubmit = (e) => {
-  e.preventDefault();
-  const em = document.getElementById('wlEmail').value.trim();
-  if (!em) return;
-  document.getElementById('wlMsg').textContent = `Noted (${em}) — connect Resend/Waitlist API before public launch.`;
-  document.getElementById('wlEmail').value = '';
 };
 </script>
 </body>
