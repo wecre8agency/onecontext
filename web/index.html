@@ -718,12 +718,10 @@ let frame = 0;
 
 const LANES = 13;
 const sparks = [];
-const dust = [];
 const pulses = [];
 
 function initStream() {
   sparks.length = 0;
-  dust.length = 0;
   pulses.length = 0;
   for (let i = 0; i < 95; i++) {
     sparks.push({
@@ -733,13 +731,6 @@ function initStream() {
       r: 0.9 + Math.random() * 1.6,
       alpha: 0.25 + Math.random() * 0.65,
       jitter: (Math.random() - 0.5) * 4
-    });
-  }
-  for (let i = 0; i < 16; i++) {
-    dust.push({
-      t: i / 16,
-      speed: 0.004 + (i % 4) * 0.0012,
-      dx: (Math.random() - 0.5) * 24
     });
   }
   for (let i = 0; i < 3; i++) {
@@ -860,17 +851,6 @@ function renderPrism() {
       ctx.beginPath();
       ctx.arc(x, cy, 2.2, 0, Math.PI * 2);
       ctx.fillStyle = `rgba(255,255,255,${a.toFixed(3)})`;
-      ctx.fill();
-    }
-
-    // Quiet filtered noise settling softly downward to local disk
-    for (const d of dust) {
-      d.t = (d.t + d.speed) % 1;
-      const x = cx + d.dx * d.t;
-      const y = (cy + lensH / 2 + 6) + d.t * (H - (cy + lensH / 2) - 14);
-      ctx.beginPath();
-      ctx.arc(x, y, 1.1, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(255,255,255,${((1 - d.t) * 0.28).toFixed(3)})`;
       ctx.fill();
     }
 
