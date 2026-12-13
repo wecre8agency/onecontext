@@ -1,0 +1,56 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import { DatabaseSync } from 'node:sqlite';
+import { createHash, randomUUID } from 'node:crypto';
+import { slugify } from './markdown.mjs';
+import { redactText } from './redactor.mjs';
+
+export const getMemWikiHome = () => path.resolve(process.env.MEMWIKI_HOME || path.join(os.homedir(), '.memwiki'));
+export const projectRoot = dir => path.resolve(dir || process.env.MEMWIKI_PROJECT_DIR || process.cwd());
+export const getPersonalVaultDir = () => path.join(getMemWikiHome(), 'personal-wiki');
+export const getProjectVaultDir = dir => path.join(projectRoot(dir), '.memwiki');
+export function getProjectId(dir) {
+  const root = projectRoot(dir);
+  return slugify(redactText(path.basename(root)).text) + '-' + createHash('sha256').update(root).digest('hex').slice(0, 6);
+}
+export function atomicWrite(file, data) {
+  const temp = file + '.' + randomUUID() + '.tmp';
+  try {
+    fs.writeFileSync(temp, data, { mode: 0o600, flag: 'wx' });
+    fs.renameSync(temp, file);
+  } finally { fs.rmSync(temp, { force: true }); }
+}
+
+// Keep synchronous read/modify/write operations consistent across hook and daemon processes.
+export function withLock(file, work) {
+  // SQLite releases its OS lock when a process dies, including after SIGKILL.
+  const lock = new DatabaseSync(file);
+  try {
+    lock.exec('PRAGMA busy_timeout=5000; BEGIN IMMEDIATE');
+    return work();
+  } finally {
+    lock.close();
+  }
+}
+export function listProjects() {
+  try { return JSON.parse(fs.readFileSync(path.join(getMemWikiHome(), 'projects.json'), 'utf8')); }
+  catch (err) { if (err.code === 'ENOENT') return []; throw err; }
+}
+export function registerProject(dir) {
+  const home = getMemWikiHome(), rootPath = projectRoot(dir);
+  if (redactText(rootPath).text !== rootPath) throw new Error('Project path contains sensitive data');
+  fs.mkdirSync(home, { recursive: true, mode: 0o700 });
+  return withLock(path.join(home, '.registry-lock'), () => {
+    const rows = listProjects();
+    const now = new Date().toISOString();
+    let record = rows.find(row => row.rootPath === rootPath);
+    if (!record) {
+      record = { id: getProjectId(rootPath), name: path.basename(rootPath), rootPath, addedAt: now };
+      rows.push(record);
+    }
+    record.lastOpenedAt = now;
+    atomicWrite(path.join(home, 'projects.json'), JSON.stringify(rows, null, 2) + '\n');
+    return record;
+  });
+}
