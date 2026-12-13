@@ -1,0 +1,246 @@
+// OneContext local MCP server: newline-delimited JSON-RPC 2.0 over stdio.
+// Zero dependencies, zero network. stdout carries protocol frames ONLY.
+import fs from 'node:fs';
+import path from 'node:path';
+import readline from 'node:readline';
+import { fileURLToPath } from 'node:url';
+import { getPersonalVaultDir, getProjectVaultDir, getProjectId, registerProject, projectRoot } from '../core/paths.mjs';
+import { ensureVault, savePage, getCompactIndex, readPageByPath } from '../core/wiki.mjs';
+import { openIndexDb, syncAllVaults, syncVaultToDb, searchPages, buildGraph } from '../core/index-db.mjs';
+import { runLint } from '../core/compiler.mjs';
+import { slugify } from '../core/markdown.mjs';
+import { redactText } from '../core/redactor.mjs';
+
+const VERSION = '0.1.0';
+const PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05'];
+const INDEX_URI = 'onecontext://index';
+
+// ------------------------------------------------------------------ helpers
+/** Nearest ancestor with a .onecontext vault; ONECONTEXT_PROJECT_DIR / explicit dir win. */
+function resolveProjectDir(explicit) {
+  if (explicit) return path.resolve(explicit);
+  if (process.env.ONECONTEXT_PROJECT_DIR) return path.resolve(process.env.ONECONTEXT_PROJECT_DIR);
+  let d = process.cwd();
+  for (let i = 0; i < 8; i++) {
+    if (fs.existsSync(path.join(d, '.onecontext', 'wiki'))) return d;
+    const up = path.dirname(d);
+    if (up === d) break;
+    d = up;
+  }
+  return process.cwd();
+}
+const list = (v) => (Array.isArray(v) ? v : typeof v === 'string' ? v.split(/[,\n]/) : []).map((s) => String(s).trim()).filter(Boolean);
+const stepList = (v) => (Array.isArray(v) ? v : typeof v === 'string' ? v.split(/\s*(?:;|\n|\s->\s)\s*/) : [])
+  .map((s) => String(s).replace(/^\s*(?:\d+[.)]|[-*])\s*/, '').trim()).filter(Boolean);
+
+function withDb(fn) {
+  const db = openIndexDb();
+  try { return fn(db); } finally { db.close?.(); }
+}
+function sectionLines(body, re) {
+  const lines = String(body || '').split('\n');
+  const start = lines.findIndex((l) => re.test(l));
+  if (start < 0) return [];
+  const out = [];
+  for (let i = start + 1; i < lines.length && !/^#{1,6}\s/.test(lines[i]); i++) if (lines[i].trim()) out.push(lines[i].trim());
+  return out;
+}
+const text = (s) => ({ content: [{ type: 'text', text: s }] });
+const json = (o) => text(JSON.stringify(o, null, 2));
+const fail = (s) => ({ ...text(s), isError: true });
+
+// ------------------------------------------------------------------ tools
+const TOOLS = [
+  {
+    name: 'onecontext_recall',
+    description: 'Recall verified local playbooks and knowledge cards (with compact steps) matching a task, domain or tool. Call this before non-trivial work and follow any returned playbook.',
+    inputSchema: {
+      type: 'object', required: ['query'], additionalProperties: false,
+      properties: {
+        query: { type: 'string', description: 'What you are about to do, in plain words.' },
+        domain: { type: 'string', description: 'Website/host the task touches, e.g. mail.google.com' },
+        tool: { type: 'string' }, scope: { type: 'string', enum: ['personal', 'project', 'all'] },
+        limit: { type: 'integer', minimum: 1, maximum: 20 },
+      },
+    },
+  },
+  {
+    name: 'onecontext_read',
+    description: 'Read one full (redacted) Markdown page by id, with its backlinks and outlinks.',
+    inputSchema: { type: 'object', required: ['id'], additionalProperties: false, properties: { id: { type: 'string', description: 'Page id from onecontext_recall, e.g. personal:playbook:gmail-otp-fetch' } } },
+  },
+  {
+    name: 'onecontext_teach',
+    description: 'Save a verified playbook or knowledge page locally after the user teaches a repeatable flow or fact. Secrets, tokens and OTPs are redacted before anything touches disk.',
+    inputSchema: {
+      type: 'object', required: ['title'], additionalProperties: false,
+      properties: {
+        title: { type: 'string' }, steps: { type: 'array', items: { type: 'string' } }, body: { type: 'string' },
+        type: { type: 'string', enum: ['playbook', 'knowledge'] }, scope: { type: 'string', enum: ['personal', 'project'] },
+        domains: { type: 'array', items: { type: 'string' } }, triggers: { type: 'array', items: { type: 'string' } },
+        tags: { type: 'array', items: { type: 'string' } }, gotchas: { type: 'array', items: { type: 'string' } },
+      },
+    },
+  },
+  {
+    name: 'onecontext_lint',
+    description: 'Audit the vaults: Git-SHA freshness of anchors, drifted playbooks, orphan pages and unresolved links.',
+    inputSchema: { type: 'object', additionalProperties: false, properties: { projectDir: { type: 'string' } } },
+  },
+];
+
+function toolRecall(a) {
+  const query = String(a.query || '').trim();
+  if (!query && !a.domain && !a.tool) return fail('query is required');
+  const dir = resolveProjectDir();
+  return withDb((db) => {
+    syncAllVaults(db, dir);
+    const hits = searchPages(db, {
+      query, domain: a.domain, tool: a.tool, scope: a.scope, projectId: getProjectId(dir),
+      limit: Math.min(20, Math.max(1, Number(a.limit) || 5)),
+    }).filter((p) => p.status === 'verified' || p.status === 'draft');
+    const results = hits.map((p) => {
+      const row = db.prepare('SELECT body FROM pages WHERE id=?').get(p.id);
+      const steps = sectionLines(row?.body, /^#{1,6}\s+(?:Verified )?Steps\s*$/i).slice(0, 12);
+      return {
+        id: p.id, title: p.title, type: p.type, scope: p.scope, status: p.status,
+        domains: p.domains, triggers: p.triggers, steps: steps.length ? steps : undefined,
+        snippet: steps.length ? undefined : p.snippet,
+      };
+    });
+    return json({ count: results.length, results });
+  });
+}
+
+function toolRead(a) {
+  const id = String(a.id || '').trim();
+  if (!id) return fail('id is required');
+  const dir = resolveProjectDir();
+  return withDb((db) => {
+    syncAllVaults(db, dir);
+    const row = db.prepare('SELECT file_path, vault_dir FROM pages WHERE id=?').get(id);
+    if (!row) return fail(`no page with id ${id}`);
+    const page = readPageByPath(row.file_path, { vaultDir: row.vault_dir });
+    const graph = buildGraph(db, { vault: 'all', focusId: id, depth: 'all' });
+    const label = (ids) => (ids || []).map((x) => graph.nodes.find((n) => n.id === x)?.title ? { id: x, title: graph.nodes.find((n) => n.id === x).title } : { id: x });
+    return text(`${page.rawMarkdown}\n\n---\nbacklinks: ${JSON.stringify(label(graph.backlinks[id]))}\noutlinks: ${JSON.stringify(label(graph.outlinks[id]))}`);
+  });
+}
+
+function toolTeach(a) {
+  const rawTitle = redactText(String(a.title || '')).text.trim();
+  if (!rawTitle) return fail('title is required');
+  const type = a.type === 'knowledge' ? 'knowledge' : 'playbook';
+  const scope = a.scope === 'project' ? 'project' : 'personal';
+  const dir = resolveProjectDir();
+  let vaultDir, meta;
+  if (scope === 'project') {
+    const rec = registerProject(dir);
+    vaultDir = getProjectVaultDir(dir);
+    meta = { scope: 'project', projectId: rec.id, projectName: rec.name };
+  } else {
+    vaultDir = getPersonalVaultDir();
+    meta = { scope: 'personal', projectId: null, projectName: 'Personal' };
+  }
+  ensureVault(vaultDir, meta);
+  const steps = stepList(a.steps), gotchas = stepList(a.gotchas), triggers = list(a.triggers);
+  const lines = [`# ${rawTitle}`, ''];
+  if (a.body && String(a.body).trim()) lines.push(String(a.body).trim(), '');
+  if (type === 'playbook') {
+    if (triggers.length) lines.push('## When to use', '', ...triggers.map((t) => `- ${t}`), '');
+    if (steps.length || !a.body) lines.push('## Verified Steps', '', ...(steps.length ? steps.map((s, i) => `${i + 1}. ${s}`) : ['1. (add steps)']), '');
+  } else if (steps.length) lines.push(...steps.map((s) => `- ${s}`), '');
+  if (gotchas.length) lines.push('## Gotchas', '', ...gotchas.map((g) => `- ${g}`), '');
+  const page = savePage(vaultDir, {
+    type, title: rawTitle, slug: slugify(rawTitle), body: lines.join('\n'), status: 'verified',
+    triggers, domains: list(a.domains).map((d) => d.toLowerCase()), tags: list(a.tags), ...meta,
+  });
+  withDb((db) => syncVaultToDb(db, vaultDir, meta));
+  return json({ saved: page.id, file: page.filePath, status: page.status });
+}
+
+async function toolLint(a) {
+  const dir = resolveProjectDir(a.projectDir);
+  const report = await withDb(async (db) => { syncAllVaults(db, dir); return runLint(db, { projectDir: dir }); });
+  return json(report);
+}
+
+const HANDLERS = { onecontext_recall: toolRecall, onecontext_read: toolRead, onecontext_teach: toolTeach, onecontext_lint: toolLint };
+
+// ------------------------------------------------------------------ resources
+function readIndex() {
+  const dir = resolveProjectDir();
+  const parts = [];
+  const personal = getCompactIndex(getPersonalVaultDir(), 4500);
+  if (personal) parts.push(`# Personal vault\n${personal}`);
+  const project = getCompactIndex(getProjectVaultDir(dir), 4500);
+  if (project) parts.push(`# Project vault (${projectRoot(dir)})\n${project}`);
+  return parts.join('\n\n') || '# OneContext\nNo vaults yet. Run `onecontext install`.';
+}
+
+// ------------------------------------------------------------------ protocol
+const ok = (id, result) => ({ jsonrpc: '2.0', id, result });
+const rpcErr = (id, code, message) => ({ jsonrpc: '2.0', id: id ?? null, error: { code, message } });
+
+/** Handle one JSON-RPC message; returns a response object or null for notifications. */
+export async function handleMessage(msg) {
+  if (!msg || typeof msg !== 'object' || msg.jsonrpc !== '2.0' || typeof msg.method !== 'string') return rpcErr(msg?.id, -32600, 'Invalid Request');
+  const { id, method } = msg;
+  const params = msg.params || {};
+  const isNote = id === undefined || id === null;
+  try {
+    switch (method) {
+      case 'initialize': return ok(id, {
+        protocolVersion: PROTOCOLS.includes(params.protocolVersion) ? params.protocolVersion : PROTOCOLS[0],
+        capabilities: { tools: { listChanged: false }, resources: { listChanged: false, subscribe: false } },
+        serverInfo: { name: 'onecontext', version: VERSION },
+        instructions: 'Call onecontext_recall before non-trivial tasks and follow verified playbooks. Call onecontext_teach when the user teaches a repeatable flow. Never pass secrets.',
+      });
+      case 'ping': return isNote ? null : ok(id, {});
+      case 'tools/list': return ok(id, { tools: TOOLS });
+      case 'tools/call': {
+        const fn = HANDLERS[params.name];
+        if (!fn) return rpcErr(id, -32602, `Unknown tool: ${params.name}`);
+        try { return ok(id, await fn(params.arguments || {})); } catch (e) { return ok(id, fail(`${params.name} failed: ${e?.message || e}`)); }
+      }
+      case 'resources/list': return ok(id, { resources: [{ uri: INDEX_URI, name: 'OneContext index', description: 'Compact personal + project index', mimeType: 'text/markdown' }] });
+      case 'resources/templates/list': return ok(id, { resourceTemplates: [] });
+      case 'resources/read':
+        if (params.uri !== INDEX_URI) return rpcErr(id, -32002, `Resource not found: ${params.uri}`);
+        return ok(id, { contents: [{ uri: INDEX_URI, mimeType: 'text/markdown', text: readIndex() }] });
+      case 'prompts/list': return ok(id, { prompts: [] });
+      default:
+        if (isNote || method.startsWith('notifications/')) return null;
+        return rpcErr(id, -32601, `Method not found: ${method}`);
+    }
+  } catch (e) {
+    return isNote ? null : rpcErr(id, -32603, String(e?.message || e));
+  }
+}
+
+/** Serve stdio until stdin closes. Never writes anything but JSON frames to stdout. */
+export function runStdio({ input = process.stdin, output = process.stdout } = {}) {
+  // Any stray console.log from core code must not corrupt the protocol stream.
+  console.log = console.info = console.debug = (...a) => console.error(...a);
+  return new Promise((resolve) => {
+    const rl = readline.createInterface({ input, crlfDelay: Infinity });
+    let chain = Promise.resolve();
+    const send = (obj) => new Promise((r) => output.write(JSON.stringify(obj) + '\n', () => r()));
+    rl.on('line', (line) => {
+      if (!line.trim()) return;
+      chain = chain.then(async () => {
+        let msg;
+        try { msg = JSON.parse(line); } catch { return send(rpcErr(null, -32700, 'Parse error')); }
+        const batch = Array.isArray(msg);
+        const replies = [];
+        for (const m of batch ? msg : [msg]) { const r = await handleMessage(m); if (r) replies.push(r); }
+        if (replies.length) await send(batch ? replies : replies[0]);
+      });
+    });
+    rl.on('close', () => chain.then(() => resolve(0)));
+  });
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  process.exit(await runStdio());
+}
