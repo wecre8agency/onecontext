@@ -1,0 +1,156 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import http from 'node:http';
+import {fileURLToPath} from 'node:url';
+import {getMemWikiHome,getPersonalVaultDir,getProjectVaultDir,projectRoot,registerProject,listProjects} from '../core/paths.mjs';
+import {ensureVault,seedStarterExamples,savePage,deletePage,readPageByPath,exportPlaybooksToClaudeSkills,vaultPath} from '../core/wiki.mjs';
+import {parseMarkdownPage} from '../core/markdown.mjs';
+import {redactText} from '../core/redactor.mjs';
+import {openIndexDb,syncAllVaults,syncVaultToDb,searchPages,buildGraph,getTelemetrySummary} from '../core/index-db.mjs';
+import {runLint} from '../core/compiler.mjs';
+import {enqueueEvent,drainQueue} from './queue.mjs';
+
+function error(status,message) {return Object.assign(new Error(message),{status});}
+async function readBody(req) {
+  const chunks=[];let length=0;
+  for await (const bytes of req) {
+    length+=bytes.length;
+    if (length>4*1024*1024) throw error(413,'Request too large');
+    chunks.push(bytes);
+  }
+  try {
+    const data=JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+    if (!data || typeof data!=='object' || Array.isArray(data)) throw new Error();
+    return data;
+  } catch {throw error(400,'Expected a JSON object');}
+}
+export async function startDaemonServer({port=Number(process.env.MEMWIKI_PORT || 41973),projectDir=projectRoot(),uiDir=fileURLToPath(new URL('../ui/',import.meta.url))}={}) {
+  const active=registerProject(projectDir);
+  const personal={vaultDir:getPersonalVaultDir(),scope:'personal',projectId:null};
+  function projectVault(root) {
+    const p=registerProject(root);
+    return {vaultDir:getProjectVaultDir(p.rootPath),scope:'project',projectId:p.id};
+  }
+  const current={vaultDir:getProjectVaultDir(active.rootPath),scope:'project',projectId:active.id};
+  for (const vault of [personal,current]) {ensureVault(vault.vaultDir,vault);seedStarterExamples(vault.vaultDir,vault);}
+  const db=openIndexDb();
+  try {syncAllVaults(db,projectDir);} catch(err) {db.close();throw err;}
+  function selectVault(data) {
+    if (data.scope==='personal' || (!data.scope && !data.projectDir && !data.projectId)) return personal;
+    if (data.scope && data.scope!=='project') throw error(400,'Invalid scope');
+    if (data.projectDir) return projectVault(data.projectDir);
+    if (!data.projectId || data.projectId===active.id) return current;
+    const record=listProjects().find(p=>p.id===data.projectId);
+    if (!record) throw error(404,'Unknown project');
+    return projectVault(record.rootPath);
+  }
+  let draining=false,closed=false;
+  function scheduleDrain() {
+    if (closed || draining) return;
+    draining=true;
+    setImmediate(()=>{
+      try {if (!closed) drainQueue(db);}
+      catch(err) {console.error('MemWiki queue:',redactText(err.message).text);}
+      finally {draining=false;}
+    });
+  }
+  const server=http.createServer(async (req,res)=>{
+    function json(code,data) {
+      res.writeHead(code,{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});
+      res.end(JSON.stringify(data));
+    }
+    try {
+      const ownPort=server.address().port, authority='127.0.0.1:'+ownPort;
+      const hosts=new Set([authority,'localhost:'+ownPort]);
+      if (!hosts.has(req.headers.host)) throw error(403,'Invalid local host');
+      if (req.headers.origin && ![...hosts].some(host=>req.headers.origin==='http://'+host)) throw error(403,'Invalid request origin');
+      if (req.headers['sec-fetch-site']==='cross-site') throw error(403,'Cross-site request refused');
+      const url=new URL(req.url,'http://'+authority), route=url.pathname;
+      const q=Object.fromEntries(url.searchParams);
+      const method=req.method;
+      if (method==='GET' && (route==='/' || route.startsWith('/assets/'))) {
+        const rel=route==='/' ? 'index.html' : decodeURIComponent(route.slice(1));
+        const file=vaultPath(uiDir,rel);
+        if (!fs.statSync(file,{throwIfNoEntry:false})?.isFile()) throw error(404,'Asset not found');
+        const mime={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.svg':'image/svg+xml','.png':'image/png','.woff2':'font/woff2'};
+        res.writeHead(200,{'content-type':mime[path.extname(file)] || 'application/octet-stream','x-content-type-options':'nosniff','referrer-policy':'no-referrer'});
+        res.end(fs.readFileSync(file));return;
+      }
+      if (method==='GET' && route==='/api/health') return json(200,{ok:true,localOnly:true,host:'127.0.0.1',port:ownPort,version:'0.1.0'});
+      if (method==='GET' && route==='/api/projects') return json(200,{projects:listProjects(),activeProjectId:active.id});
+      if (method==='GET' && route==='/api/stats') {
+        const graph=buildGraph(db,{vault:q.projectId ? 'project:'+q.projectId : 'all'});
+        const telemetry=getTelemetrySummary(db,q.projectId);
+        return json(200,{...telemetry,...graph.stats,telemetry,counts:graph.stats});
+      }
+      if (method==='GET' && route==='/api/graph') return json(200,buildGraph(db,{...q,focusId:q.focus || q.focusId || null}));
+      if (method==='GET' && route==='/api/pages') {
+        const term=(q.q || '').trim().toLowerCase();
+        let pages=buildGraph(db,q).nodes.filter(p=>!p.unresolved);
+        if (term) {
+          const ids=new Set(db.prepare('SELECT id FROM pages WHERE instr(lower(body),?)>0 OR instr(lower(title),?)>0 OR instr(lower(slug),?)>0').all(term,term,term).map(p=>p.id));
+          pages=pages.filter(p=>ids.has(p.id));
+        }
+        return json(200,{pages});
+      }
+      if ((method==='GET' || method==='DELETE') && route==='/api/page') {
+        const row=db.prepare('SELECT * FROM pages WHERE id=?').get(q.id || '');
+        if (!row) throw error(404,'Page not found');
+        const meta={vaultDir:row.vault_dir,scope:row.scope,projectId:row.project_id};
+        if (method==='DELETE') {
+          if (!['knowledge','playbook'].includes(row.type)) throw error(400,'Only wiki pages can be deleted');
+          const removed=deletePage(row.file_path,row.vault_dir);
+          syncVaultToDb(db,row.vault_dir,meta);return json(200,removed);
+        }
+        const page=readPageByPath(row.file_path,meta);
+        const graph=buildGraph(db,{focusId:page.id,depth:1});
+        return json(200,{...page,backlinks:graph.backlinks[page.id] || [],outlinks:graph.outlinks[page.id] || []});
+      }
+      if (method==='POST') {
+        const data=await readBody(req);
+        if (route==='/api/ingest/event') {
+          enqueueEvent(data);json(202,{queued:true});scheduleDrain();return;
+        }
+        if (route==='/api/search') return json(200,{results:searchPages(db,data)});
+        if (route==='/api/lint') return json(200,runLint(db,{projectDir:data.projectDir || projectDir}));
+        if (route==='/api/page') {
+          const parsed=typeof data.rawMarkdown==='string' ? parseMarkdownPage(data.rawMarkdown) : {};
+          const input={...parsed.frontmatter,...data};
+          if (!(input.title || input.slug)) throw error(400,'Page requires a title or slug');
+          const v=selectVault(input);
+          const page=savePage(v.vaultDir,{...input,...v});syncVaultToDb(db,v.vaultDir,v);
+          return json(200,page);
+        }
+        if (route==='/api/export-skills') {
+          const v=selectVault(data);
+          const target=data.targetSkillsDir || (process.env.MEMWIKI_HOME ? path.join(getMemWikiHome(),'skills') : path.join(os.homedir(),'.claude','skills'));
+          return json(200,exportPlaybooksToClaudeSkills(v.vaultDir,target));
+        }
+      }
+      throw error(404,'Route not found');
+    } catch(err) {
+      const code=err.status || (err.code==='ENOENT' ? 404 : 400);
+      if (!res.headersSent) json(code,{error:redactText(err.message).text});
+      else res.destroy();
+    }
+  });
+  try {
+    await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(port,'127.0.0.1',()=>{server.removeListener('error',reject);resolve();});});
+  } catch(err) {db.close();throw err;}
+  const boundPort=server.address().port;
+  scheduleDrain();
+  const timer=setInterval(scheduleDrain,1500);timer.unref();
+  let closing;
+  function close() {
+    if (!closing) {
+      closed=true;clearInterval(timer);
+      closing=new Promise((resolve,reject)=>server.close(err=>{
+        try {drainQueue(db);} catch(e) {err ||= e;} finally {db.close();}
+        if (err) reject(err);else resolve();
+      }));
+    }
+    return closing;
+  }
+  return {server,port:boundPort,url:'http://127.0.0.1:'+boundPort,close};
+}
