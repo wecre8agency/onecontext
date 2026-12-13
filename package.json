@@ -1,10 +1,10 @@
 {
-  "name": "@wecre8agency/memwiki",
+  "name": "@wecre8agency/onecontext",
   "version": "0.1.0",
-  "description": "Local-first Dual-Track Karpathy LLM Wiki, Procedural Playbook Engine, and Cache-Safe Token Firewall for Claude Code",
+  "description": "Local context, procedural playbooks, and a cache-safe token firewall for Claude Code",
   "type": "module",
   "bin": {
-    "memwiki": "./bin/memwiki.mjs"
+    "onecontext": "./bin/onecontext.mjs"
   },
   "files": [
     "bin/",
@@ -12,13 +12,13 @@
     "plugin/",
     "README.md"
   ],
-  "homepage": "https://memwiki.wecre8agency.com",
+  "homepage": "https://onecontext.wecre8agency.com",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/wecre8agency/memwiki.git"
+    "url": "git+https://github.com/wecre8agency/onecontext.git"
   },
   "bugs": {
-    "url": "https://github.com/wecre8agency/memwiki/issues"
+    "url": "https://github.com/wecre8agency/onecontext/issues"
   },
   "publishConfig": {
     "access": "public"
@@ -28,12 +28,11 @@
   },
   "scripts": {
     "test": "node --test test/*.test.mjs",
-    "daemon": "node ./bin/memwiki.mjs daemon start"
+    "daemon": "node ./bin/onecontext.mjs daemon start"
   },
   "keywords": [
     "claude-code",
-    "llm-wiki",
-    "karpathy",
+    "local-context",
     "local-first",
     "memory",
     "playbooks",

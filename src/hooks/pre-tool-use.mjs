@@ -34,7 +34,7 @@ await runHook('pre-tool-use', async (input) => {
   if (!fresh.length) { writeState(input.session_id, { ...state, domainMap }); return; }
 
   let ctx = formatHits(fresh, {
-    header: 'MemWiki playbook on file for this action (user-taught, redacted):', maxChars: 1700, stepMax: 5,
+    header: 'OneContext playbook on file for this action (user-taught, redacted):', maxChars: 1700, stepMax: 5,
   });
   const gotchas = fresh.flatMap((h) => gotchasOf(h.body));
   if (gotchas.length) ctx = clip(`${ctx}\n  Gotchas on file:\n${gotchas.map((g) => `    ${g}`).join('\n')}`, 2000);

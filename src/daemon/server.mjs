@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
 import {fileURLToPath} from 'node:url';
-import {getMemWikiHome,getPersonalVaultDir,getProjectVaultDir,projectRoot,registerProject,listProjects} from '../core/paths.mjs';
+import {getOneContextHome,getPersonalVaultDir,getProjectVaultDir,projectRoot,registerProject,listProjects} from '../core/paths.mjs';
 import {ensureVault,seedStarterExamples,savePage,deletePage,readPageByPath,exportPlaybooksToClaudeSkills,vaultPath} from '../core/wiki.mjs';
 import {parseMarkdownPage} from '../core/markdown.mjs';
 import {redactText} from '../core/redactor.mjs';
@@ -25,7 +25,7 @@ async function readBody(req) {
     return data;
   } catch {throw error(400,'Expected a JSON object');}
 }
-export async function startDaemonServer({port=Number(process.env.MEMWIKI_PORT || 41973),projectDir=projectRoot(),uiDir=fileURLToPath(new URL('../ui/',import.meta.url))}={}) {
+export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT || 41973),projectDir=projectRoot(),uiDir=fileURLToPath(new URL('../ui/',import.meta.url))}={}) {
   const active=registerProject(projectDir);
   const personal={vaultDir:getPersonalVaultDir(),scope:'personal',projectId:null};
   function projectVault(root) {
@@ -51,7 +51,7 @@ export async function startDaemonServer({port=Number(process.env.MEMWIKI_PORT ||
     draining=true;
     setImmediate(()=>{
       try {if (!closed) drainQueue(db);}
-      catch(err) {console.error('MemWiki queue:',redactText(err.message).text);}
+      catch(err) {console.error('OneContext queue:',redactText(err.message).text);}
       finally {draining=false;}
     });
   }
@@ -124,7 +124,7 @@ export async function startDaemonServer({port=Number(process.env.MEMWIKI_PORT ||
         }
         if (route==='/api/export-skills') {
           const v=selectVault(data);
-          const target=data.targetSkillsDir || (process.env.MEMWIKI_HOME ? path.join(getMemWikiHome(),'skills') : path.join(os.homedir(),'.claude','skills'));
+          const target=data.targetSkillsDir || (process.env.ONECONTEXT_HOME ? path.join(getOneContextHome(),'skills') : path.join(os.homedir(),'.claude','skills'));
           return json(200,exportPlaybooksToClaudeSkills(v.vaultDir,target));
         }
       }

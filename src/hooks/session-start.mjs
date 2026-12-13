@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// SessionStart: inject the compact wiki index (<= 9,500 chars) as factual
+// SessionStart: inject the compact context index (<= 9,500 chars) as factual
 // additionalContext, report watchPaths, and make sure the local daemon runs.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -42,7 +42,7 @@ await runHook('session-start', async (input) => {
   const hso = { hookEventName: 'SessionStart', watchPaths };
   if (cacheWarm || vaults.length === 0) return { hookSpecificOutput: hso };
 
-  const header = 'MemWiki local index (user-verified notes on disk; each entry is a page under wiki/):';
+  const header = 'OneContext local index (user-verified notes on disk; each entry is a page under wiki/):';
   let budget = CTX_LIMIT - header.length - 120;
   const parts = [];
   for (const v of vaults) {

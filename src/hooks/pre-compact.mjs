@@ -9,7 +9,7 @@ await runHook('pre-compact', async (input) => {
   const pages = scanVaults(cwd, { types: ['playbooks', 'knowledge'] });
   const active = Object.entries(state.active || {});
   const lines = [
-    'Compaction focus (kept by the local MemWiki):',
+    'Compaction focus (kept by the local OneContext):',
     '- Keep verified decisions with their reason, and say which facts are verified versus assumed.',
     '- Keep symbol anchors as path/to/file:symbol, exact commands that worked, and exact error strings still unresolved.',
     '- Keep the current goal, the next concrete step, and files already changed.',

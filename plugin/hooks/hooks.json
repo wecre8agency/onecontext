@@ -1,5 +1,5 @@
 {
-  "description": "MemWiki: local wiki recall, playbook hints, token firewall, async knowledge compilation",
+  "description": "OneContext: local wiki recall, playbook hints, token firewall, async knowledge compilation",
   "hooks": {
     "SessionStart": [
       {
@@ -7,7 +7,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${MEMWIKI_ROOT:-${CLAUDE_PLUGIN_ROOT}/..}/src/hooks/session-start.mjs\"",
+            "command": "node \"${ONECONTEXT_ROOT:-${CLAUDE_PLUGIN_ROOT}/..}/src/hooks/session-start.mjs\"",
             "timeout": 5
           }
         ]
@@ -18,7 +18,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${MEMWIKI_ROOT:-${CLAUDE_PLUGIN_ROOT}/..}/src/hooks/user-prompt-submit.mjs\"",
+            "command": "node \"${ONECONTEXT_ROOT:-${CLAUDE_PLUGIN_ROOT}/..}/src/hooks/user-prompt-submit.mjs\"",
             "timeout": 4
           }
         ]
@@ -30,7 +30,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${MEMWIKI_ROOT:-${CLAUDE_PLUGIN_ROOT}/..}/src/hooks/pre-tool-use.mjs\"",
+            "command": "node \"${ONECONTEXT_ROOT:-${CLAUDE_PLUGIN_ROOT}/..}/src/hooks/pre-tool-use.mjs\"",
             "timeout": 3
           }
         ]
@@ -42,7 +42,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${MEMWIKI_ROOT:-${CLAUDE_PLUGIN_ROOT}/..}/src/hooks/post-tool-use.mjs\"",
+            "command": "node \"${ONECONTEXT_ROOT:-${CLAUDE_PLUGIN_ROOT}/..}/src/hooks/post-tool-use.mjs\"",
             "timeout": 4
           }
         ]
@@ -54,7 +54,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${MEMWIKI_ROOT:-${CLAUDE_PLUGIN_ROOT}/..}/src/hooks/post-tool-failure.mjs\"",
+            "command": "node \"${ONECONTEXT_ROOT:-${CLAUDE_PLUGIN_ROOT}/..}/src/hooks/post-tool-failure.mjs\"",
             "timeout": 3
           }
         ]
@@ -65,7 +65,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${MEMWIKI_ROOT:-${CLAUDE_PLUGIN_ROOT}/..}/src/hooks/pre-compact.mjs\"",
+            "command": "node \"${ONECONTEXT_ROOT:-${CLAUDE_PLUGIN_ROOT}/..}/src/hooks/pre-compact.mjs\"",
             "timeout": 4
           }
         ]
@@ -76,7 +76,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${MEMWIKI_ROOT:-${CLAUDE_PLUGIN_ROOT}/..}/src/hooks/post-compact.mjs\"",
+            "command": "node \"${ONECONTEXT_ROOT:-${CLAUDE_PLUGIN_ROOT}/..}/src/hooks/post-compact.mjs\"",
             "timeout": 3
           }
         ]
@@ -87,7 +87,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${MEMWIKI_ROOT:-${CLAUDE_PLUGIN_ROOT}/..}/src/hooks/session-end.mjs\"",
+            "command": "node \"${ONECONTEXT_ROOT:-${CLAUDE_PLUGIN_ROOT}/..}/src/hooks/session-end.mjs\"",
             "timeout": 2
           }
         ]

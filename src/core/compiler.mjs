@@ -27,7 +27,7 @@ function resolveVault(e) {
       candidate = path.dirname(candidate);
     }
   }
-  if (!dir && (e.scope === 'project' || process.env.MEMWIKI_PROJECT_DIR)) dir=projectRoot();
+  if (!dir && (e.scope === 'project' || process.env.ONECONTEXT_PROJECT_DIR)) dir=projectRoot();
   if (e.scope === 'personal' || !dir) return {vaultDir:getPersonalVaultDir(),scope:'personal',projectId:null};
   const project = registerProject(dir);
   return {vaultDir:getProjectVaultDir(dir),scope:'project',projectId:project.id};
@@ -47,7 +47,7 @@ function evidence(vault,subdir,event) {
 function related(vault,slug,domains) {
   const pages = listVaultPages(vault.vaultDir,vault).filter(p=>p.slug!==slug && ['knowledge','playbook'].includes(p.type));
   pages.sort((a,b)=>Number(b.domains?.some(d=>domains.includes(d)))-Number(a.domains?.some(d=>domains.includes(d))));
-  return 'Related: [[' + (pages[0]?.id || 'index') + '|' + (pages[0]?.title || 'Wiki index') + ']]';
+  return 'Related: [[' + (pages[0]?.id || 'index') + '|' + (pages[0]?.title || 'Context Index') + ']]';
 }
 function withRecovery(body,failed,replacement) {
   const lines = body.trimEnd().split('\n');

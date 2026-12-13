@@ -31,7 +31,7 @@ export function filterToolOutput({toolName,toolInput,toolResponse,vaultDir=getPe
   const raw = bash ? String(safe.stdout || '') + (safe.stdout && safe.stderr ? '\n' : '') + String(safe.stderr || '') : typeof safe === 'string' ? safe : JSON.stringify(safe);
   const filename = Date.now() + '-' + randomUUID() + '-' + slugify(redactText(toolName).text).slice(0,48) + '.log';
   const artifact = writeRawArtifact(vaultDir,'runs',filename,raw);
-  const footer = '[MemWiki full redacted output: ' + artifact.absPath + ']';
+  const footer = '[OneContext full redacted output: ' + artifact.absPath + ']';
   let updatedToolOutput;
   if (bash) {
     updatedToolOutput = {stdout:[compact(String(safe.stdout || '')),footer].filter(Boolean).join('\n'),stderr:compact(String(safe.stderr || '')),interrupted:Boolean(toolResponse.interrupted),isImage:Boolean(toolResponse.isImage)};

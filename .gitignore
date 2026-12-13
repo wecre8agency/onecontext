@@ -4,8 +4,8 @@ node_modules/
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm
-.memwiki/raw/
-.memwiki/.memwiki-lock
+.onecontext/raw/
+.onecontext/.onecontext-lock
 tmp/
 
 .vercel

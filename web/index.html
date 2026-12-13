@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>MemWiki — Best output. One shot. Fewer tokens.</title>
+<title>OneContext — Best output. One shot. Fewer tokens.</title>
 <meta name="description" content="Local-first Markdown memory and procedural playbooks for Claude Code, Codex, and Cursor. Streamline chaotic agent runs into one-shot precision." />
 <style>
   :root {
@@ -506,12 +506,12 @@
   <div class="wrap nav">
     <a class="wordmark" href="#">
       <span class="mark"></span>
-      <span>MemWiki</span>
+      <span>OneContext</span>
     </a>
     <div class="nav-r">
       <a href="#evolution">Manifesto</a>
       <a href="#vault">Graph</a>
-      <a href="https://github.com/wecre8agency/memwiki" target="_blank" rel="noreferrer">GitHub</a>
+      <a href="https://github.com/wecre8agency/onecontext" target="_blank" rel="noreferrer">GitHub</a>
       <a class="nav-cta" href="#access">Early Access</a>
     </div>
   </div>
@@ -547,7 +547,7 @@
       </div>
 
       <div class="install-row">
-        <code><i>$</i>gh repo clone wecre8agency/memwiki &amp;&amp; node memwiki/bin/memwiki.mjs init</code>
+        <code><i>$</i>gh repo clone wecre8agency/onecontext &amp;&amp; node onecontext/bin/onecontext.mjs init</code>
         <button class="btn-white" id="copyBtn" type="button">Copy</button>
       </div>
       <div class="hero-quiet">Claude Code plugin live · Codex, Cursor &amp; OpenCode next · Zero cloud storage</div>
@@ -704,8 +704,8 @@
 </main>
 
 <footer class="wrap">
-  <span>MemWiki</span>
-  <span>Karpathy LLM Wiki · Local Procedural Memory · 127.0.0.1</span>
+  <span>OneContext</span>
+  <span>· Local Context · Procedural Playbooks · 127.0.0.1</span>
 </footer>
 
 <script>
@@ -908,10 +908,10 @@ function renderPrism() {
     ctx.fillStyle = '#ffffff';
     ctx.fill();
 
-    ctx.font = '500 9px ui-monospace, SF Mono, Menlo, monospace';
+    ctx.font = '500 ' + Math.max(5.5, Math.min(9, (lensW - 8) / 6.2)).toFixed(1) + 'px ui-monospace, SF Mono, Menlo, monospace';
     ctx.fillStyle = 'rgba(255,255,255,0.58)';
     ctx.textAlign = 'center';
-    ctx.fillText('MEMWIKI', cx, y0 + lensH - 7);
+    ctx.fillText('ONECONTEXT', cx, y0 + lensH - 7);
   } else {
     // Bypassed ghost outline
     ctx.save();
@@ -943,25 +943,25 @@ renderPrism();
 
 /* ================= 2. MINIMAL INTERACTIVE GRAPH + MD ================= */
 const NODES = [
-  { id: 'index', lbl: 'index.md', title: 'Wiki Index', type: 'index', v: 'all', x: 210, y: 132,
+  { id: 'index', lbl: 'index.md', title: 'Context Index', type: 'index', v: 'all', x: 210, y: 132,
     tags: ['catalog', 'cache-safe'], steps: ['Compact catalog (<9.5K chars) injected once on startup.', 'Links every compiled playbook and verified knowledge card.'],
     links: ['otp', 'auth', 'rules', 'rel'], foot: 'wiki/index.md' },
   { id: 'otp', lbl: 'gmail-otp-fetch', title: 'Fetch OTP from Gmail', type: 'playbook', v: 'personal', x: 92, y: 66,
     tags: ['playbook', 'personal', 'mail.google.com'],
     steps: ['Open mail.google.com and search in:anywhere subject:code.', 'Read newest sender thread and copy 6-digit code.', 'OTP digits & cookies scrubbed before disk write.'],
-    links: ['rules', 'raw'], foot: '~/.memwiki/personal-wiki/wiki/playbooks/gmail-otp-fetch.md' },
+    links: ['rules', 'raw'], foot: '~/.onecontext/personal/wiki/playbooks/gmail-otp-fetch.md' },
   { id: 'rules', lbl: 'browser-rules', title: 'Browser Navigation Rules', type: 'playbook', v: 'personal', x: 82, y: 194,
     tags: ['playbook', 'personal'],
     steps: ['Prefer ARIA roles over brittle CSS selectors.', 'Mark drifted on failure and self-heal on recovery.'],
-    links: ['otp', 'index'], foot: '~/.memwiki/personal-wiki/wiki/playbooks/browser-rules.md' },
+    links: ['otp', 'index'], foot: '~/.onecontext/personal/wiki/playbooks/browser-rules.md' },
   { id: 'auth', lbl: 'auth-architecture', title: 'Auth Architecture', type: 'knowledge', v: 'project', x: 326, y: 68,
     tags: ['knowledge', 'git-anchored'],
     steps: ['Loopback-only 127.0.0.1 daemon with host/origin guards.', 'Anchored to Git SHA — auto-flags stale after code changes.'],
-    links: ['rel', 'index'], foot: '.memwiki/wiki/knowledge/auth-architecture.md' },
+    links: ['rel', 'index'], foot: '.onecontext/wiki/knowledge/auth-architecture.md' },
   { id: 'rel', lbl: 'release-check', title: 'One-Shot Release Check', type: 'playbook', v: 'project', x: 332, y: 192,
     tags: ['playbook', 'project'],
     steps: ['Run npm test; spill noisy logs into raw/runs/.', 'Validate plugin manifest strictly before push.'],
-    links: ['auth', 'raw'], foot: '.memwiki/wiki/playbooks/release-check.md' },
+    links: ['auth', 'raw'], foot: '.onecontext/wiki/playbooks/release-check.md' },
   { id: 'raw', lbl: 'raw/trace-01', title: 'Redacted Session Trace', type: 'raw', v: 'personal', x: 210, y: 230,
     tags: ['immutable', '0 secrets'],
     steps: ['Verbatim 1-hop evidence stored locally on disk.', 'Secrets, tokens, and OTPs stripped deterministically.'],
@@ -1019,7 +1019,7 @@ drawVault();
 
 document.getElementById('copyBtn').onclick = async () => {
   const b = document.getElementById('copyBtn');
-  try { await navigator.clipboard.writeText('gh repo clone wecre8agency/memwiki && node memwiki/bin/memwiki.mjs init'); } catch {}
+  try { await navigator.clipboard.writeText('gh repo clone wecre8agency/onecontext && node onecontext/bin/onecontext.mjs init'); } catch {}
   b.textContent = 'Copied';
   setTimeout(() => b.textContent = 'Copy', 1500);
 };

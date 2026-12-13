@@ -1,10 +1,10 @@
 {
-  "name": "memwiki",
+  "name": "onecontext",
   "version": "0.1.0",
-  "description": "Local-first LLM wiki for Claude Code: a Karpathy-style dual-track knowledge wiki, self-healing procedural playbooks, and a cache-safe token firewall. Zero network, zero dependencies.",
+  "description": "Local context for Claude Code with linked Markdown notes, self-healing procedural playbooks, and a cache-safe token firewall. Zero network, zero dependencies.",
   "author": {
-    "name": "MemWiki"
+    "name": "OneContext"
   },
   "license": "MIT",
-  "keywords": ["memory", "llm-wiki", "playbooks", "token-firewall", "obsidian", "local-first"]
+  "keywords": ["memory", "local-context", "playbooks", "token-firewall", "obsidian", "local-first"]
 }

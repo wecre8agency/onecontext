@@ -1,4 +1,4 @@
-// MemWiki CLI. Core modules are imported lazily so `help` and `install-plugin`
+// OneContext CLI. Core modules are imported lazily so `help` and `install-plugin`
 // work even before the vault exists. Zero dependencies, zero network.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -13,21 +13,21 @@ export const ROOT = path.resolve(HERE, '..', '..');
 const DEFAULT_PORT = 41973;
 const VERSION = '0.1.0';
 
-const home = () => path.resolve(process.env.MEMWIKI_HOME || path.join(os.homedir(), '.memwiki'));
-const personalDir = () => path.join(home(), 'personal-wiki');
-const port = () => Number(process.env.MEMWIKI_PORT) || (() => { try { return JSON.parse(fs.readFileSync(path.join(home(), 'daemon.json'), 'utf8')).port; } catch { return DEFAULT_PORT; } })();
+const home = () => path.resolve(process.env.ONECONTEXT_HOME || path.join(os.homedir(), '.onecontext'));
+const personalDir = () => path.join(home(), 'personal');
+const port = () => Number(process.env.ONECONTEXT_PORT) || (() => { try { return JSON.parse(fs.readFileSync(path.join(home(), 'daemon.json'), 'utf8')).port; } catch { return DEFAULT_PORT; } })();
 
 async function core(rel) {
   return import(pathToFileURL(path.join(ROOT, 'src', rel)).href);
 }
 
-/** Nearest ancestor with a .memwiki vault; else the given/cwd directory. */
+/** Nearest ancestor with a .onecontext vault; else the given/cwd directory. */
 function projectDirFor(explicit) {
-  const start = path.resolve(explicit || process.env.MEMWIKI_PROJECT_DIR || process.cwd());
-  if (explicit || process.env.MEMWIKI_PROJECT_DIR) return start;
+  const start = path.resolve(explicit || process.env.ONECONTEXT_PROJECT_DIR || process.cwd());
+  if (explicit || process.env.ONECONTEXT_PROJECT_DIR) return start;
   let d = start;
   for (let i = 0; i < 8; i++) {
-    if (fs.existsSync(path.join(d, '.memwiki', 'wiki'))) return d;
+    if (fs.existsSync(path.join(d, '.onecontext', 'wiki'))) return d;
     const up = path.dirname(d);
     if (up === d) break;
     d = up;
@@ -76,9 +76,9 @@ function makeIo(io = {}) {
   };
 }
 
-const HELP = `memwiki ${VERSION} - local-first LLM wiki, playbooks and token firewall for Claude Code
+const HELP = `onecontext ${VERSION} - local context, playbooks and token firewall for Claude Code
 
-Usage: memwiki <command> [options]
+Usage: onecontext <command> [options]
 
   init [dir]                       Create personal + project vaults with starter pages
   daemon start|stop|status         Run the 127.0.0.1-only server (UI + API)
@@ -92,7 +92,7 @@ Usage: memwiki <command> [options]
   status [--json]                  Daemon, vault counts, queue, telemetry
   export-skills [--to dir] [--user] [--scope personal|project|all]
 
-Env: MEMWIKI_HOME (default ~/.memwiki), MEMWIKI_PROJECT_DIR, MEMWIKI_PORT (default ${DEFAULT_PORT})`;
+Env: ONECONTEXT_HOME (default ~/.onecontext), ONECONTEXT_PROJECT_DIR, ONECONTEXT_PORT (default ${DEFAULT_PORT})`;
 
 // ------------------------------------------------------------------ commands
 async function cmdInit(args, { out }) {
@@ -113,14 +113,14 @@ async function cmdInit(args, { out }) {
   const db = idx.openIndexDb();
   const n = idx.syncAllVaults(db, dir);
   db.close?.();
-  out(`MemWiki initialised`);
+  out(`OneContext initialised`);
   out(`  personal vault : ${personal}`);
   out(`  project vault  : ${projectVault}  (raw/ is git-ignored)`);
   out(`  starter pages  : ${seeded} created, ${n} indexed`);
   out('');
   out('Next:');
-  out('  memwiki daemon start        # then open the printed URL');
-  out('  memwiki install-plugin      # hook it into Claude Code');
+  out('  onecontext daemon start        # then open the printed URL');
+  out('  onecontext install-plugin      # hook it into Claude Code');
   return 0;
 }
 
@@ -136,12 +136,12 @@ function removePidFiles() {
 /** Foreground server process (what `daemon start` spawns detached). */
 async function daemonRun(args, { out }) {
   const server = await core('daemon/server.mjs');
-  const wantPort = Number(args.values.port) || Number(process.env.MEMWIKI_PORT) || DEFAULT_PORT;
+  const wantPort = Number(args.values.port) || Number(process.env.ONECONTEXT_PORT) || DEFAULT_PORT;
   const projectDir = projectDirFor();
   const started = await server.startDaemonServer({ port: wantPort, projectDir, uiDir: path.join(ROOT, 'src', 'ui') });
   const info = { pid: process.pid, port: started.port || wantPort, startedAt: new Date().toISOString() };
   await writePidFiles(info);
-  if (!args.values.quiet) out(`memwiki daemon listening on http://127.0.0.1:${info.port}`);
+  if (!args.values.quiet) out(`onecontext daemon listening on http://127.0.0.1:${info.port}`);
   let stopping = false;
   const stop = async () => {
     if (stopping) return;
@@ -161,7 +161,7 @@ async function cmdDaemon(args, { out, err }) {
   if (sub === 'start') {
     const health = await daemonHealth();
     if (health) { out(`already running: http://127.0.0.1:${health.port}`); return 0; }
-    const child = spawn(process.execPath, [path.join(ROOT, 'bin', 'memwiki.mjs'), 'daemon', 'run', '--quiet'], {
+    const child = spawn(process.execPath, [path.join(ROOT, 'bin', 'onecontext.mjs'), 'daemon', 'run', '--quiet'], {
       detached: true, stdio: 'ignore', env: process.env, cwd: process.cwd(),
     });
     child.unref();
@@ -195,13 +195,13 @@ async function cmdDaemon(args, { out, err }) {
 
 async function cmdOpen(_args, { out }) {
   const h = await daemonHealth();
-  out(h ? `http://127.0.0.1:${h.port}` : 'daemon is not running. Start it with: memwiki daemon start');
+  out(h ? `http://127.0.0.1:${h.port}` : 'daemon is not running. Start it with: onecontext daemon start');
   return h ? 0 : 1;
 }
 
 async function cmdInstallPlugin(args, { out, err }) {
   const pluginDir = path.join(ROOT, 'plugin');
-  out(`MemWiki plugin directory: ${pluginDir}`);
+  out(`OneContext plugin directory: ${pluginDir}`);
   out('');
   out('Try it for one session (changes nothing in ~/.claude):');
   out(`  claude --plugin-dir "${pluginDir}"`);
@@ -211,27 +211,27 @@ async function cmdInstallPlugin(args, { out, err }) {
   out('');
   if (!args.values.apply) {
     out('Install for your user account (opt-in, writes to ~/.claude via the claude CLI):');
-    out('  memwiki install-plugin --apply');
+    out('  onecontext install-plugin --apply');
     out('    1. creates a local marketplace at ' + path.join(home(), 'marketplace'));
-    out('    2. claude plugin marketplace add / claude plugin install memwiki@memwiki-local');
-    out('    3. sets MEMWIKI_ROOT in ~/.claude/settings.json so hooks find ' + path.join(ROOT, 'src', 'hooks'));
+    out('    2. claude plugin marketplace add / claude plugin install onecontext@onecontext-local');
+    out('    3. sets ONECONTEXT_ROOT in ~/.claude/settings.json so hooks find ' + path.join(ROOT, 'src', 'hooks'));
     out('  Add --dry-run to print those steps without running them.');
     return 0;
   }
   const dry = !!args.values['dry-run'];
   const market = path.join(home(), 'marketplace');
   const manifest = {
-    name: 'memwiki-local',
+    name: 'onecontext-local',
     owner: { name: 'local' },
-    plugins: [{ name: 'memwiki', source: './plugin', description: 'Local-first LLM wiki, playbooks and token firewall' }],
+    plugins: [{ name: 'onecontext', source: './plugin', description: 'Local context, playbooks and token firewall' }],
   };
   const settingsDir = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
   const settingsFile = path.join(settingsDir, 'settings.json');
   const steps = [
     `write ${path.join(market, '.claude-plugin', 'marketplace.json')} and symlink ${path.join(market, 'plugin')} -> ${pluginDir}`,
     `claude plugin marketplace add "${market}"`,
-    'claude plugin install memwiki@memwiki-local',
-    `set env.MEMWIKI_ROOT=${ROOT} in ${settingsFile} (backup kept as settings.json.memwiki.bak)`,
+    'claude plugin install onecontext@onecontext-local',
+    `set env.ONECONTEXT_ROOT=${ROOT} in ${settingsFile} (backup kept as settings.json.onecontext.bak)`,
   ];
   if (dry) { out('Would run:'); steps.forEach((s) => out('  - ' + s)); return 0; }
 
@@ -243,14 +243,14 @@ async function cmdInstallPlugin(args, { out, err }) {
   const run = (a) => spawnSync('claude', a, { stdio: 'inherit', env: process.env });
   let r = run(['plugin', 'marketplace', 'add', market]);
   if (r.status !== 0) { err('claude plugin marketplace add failed'); return 1; }
-  r = run(['plugin', 'install', 'memwiki@memwiki-local']);
+  r = run(['plugin', 'install', 'onecontext@onecontext-local']);
   if (r.status !== 0) { err('claude plugin install failed'); return 1; }
   fs.mkdirSync(settingsDir, { recursive: true });
   let settings = {};
-  try { settings = JSON.parse(fs.readFileSync(settingsFile, 'utf8')); fs.copyFileSync(settingsFile, settingsFile + '.memwiki.bak'); } catch { /* new file */ }
-  settings.env = { ...(settings.env || {}), MEMWIKI_ROOT: ROOT };
+  try { settings = JSON.parse(fs.readFileSync(settingsFile, 'utf8')); fs.copyFileSync(settingsFile, settingsFile + '.onecontext.bak'); } catch { /* new file */ }
+  settings.env = { ...(settings.env || {}), ONECONTEXT_ROOT: ROOT };
   fs.writeFileSync(settingsFile, JSON.stringify(settings, null, 2) + '\n');
-  out('Installed memwiki@memwiki-local. Restart Claude Code to load the hooks.');
+  out('Installed onecontext@onecontext-local. Restart Claude Code to load the hooks.');
   return 0;
 }
 
@@ -371,8 +371,8 @@ async function cmdStatus(args, { out }) {
   } catch (e) { info.coreError = String(e.message || e); }
   try { info.queue = fs.readFileSync(path.join(home(), 'queue.jsonl'), 'utf8').split('\n').filter(Boolean).length; } catch { /* none */ }
   if (args.values.json) { out(JSON.stringify(info, null, 2)); return 0; }
-  out(`memwiki ${VERSION}  home: ${info.home}`);
-  out(`daemon : ${info.daemon.running ? info.daemon.url : 'stopped (memwiki daemon start)'}`);
+  out(`onecontext ${VERSION}  home: ${info.home}`);
+  out(`daemon : ${info.daemon.running ? info.daemon.url : 'stopped (onecontext daemon start)'}`);
   for (const v of info.vaults) out(`${v.scope.padEnd(8)} : ${v.exists ? `${v.knowledge} knowledge, ${v.playbooks} playbooks, ${v.drifted} drifted, ${v.stale} stale` : 'not initialised'}  ${v.dir}`);
   out(`queue  : ${info.queue} pending`);
   if (info.telemetry) out(`telemetry: ${JSON.stringify(info.telemetry)}`);
@@ -423,8 +423,8 @@ export async function main(argv = process.argv.slice(2), ioOverride) {
   const fn = table[cmd];
   if (!fn) { io.err(`unknown command: ${cmd}\n`); io.out(HELP); return 2; }
   try { return (await fn(args, io)) ?? 0; } catch (e) {
-    io.err(`memwiki ${cmd}: ${e?.message || e}`);
-    if (process.env.MEMWIKI_DEBUG) io.err(String(e?.stack || ''));
+    io.err(`onecontext ${cmd}: ${e?.message || e}`);
+    if (process.env.ONECONTEXT_DEBUG) io.err(String(e?.stack || ''));
     return 1;
   }
 }

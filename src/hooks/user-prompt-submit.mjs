@@ -44,7 +44,7 @@ await runHook('user-prompt-submit', async (input) => {
   // unless they are the top hit (so repeated asks are still answered, cache-stably).
   const fresh = hits.filter((h, i) => i === 0 || !injected.has(h.id));
   const additionalContext = formatHits(fresh, {
-    header: 'MemWiki local notes matching this request (taught by the user earlier; secrets are redacted):',
+    header: 'OneContext local notes matching this request (taught by the user earlier; secrets are redacted):',
     maxChars: 2600, stepMax: 6,
   });
   if (fresh.length) {

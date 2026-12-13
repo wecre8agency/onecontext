@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
-import {getMemWikiHome,getPersonalVaultDir,getProjectVaultDir,getProjectId,registerProject,listProjects} from '../src/core/paths.mjs';
+import {getOneContextHome,getPersonalVaultDir,getProjectVaultDir,getProjectId,registerProject,listProjects} from '../src/core/paths.mjs';
 import {redactText,redactObject} from '../src/core/redactor.mjs';
 import {slugify,serializeMarkdownPage,parseMarkdownPage,extractWikilinks} from '../src/core/markdown.mjs';
 import {ensureVault,seedStarterExamples,savePage,deletePage,readPageByPath,writeRawArtifact,getCompactIndex,listVaultPages,exportPlaybooksToClaudeSkills} from '../src/core/wiki.mjs';
@@ -14,15 +14,15 @@ import {detectTeachingSignal,processEvent,runLint} from '../src/core/compiler.mj
 import {enqueueEvent,drainQueue} from '../src/daemon/queue.mjs';
 import {startDaemonServer} from '../src/daemon/server.mjs';
 
-const envNames=['MEMWIKI_HOME','MEMWIKI_PROJECT_DIR'];
+const envNames=['ONECONTEXT_HOME','ONECONTEXT_PROJECT_DIR'];
 let temp,home,project,personal,db,oldEnv;
 const personalMeta={scope:'personal',projectId:null};
 const add=(slug,body,extra={})=>savePage(personal,{...personalMeta,slug,title:slug,body,...extra});
 beforeEach(()=>{
   oldEnv=envNames.map(k=>process.env[k]);
-  temp=fs.mkdtempSync(path.join(os.tmpdir(),'memwiki-core-'));
-  home=process.env.MEMWIKI_HOME=path.join(temp,'home');
-  project=process.env.MEMWIKI_PROJECT_DIR=path.join(temp,'repo');
+  temp=fs.mkdtempSync(path.join(os.tmpdir(),'onecontext-core-'));
+  home=process.env.ONECONTEXT_HOME=path.join(temp,'home');
+  project=process.env.ONECONTEXT_PROJECT_DIR=path.join(temp,'repo');
   fs.mkdirSync(project);personal=getPersonalVaultDir();db=openIndexDb();
 });
 afterEach(()=>{
@@ -57,7 +57,7 @@ test('markdown round-trips fields, aliases and fenced code',()=>{
   assert.equal(slugify('  Café / Notes!'),'cafe-notes');
 });
 test('isolated vault creation, seeded tracks, immutable raw, CRUD, bounded catalog and skill export',()=>{
-  assert.equal(getMemWikiHome(),home);assert.equal(getProjectVaultDir(),path.join(project,'.memwiki'));
+  assert.equal(getOneContextHome(),home);assert.equal(getProjectVaultDir(),path.join(project,'.onecontext'));
   assert.match(getProjectId(),/^repo-[0-9a-f]{6}$/);
   assert.equal(registerProject().id,registerProject(project).id);assert.equal(listProjects().length,1);
   for (const [vault,meta] of [[personal,personalMeta],[getProjectVaultDir(),{scope:'project',projectId:getProjectId()}]]) {
@@ -81,7 +81,7 @@ test('isolated vault creation, seeded tracks, immutable raw, CRUD, bounded catal
   const log=fs.readFileSync(path.join(personal,'wiki/log.md'),'utf8');assert.match(log,/create \| A new note/);assert.match(log,/delete \| case/);
   add('unverified','draft',{type:'playbook'});
   const {exported}=exportPlaybooksToClaudeSkills(personal,path.join(temp,'skills'));assert.equal(exported.length,2);
-  assert.match(parseMarkdownPage(fs.readFileSync(exported[0],'utf8')).frontmatter.name,/^memwiki-/);
+  assert.match(parseMarkdownPage(fs.readFileSync(exported[0],'utf8')).frontmatter.name,/^onecontext-/);
 });
 test('SQLite FTS, domain and trigger boosts, scoped updates and deletions',()=>{
   const first=add('exact','Read the guide',{triggers:['matching trigger'],domains:['example.test'],tools:['Bash']});

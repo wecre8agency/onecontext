@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MemWiki</title>
+<title>OneContext</title>
 <meta name="color-scheme" content="dark light">
 <style>
 :root{
@@ -236,7 +236,7 @@ textarea#editor:focus{border-color:var(--accent)}
 <body class="v-split">
 
 <header id="top">
-  <div class="brand"><i></i><span>memwiki</span></div>
+  <div class="brand"><i></i><span>OneContext</span></div>
   <select id="vault" class="sel" aria-label="Vault or project"></select>
   <button id="searchBtn" class="searchbtn" aria-label="Search (Command K)">
     <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="M10.5 10.5 14 14"/></svg>
@@ -323,7 +323,7 @@ textarea#editor:focus{border-color:var(--accent)}
 <script>
 'use strict';
 /* ====================================================================
-   MemWiki UI — zero dependencies, 100% offline. Sections:
+   OneContext UI — zero dependencies, 100% offline. Sections:
    1 utils/api · 2 markdown · 3 graph engine · 4 app state & traversal
    5 page view/editor · 6 search · 7 modals/popovers · 8 boot
    ==================================================================== */
@@ -334,8 +334,8 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const slugify = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '');
 const store = {
-  get(k, d) { try { const v = localStorage.getItem('memwiki.' + k); return v === null ? d : v; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem('memwiki.' + k, v); } catch { /* private mode */ } },
+  get(k, d) { try { const v = localStorage.getItem('onecontext.' + k); return v === null ? d : v; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('onecontext.' + k, v); } catch { /* private mode */ } },
 };
 async function api(method, path, body) {
   const res = await fetch(path, { method, headers: body ? { 'content-type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined });
@@ -902,7 +902,7 @@ async function applyView({ fit } = {}) {
   Graph.setData(dispNodes, edges.filter((e) => keepIds.has(e.source) && keepIds.has(e.target)), { fit: fit ?? S.depth !== 'global' });
   Graph.setSelected(S.sel);
   const msg = $('#gmsg');
-  if (!S.full.nodes.length) { msg.style.display = 'flex'; msg.innerHTML = `<div><h2 style="color:var(--text2);font-weight:600;margin:0 0 6px">No pages yet</h2>Run <code>memwiki init</code> or press <b>+ Teach</b> to save the first playbook.</div>`; }
+  if (!S.full.nodes.length) { msg.style.display = 'flex'; msg.innerHTML = `<div><h2 style="color:var(--text2);font-weight:600;margin:0 0 6px">No pages yet</h2>Run <code>onecontext init</code> or press <b>+ Teach</b> to save the first playbook.</div>`; }
   else if (!dispNodes.length) { msg.style.display = 'flex'; msg.textContent = 'Nothing matches these filters.'; }
   else msg.style.display = 'none';
 }
@@ -1034,7 +1034,7 @@ function renderDoc() {
   $('#mPrev').setAttribute('aria-pressed', String(!S.edit)); $('#mEdit').setAttribute('aria-pressed', String(S.edit));
   $('#saveBtn').style.display = S.edit ? '' : 'none';
   if (!p) { doc.innerHTML = `<div class="empty"><h2>Select a note</h2>Click any node in the graph, or press ⌘K to search.</div>`; $('#mdPath').textContent = ''; return; }
-  $('#mdPath').textContent = (p.filePath || '').replace(/^.*?(\.memwiki|personal-wiki)\//, '$1/');
+  $('#mdPath').textContent = (p.filePath || '').replace(/^.*?\/(\.onecontext(?:\/personal)?|personal)\/(?=wiki\/|raw\/)/, '$1/');
   $('#mdPath').title = p.filePath || '';
   const head = `<h1 class="title">${esc(p.title || p.slug || p.id)}</h1><div class="meta">${metaHtml(p)}</div>`;
   if (S.edit) {
@@ -1202,7 +1202,7 @@ async function exportSkills() {
     } else body.scope = 'personal';
     const r = await api('POST', '/api/export-skills', body);
     const files = r.exported || [];
-    const where = files[0] ? files[0].replace(/\/memwiki-[^/]+\/SKILL\.md$/, '') : '';
+    const where = files[0] ? files[0].replace(/\/onecontext-[^/]+\/SKILL\.md$/, '') : '';
     toast(files.length ? `Exported ${files.length} playbook${files.length > 1 ? 's' : ''} → ${where}` : 'No verified playbooks to export yet', 4200);
   } catch (e) { toast('Export failed: ' + e.message, 4200); }
 }
@@ -1355,7 +1355,7 @@ setInterval(async () => {
     lastSig = sigOf({ nodes: S.full.nodes });
   } catch (e) {
     const m = $('#gmsg'); m.style.display = 'flex';
-    m.innerHTML = `<div><h2 style="color:var(--text2);font-weight:600;margin:0 0 6px">Can't reach the MemWiki daemon</h2>Start it with <code>memwiki daemon start</code>, then reload.<br><small>${esc(e.message)}</small></div>`;
+    m.innerHTML = `<div><h2 style="color:var(--text2);font-weight:600;margin:0 0 6px">Can't reach the OneContext daemon</h2>Start it with <code>onecontext daemon start</code>, then reload.<br><small>${esc(e.message)}</small></div>`;
   }
 })();
 </script>

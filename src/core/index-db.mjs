@@ -1,12 +1,12 @@
 import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
-import { getMemWikiHome, getPersonalVaultDir, getProjectVaultDir, getProjectId, listProjects, projectRoot } from './paths.mjs';
+import { getOneContextHome, getPersonalVaultDir, getProjectVaultDir, getProjectId, listProjects, projectRoot } from './paths.mjs';
 import { listVaultPages } from './wiki.mjs';
 import { slugify } from './markdown.mjs';
 import { redactObject, redactText } from './redactor.mjs';
 
-export function openIndexDb(dbPath = path.join(getMemWikiHome(),'index.sqlite')) {
+export function openIndexDb(dbPath = path.join(getOneContextHome(),'index.sqlite')) {
   if (dbPath !== ':memory:') fs.mkdirSync(path.dirname(dbPath),{recursive:true,mode:0o700});
   const db = new DatabaseSync(dbPath);
   db.exec("PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL;");
@@ -43,7 +43,7 @@ export function syncVaultToDb(db,vaultDir,meta = {}) {
 export function syncAllVaults(db,projectDir) {
   let count = syncVaultToDb(db,getPersonalVaultDir(),{scope:'personal'});
   const projects = new Map(listProjects().map(p => [p.id,p.rootPath]));
-  if (projectDir || process.env.MEMWIKI_PROJECT_DIR) projects.set(getProjectId(projectDir),projectRoot(projectDir));
+  if (projectDir || process.env.ONECONTEXT_PROJECT_DIR) projects.set(getProjectId(projectDir),projectRoot(projectDir));
   for (const [projectId,dir] of projects) count += syncVaultToDb(db,getProjectVaultDir(dir),{scope:'project',projectId});
   return count;
 }

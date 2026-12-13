@@ -11,11 +11,11 @@ import { openIndexDb } from '../src/core/index-db.mjs';
 import { drainQueue } from '../src/daemon/queue.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const BIN = path.join(ROOT, 'bin', 'memwiki.mjs');
+const BIN = path.join(ROOT, 'bin', 'onecontext.mjs');
 const HOOKS_DIR = path.join(ROOT, 'src', 'hooks');
 
 function mkEnv() {
-  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'memwiki-e2e-'));
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'onecontext-e2e-'));
   const home = path.join(base, 'home');
   const project = path.join(base, 'demo-project');
   fs.mkdirSync(home, { recursive: true });
@@ -23,10 +23,10 @@ function mkEnv() {
   fs.writeFileSync(path.join(project, 'app.js'), 'export const version = 1;\n');
   const env = {
     ...process.env,
-    MEMWIKI_HOME: home,
-    MEMWIKI_PROJECT_DIR: project,
-    MEMWIKI_NO_AUTOSTART: '1',
-    MEMWIKI_PORT: '1', // unreachable port so hooks cleanly fall back to local queue/core unless overridden
+    ONECONTEXT_HOME: home,
+    ONECONTEXT_PROJECT_DIR: project,
+    ONECONTEXT_NO_AUTOSTART: '1',
+    ONECONTEXT_PORT: '1', // unreachable port so hooks cleanly fall back to local queue/core unless overridden
   };
   return { base, home, project, env, cleanup: () => fs.rmSync(base, { recursive: true, force: true }) };
 }
@@ -34,7 +34,7 @@ function mkEnv() {
 function runCli(args, env, cwd) {
   return spawnSync(process.execPath, [BIN, ...args], {
     env,
-    cwd: cwd || env.MEMWIKI_PROJECT_DIR,
+    cwd: cwd || env.ONECONTEXT_PROJECT_DIR,
     encoding: 'utf8',
     timeout: 10000,
   });
@@ -44,7 +44,7 @@ function runHookScript(scriptName, payload, env) {
   const started = Date.now();
   const res = spawnSync(process.execPath, [path.join(HOOKS_DIR, scriptName)], {
     env,
-    cwd: env.MEMWIKI_PROJECT_DIR,
+    cwd: env.ONECONTEXT_PROJECT_DIR,
     input: JSON.stringify(payload),
     encoding: 'utf8',
     timeout: 6000,
@@ -85,9 +85,9 @@ test('CLI lifecycle: init, teach (with secret redaction), search, lint, status, 
   try {
     const init = runCli(['init', ctx.project], ctx.env);
     assert.equal(init.status, 0, init.stderr);
-    assert.match(init.stdout, /MemWiki initialised/i);
-    assert.ok(fs.existsSync(path.join(ctx.home, 'personal-wiki', 'wiki', 'index.md')));
-    assert.ok(fs.existsSync(path.join(ctx.project, '.memwiki', 'wiki', 'index.md')));
+    assert.match(init.stdout, /OneContext initialised/i);
+    assert.ok(fs.existsSync(path.join(ctx.home, 'personal', 'wiki', 'index.md')));
+    assert.ok(fs.existsSync(path.join(ctx.project, '.onecontext', 'wiki', 'index.md')));
 
     const teach = runCli([
       'teach',
@@ -100,7 +100,7 @@ test('CLI lifecycle: init, teach (with secret redaction), search, lint, status, 
     ], ctx.env);
     assert.equal(teach.status, 0, teach.stderr);
 
-    const savedFile = path.join(ctx.home, 'personal-wiki', 'wiki', 'playbooks', 'portal-otp-login.md');
+    const savedFile = path.join(ctx.home, 'personal', 'wiki', 'playbooks', 'portal-otp-login.md');
     assert.ok(fs.existsSync(savedFile), 'playbook markdown written to personal vault');
     const savedMd = fs.readFileSync(savedFile, 'utf8');
     assert.ok(!savedMd.includes('482913'), 'OTP code must be redacted before disk write');
@@ -122,7 +122,7 @@ test('CLI lifecycle: init, teach (with secret redaction), search, lint, status, 
     const skillsDir = path.join(ctx.base, 'exported-skills');
     const exp = runCli(['export-skills', '--to', skillsDir, '--scope', 'personal'], ctx.env);
     assert.equal(exp.status, 0, exp.stderr);
-    assert.ok(fs.existsSync(path.join(skillsDir, 'memwiki-portal-otp-login', 'SKILL.md')));
+    assert.ok(fs.existsSync(path.join(skillsDir, 'onecontext-portal-otp-login', 'SKILL.md')));
   } finally {
     ctx.cleanup();
   }
@@ -167,13 +167,13 @@ test('Claude Code hooks E2E: SessionStart cache-awareness, teach-once recall, Pr
     assert.equal(teachPrompt.status, 0, teachPrompt.stderr);
 
     // Drain offline queue just like the background daemon does
-    process.env.MEMWIKI_HOME = ctx.home;
-    process.env.MEMWIKI_PROJECT_DIR = ctx.project;
+    process.env.ONECONTEXT_HOME = ctx.home;
+    process.env.ONECONTEXT_PROJECT_DIR = ctx.project;
     const db = openIndexDb(path.join(ctx.home, 'index.sqlite'));
     drainQueue(db);
 
     // Verify queue compiled a playbook AND scrubbed 918273 everywhere
-    const personalPlaybooksDir = path.join(ctx.home, 'personal-wiki', 'wiki', 'playbooks');
+    const personalPlaybooksDir = path.join(ctx.home, 'personal', 'wiki', 'playbooks');
     const allPlaybooks = fs.readdirSync(personalPlaybooksDir).map((f) => fs.readFileSync(path.join(personalPlaybooksDir, f), 'utf8')).join('\n');
     assert.ok(!allPlaybooks.includes('918273'), 'raw OTP must never persist in playbooks');
     assert.match(allPlaybooks, /in:anywhere/i);
@@ -271,18 +271,18 @@ test('Claude Code hooks E2E: SessionStart cache-awareness, teach-once recall, Pr
     drainQueue(db);
     db.close();
   } finally {
-    delete process.env.MEMWIKI_HOME;
-    delete process.env.MEMWIKI_PROJECT_DIR;
+    delete process.env.ONECONTEXT_HOME;
+    delete process.env.ONECONTEXT_PROJECT_DIR;
     ctx.cleanup();
   }
 });
 
 test('Local 127.0.0.1 Daemon + Minimal Obsidian Graph & MD Preview UI serving and traversal', async () => {
   const ctx = mkEnv();
-  const prevHome = process.env.MEMWIKI_HOME;
-  const prevProj = process.env.MEMWIKI_PROJECT_DIR;
-  process.env.MEMWIKI_HOME = ctx.home;
-  process.env.MEMWIKI_PROJECT_DIR = ctx.project;
+  const prevHome = process.env.ONECONTEXT_HOME;
+  const prevProj = process.env.ONECONTEXT_PROJECT_DIR;
+  process.env.ONECONTEXT_HOME = ctx.home;
+  process.env.ONECONTEXT_PROJECT_DIR = ctx.project;
 
   const daemon = await startDaemonServer({
     port: 0,
@@ -302,7 +302,7 @@ test('Local 127.0.0.1 Daemon + Minimal Obsidian Graph & MD Preview UI serving an
     const badOrigin = await reqJson(daemon.port, 'GET', '/api/health', undefined, { origin: 'https://evil.example' });
     assert.equal(badOrigin.status, 403);
 
-    // 3. Graph API returns starter Karpathy Wiki nodes, edges, and supports 1-hop BFS traversal
+    // 3. Graph API returns starter context nodes, edges, and supports 1-hop BFS traversal
     const fullGraph = await reqJson(daemon.port, 'GET', '/api/graph?vault=all');
     assert.equal(fullGraph.status, 200);
     assert.ok(fullGraph.json.nodes.length >= 4);
@@ -344,8 +344,8 @@ test('Local 127.0.0.1 Daemon + Minimal Obsidian Graph & MD Preview UI serving an
     assert.ok(projGraph.json.nodes.some((n) => n.slug === 'auth-architecture'));
   } finally {
     await daemon.close();
-    if (prevHome === undefined) delete process.env.MEMWIKI_HOME; else process.env.MEMWIKI_HOME = prevHome;
-    if (prevProj === undefined) delete process.env.MEMWIKI_PROJECT_DIR; else process.env.MEMWIKI_PROJECT_DIR = prevProj;
+    if (prevHome === undefined) delete process.env.ONECONTEXT_HOME; else process.env.ONECONTEXT_HOME = prevHome;
+    if (prevProj === undefined) delete process.env.ONECONTEXT_PROJECT_DIR; else process.env.ONECONTEXT_PROJECT_DIR = prevProj;
     ctx.cleanup();
   }
 });

@@ -10,7 +10,7 @@ const dirs = ['raw/traces', 'raw/corrections', 'raw/runs', 'wiki/knowledge', 'wi
 const listFields = ['triggers', 'domains', 'tools', 'anchors', 'evidence', 'tags'];
 const statuses = new Set(['verified','drifted','stale','draft']);
 function metaFor(dir, meta = {}) {
-  const scope = meta.scope || (path.resolve(dir) === getPersonalVaultDir() || path.basename(dir) === 'personal-wiki' ? 'personal' : 'project');
+  const scope = meta.scope || (path.resolve(dir) === getPersonalVaultDir() || path.basename(dir) === 'personal' ? 'personal' : 'project');
   const projectId = scope === 'personal' ? null : meta.projectId || getProjectId(path.dirname(path.resolve(dir)));
   return { scope, projectId };
 }
@@ -32,14 +32,14 @@ export function vaultPath(dir, relative) {
 export function ensureVault(vaultDir, meta = {}) {
   const {scope} = metaFor(vaultDir, meta);
   for (const name of dirs) fs.mkdirSync(vaultPath(vaultDir, name), { recursive: true, mode: 0o700 });
-  initial(vaultPath(vaultDir,'CLAUDE.md'), '# MemWiki vault\n\nKeep redacted evidence in raw/. Write durable facts in wiki/knowledge/ and repeatable procedures in wiki/playbooks/. Link related pages with [[wikilinks]], cite raw evidence and verify steps before marking them verified.\n');
-  initial(vaultPath(vaultDir,'wiki/index.md'), '# Wiki index\n');
+  initial(vaultPath(vaultDir,'CLAUDE.md'), '# OneContext vault\n\nKeep redacted evidence in raw/. Write durable facts in wiki/knowledge/ and repeatable procedures in wiki/playbooks/. Link related pages with [[wikilinks]], cite raw evidence and verify steps before marking them verified.\n');
+  initial(vaultPath(vaultDir,'wiki/index.md'), '# Context Index\n');
   initial(vaultPath(vaultDir,'wiki/log.md'), '# Wiki log\n');
   if (scope === 'project') {
     const ignore = vaultPath(vaultDir,'.gitignore');
-    initial(ignore, 'raw/\n.memwiki-lock*\n');
+    initial(ignore, 'raw/\n.onecontext-lock*\n');
     const existing = fs.readFileSync(ignore,'utf8');
-    const missing = ['raw/','.memwiki-lock*'].filter(rule=>!existing.split(/\r?\n/).includes(rule));
+    const missing = ['raw/','.onecontext-lock*'].filter(rule=>!existing.split(/\r?\n/).includes(rule));
     if (missing.length) fs.appendFileSync(ignore,'\n' + missing.join('\n') + '\n');
   }
 }
@@ -61,7 +61,7 @@ export function readPageByPath(filePath, meta = {}) {
   const type = raw ? 'raw' : index ? 'index' : rel.startsWith('wiki/playbooks/') ? 'playbook' : 'knowledge';
   const slug = raw ? rel : index ? 'index' : path.basename(abs, '.md');
   const id = prefix(identity) + ':' + type + ':' + slug;
-  return { ...fm, ...identity, id, slug, type, title: fm.title || (index ? 'Wiki index' : path.basename(abs)), status: fm.status || 'verified', ...parsed, rawMarkdown, filePath: abs, vaultDir: path.resolve(vaultDir) };
+  return { ...fm, ...identity, id, slug, type, title: fm.title || (index ? 'Context Index' : path.basename(abs)), status: fm.status || 'verified', ...parsed, rawMarkdown, filePath: abs, vaultDir: path.resolve(vaultDir) };
 }
 function walk(dir, deep = false) {
   if (!fs.existsSync(dir)) return [];
@@ -79,7 +79,7 @@ export function listVaultPages(vaultDir, meta = {}) {
   return files.map(file => readPageByPath(file,{ ...meta,vaultDir }));
 }
 function catalog(vaultDir, meta) {
-  const lines = ['# Wiki index',''];
+  const lines = ['# Context Index',''];
   let len = lines.join('\n').length;
   for (const page of listVaultPages(vaultDir, meta)) {
     if (page.type === 'index') continue;
@@ -134,12 +134,12 @@ export function savePage(vaultDir, pageInput) {
   const input = redactObject({...parsed.frontmatter, ...pageInput, body: pageInput.body ?? parsed.body}).value;
   const meta = metaFor(vaultDir, {...input.frontmatter,...input});
   ensureVault(vaultDir,meta);
-  return withLock(vaultPath(vaultDir,'.memwiki-lock'),() => persist(vaultDir,input,meta));
+  return withLock(vaultPath(vaultDir,'.onecontext-lock'),() => persist(vaultDir,input,meta));
 }
 export function deletePage(filePath,vaultDir) {
   const rel = path.relative(vaultDir,path.resolve(filePath));
   if (!/^wiki\/(?:knowledge|playbooks)\/[^/]+\.md$/.test(rel)) throw new Error('Only wiki pages can be deleted');
-  return withLock(vaultPath(vaultDir,'.memwiki-lock'),() => {
+  return withLock(vaultPath(vaultDir,'.onecontext-lock'),() => {
     const page = readPageByPath(filePath,{vaultDir});
     fs.unlinkSync(vaultPath(vaultDir,rel)); catalog(vaultDir,page); log(vaultDir,'delete',page.title);
     return {deleted:true,id:page.id};
@@ -165,7 +165,7 @@ export function exportPlaybooksToClaudeSkills(vaultDir,targetSkillsDir) {
   const exported = [];
   for (const page of listVaultPages(vaultDir,{})) {
     if (page.type !== 'playbook' || page.status !== 'verified') continue;
-    const name = 'memwiki-' + page.slug;
+    const name = 'onecontext-' + page.slug;
     const file = vaultPath(targetSkillsDir,path.join(name,'SKILL.md'));
     fs.mkdirSync(path.dirname(file),{recursive:true,mode:0o700});
     atomicWrite(file,serializeMarkdownPage({name,description:page.title + (page.triggers.length ? '. Use for ' + page.triggers.join(', ') : '')},page.body));
@@ -176,7 +176,7 @@ export function exportPlaybooksToClaudeSkills(vaultDir,targetSkillsDir) {
 export function seedStarterExamples(vaultDir, meta = {}) {
   const identity = metaFor(vaultDir,meta);
   ensureVault(vaultDir,identity);
-  return withLock(vaultPath(vaultDir,'.memwiki-lock'),() => {
+  return withLock(vaultPath(vaultDir,'.onecontext-lock'),() => {
     if (listVaultPages(vaultDir,identity).some(p => p.type !== 'index')) return [];
     const personal = identity.scope === 'personal';
     const examples = personal ? [

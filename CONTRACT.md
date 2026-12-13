@@ -1,27 +1,27 @@
-# MemWiki v0.1 — Internal Module & API Contract
+# OneContext v0.1 — Internal Module & API Contract
 
 **Hard constraints (both builders must obey):**
 - Pure **Node.js ESM** (`"type": "module"`, Node 25.8.0 installed, compatible with Node >=22.5).
 - **ZERO external npm dependencies** — use Node built-ins only (`node:fs`, `node:path`, `node:os`, `node:http`, `node:crypto`, `node:child_process`, `node:sqlite`, `node:test`, `node:assert`).
-- **100% Local-First:** Never make outbound network requests by default. Daemon binds strictly to `127.0.0.1` (default port `41973`, override via `MEMWIKI_PORT`).
+- **100% Local-First:** Never make outbound network requests by default. Daemon binds strictly to `127.0.0.1` (default port `41973`, override via `ONECONTEXT_PORT`).
 - All filesystem roots honor env overrides for isolated testing:
-  - `MEMWIKI_HOME` (default: `path.join(os.homedir(), '.memwiki')`)
-  - `MEMWIKI_PROJECT_DIR` (default: `process.cwd()`)
+  - `ONECONTEXT_HOME` (default: `path.join(os.homedir(), '.onecontext')`)
+  - `ONECONTEXT_PROJECT_DIR` (default: `process.cwd()`)
 
 ---
 
-## 1. Vault Directory Layout on Disk (Karpathy 3-Layer Dual-Track Wiki)
+## 1. Vault Directory Layout on Disk (Local Context and Procedural Playbooks)
 
-- Personal vault: `${MEMWIKI_HOME}/personal-wiki/`
+- Personal vault: `${ONECONTEXT_HOME}/personal/`
   - `CLAUDE.md` (schema & rules)
   - `raw/traces/`, `raw/corrections/`, `raw/runs/` (immutable, redacted)
   - `wiki/index.md` (catalog, <=10K chars)
   - `wiki/log.md` (append-only `## [YYYY-MM-DD HH:MM] op | title`)
   - `wiki/knowledge/<slug>.md`
   - `wiki/playbooks/<slug>.md`
-- Project vault: `${projectDir}/.memwiki/`
+- Project vault: `${projectDir}/.onecontext/`
   - Same `raw/`, `wiki/index.md`, `wiki/log.md`, `wiki/knowledge/`, `wiki/playbooks/`, plus `.gitignore` ignoring `raw/` so raw logs/traces stay local while `wiki/` can optionally be Git-tracked.
-- Registry & Index under `${MEMWIKI_HOME}/`:
+- Registry & Index under `${ONECONTEXT_HOME}/`:
   - `projects.json` — array of `{ id, name, rootPath, addedAt, lastOpenedAt }`
   - `index.sqlite` — SQLite FTS5 + telemetry + pages metadata (rebuildable from Markdown)
   - `queue.jsonl` — fast append-only async queue for background compilation
@@ -66,11 +66,11 @@ updated_at: 2026-12-13T00:00:00Z
 ## 3. Core Exports (`src/core/*` & `src/daemon/*`) — Owned by Delegate A (Codex)
 
 ### `src/core/paths.mjs`
-- `getMemWikiHome()`
+- `getOneContextHome()`
 - `getPersonalVaultDir()`
 - `getProjectVaultDir(projectDir)`
 - `getProjectId(projectDir)` -> deterministic short id (`<basename>-<6char-sha>`)
-- `registerProject(projectDir)` -> updates `${MEMWIKI_HOME}/projects.json`, returns project record
+- `registerProject(projectDir)` -> updates `${ONECONTEXT_HOME}/projects.json`, returns project record
 - `listProjects()` -> returns array of project records
 
 ### `src/core/redactor.mjs`
@@ -93,7 +93,7 @@ updated_at: 2026-12-13T00:00:00Z
 - `deletePage(filePath, vaultDir)` -> deletes `.md`, refreshes `index.md`, appends `log.md`.
 - `writeRawArtifact(vaultDir, subdir, filename, content)` -> runs `redactText`, writes immutable file under `raw/<subdir>/<filename>`, returns `{ relPath, absPath, redactedCount, originalBytes, storedBytes }`.
 - `getCompactIndex(vaultDir, maxChars = 9000)` -> returns compact `index.md` text safe for `SessionStart` `additionalContext`.
-- `exportPlaybooksToClaudeSkills(vaultDir, targetSkillsDir)` -> writes verified playbooks as `<targetSkillsDir>/memwiki-<slug>/SKILL.md` with valid frontmatter (`name`, `description`). Returns `{ exported: [...] }`.
+- `exportPlaybooksToClaudeSkills(vaultDir, targetSkillsDir)` -> writes verified playbooks as `<targetSkillsDir>/onecontext-<slug>/SKILL.md` with valid frontmatter (`name`, `description`). Returns `{ exported: [...] }`.
 
 ### `src/core/index-db.mjs`
 - `openIndexDb(dbPath?)` -> initializes `node:sqlite` `DatabaseSync` with:
@@ -130,7 +130,7 @@ updated_at: 2026-12-13T00:00:00Z
   - Returns `{ stalePages, driftedPlaybooks, orphans, unresolvedLinks, checkedCount }`.
 
 ### `src/daemon/queue.mjs` & `src/daemon/server.mjs`
-- `enqueueEvent(event)` -> fast sync append to `${MEMWIKI_HOME}/queue.jsonl` (<5ms).
+- `enqueueEvent(event)` -> fast sync append to `${ONECONTEXT_HOME}/queue.jsonl` (<5ms).
 - `drainQueue(db)` -> reads & processes pending queue events via `processEvent`, truncates/checkpoints processed lines.
 - `startDaemonServer({ port, projectDir, uiDir })` -> starts `127.0.0.1`-only HTTP server returning `{ server, port, url, close }`.
   - Endpoints:
@@ -174,13 +174,13 @@ updated_at: 2026-12-13T00:00:00Z
   - `src/hooks/post-compact.mjs`
   - `src/hooks/session-end.mjs`
   - `src/cli/commands.mjs`
-  - `bin/memwiki.mjs`
+  - `bin/onecontext.mjs`
   - `src/ui/index.html` (Minimal Obsidian-style MD Preview + Traversable Force-Directed Graph UI!)
   - `plugin/.claude-plugin/plugin.json`
   - `plugin/hooks/hooks.json`
-  - `plugin/skills/memwiki-ingest/SKILL.md`
-  - `plugin/skills/memwiki-teach/SKILL.md`
-  - `plugin/skills/memwiki-lint/SKILL.md`
-  - `plugin/skills/memwiki-handoff/SKILL.md`
+  - `plugin/skills/onecontext-ingest/SKILL.md`
+  - `plugin/skills/onecontext-teach/SKILL.md`
+  - `plugin/skills/onecontext-lint/SKILL.md`
+  - `plugin/skills/onecontext-handoff/SKILL.md`
   - `README.md`
   - `test/e2e-hooks-and-ui.test.mjs`

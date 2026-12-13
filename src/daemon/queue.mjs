@@ -1,13 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
-import {getMemWikiHome,withLock} from '../core/paths.mjs';
+import {getOneContextHome,withLock} from '../core/paths.mjs';
 import {redactObject,redactText} from '../core/redactor.mjs';
 import {processEvent} from '../core/compiler.mjs';
 
 export function enqueueEvent(input) {
   if (!input || typeof input !== 'object' || typeof (input.type || input.eventType) !== 'string') throw new Error('Invalid event');
-  const home=getMemWikiHome();
+  const home=getOneContextHome();
   fs.mkdirSync(home,{recursive:true,mode:0o700});
   const clean=redactObject(input);
   const event={...clean.value,id:clean.value.id || randomUUID(),redactedCount:(Number(clean.value.redactedCount)||0)+clean.redactedCount};
@@ -16,7 +16,7 @@ export function enqueueEvent(input) {
   return {queued:true,id:event.id};
 }
 export function drainQueue(db) {
-  const home=getMemWikiHome();
+  const home=getOneContextHome();
   fs.mkdirSync(home,{recursive:true,mode:0o700});
   const queue=path.join(home,'queue.jsonl'), batch=queue+'.processing', offset=batch+'.offset';
   return withLock(path.join(home,'.drain-lock'),()=>{

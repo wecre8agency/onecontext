@@ -1,4 +1,4 @@
-// MemWiki hook runtime: tiny, dependency-free, never throws, always exits 0.
+// OneContext hook runtime: tiny, dependency-free, never throws, always exits 0.
 // Static imports are Node built-ins only; core modules are loaded lazily so a
 // missing/broken core can never break Claude Code.
 import fs from 'node:fs';
@@ -16,27 +16,27 @@ export const CTX_LIMIT = 9500;
 
 // ---------------------------------------------------------------- paths
 export function memHome() {
-  return process.env.MEMWIKI_HOME || path.join(os.homedir(), '.memwiki');
+  return process.env.ONECONTEXT_HOME || path.join(os.homedir(), '.onecontext');
 }
 export function personalVault() {
-  return path.join(memHome(), 'personal-wiki');
+  return path.join(memHome(), 'personal');
 }
-/** Nearest ancestor of `cwd` that contains a `.memwiki` vault (or null). */
+/** Nearest ancestor of `cwd` that contains a `.onecontext` vault (or null). */
 export function findProjectDir(cwd) {
-  const start = path.resolve(process.env.MEMWIKI_PROJECT_DIR || cwd || process.cwd());
+  const start = path.resolve(process.env.ONECONTEXT_PROJECT_DIR || cwd || process.cwd());
   let dir = start;
   for (let i = 0; i < 8; i++) {
-    if (fs.existsSync(path.join(dir, '.memwiki', 'wiki'))) return dir;
+    if (fs.existsSync(path.join(dir, '.onecontext', 'wiki'))) return dir;
     const up = path.dirname(dir);
     if (up === dir) break;
     dir = up;
   }
-  return process.env.MEMWIKI_PROJECT_DIR ? start : null;
+  return process.env.ONECONTEXT_PROJECT_DIR ? start : null;
 }
 export function vaultsFor(cwd) {
   const out = [];
   const pd = findProjectDir(cwd);
-  if (pd) out.push({ scope: 'project', dir: path.join(pd, '.memwiki'), projectDir: pd });
+  if (pd) out.push({ scope: 'project', dir: path.join(pd, '.onecontext'), projectDir: pd });
   out.push({ scope: 'personal', dir: personalVault(), projectDir: null });
   return out.filter((v) => fs.existsSync(v.dir));
 }
@@ -179,7 +179,7 @@ export async function redactDeep(value) {
 
 // ---------------------------------------------------------------- daemon
 export function daemonPort() {
-  if (process.env.MEMWIKI_PORT) return Number(process.env.MEMWIKI_PORT);
+  if (process.env.ONECONTEXT_PORT) return Number(process.env.ONECONTEXT_PORT);
   try {
     const j = JSON.parse(fs.readFileSync(path.join(memHome(), 'daemon.json'), 'utf8'));
     if (j?.port) return Number(j.port);
@@ -223,9 +223,9 @@ export async function daemonUp() {
 
 /** Start the daemon detached (best effort, never blocks). */
 export function autostartDaemon() {
-  if (process.env.MEMWIKI_AUTOSTART === '0' || process.env.MEMWIKI_NO_AUTOSTART === '1') return false;
+  if (process.env.ONECONTEXT_AUTOSTART === '0' || process.env.ONECONTEXT_NO_AUTOSTART === '1') return false;
   try {
-    const child = spawn(process.execPath, [path.join(ROOT, 'bin', 'memwiki.mjs'), 'daemon', 'run', '--quiet'], {
+    const child = spawn(process.execPath, [path.join(ROOT, 'bin', 'onecontext.mjs'), 'daemon', 'run', '--quiet'], {
       detached: true, stdio: 'ignore', env: process.env, cwd: ROOT,
     });
     child.unref();
