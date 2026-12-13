@@ -1,0 +1,430 @@
+// MemWiki CLI. Core modules are imported lazily so `help` and `install-plugin`
+// work even before the vault exists. Zero dependencies, zero network.
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import http from 'node:http';
+import { spawn, spawnSync } from 'node:child_process';
+import { parseArgs } from 'node:util';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+export const ROOT = path.resolve(HERE, '..', '..');
+const DEFAULT_PORT = 41973;
+const VERSION = '0.1.0';
+
+const home = () => path.resolve(process.env.MEMWIKI_HOME || path.join(os.homedir(), '.memwiki'));
+const personalDir = () => path.join(home(), 'personal-wiki');
+const port = () => Number(process.env.MEMWIKI_PORT) || (() => { try { return JSON.parse(fs.readFileSync(path.join(home(), 'daemon.json'), 'utf8')).port; } catch { return DEFAULT_PORT; } })();
+
+async function core(rel) {
+  return import(pathToFileURL(path.join(ROOT, 'src', rel)).href);
+}
+
+/** Nearest ancestor with a .memwiki vault; else the given/cwd directory. */
+function projectDirFor(explicit) {
+  const start = path.resolve(explicit || process.env.MEMWIKI_PROJECT_DIR || process.cwd());
+  if (explicit || process.env.MEMWIKI_PROJECT_DIR) return start;
+  let d = start;
+  for (let i = 0; i < 8; i++) {
+    if (fs.existsSync(path.join(d, '.memwiki', 'wiki'))) return d;
+    const up = path.dirname(d);
+    if (up === d) break;
+    d = up;
+  }
+  return start;
+}
+
+function csv(v) {
+  if (v === undefined || v === true) return [];
+  return String(v).split(/[,\n]/).map((s) => s.trim()).filter(Boolean);
+}
+function stepsOf(v) {
+  if (!v || v === true) return [];
+  return String(v).split(/\s*(?:;|\n|\s->\s)\s*/).map((s) => s.replace(/^\s*(?:\d+[.)]|[-*])\s*/, '').trim()).filter(Boolean);
+}
+
+function httpJson(method, urlPath, body, timeout = 1500) {
+  return new Promise((resolve) => {
+    const payload = body === undefined ? null : Buffer.from(JSON.stringify(body));
+    const req = http.request({
+      host: '127.0.0.1', port: port(), method, path: urlPath, agent: false,
+      headers: payload ? { 'content-type': 'application/json', 'content-length': payload.length } : {},
+    }, (res) => {
+      const chunks = [];
+      res.on('data', (c) => chunks.push(c));
+      res.on('end', () => { let json = null; try { json = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { /* */ } resolve({ status: res.statusCode, json }); });
+    });
+    req.setTimeout(timeout, () => { req.destroy(); resolve(null); });
+    req.on('error', () => resolve(null));
+    if (payload) req.write(payload);
+    req.end();
+  });
+}
+async function daemonHealth() {
+  const r = await httpJson('GET', '/api/health', undefined, 600);
+  return r && r.status === 200 && r.json?.ok ? r.json : null;
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// ------------------------------------------------------------------ io helpers
+function makeIo(io = {}) {
+  return {
+    out: io.out || ((s) => process.stdout.write(s + '\n')),
+    err: io.err || ((s) => process.stderr.write(s + '\n')),
+  };
+}
+
+const HELP = `memwiki ${VERSION} - local-first LLM wiki, playbooks and token firewall for Claude Code
+
+Usage: memwiki <command> [options]
+
+  init [dir]                       Create personal + project vaults with starter pages
+  daemon start|stop|status         Run the 127.0.0.1-only server (UI + API)
+  open                             Print the local UI URL
+  install-plugin [--apply]         Show how to load the Claude Code plugin (--apply installs it for your user)
+  teach --title T --steps "a; b"   Save a playbook/knowledge page
+        [--domains d1,d2] [--triggers t1,t2] [--tools x,y] [--tags a,b] [--gotchas "g1; g2"]
+        [--links page-a,page-b] [--type playbook|knowledge] [--scope personal|project] [--status verified|draft]
+  search <query> [--domain d] [--limit n] [--json]
+  lint [--json]                    Stale anchors, drifted playbooks, orphans, unresolved links
+  status [--json]                  Daemon, vault counts, queue, telemetry
+  export-skills [--to dir] [--user] [--scope personal|project|all]
+
+Env: MEMWIKI_HOME (default ~/.memwiki), MEMWIKI_PROJECT_DIR, MEMWIKI_PORT (default ${DEFAULT_PORT})`;
+
+// ------------------------------------------------------------------ commands
+async function cmdInit(args, { out }) {
+  const dir = projectDirFor(args.positionals[0] ? path.resolve(args.positionals[0]) : undefined);
+  const paths = await core('core/paths.mjs');
+  const wiki = await core('core/wiki.mjs');
+  const idx = await core('core/index-db.mjs');
+  const rec = paths.registerProject(dir);
+  const personal = personalDir();
+  wiki.ensureVault(personal, { scope: 'personal', projectId: null, projectName: 'Personal' });
+  const projectVault = paths.getProjectVaultDir(dir);
+  wiki.ensureVault(projectVault, { scope: 'project', projectId: rec.id, projectName: rec.name });
+  let seeded = 0;
+  if (!args.values['no-seed']) {
+    seeded += wiki.seedStarterExamples(personal, { scope: 'personal', projectId: null })?.length || 0;
+    seeded += wiki.seedStarterExamples(projectVault, { scope: 'project', projectId: rec.id })?.length || 0;
+  }
+  const db = idx.openIndexDb();
+  const n = idx.syncAllVaults(db, dir);
+  db.close?.();
+  out(`MemWiki initialised`);
+  out(`  personal vault : ${personal}`);
+  out(`  project vault  : ${projectVault}  (raw/ is git-ignored)`);
+  out(`  starter pages  : ${seeded} created, ${n} indexed`);
+  out('');
+  out('Next:');
+  out('  memwiki daemon start        # then open the printed URL');
+  out('  memwiki install-plugin      # hook it into Claude Code');
+  return 0;
+}
+
+async function writePidFiles(info) {
+  fs.mkdirSync(home(), { recursive: true });
+  fs.writeFileSync(path.join(home(), 'daemon.pid'), String(info.pid));
+  fs.writeFileSync(path.join(home(), 'daemon.json'), JSON.stringify(info));
+}
+function removePidFiles() {
+  for (const f of ['daemon.pid', 'daemon.json']) { try { fs.rmSync(path.join(home(), f), { force: true }); } catch { /* */ } }
+}
+
+/** Foreground server process (what `daemon start` spawns detached). */
+async function daemonRun(args, { out }) {
+  const server = await core('daemon/server.mjs');
+  const wantPort = Number(args.values.port) || Number(process.env.MEMWIKI_PORT) || DEFAULT_PORT;
+  const projectDir = projectDirFor();
+  const started = await server.startDaemonServer({ port: wantPort, projectDir, uiDir: path.join(ROOT, 'src', 'ui') });
+  const info = { pid: process.pid, port: started.port || wantPort, startedAt: new Date().toISOString() };
+  await writePidFiles(info);
+  if (!args.values.quiet) out(`memwiki daemon listening on http://127.0.0.1:${info.port}`);
+  let stopping = false;
+  const stop = async () => {
+    if (stopping) return;
+    stopping = true;
+    try { await started.close?.(); } catch { /* */ }
+    removePidFiles();
+    process.exit(0);
+  };
+  process.on('SIGTERM', stop);
+  process.on('SIGINT', stop);
+  await new Promise(() => {}); // run until signalled
+}
+
+async function cmdDaemon(args, { out, err }) {
+  const sub = args.positionals[0] || 'status';
+  if (sub === 'run') return daemonRun(args, { out });
+  if (sub === 'start') {
+    const health = await daemonHealth();
+    if (health) { out(`already running: http://127.0.0.1:${health.port}`); return 0; }
+    const child = spawn(process.execPath, [path.join(ROOT, 'bin', 'memwiki.mjs'), 'daemon', 'run', '--quiet'], {
+      detached: true, stdio: 'ignore', env: process.env, cwd: process.cwd(),
+    });
+    child.unref();
+    for (let i = 0; i < 40; i++) {
+      await sleep(100);
+      const h = await daemonHealth();
+      if (h) { out(`http://127.0.0.1:${h.port}`); return 0; }
+    }
+    err('daemon did not become healthy within 4s (core/daemon modules missing or port busy?)');
+    return 1;
+  }
+  if (sub === 'stop') {
+    let pid = 0;
+    try { pid = Number(fs.readFileSync(path.join(home(), 'daemon.pid'), 'utf8')); } catch { /* */ }
+    if (!pid) { out('daemon is not running'); return 0; }
+    try { process.kill(pid, 'SIGTERM'); } catch { /* already gone */ }
+    for (let i = 0; i < 30; i++) { if (!(await daemonHealth())) break; await sleep(100); }
+    removePidFiles();
+    out('daemon stopped');
+    return 0;
+  }
+  if (sub === 'status') {
+    const h = await daemonHealth();
+    if (!h) { out('daemon: stopped'); return 0; }
+    out(`daemon: running  http://127.0.0.1:${h.port}  (local only, v${h.version})`);
+    return 0;
+  }
+  err(`unknown daemon command: ${sub}`);
+  return 2;
+}
+
+async function cmdOpen(_args, { out }) {
+  const h = await daemonHealth();
+  out(h ? `http://127.0.0.1:${h.port}` : 'daemon is not running. Start it with: memwiki daemon start');
+  return h ? 0 : 1;
+}
+
+async function cmdInstallPlugin(args, { out, err }) {
+  const pluginDir = path.join(ROOT, 'plugin');
+  out(`MemWiki plugin directory: ${pluginDir}`);
+  out('');
+  out('Try it for one session (changes nothing in ~/.claude):');
+  out(`  claude --plugin-dir "${pluginDir}"`);
+  out('');
+  out('Validate the manifest, hooks and skills:');
+  out(`  claude plugin validate --strict "${pluginDir}"`);
+  out('');
+  if (!args.values.apply) {
+    out('Install for your user account (opt-in, writes to ~/.claude via the claude CLI):');
+    out('  memwiki install-plugin --apply');
+    out('    1. creates a local marketplace at ' + path.join(home(), 'marketplace'));
+    out('    2. claude plugin marketplace add / claude plugin install memwiki@memwiki-local');
+    out('    3. sets MEMWIKI_ROOT in ~/.claude/settings.json so hooks find ' + path.join(ROOT, 'src', 'hooks'));
+    out('  Add --dry-run to print those steps without running them.');
+    return 0;
+  }
+  const dry = !!args.values['dry-run'];
+  const market = path.join(home(), 'marketplace');
+  const manifest = {
+    name: 'memwiki-local',
+    owner: { name: 'local' },
+    plugins: [{ name: 'memwiki', source: './plugin', description: 'Local-first LLM wiki, playbooks and token firewall' }],
+  };
+  const settingsDir = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
+  const settingsFile = path.join(settingsDir, 'settings.json');
+  const steps = [
+    `write ${path.join(market, '.claude-plugin', 'marketplace.json')} and symlink ${path.join(market, 'plugin')} -> ${pluginDir}`,
+    `claude plugin marketplace add "${market}"`,
+    'claude plugin install memwiki@memwiki-local',
+    `set env.MEMWIKI_ROOT=${ROOT} in ${settingsFile} (backup kept as settings.json.memwiki.bak)`,
+  ];
+  if (dry) { out('Would run:'); steps.forEach((s) => out('  - ' + s)); return 0; }
+
+  fs.mkdirSync(path.join(market, '.claude-plugin'), { recursive: true });
+  fs.writeFileSync(path.join(market, '.claude-plugin', 'marketplace.json'), JSON.stringify(manifest, null, 2));
+  const link = path.join(market, 'plugin');
+  try { fs.rmSync(link, { recursive: true, force: true }); } catch { /* */ }
+  fs.symlinkSync(pluginDir, link, 'dir');
+  const run = (a) => spawnSync('claude', a, { stdio: 'inherit', env: process.env });
+  let r = run(['plugin', 'marketplace', 'add', market]);
+  if (r.status !== 0) { err('claude plugin marketplace add failed'); return 1; }
+  r = run(['plugin', 'install', 'memwiki@memwiki-local']);
+  if (r.status !== 0) { err('claude plugin install failed'); return 1; }
+  fs.mkdirSync(settingsDir, { recursive: true });
+  let settings = {};
+  try { settings = JSON.parse(fs.readFileSync(settingsFile, 'utf8')); fs.copyFileSync(settingsFile, settingsFile + '.memwiki.bak'); } catch { /* new file */ }
+  settings.env = { ...(settings.env || {}), MEMWIKI_ROOT: ROOT };
+  fs.writeFileSync(settingsFile, JSON.stringify(settings, null, 2) + '\n');
+  out('Installed memwiki@memwiki-local. Restart Claude Code to load the hooks.');
+  return 0;
+}
+
+function listExisting(vaultDir, rel, slug) {
+  return fs.existsSync(path.join(vaultDir, 'wiki', rel, `${slug}.md`));
+}
+
+async function cmdTeach(args, { out, err }) {
+  const v = args.values;
+  const title = typeof v.title === 'string' ? v.title.trim() : args.positionals.join(' ').trim();
+  if (!title) { err('teach needs --title'); return 2; }
+  const steps = stepsOf(v.steps);
+  const type = v.type === 'knowledge' ? 'knowledge' : 'playbook';
+  const scope = v.scope === 'project' ? 'project' : 'personal';
+  const paths = await core('core/paths.mjs');
+  const wiki = await core('core/wiki.mjs');
+  const mdMod = await core('core/markdown.mjs');
+  const idx = await core('core/index-db.mjs');
+
+  let vaultDir, meta;
+  if (scope === 'project') {
+    const dir = projectDirFor(typeof v.dir === 'string' ? v.dir : undefined);
+    const rec = paths.registerProject(dir);
+    vaultDir = paths.getProjectVaultDir(dir);
+    meta = { scope: 'project', projectId: rec.id, projectName: rec.name };
+  } else {
+    vaultDir = personalDir();
+    meta = { scope: 'personal', projectId: null, projectName: 'Personal' };
+  }
+  wiki.ensureVault(vaultDir, meta);
+
+  const triggers = csv(v.triggers);
+  const domains = csv(v.domains).map((d) => d.toLowerCase());
+  const slug = mdMod.slugify(typeof v.slug === 'string' ? v.slug : title);
+  const related = csv(v.links);
+  if (type === 'playbook' && domains.length && listExisting(vaultDir, 'playbooks', 'browser-navigation-rules') && slug !== 'browser-navigation-rules' && !related.includes('browser-navigation-rules')) related.push('browser-navigation-rules');
+
+  const lines = [`# ${title}`, ''];
+  if (type === 'playbook') {
+    if (triggers.length) lines.push('## When to use', '', ...triggers.map((t) => `- ${t}`), '');
+    lines.push('## Verified Steps', '', ...(steps.length ? steps.map((s, i) => `${i + 1}. ${s}`) : ['1. (add steps)']), '');
+  } else {
+    lines.push(...(steps.length ? steps.map((s) => `- ${s}`) : ['(add notes)']), '');
+  }
+  const gotchas = stepsOf(v.gotchas);
+  if (gotchas.length) lines.push('## Gotchas', '', ...gotchas.map((g) => `- ${g}`), '');
+  if (related.length) lines.push('## Related', '', related.map((r) => `[[${r}]]`).join(' '), '');
+
+  const page = wiki.savePage(vaultDir, {
+    type, title, slug, body: lines.join('\n'), status: v.status || 'verified',
+    triggers, domains, tools: csv(v.tools), tags: csv(v.tags), anchors: csv(v.anchors), ...meta,
+  });
+  const db = idx.openIndexDb();
+  idx.syncVaultToDb(db, vaultDir, meta);
+  db.close?.();
+  out(`saved ${page.id}`);
+  out(`  ${page.filePath}`);
+  return 0;
+}
+
+async function cmdSearch(args, { out, err }) {
+  const query = args.positionals.join(' ').trim();
+  if (!query && !args.values.domain) { err('search needs a query'); return 2; }
+  const idx = await core('core/index-db.mjs');
+  const db = idx.openIndexDb();
+  idx.syncAllVaults(db, projectDirFor());
+  const results = idx.searchPages(db, { query, domain: args.values.domain, limit: Number(args.values.limit) || 6 });
+  db.close?.();
+  if (args.values.json) { out(JSON.stringify(results, null, 2)); return 0; }
+  if (!results.length) { out('no matches'); return 0; }
+  for (const r of results) {
+    out(`${r.type.padEnd(9)} ${r.title}  [${r.status}]  ${r.id}`);
+    if (r.domains?.length) out(`          domains: ${r.domains.join(', ')}`);
+    if (r.snippet) out(`          ${String(r.snippet).replace(/\s+/g, ' ').slice(0, 140)}`);
+  }
+  return 0;
+}
+
+async function cmdLint(args, { out }) {
+  const idx = await core('core/index-db.mjs');
+  const compiler = await core('core/compiler.mjs');
+  const db = idx.openIndexDb();
+  const dir = projectDirFor();
+  idx.syncAllVaults(db, dir);
+  const report = await compiler.runLint(db, { projectDir: dir });
+  db.close?.();
+  if (args.values.json) { out(JSON.stringify(report, null, 2)); return 0; }
+  const show = (label, list) => {
+    out(`${label}: ${list?.length || 0}`);
+    for (const x of (list || []).slice(0, 25)) out('  - ' + (typeof x === 'string' ? x : x.title || x.id || x.file || x.target || JSON.stringify(x)) + (x?.reason ? `  (${x.reason})` : ''));
+  };
+  out(`checked ${report.checkedCount ?? 0} pages`);
+  show('stale pages', report.stalePages);
+  show('drifted playbooks', report.driftedPlaybooks);
+  show('orphans', report.orphans);
+  show('unresolved links', report.unresolvedLinks);
+  const bad = ['stalePages', 'driftedPlaybooks', 'unresolvedLinks'].some((k) => report[k]?.length);
+  return bad ? 1 : 0;
+}
+
+async function cmdStatus(args, { out }) {
+  const health = await daemonHealth();
+  const info = { version: VERSION, home: home(), daemon: health ? { running: true, url: `http://127.0.0.1:${health.port}` } : { running: false }, vaults: [], queue: 0 };
+  try {
+    const wiki = await core('core/wiki.mjs');
+    const paths = await core('core/paths.mjs');
+    const dirs = [{ scope: 'personal', dir: personalDir() }, { scope: 'project', dir: paths.getProjectVaultDir(projectDirFor()) }];
+    for (const d of dirs) {
+      if (!fs.existsSync(d.dir)) { info.vaults.push({ ...d, exists: false }); continue; }
+      const pages = wiki.listVaultPages(d.dir, { scope: d.scope });
+      const count = (t) => pages.filter((p) => p.type === t).length;
+      info.vaults.push({ ...d, exists: true, knowledge: count('knowledge'), playbooks: count('playbook'), drifted: pages.filter((p) => p.status === 'drifted').length, stale: pages.filter((p) => p.status === 'stale').length });
+    }
+    const idx = await core('core/index-db.mjs');
+    const db = idx.openIndexDb();
+    info.telemetry = idx.getTelemetrySummary(db);
+    db.close?.();
+  } catch (e) { info.coreError = String(e.message || e); }
+  try { info.queue = fs.readFileSync(path.join(home(), 'queue.jsonl'), 'utf8').split('\n').filter(Boolean).length; } catch { /* none */ }
+  if (args.values.json) { out(JSON.stringify(info, null, 2)); return 0; }
+  out(`memwiki ${VERSION}  home: ${info.home}`);
+  out(`daemon : ${info.daemon.running ? info.daemon.url : 'stopped (memwiki daemon start)'}`);
+  for (const v of info.vaults) out(`${v.scope.padEnd(8)} : ${v.exists ? `${v.knowledge} knowledge, ${v.playbooks} playbooks, ${v.drifted} drifted, ${v.stale} stale` : 'not initialised'}  ${v.dir}`);
+  out(`queue  : ${info.queue} pending`);
+  if (info.telemetry) out(`telemetry: ${JSON.stringify(info.telemetry)}`);
+  if (info.coreError) out(`core: ${info.coreError}`);
+  return 0;
+}
+
+async function cmdExportSkills(args, { out, err }) {
+  const wiki = await core('core/wiki.mjs');
+  const paths = await core('core/paths.mjs');
+  const scope = args.values.scope || 'all';
+  const target = typeof args.values.to === 'string'
+    ? path.resolve(args.values.to)
+    : args.values.user ? path.join(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'), 'skills')
+      : path.join(projectDirFor(), '.claude', 'skills');
+  const vaults = [];
+  if (scope !== 'project') vaults.push(personalDir());
+  if (scope !== 'personal') vaults.push(paths.getProjectVaultDir(projectDirFor()));
+  const exported = [];
+  for (const v of vaults) if (fs.existsSync(v)) exported.push(...(wiki.exportPlaybooksToClaudeSkills(v, target).exported || []));
+  if (!exported.length) { err('no verified playbooks to export'); return 0; }
+  out(`exported ${exported.length} skill(s) to ${target}`);
+  exported.forEach((f) => out('  ' + f));
+  return 0;
+}
+
+// ------------------------------------------------------------------ entry
+const OPTIONS = {
+  title: { type: 'string' }, steps: { type: 'string' }, domains: { type: 'string' }, triggers: { type: 'string' },
+  tools: { type: 'string' }, tags: { type: 'string' }, anchors: { type: 'string' }, gotchas: { type: 'string' }, links: { type: 'string' },
+  type: { type: 'string' }, scope: { type: 'string' }, status: { type: 'string' }, slug: { type: 'string' }, dir: { type: 'string' },
+  domain: { type: 'string' }, limit: { type: 'string' }, to: { type: 'string' }, port: { type: 'string' },
+  user: { type: 'boolean' }, json: { type: 'boolean' }, apply: { type: 'boolean' }, 'dry-run': { type: 'boolean' },
+  'no-seed': { type: 'boolean' }, quiet: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
+};
+
+export async function main(argv = process.argv.slice(2), ioOverride) {
+  const io = makeIo(ioOverride);
+  let args;
+  try { args = parseArgs({ args: argv, options: OPTIONS, allowPositionals: true, strict: false }); } catch (e) { io.err(String(e.message)); return 2; }
+  const [cmd, ...rest] = args.positionals;
+  args = { ...args, positionals: rest };
+  if (!cmd || cmd === 'help' || args.values.help) { io.out(HELP); return 0; }
+  const table = {
+    init: cmdInit, daemon: cmdDaemon, open: cmdOpen, 'install-plugin': cmdInstallPlugin, teach: cmdTeach,
+    search: cmdSearch, lint: cmdLint, status: cmdStatus, 'export-skills': cmdExportSkills,
+  };
+  const fn = table[cmd];
+  if (!fn) { io.err(`unknown command: ${cmd}\n`); io.out(HELP); return 2; }
+  try { return (await fn(args, io)) ?? 0; } catch (e) {
+    io.err(`memwiki ${cmd}: ${e?.message || e}`);
+    if (process.env.MEMWIKI_DEBUG) io.err(String(e?.stack || ''));
+    return 1;
+  }
+}
