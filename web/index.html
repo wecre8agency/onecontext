@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MemWiki — Best output in one shot. Fewer tokens. 100% local.</title>
+<meta name="description" content="Local-first Markdown brain and procedural playbook engine for Claude Code, Codex, and Cursor. Teach a flow once, recall forever, save tokens." />
+<style>
+  :root {
+    --bg: #09090b;
+    --surface: #111114;
+    --surface-2: #18181c;
+    --border: #232329;
+    --border-strong: #32323b;
+    --text: #f4f4f6;
+    --muted: #9393a0;
+    --faint: #62626e;
+    --accent: #ffffff;
+    --green: #34d399;
+    --blue: #60a5fa;
+    --amber: #fbbf24;
+    --violet: #a78bfa;
+    --radius: 12px;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "SF Pro Text", "Segoe UI", sans-serif;
+    --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  [data-theme="light"] {
+    --bg: #fafafa;
+    --surface: #ffffff;
+    --surface-2: #f3f3f6;
+    --border: #e4e4ea;
+    --border-strong: #d1d1dc;
+    --text: #111115;
+    --muted: #5a5a68;
+    --faint: #8e8e9c;
+    --accent: #111115;
+    --green: #059669;
+    --blue: #2563eb;
+    --amber: #d97706;
+    --violet: #7c3aed;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.5;
+  }
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+
+  .container {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  /* Nav */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    backdrop-filter: blur(12px);
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav {
+    height: 58px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+    font-size: 14px;
+    letter-spacing: -0.02em;
+  }
+  .brand-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--green) 55%, transparent);
+  }
+  .brand-pill {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--muted);
+    padding: 2px 7px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+  }
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .nav-links a:hover, .nav-links button:hover { color: var(--text); }
+  .theme-btn {
+    padding: 4px 9px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-size: 12px;
+  }
+
+  /* Hero */
+  .hero {
+    padding: 84px 0 56px;
+    text-align: center;
+  }
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--muted);
+    padding: 4px 12px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    margin-bottom: 22px;
+  }
+  .hero h1 {
+    margin: 0 auto 16px;
+    max-width: 720px;
+    font-size: clamp(34px, 5.5vw, 56px);
+    line-height: 1.06;
+    letter-spacing: -0.035em;
+    font-weight: 600;
+  }
+  .hero h1 span { color: var(--muted); font-weight: 400; }
+  .hero p {
+    margin: 0 auto 30px;
+    max-width: 540px;
+    font-size: 16px;
+    color: var(--muted);
+  }
+
+  .cmd-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    max-width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    padding: 8px 8px 8px 16px;
+    margin-bottom: 18px;
+  }
+  .cmd-text {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--text);
+    white-space: nowrap;
+    overflow-x: auto;
+  }
+  .cmd-text b { color: var(--faint); font-weight: 400; margin-right: 6px; }
+  .btn-primary {
+    background: var(--accent);
+    color: var(--bg);
+    font-size: 12.5px;
+    font-weight: 500;
+    padding: 7px 14px;
+    border-radius: 7px;
+    white-space: nowrap;
+    transition: opacity .15s;
+  }
+  .btn-primary:hover { opacity: 0.88; }
+  .compat {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--faint);
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
+
+  /* Interactive Demo Window */
+  .demo-shell {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    margin-bottom: 72px;
+  }
+  .demo-bar {
+    height: 40px;
+    padding: 0 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .dots { display: flex; gap: 6px; }
+  .dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--border-strong); display: block; }
+  .demo-tabs { display: flex; gap: 6px; }
+  .demo-tab {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 3px 9px;
+    border-radius: 6px;
+    color: var(--muted);
+  }
+  .demo-tab.on {
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .demo-body {
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    min-height: 360px;
+  }
+  .graph-pane {
+    position: relative;
+    border-right: 1px solid var(--border);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--surface-2) 60%, transparent), transparent 70%);
+  }
+  .graph-svg {
+    width: 100%;
+    height: 295px;
+    display: block;
+    user-select: none;
+  }
+  .g-edge { stroke: var(--border-strong); stroke-width: 1.25; transition: stroke .15s, opacity .15s; }
+  .g-edge.hi { stroke: var(--green); stroke-width: 1.8; opacity: 1; }
+  .g-edge.dim { opacity: 0.22; }
+  .g-node { cursor: pointer; transition: opacity .15s; }
+  .g-node.dim { opacity: 0.3; }
+  .g-node circle { transition: r .15s, stroke-width .15s; }
+  .g-label {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    fill: var(--muted);
+    pointer-events: none;
+  }
+  .g-node.active .g-label { fill: var(--text); font-weight: 600; }
+  .graph-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--faint);
+    padding-top: 6px;
+  }
+  .legend-inline { display: flex; gap: 12px; }
+  .legend-inline span { display: inline-flex; align-items: center; gap: 5px; }
+  .legend-inline i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+
+  .md-pane {
+    padding: 20px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .md-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .pill {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .pill.ok { color: var(--green); border-color: color-mix(in srgb, var(--green) 45%, var(--border)); }
+  .md-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .md-content {
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+  .md-content h4 {
+    margin: 12px 0 6px;
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--faint);
+    font-family: var(--font-mono);
+  }
+  .md-content ol, .md-content ul { margin: 0; padding-left: 18px; }
+  .md-content li { margin-bottom: 5px; color: var(--text); }
+  .md-content code {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    background: var(--surface-2);
+    padding: 1px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  .wikilink {
+    color: var(--blue);
+    border-bottom: 1px dashed color-mix(in srgb, var(--blue) 55%, transparent);
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+  .wikilink:hover { color: var(--text); }
+  .md-foot {
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--faint);
+  }
+
+  /* 3 Pillars */
+  section { padding: 40px 0; }
+  .sec-kicker {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--faint);
+    margin-bottom: 10px;
+  }
+  .sec-h2 {
+    margin: 0 0 28px;
+    font-size: 26px;
+    letter-spacing: -0.03em;
+    font-weight: 600;
+  }
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+  .tile {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+  }
+  .tile-num {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--faint);
+    margin-bottom: 10px;
+  }
+  .tile h3 {
+    margin: 0 0 8px;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+  .tile p {
+    margin: 0;
+    font-size: 13.5px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  /* Simple Before / After strip */
+  .compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-top: 8px;
+  }
+  .cmp-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+  }
+  .cmp-box.good { border-color: color-mix(in srgb, var(--green) 50%, var(--border)); }
+  .cmp-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 12px;
+  }
+  .cmp-top strong { font-size: 14px; }
+  .cmp-top span { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+  .cmp-box.good .cmp-top span { color: var(--green); }
+  .cmp-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 7px; font-size: 13px; color: var(--muted); }
+
+  /* Waitlist / CTA */
+  .cta-box {
+    margin: 36px 0 64px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 36px 28px;
+    text-align: center;
+  }
+  .cta-box h2 {
+    margin: 0 0 8px;
+    font-size: 24px;
+    letter-spacing: -0.025em;
+  }
+  .cta-box p {
+    margin: 0 auto 22px;
+    max-width: 460px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .cta-form {
+    display: inline-flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .cta-form input {
+    width: 240px;
+    padding: 9px 13px;
+    border-radius: 8px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+    font-size: 13.5px;
+    outline: none;
+  }
+  .cta-form input:focus { border-color: var(--text); }
+  .cta-note {
+    margin-top: 12px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--faint);
+  }
+
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 22px 0 36px;
+    font-size: 12px;
+    color: var(--faint);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  @media (max-width: 740px) {
+    .demo-body { grid-template-columns: 1fr; }
+    .graph-pane { border-right: none; border-bottom: 1px solid var(--border); }
+    .grid-3, .compare { grid-template-columns: 1fr; }
+    .hero { padding: 56px 0 36px; }
+    .nav-links a:not(.keep) { display: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="container nav">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span>MemWiki</span>
+      <span class="brand-pill">local-first</span>
+    </div>
+    <nav class="nav-links">
+      <a href="#preview">Preview</a>
+      <a href="#how">How it works</a>
+      <a class="keep" href="https://github.com/wecre8agency/memwiki" target="_blank" rel="noreferrer">GitHub</a>
+      <button class="theme-btn" id="themeBtn" type="button" aria-label="Toggle theme">Light</button>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+  <section class="hero">
+    <div class="eyebrow">Karpathy LLM Wiki · Procedural Playbooks · 127.0.0.1 Only</div>
+    <h1>Best output in one shot.<br><span>Fewer tokens. 100% local.</span></h1>
+    <p>A plain-Markdown brain for your coding agents. Teach a workflow or rule once — every session recalls it automatically without burning credits re-exploring.</p>
+
+    <div class="cmd-wrap">
+      <code class="cmd-text"><b>$</b>npx memwiki init &amp;&amp; memwiki daemon start</code>
+      <button class="btn-primary" id="copyBtn" type="button">Copy</button>
+    </div>
+
+    <div class="compat">
+      <span>Works with Claude Code (plugin)</span>
+      <span>·</span>
+      <span>Codex &amp; Cursor ready</span>
+      <span>·</span>
+      <span>Obsidian-compatible .md</span>
+      <span>·</span>
+      <span>Zero cloud storage</span>
+    </div>
+  </section>
+
+  <!-- Interactive Graph + MD Preview -->
+  <div class="demo-shell" id="preview">
+    <div class="demo-bar">
+      <div class="dots"><i></i><i></i><i></i></div>
+      <div class="demo-tabs">
+        <button class="demo-tab on" data-vault="all" type="button">All Vaults</button>
+        <button class="demo-tab" data-vault="personal" type="button">Personal</button>
+        <button class="demo-tab" data-vault="project" type="button">Project</button>
+      </div>
+      <span style="font-family:var(--font-mono);font-size:11px;">127.0.0.1:41973</span>
+    </div>
+    <div class="demo-body">
+      <div class="graph-pane">
+        <svg class="graph-svg" id="graphSvg" viewBox="0 0 420 295" aria-label="Interactive knowledge graph"></svg>
+        <div class="graph-foot">
+          <div class="legend-inline">
+            <span><i style="background:var(--green)"></i>Playbook</span>
+            <span><i style="background:var(--blue)"></i>Knowledge</span>
+            <span><i style="background:var(--amber)"></i>Raw trace</span>
+          </div>
+          <span>Click any node to traverse</span>
+        </div>
+      </div>
+
+      <div class="md-pane" id="mdPane"></div>
+    </div>
+  </div>
+
+  <!-- 3 Minimal Pillars -->
+  <section id="how">
+    <div class="sec-kicker">What it actually does</div>
+    <h2 class="sec-h2">Less noise. Zero re-explaining.</h2>
+    <div class="grid-3">
+      <div class="tile">
+        <div class="tile-num">01 · TEACH ONCE</div>
+        <h3>Playbooks that replay forever</h3>
+        <p>Show your agent how to pull an OTP from Gmail or navigate a dashboard once. Next run takes 3 verified steps instead of 15 exploratory clicks.</p>
+      </div>
+      <div class="tile">
+        <div class="tile-num">02 · ONE-SHOT CONTEXT</div>
+        <h3>Cut retries, not quality</h3>
+        <p>Injects only matching rules, code anchors, and playbooks before reasoning starts — and spills noisy logs to local disk while keeping prompt cache warm.</p>
+      </div>
+      <div class="tile">
+        <div class="tile-num">03 · YOUR DISK ONLY</div>
+        <h3>Plain Markdown. Zero servers.</h3>
+        <p>Every memory lives in local <code>.md</code> files with automatic secret &amp; OTP redaction before disk write. Traverse in our graph UI or open in Obsidian.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Simple Before / After -->
+  <section>
+    <div class="sec-kicker">Why credits drop</div>
+    <h2 class="sec-h2">Stop paying for amnesia.</h2>
+    <div class="compare">
+      <div class="cmp-box">
+        <div class="cmp-top">
+          <strong>Without MemWiki</strong>
+          <span>3 passes · cold start</span>
+        </div>
+        <ul class="cmp-list">
+          <li>Agent re-reads 12 files every new chat</li>
+          <li>Forgets your rules and misses on Attempt 1</li>
+          <li>Re-browses Gmail &amp; dashboards from scratch</li>
+          <li>Raw build &amp; DOM logs bloat context early</li>
+        </ul>
+      </div>
+      <div class="cmp-box good">
+        <div class="cmp-top">
+          <strong>With MemWiki</strong>
+          <span>1 shot · cache-safe</span>
+        </div>
+        <ul class="cmp-list">
+          <li>Exact anchors &amp; decisions loaded in &lt;2.5K tokens</li>
+          <li>Hard rules applied before the first draft</li>
+          <li>Domain hooks trigger verified 3-step playbooks</li>
+          <li>Noisy outputs spilled to local <code>raw/runs/</code></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Minimal CTA -->
+  <div class="cta-box">
+    <h2>Keep your brain on your machine.</h2>
+    <p>Free local core for Claude Code today. Join early access for cross-model sync (Codex, Cursor, OpenCode) and the Token Leak Radar.</p>
+    <form class="cta-form" id="waitlistForm">
+      <input type="email" id="emailInput" placeholder="you@domain.com" required />
+      <button class="btn-primary" type="submit">Join Early Access</button>
+    </form>
+    <div class="cta-note" id="waitlistMsg">Zero tracking · Open local Markdown · MIT core</div>
+  </div>
+
+  <footer>
+    <span>MemWiki · Local-first agent memory</span>
+    <span>Built on Karpathy's LLM Wiki pattern · Nothing leaves your laptop</span>
+  </footer>
+</main>
+
+<script>
+const NODES = [
+  {
+    id: 'index', label: 'index.md', title: 'Wiki Index', type: 'knowledge', vault: 'all', x: 210, y: 145,
+    status: 'verified', scope: 'local', domains: [],
+    steps: ['Compact catalog (<9.5K chars) loaded once at SessionStart.', 'Links all verified playbooks and code knowledge cards.'],
+    links: ['gmail-otp', 'auth-arch', 'browser-rules', 'deploy-flow'],
+    foot: 'wiki/index.md · cache-safe'
+  },
+  {
+    id: 'gmail-otp', label: 'gmail-otp-fetch', title: 'Fetch OTP from Gmail', type: 'playbook', vault: 'personal', x: 92, y: 74,
+    status: 'verified', scope: 'personal · local only', domains: ['mail.google.com'],
+    steps: ['Open mail.google.com and search in:anywhere subject:code.', 'Read newest thread from sender and copy 6-digit code.', 'Never archive email; secrets & OTP digits redacted before disk write.'],
+    links: ['browser-rules', 'raw-trace'],
+    foot: '~/.memwiki/personal-wiki/wiki/playbooks/gmail-otp-fetch.md'
+  },
+  {
+    id: 'browser-rules', label: 'browser-rules', title: 'Browser Navigation Rules', type: 'playbook', vault: 'personal', x: 78, y: 216,
+    status: 'verified', scope: 'personal · local only', domains: ['chrome'],
+    steps: ['Prefer ARIA locators over fragile CSS selectors.', 'On selector failure, mark drifted and auto-patch after recovery.'],
+    links: ['gmail-otp', 'index'],
+    foot: '~/.memwiki/personal-wiki/wiki/playbooks/browser-rules.md'
+  },
+  {
+    id: 'auth-arch', label: 'auth-architecture', title: 'Auth Architecture', type: 'knowledge', vault: 'project', x: 326, y: 78,
+    status: 'verified · git-anchored', scope: 'project', domains: ['src/auth.mjs'],
+    steps: ['Tokens validate strictly on 127.0.0.1 loopback.', 'Anchored to Git SHA — auto-flags stale when src/auth.mjs changes.'],
+    links: ['deploy-flow', 'index'],
+    foot: '.memwiki/wiki/knowledge/auth-architecture.md'
+  },
+  {
+    id: 'deploy-flow', label: 'release-check', title: 'One-Shot Release Check', type: 'playbook', vault: 'project', x: 332, y: 214,
+    status: 'verified', scope: 'project', domains: ['github.com'],
+    steps: ['Run npm test (noisy output spilled to raw/runs/).', 'Validate plugin manifest with strict mode before pushing.'],
+    links: ['auth-arch', 'raw-trace'],
+    foot: '.memwiki/wiki/playbooks/release-check.md'
+  },
+  {
+    id: 'raw-trace', label: 'raw/trace-01', title: 'Redacted Session Trace', type: 'raw', vault: 'personal', x: 210, y: 255,
+    status: 'immutable · redacted', scope: 'raw evidence', domains: [],
+    steps: ['Verbatim tool trajectory stored 1 hop away for verification.', 'OTP digits, JWTs, API keys, and cookies scrubbed before write.'],
+    links: ['gmail-otp', 'deploy-flow'],
+    foot: 'raw/traces/trace-01.json · 0 secrets stored'
+  }
+];
+
+const EDGES = [
+  ['index', 'gmail-otp'], ['index', 'auth-arch'], ['index', 'browser-rules'],
+  ['index', 'deploy-flow'], ['gmail-otp', 'browser-rules'], ['gmail-otp', 'raw-trace'],
+  ['auth-arch', 'deploy-flow'], ['deploy-flow', 'raw-trace']
+];
+
+let activeId = 'gmail-otp';
+let activeVault = 'all';
+
+function nodeColor(type) {
+  if (type === 'playbook') return 'var(--green)';
+  if (type === 'raw') return 'var(--amber)';
+  return 'var(--blue)';
+}
+
+function visibleNodes() {
+  if (activeVault === 'all') return NODES;
+  return NODES.filter(n => n.vault === activeVault || n.id === 'index');
+}
+
+function renderGraph() {
+  const svg = document.getElementById('graphSvg');
+  const vis = visibleNodes();
+  const visIds = new Set(vis.map(n => n.id));
+  if (!visIds.has(activeId)) activeId = vis[0].id;
+
+  const neighbors = new Set([activeId]);
+  EDGES.forEach(([a, b]) => {
+    if (a === activeId && visIds.has(b)) neighbors.add(b);
+    if (b === activeId && visIds.has(a)) neighbors.add(a);
+  });
+
+  const byId = Object.fromEntries(vis.map(n => [n.id, n]));
+  const edgeSvg = EDGES
+    .filter(([a, b]) => visIds.has(a) && visIds.has(b))
+    .map(([a, b]) => {
+      const hi = a === activeId || b === activeId;
+      return `<line class="g-edge ${hi ? 'hi' : 'dim'}" x1="${byId[a].x}" y1="${byId[a].y}" x2="${byId[b].x}" y2="${byId[b].y}" />`;
+    }).join('');
+
+  const nodeSvg = vis.map(n => {
+    const isAct = n.id === activeId;
+    const isDim = !neighbors.has(n.id);
+    const r = isAct ? 10 : 7;
+    return `<g class="g-node ${isAct ? 'active' : ''} ${isDim ? 'dim' : ''}" data-id="${n.id}">
+      <circle cx="${n.x}" cy="${n.y}" r="${r + 6}" fill="transparent" />
+      <circle cx="${n.x}" cy="${n.y}" r="${r}" fill="${nodeColor(n.type)}" stroke="${isAct ? 'var(--text)' : 'var(--bg)'}" stroke-width="${isAct ? 2.2 : 1.5}" />
+      <text class="g-label" x="${n.x}" y="${n.y + r + 15}" text-anchor="middle">${n.label}</text>
+    </g>`;
+  }).join('');
+
+  svg.innerHTML = edgeSvg + nodeSvg;
+  svg.querySelectorAll('.g-node').forEach(el => {
+    el.addEventListener('click', () => {
+      activeId = el.dataset.id;
+      renderGraph();
+      renderMd();
+    });
+  });
+}
+
+function renderMd() {
+  const n = NODES.find(x => x.id === activeId) || NODES[0];
+  const pane = document.getElementById('mdPane');
+  const linkChips = n.links.map(id => {
+    const t = NODES.find(x => x.id === id);
+    return t ? `<span class="wikilink" data-go="${t.id}">[[${t.label}]]</span>` : '';
+  }).filter(Boolean).join(' &nbsp; ');
+
+  pane.innerHTML = `
+    <div class="md-meta">
+      <span class="pill ok">${n.type}</span>
+      <span class="pill">${n.status}</span>
+      <span class="pill">${n.scope}</span>
+      ${n.domains.map(d => `<span class="pill">${d}</span>`).join('')}
+    </div>
+    <h3 class="md-title">${n.title}</h3>
+    <div class="md-content">
+      <h4>${n.type === 'playbook' ? 'Verified Steps' : 'Compiled Notes'}</h4>
+      <ol>${n.steps.map(s => `<li>${s}</li>`).join('')}</ol>
+      <h4>Linked Nodes</h4>
+      <div>${linkChips}</div>
+    </div>
+    <div class="md-foot">
+      <span>${n.foot}</span>
+      <span>MD Preview</span>
+    </div>
+  `;
+  pane.querySelectorAll('[data-go]').forEach(el => {
+    el.addEventListener('click', () => {
+      activeId = el.dataset.go;
+      if (!visibleNodes().some(x => x.id === activeId)) {
+        activeVault = 'all';
+        document.querySelectorAll('.demo-tab').forEach(b => b.classList.toggle('on', b.dataset.vault === 'all'));
+      }
+      renderGraph();
+      renderMd();
+    });
+  });
+}
+
+document.querySelectorAll('.demo-tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    activeVault = btn.dataset.vault;
+    document.querySelectorAll('.demo-tab').forEach(b => b.classList.toggle('on', b === btn));
+    renderGraph();
+    renderMd();
+  });
+});
+
+document.getElementById('copyBtn').addEventListener('click', async () => {
+  const btn = document.getElementById('copyBtn');
+  try { await navigator.clipboard.writeText('npx memwiki init && memwiki daemon start'); } catch {}
+  btn.textContent = 'Copied';
+  setTimeout(() => { btn.textContent = 'Copy'; }, 1600);
+});
+
+document.getElementById('themeBtn').addEventListener('click', () => {
+  const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+  document.documentElement.setAttribute('data-theme', isLight ? '' : 'light');
+  document.getElementById('themeBtn').textContent = isLight ? 'Light' : 'Dark';
+});
+
+document.getElementById('waitlistForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const email = document.getElementById('emailInput').value.trim();
+  if (!email) return;
+  document.getElementById('waitlistMsg').textContent = `Saved locally for v1 demo (${email}) — connect backend/Resend before launch.`;
+  document.getElementById('emailInput').value = '';
+});
+
+renderGraph();
+renderMd();
+</script>
+</body>
+</html>
