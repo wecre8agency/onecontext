@@ -523,7 +523,7 @@
     <div class="wrap">
       <div class="hero-kicker">Local-First Agent Memory · 127.0.0.1</div>
       <h1>Best output. One shot.<br><span>A fraction of the tokens.</span></h1>
-      <p class="hero-sub">Stop paying AI to re-read your repo and re-learn your flows. Put a local Markdown brain in the middle.</p>
+      <p class="hero-sub">Install once. Every LLM you use picks up your context automatically — with zero cloud storage and a fraction of the tokens.</p>
     </div>
 
     <div class="prism-stage">
@@ -547,10 +547,10 @@
       </div>
 
       <div class="install-row">
-        <code><i>$</i>gh repo clone wecre8agency/onecontext &amp;&amp; node onecontext/bin/onecontext.mjs init</code>
+        <code><i>$</i>gh repo clone wecre8agency/onecontext &amp;&amp; node onecontext/bin/onecontext.mjs install</code>
         <button class="btn-white" id="copyBtn" type="button">Copy</button>
       </div>
-      <div class="hero-quiet">Claude Code plugin live · Codex, Cursor &amp; OpenCode next · Zero cloud storage</div>
+      <div class="hero-quiet">Auto-wires Claude Code · Codex · Cursor · OpenCode · 100% local on 127.0.0.1</div>
     </div>
   </section>
 
@@ -1019,7 +1019,7 @@ drawVault();
 
 document.getElementById('copyBtn').onclick = async () => {
   const b = document.getElementById('copyBtn');
-  try { await navigator.clipboard.writeText('gh repo clone wecre8agency/onecontext && node onecontext/bin/onecontext.mjs init'); } catch {}
+  try { await navigator.clipboard.writeText('gh repo clone wecre8agency/onecontext && node onecontext/bin/onecontext.mjs install'); } catch {}
   b.textContent = 'Copied';
   setTimeout(() => b.textContent = 'Copy', 1500);
 };

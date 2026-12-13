@@ -25,18 +25,41 @@ Everything lives **100% locally on your machine** as plain, Obsidian-compatible 
 ## Quick Start
 
 ```bash
-# 1. Initialize personal (~/.onecontext/personal) + current project (.onecontext) vaults
-node ./bin/onecontext.mjs init
+# One command: init vaults, start the 127.0.0.1 daemon, auto-wire every LLM harness found on your machine
+node ./bin/onecontext.mjs install
+```
 
-# 2. Start the 127.0.0.1-only local daemon & open the minimal Graph + MD Preview UI
-node ./bin/onecontext.mjs daemon start
-# -> prints http://127.0.0.1:41973
+`install` detects **Claude Code, Codex, Cursor and OpenCode** and wires each one to your local vaults. Existing settings, hooks, MCP servers and `AGENTS.md` content are preserved, re-running is idempotent, and every OneContext entry is tagged so it can be removed cleanly:
 
-# 3. Load the OneContext plugin into Claude Code for a session (zero changes to ~/.claude)
-claude --plugin-dir "$(pwd)/plugin"
+| Harness | What gets wired |
+| --- | --- |
+| Claude Code (`~/.claude`) | Hooks tagged `ONECONTEXT_MANAGED=1` in `settings.json`, `env.ONECONTEXT_ROOT`, verified playbooks exported as skills |
+| Codex (`~/.codex`) | `[mcp_servers.onecontext]` in `config.toml` + an auto-recall directive in `AGENTS.md` (both between `onecontext:start/end` markers) |
+| Cursor (`~/.cursor`) | `mcpServers.onecontext` in `mcp.json` + project `.cursor/rules/onecontext.mdc` (`alwaysApply: true`) |
+| OpenCode (`~/.config/opencode`) | `mcp.onecontext` in `opencode.json` |
 
-# Or inspect / install globally for your user
-node ./bin/onecontext.mjs install-plugin
+```bash
+node ./bin/onecontext.mjs install --dry-run                 # preview, writes nothing
+node ./bin/onecontext.mjs install --only claude,codex       # just these harnesses
+node ./bin/onecontext.mjs install --no-daemon --project ~/code/app
+node ./bin/onecontext.mjs uninstall                         # removes only OneContext entries; vaults untouched
+```
+
+Config dirs can be redirected with `ONECONTEXT_CLAUDE_DIR`, `ONECONTEXT_CODEX_DIR`, `ONECONTEXT_CURSOR_DIR` and `ONECONTEXT_OPENCODE_DIR` (the test suite relies on this and never touches your real configs).
+
+### Local MCP server
+
+`onecontext mcp` is a zero-dependency stdio MCP server (JSON-RPC 2.0, newline-delimited) that any MCP-capable tool can launch:
+
+- `onecontext_recall { query, domain?, tool?, scope?, limit? }`: verified playbooks and knowledge cards with compact steps
+- `onecontext_read { id }`: full redacted page plus backlinks and outlinks
+- `onecontext_teach { title, steps?, body?, type?, scope?, domains?, triggers?, tags?, gotchas? }`: saves a playbook; secrets and OTPs are redacted before disk
+- `onecontext_lint { projectDir? }`: Git-SHA freshness, drift and orphan lint
+- Resource `onecontext://index`: the compact personal + project index
+
+```bash
+node ./bin/onecontext.mjs daemon start      # Graph + MD preview UI at http://127.0.0.1:41973
+claude --plugin-dir "$(pwd)/plugin"         # alternative: load only the Claude Code plugin for one session
 ```
 
 ---
@@ -44,10 +67,14 @@ node ./bin/onecontext.mjs install-plugin
 ## CLI Commands
 
 ```bash
+onecontext install [--dry-run] [--no-daemon] [--project dir] [--only claude,codex,cursor,opencode]
+                                       # Init vaults, start daemon, auto-wire every detected LLM harness
+onecontext uninstall [--dry-run] [--only ..]   # Remove only OneContext entries (vaults untouched)
+onecontext mcp                         # Local stdio MCP server (recall / read / teach / lint)
 onecontext init [dir]                  # Create personal + project vaults with starter wiki
 onecontext daemon start|stop|status    # Manage the 127.0.0.1 local daemon + Graph/MD UI
 onecontext open                        # Print the local UI URL
-onecontext install-plugin [--apply]    # Show or run Claude Code plugin setup
+onecontext install-plugin [--apply]    # Claude-only plugin setup via the plugin marketplace
 onecontext teach --title "..." \
   --steps "Open Gmail; Search OTP; Copy 6-digit code" \
   --domains "mail.google.com" \

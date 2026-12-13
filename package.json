@@ -1,7 +1,7 @@
 {
   "name": "@wecre8agency/onecontext",
   "version": "0.1.0",
-  "description": "Local context, procedural playbooks, and a cache-safe token firewall for Claude Code",
+  "description": "Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness",
   "type": "module",
   "bin": {
     "onecontext": "./bin/onecontext.mjs"

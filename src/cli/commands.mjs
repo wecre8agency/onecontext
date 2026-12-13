@@ -7,6 +7,7 @@ import http from 'node:http';
 import { spawn, spawnSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { cmdInstall as runInstall, cmdUninstall as runUninstall } from './installer.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(HERE, '..', '..');
@@ -80,10 +81,14 @@ const HELP = `onecontext ${VERSION} - local context, playbooks and token firewal
 
 Usage: onecontext <command> [options]
 
+  install [--dry-run] [--no-daemon] [--project dir] [--only claude,codex,cursor,opencode]
+                                   One command: init vaults, start daemon, auto-wire every detected LLM harness
+  uninstall [--dry-run] [--only ..]  Remove only OneContext entries from those harnesses (vaults untouched)
+  mcp                              Run the local stdio MCP server (recall/read/teach/lint tools)
   init [dir]                       Create personal + project vaults with starter pages
   daemon start|stop|status         Run the 127.0.0.1-only server (UI + API)
   open                             Print the local UI URL
-  install-plugin [--apply]         Show how to load the Claude Code plugin (--apply installs it for your user)
+  install-plugin [--apply]         Claude-only: load the Claude Code plugin (like install --only claude, via plugin marketplace)
   teach --title T --steps "a; b"   Save a playbook/knowledge page
         [--domains d1,d2] [--triggers t1,t2] [--tools x,y] [--tags a,b] [--gotchas "g1; g2"]
         [--links page-a,page-b] [--type playbook|knowledge] [--scope personal|project] [--status verified|draft]
@@ -92,35 +97,40 @@ Usage: onecontext <command> [options]
   status [--json]                  Daemon, vault counts, queue, telemetry
   export-skills [--to dir] [--user] [--scope personal|project|all]
 
-Env: ONECONTEXT_HOME (default ~/.onecontext), ONECONTEXT_PROJECT_DIR, ONECONTEXT_PORT (default ${DEFAULT_PORT})`;
+Env: ONECONTEXT_HOME (default ~/.onecontext), ONECONTEXT_PROJECT_DIR, ONECONTEXT_{CLAUDE,CODEX,CURSOR,OPENCODE}_DIR, ONECONTEXT_PORT (default ${DEFAULT_PORT})`;
 
 // ------------------------------------------------------------------ commands
-async function cmdInit(args, { out }) {
-  const dir = projectDirFor(args.positionals[0] ? path.resolve(args.positionals[0]) : undefined);
+/** Idempotent vault bootstrap shared by `init` and `install`. */
+async function initVaults(dir, { seed = true, project = true } = {}) {
   const paths = await core('core/paths.mjs');
   const wiki = await core('core/wiki.mjs');
   const idx = await core('core/index-db.mjs');
-  const rec = paths.registerProject(dir);
   const personal = personalDir();
   wiki.ensureVault(personal, { scope: 'personal', projectId: null, projectName: 'Personal' });
-  const projectVault = paths.getProjectVaultDir(dir);
-  wiki.ensureVault(projectVault, { scope: 'project', projectId: rec.id, projectName: rec.name });
-  let seeded = 0;
-  if (!args.values['no-seed']) {
-    seeded += wiki.seedStarterExamples(personal, { scope: 'personal', projectId: null })?.length || 0;
-    seeded += wiki.seedStarterExamples(projectVault, { scope: 'project', projectId: rec.id })?.length || 0;
+  let seeded = 0, projectVault = null, rec = null;
+  if (seed) seeded += wiki.seedStarterExamples(personal, { scope: 'personal', projectId: null })?.length || 0;
+  if (project) {
+    rec = paths.registerProject(dir);
+    projectVault = paths.getProjectVaultDir(dir);
+    wiki.ensureVault(projectVault, { scope: 'project', projectId: rec.id, projectName: rec.name });
+    if (seed) seeded += wiki.seedStarterExamples(projectVault, { scope: 'project', projectId: rec.id })?.length || 0;
   }
   const db = idx.openIndexDb();
-  const n = idx.syncAllVaults(db, dir);
+  const indexed = idx.syncAllVaults(db, project ? dir : undefined);
   db.close?.();
+  return { personal, projectVault, seeded, indexed };
+}
+
+async function cmdInit(args, { out }) {
+  const dir = projectDirFor(args.positionals[0] ? path.resolve(args.positionals[0]) : undefined);
+  const r = await initVaults(dir, { seed: !args.values['no-seed'] });
   out(`OneContext initialised`);
-  out(`  personal vault : ${personal}`);
-  out(`  project vault  : ${projectVault}  (raw/ is git-ignored)`);
-  out(`  starter pages  : ${seeded} created, ${n} indexed`);
+  out(`  personal vault : ${r.personal}`);
+  out(`  project vault  : ${r.projectVault}  (raw/ is git-ignored)`);
+  out(`  starter pages  : ${r.seeded} created, ${r.indexed} indexed`);
   out('');
   out('Next:');
-  out('  onecontext daemon start        # then open the printed URL');
-  out('  onecontext install-plugin      # hook it into Claude Code');
+  out('  onecontext install             # auto-wire Claude Code, Codex, Cursor and OpenCode');
   return 0;
 }
 
@@ -399,6 +409,19 @@ async function cmdExportSkills(args, { out, err }) {
   return 0;
 }
 
+const installCtx = () => ({
+  ROOT, home, personalDir, projectDirFor, core, initVaults,
+  startDaemon: (io) => cmdDaemon({ positionals: ['start'], values: {} }, io),
+});
+const cmdInstall = (args, io) => runInstall(args, io, installCtx());
+const cmdUninstall = (args, io) => runUninstall(args, io, installCtx());
+
+/** Local stdio MCP server. stdout is protocol-only, so nothing else may print. */
+async function cmdMcp() {
+  const { runStdio } = await core('mcp/stdio.mjs');
+  return runStdio();
+}
+
 // ------------------------------------------------------------------ entry
 const OPTIONS = {
   title: { type: 'string' }, steps: { type: 'string' }, domains: { type: 'string' }, triggers: { type: 'string' },
@@ -406,6 +429,7 @@ const OPTIONS = {
   type: { type: 'string' }, scope: { type: 'string' }, status: { type: 'string' }, slug: { type: 'string' }, dir: { type: 'string' },
   domain: { type: 'string' }, limit: { type: 'string' }, to: { type: 'string' }, port: { type: 'string' },
   user: { type: 'boolean' }, json: { type: 'boolean' }, apply: { type: 'boolean' }, 'dry-run': { type: 'boolean' },
+  only: { type: 'string' }, project: { type: 'string' }, 'no-daemon': { type: 'boolean' },
   'no-seed': { type: 'boolean' }, quiet: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
 };
 
@@ -417,7 +441,7 @@ export async function main(argv = process.argv.slice(2), ioOverride) {
   args = { ...args, positionals: rest };
   if (!cmd || cmd === 'help' || args.values.help) { io.out(HELP); return 0; }
   const table = {
-    init: cmdInit, daemon: cmdDaemon, open: cmdOpen, 'install-plugin': cmdInstallPlugin, teach: cmdTeach,
+    init: cmdInit, install: cmdInstall, uninstall: cmdUninstall, mcp: cmdMcp, daemon: cmdDaemon, open: cmdOpen, 'install-plugin': cmdInstallPlugin, teach: cmdTeach,
     search: cmdSearch, lint: cmdLint, status: cmdStatus, 'export-skills': cmdExportSkills,
   };
   const fn = table[cmd];
