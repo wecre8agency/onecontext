@@ -16,16 +16,16 @@
 <meta name="twitter:description" content="Install once. Every AI harness remembers your flows and saves tokens on 127.0.0.1." />
 <style>
   :root {
-    --paper: #fbfbf9;
-    --surface: #ffffff;
-    --surface-dim: #f4f4f0;
-    --line: #e6e5df;
-    --line-strong: #d4d3cb;
-    --ink: #111113;
-    --ink-soft: #2c2c31;
-    --muted: #57575f;
-    --display-muted: #9898a0;
-    --faint: #6c6c75;
+    --bg: #ffffff;
+    --surface: #fafafa;
+    --surface-2: #f4f4f5;
+    --line: #e4e4e7;
+    --line-strong: #d4d4d8;
+    --ink: #0a0a0b;
+    --ink-soft: #27272a;
+    --muted: #52525b;
+    --display-muted: #a1a1aa;
+    --faint: #63636e;
     --saved: #047857;
     --saved-bright: #059669;
     --saved-bg: #ecfdf5;
@@ -43,7 +43,7 @@
   html, body {
     margin: 0;
     padding: 0;
-    background: var(--paper);
+    background: var(--bg);
     color: var(--ink);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
@@ -59,90 +59,95 @@
     border: none;
     cursor: pointer;
     padding: 0;
-    transition: transform 140ms var(--ease-out), background 150ms ease, border-color 150ms ease, color 150ms ease;
+    transition: transform 140ms var(--ease-out), background 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
   }
-  button:active, .btn-ink:active, .btn-outline:active { transform: scale(0.97); }
+  button:active, .btn-dark:active, .btn-light:active { transform: scale(0.97); }
   a:focus-visible, button:focus-visible, .g-node:focus-visible {
     outline: 2px solid var(--ink);
     outline-offset: 2px;
-    border-radius: 4px;
+    border-radius: 3px;
   }
 
-  /* ================= ONECONTEXT ARCHITECTURAL FRAME ================= */
-  .frame {
-    max-width: 1080px;
+  /* ================= SWISS BLUEPRINT PAGE FRAME ================= */
+  .page-shell {
+    position: relative;
+    min-height: 100%;
+    background: var(--bg);
+  }
+  .rail-wrap {
+    position: relative;
+    max-width: 1120px;
     margin: 0 auto;
     border-left: 1px solid var(--line);
     border-right: 1px solid var(--line);
-    background: var(--paper);
+    background: var(--bg);
+  }
+  /* Subtle hatched outer side gutters on wide screens (Selecta blueprint style) */
+  @media (min-width: 1180px) {
+    .page-shell::before,
+    .page-shell::after {
+      content: "";
+      position: fixed;
+      top: 59px;
+      bottom: 0;
+      width: calc((100vw - 1120px) / 2 - 20px);
+      max-width: 92px;
+      pointer-events: none;
+      background-image: repeating-linear-gradient(
+        -45deg,
+        transparent 0 5px,
+        #ededf0 5px 6px
+      );
+      opacity: 0.78;
+      z-index: 0;
+      border-top: 1px solid var(--line);
+    }
+    .page-shell::before { left: 10px; border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
+    .page-shell::after { right: 10px; border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
   }
 
-  /* Calibrated Swiss instrument divider with "+" fiducials (distinctly OneContext) */
-  .ruler-band {
+  /* Corner registration pins (tiny 7x7 white squares at structural grid intersections) */
+  .pin {
+    position: absolute;
+    width: 7px;
+    height: 7px;
+    background: #ffffff;
+    border: 1px solid #d4d4d8;
+    z-index: 5;
+    pointer-events: none;
+  }
+  .pin.tl { top: -4px; left: -4px; }
+  .pin.tr { top: -4px; right: -4px; }
+  .pin.bl { bottom: -4px; left: -4px; }
+  .pin.br { bottom: -4px; right: -4px; }
+
+  /* Horizontal hatched architectural band between sections */
+  .hatch-band {
     position: relative;
-    height: 34px;
+    height: 22px;
     border-top: 1px solid var(--line);
     border-bottom: 1px solid var(--line);
-    background:
-      repeating-linear-gradient(
-        to right,
-        transparent 0 11px,
-        rgba(17, 17, 19, 0.09) 11px 12px
-      ) left bottom / 100% 6px no-repeat,
-      var(--surface-dim);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 28px;
-    font-family: var(--font-mono);
-    font-size: 10px;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
-    color: var(--faint);
+    background-image: repeating-linear-gradient(
+      -45deg,
+      #ffffff 0 5px,
+      #ececef 5px 6px
+    );
   }
-  .ruler-band .idx {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--ink-soft);
-    font-weight: 600;
-  }
-  .ruler-band .idx i {
-    font-style: normal;
-    color: var(--saved);
-  }
-  .crosshair {
-    position: absolute;
-    width: 11px;
-    height: 11px;
-    pointer-events: none;
-    z-index: 4;
-  }
-  .crosshair::before,
-  .crosshair::after {
-    content: "";
-    position: absolute;
-    background: var(--line-strong);
-  }
-  .crosshair::before { left: 5px; top: 0; width: 1px; height: 11px; }
-  .crosshair::after { top: 5px; left: 0; height: 1px; width: 11px; }
-  .crosshair.tl { top: -6px; left: -6px; }
-  .crosshair.tr { top: -6px; right: -6px; }
 
-  /* ================= STICKY NAV ================= */
+  /* ================= STICKY TOP NAV ================= */
   header {
     position: sticky;
     top: 0;
     z-index: 40;
-    background: rgba(251, 251, 249, 0.92);
+    background: rgba(255, 255, 255, 0.90);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--line);
   }
   .nav-inner {
-    max-width: 1080px;
+    max-width: 1120px;
     margin: 0 auto;
-    height: 56px;
+    height: 58px;
     padding: 0 28px;
     border-left: 1px solid var(--line);
     border-right: 1px solid var(--line);
@@ -155,258 +160,219 @@
     display: inline-flex;
     align-items: center;
     gap: 9px;
-    font-size: 14.5px;
+    font-size: 15px;
     font-weight: 600;
     letter-spacing: -0.025em;
     color: var(--ink);
   }
   .mark-svg {
-    width: 19px;
-    height: 19px;
+    width: 20px;
+    height: 20px;
     display: block;
     flex-shrink: 0;
   }
-  .nav-links {
+  .nav-mid {
     display: flex;
     align-items: center;
-    gap: 24px;
+    gap: 28px;
     font-size: 13px;
     font-weight: 500;
     color: var(--muted);
   }
-  .nav-links a:hover { color: var(--ink); }
-  .nav-right {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .nav-status {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-    color: var(--saved);
-    background: var(--saved-bg);
-    border: 1px solid var(--saved-line);
-    padding: 4px 9px;
-    border-radius: 999px;
-  }
-  .nav-status i {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--saved-bright);
-    display: block;
-  }
+  .nav-mid a:hover { color: var(--ink); }
   .btn-nav {
     font-size: 12.5px;
     font-weight: 500;
-    color: #ffffff;
-    padding: 7px 14px;
-    background: var(--ink);
-    border-radius: 6px;
-    border: 1px solid var(--ink);
+    color: var(--ink);
+    padding: 7px 16px;
+    background: #ffffff;
+    border: 1px solid var(--line-strong);
+    border-radius: 5px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    transition: border-color 150ms ease, background 150ms ease;
   }
-  .btn-nav:hover { background: #26262a; }
+  .btn-nav:hover { border-color: var(--ink); background: var(--surface); }
 
-  /* ================= ASYMMETRIC SPLIT EDITORIAL HERO ================= */
+  /* ================= HERO (BLUEPRINT DOT-GRID + HALFTONE RING) ================= */
   .hero {
-    display: grid;
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-    align-items: stretch;
-    background: var(--surface);
+    position: relative;
+    padding: 68px 28px 0;
+    text-align: center;
+    background-image: radial-gradient(#e4e4e7 1px, transparent 1px);
+    background-size: 20px 20px;
+    background-position: 0 0;
+    overflow: hidden;
   }
-  .hero-left {
-    padding: 58px 36px 46px 36px;
-    border-right: 1px solid var(--line);
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-  }
-  .hero-kicker {
+  .hero-badge {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    width: fit-content;
+    padding: 3px 10px 3px 4px;
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    margin-bottom: 22px;
     font-family: var(--font-mono);
     font-size: 10.5px;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--saved);
-    background: var(--saved-bg);
-    border: 1px solid var(--saved-line);
-    padding: 4px 10px;
-    border-radius: 4px;
-    margin-bottom: 22px;
+    color: var(--muted);
   }
-  .hero-left h1 {
-    margin: 0 0 18px;
-    font-size: clamp(36px, 4.6vw, 54px);
+  .hero-badge strong {
+    background: var(--ink);
+    color: #ffffff;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-size: 9.5px;
     font-weight: 600;
-    line-height: 1.03;
+    letter-spacing: 0.08em;
+  }
+  .hero h1 {
+    margin: 0 auto 18px;
+    max-width: 780px;
+    font-size: clamp(36px, 5.8vw, 62px);
+    font-weight: 600;
+    line-height: 1.04;
     letter-spacing: -0.045em;
     color: var(--ink);
   }
-  .hero-left h1 span {
-    display: block;
+  .hero h1 span {
     color: var(--display-muted);
     font-weight: 500;
   }
   .hero-sub {
-    margin: 0 0 26px;
-    max-width: 440px;
-    font-size: 15px;
+    margin: 0 auto 28px;
+    max-width: 520px;
+    font-size: 15.5px;
     color: var(--muted);
-    line-height: 1.58;
+    line-height: 1.55;
   }
 
-  /* Precision CLI install box right inside hero */
-  .install-box {
-    display: flex;
+  /* Crisp Selecta-style dual rectangular CTA row */
+  .hero-ctas {
+    display: inline-flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: center;
+    flex-wrap: wrap;
     gap: 10px;
-    padding: 8px 8px 8px 14px;
-    background: var(--paper);
-    border: 1px solid var(--line-strong);
-    border-radius: 7px;
-    margin-bottom: 14px;
-    max-width: 460px;
+    margin-bottom: 18px;
   }
-  .install-box code {
+  .btn-dark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: var(--ink);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 10px 20px;
+    border-radius: 5px;
+    border: 1px solid var(--ink);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+    white-space: nowrap;
+  }
+  .btn-dark:hover { background: #1f1f23; }
+  .btn-light {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: #ffffff;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 500;
+    padding: 10px 20px;
+    border-radius: 5px;
+    border: 1px solid var(--line-strong);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    white-space: nowrap;
+  }
+  .btn-light:hover { border-color: var(--ink); background: var(--surface); }
+
+  /* Compact CLI command pill right under buttons */
+  .cli-bar {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    max-width: 100%;
+    padding: 6px 8px 6px 14px;
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    margin-bottom: 10px;
+  }
+  .cli-bar code {
     font-family: var(--font-mono);
-    font-size: 12.5px;
+    font-size: 12px;
     color: var(--ink);
     white-space: nowrap;
     overflow-x: auto;
   }
-  .install-box code i {
-    color: var(--saved);
+  .cli-bar code i {
+    color: var(--display-muted);
     font-style: normal;
-    margin-right: 8px;
-    font-weight: 700;
+    margin-right: 7px;
   }
-  .btn-ink {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    background: var(--ink);
-    color: #ffffff;
-    font-size: 12.5px;
-    font-weight: 500;
-    padding: 8px 15px;
-    border-radius: 5px;
-    border: 1px solid var(--ink);
-    white-space: nowrap;
-  }
-  .btn-ink:hover { background: #26262a; }
-  .btn-outline {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    background: var(--surface);
-    color: var(--ink);
-    font-size: 12.5px;
-    font-weight: 500;
-    padding: 8px 15px;
-    border-radius: 5px;
-    border: 1px solid var(--line-strong);
-    white-space: nowrap;
-  }
-  .btn-outline:hover { border-color: var(--ink); background: var(--paper); }
-
-  .hero-actions {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 12px 18px;
-    margin-bottom: 28px;
-  }
-  .hero-text-link {
-    font-family: var(--font-mono);
-    font-size: 11.5px;
-    color: var(--muted);
-    border-bottom: 1px solid var(--line-strong);
-    padding-bottom: 2px;
-  }
-  .hero-text-link:hover { color: var(--ink); border-color: var(--ink); }
-
-  /* Compact inline supported-harness chips */
-  .harness-strip {
-    padding-top: 20px;
-    border-top: 1px solid var(--line);
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .harness-lbl {
-    font-family: var(--font-mono);
-    font-size: 10px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--faint);
-  }
-  .harness-pills {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .h-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
+  .cli-copy {
     font-family: var(--font-mono);
     font-size: 11px;
-    color: var(--ink-soft);
-    background: var(--paper);
+    font-weight: 500;
+    color: var(--ink);
+    padding: 4px 10px;
+    background: var(--surface-2);
     border: 1px solid var(--line);
-    padding: 4px 9px;
     border-radius: 4px;
+    white-space: nowrap;
   }
-  .h-pill i {
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: var(--ink);
-    display: block;
-  }
+  .cli-copy:hover { border-color: var(--ink); background: #ffffff; }
 
-  /* Right Hero Panel: Crystal-Clear 3-Stage Live Token Filter (Top Bloat -> Halftone Filter -> Clean AI Input) */
-  .hero-right {
+  /* Hero Halftone 3D Ring + Token Compression Stage */
+  .halftone-stage {
     position: relative;
-    background-color: var(--paper);
-    background-image: radial-gradient(#deddd6 1px, transparent 1px);
-    background-size: 16px 16px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 20px;
+    width: 100%;
+    height: 310px;
+    margin-top: 8px;
   }
-  .chamber-top {
+  .halftone-stage canvas {
+    display: block;
+    width: 100%;
+    height: 310px;
+  }
+  .hero-telemetry {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 14px;
     display: flex;
+    justify-content: space-between;
     align-items: center;
-    justify-content: space-between;
-    gap: 10px;
     flex-wrap: wrap;
+    gap: 10px;
+    padding: 0 12px;
+    pointer-events: none;
   }
-  .chamber-title {
-    font-family: var(--font-mono);
-    font-size: 10px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--muted);
-    background: rgba(255, 255, 255, 0.94);
-    border: 1px solid var(--line);
-    padding: 4px 8px;
-    border-radius: 4px;
-  }
-  .mode-switch {
+  .ht-chip {
+    pointer-events: auto;
     display: inline-flex;
-    background: var(--surface);
+    align-items: center;
+    gap: 8px;
+    padding: 5px 10px;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--muted);
+  }
+  .ht-chip b { color: var(--ink); font-weight: 600; }
+  .ht-chip.saved { border-color: var(--saved-line); background: rgba(236, 253, 245, 0.94); color: var(--saved); }
+  .ht-chip.saved b { color: var(--saved); }
+  .ht-toggle {
+    pointer-events: auto;
+    display: inline-flex;
+    background: rgba(255, 255, 255, 0.94);
     border: 1px solid var(--line-strong);
     border-radius: 5px;
     padding: 2px;
@@ -414,482 +380,323 @@
     font-family: var(--font-mono);
     font-size: 10.5px;
   }
-  .mode-switch button {
+  .ht-toggle button {
     padding: 4px 10px;
     border-radius: 3px;
     color: var(--muted);
   }
-  .mode-switch button.on {
+  .ht-toggle button.on {
     background: var(--ink);
     color: #ffffff;
     font-weight: 500;
   }
 
-  /* Stage cards inside hero right panel */
-  .pipe-card {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 7px;
-    padding: 12px 14px;
-    transition: border-color 180ms ease, background 180ms ease;
-  }
-  .pipe-card.is-clean {
-    border-color: var(--saved-line);
+  /* ================= WORKS WITH STRIP (EXACT SELECTA LOGO BAR GEOMETRY) ================= */
+  .compat-sec {
     background: #ffffff;
-    box-shadow: 0 1px 0 rgba(4, 120, 87, 0.06);
+    text-align: center;
   }
-  .pipe-card.is-bloated {
-    border-color: var(--raw-line);
-    background: var(--raw-bg);
+  .compat-title {
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--line);
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--muted);
   }
-  .pipe-head {
-    display: flex;
+  .compat-row {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    padding: 22px 28px;
+    gap: 16px;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 9px;
-    font-family: var(--font-mono);
-    font-size: 9.5px;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
   }
-  .pipe-head .lbl { color: var(--faint); font-weight: 600; }
-  .pipe-badge {
-    padding: 2px 7px;
-    border-radius: 3px;
+  .compat-item {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    font-size: 14px;
     font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--ink);
   }
-  .pipe-badge.raw { background: var(--raw-bg); color: var(--raw); border: 1px solid var(--raw-line); }
-  .pipe-badge.saved { background: var(--saved-bg); color: var(--saved); border: 1px solid var(--saved-line); }
+  .compat-item svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+  }
 
-  .pipe-rows {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
+  /* ================= SECTION HEADERS (SELECTA TWO-TONE STYLE) ================= */
+  .sec-pad {
+    padding: 64px 36px 40px;
   }
-  .pipe-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 6px 9px;
-    border-radius: 5px;
-    font-size: 12px;
-    background: var(--paper);
-    border: 1px solid var(--line);
-    transition: opacity 180ms ease, background 180ms ease, border-color 180ms ease;
-  }
-  .pipe-row .pr-left {
+  .eyebrow-tag {
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    color: var(--ink-soft);
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .pipe-row .pr-ic {
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-    font-weight: 700;
-    flex-shrink: 0;
-  }
-  .pipe-row .pr-tok {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    flex-shrink: 0;
-  }
-  /* Filtered-out waste rows when OneContext is ON */
-  .pipe-row.filtered {
-    opacity: 0.62;
-    background: var(--paper);
-  }
-  .pipe-row.filtered .pr-left { text-decoration: line-through; color: var(--muted); }
-  .pipe-row.filtered .pr-ic,
-  .pipe-row.filtered .pr-tok { color: var(--raw); }
-  /* Active raw waste rows when toggled to Raw AI */
-  .pipe-row.raw-live {
+    padding: 3px 9px;
     background: #ffffff;
-    border-color: var(--raw-line);
-    opacity: 1;
-  }
-  .pipe-row.raw-live .pr-left { text-decoration: none; color: var(--ink); }
-  .pipe-row.raw-live .pr-ic,
-  .pipe-row.raw-live .pr-tok { color: var(--raw); }
-  /* Clean signal rows sent to AI */
-  .pipe-row.clean-row {
-    background: var(--saved-bg);
-    border-color: var(--saved-line);
-  }
-  .pipe-row.clean-row .pr-ic,
-  .pipe-row.clean-row .pr-tok { color: var(--saved); }
-
-  /* Center Halftone Funnel Canvas (connects Top Bloat -> Bottom Clean Signal) */
-  .chamber-stage {
-    position: relative;
-    width: 100%;
-    height: 82px;
-  }
-  .chamber-stage canvas {
-    display: block;
-    width: 100%;
-    height: 82px;
-  }
-  .chamber-metrics {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
     border: 1px solid var(--line);
-    border-radius: 6px;
-    background: var(--surface);
-    overflow: hidden;
-  }
-  .cm-cell {
-    padding: 10px 12px;
-    border-right: 1px solid var(--line);
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-  .cm-cell:last-child { border-right: none; }
-  .cm-k {
-    font-family: var(--font-mono);
-    font-size: 9.5px;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
-    color: var(--faint);
-  }
-  .cm-v {
-    font-family: var(--font-mono);
-    font-size: 13.5px;
-    font-weight: 600;
-    color: var(--ink);
-    font-variant-numeric: tabular-nums;
-  }
-  .cm-cell.is-saved { background: var(--saved-bg); }
-  .cm-cell.is-saved .cm-k,
-  .cm-cell.is-saved .cm-v { color: var(--saved); }
-  .cm-cell.is-raw { background: var(--raw-bg); }
-  .cm-cell.is-raw .cm-k,
-  .cm-cell.is-raw .cm-v { color: var(--raw); }
-
-  /* ================= SECTION HEADERS ================= */
-  .sec-head {
-    padding: 44px 36px 26px;
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 16px 32px;
-    background: var(--paper);
-  }
-  .sec-head h2 {
-    margin: 0;
-    max-width: 540px;
-    font-size: clamp(26px, 3.4vw, 38px);
-    font-weight: 600;
-    line-height: 1.08;
-    letter-spacing: -0.038em;
-    color: var(--ink);
-  }
-  .sec-head h2 span {
-    color: var(--display-muted);
-    font-weight: 500;
-  }
-  .sec-head p {
-    margin: 0;
-    max-width: 340px;
-    font-size: 14px;
-    color: var(--muted);
-    line-height: 1.55;
-  }
-
-  /* ================= ASYMMETRIC 4-CELL BENTO (ONECONTEXT-ORIGINAL HALFTONE ART) ================= */
-  .bento-grid {
-    display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    border-top: 1px solid var(--line);
-    background: var(--surface);
-  }
-  .b-cell {
-    padding: 26px 28px 28px;
-    border-right: 1px solid var(--line);
-    border-bottom: 1px solid var(--line);
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 18px;
-    background: var(--surface);
-  }
-  .b-span-7 { grid-column: span 7; }
-  .b-span-5 { grid-column: span 5; }
-  .b-no-r { border-right: none; }
-  .b-no-b { border-bottom: none; }
-
-  .b-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-  }
-  .b-tag {
+    border-radius: 4px;
     font-family: var(--font-mono);
     font-size: 10px;
+    font-weight: 500;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--muted);
-    background: var(--paper);
-    border: 1px solid var(--line);
-    padding: 3px 8px;
-    border-radius: 4px;
+    margin-bottom: 16px;
   }
-  .b-stat {
-    font-family: var(--font-mono);
-    font-size: 11px;
+  .eyebrow-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 1.5px;
+    background: var(--ink);
+    display: inline-block;
+  }
+  .sec-h2 {
+    margin: 0;
+    max-width: 600px;
+    font-size: clamp(26px, 3.8vw, 38px);
     font-weight: 600;
-    color: var(--saved);
-    background: var(--saved-bg);
-    border: 1px solid var(--saved-line);
-    padding: 2px 8px;
-    border-radius: 4px;
+    line-height: 1.12;
+    letter-spacing: -0.035em;
+    color: var(--ink);
   }
-  .b-art {
-    width: 100%;
-    height: 152px;
-    background: var(--paper);
+  .sec-h2 span {
+    color: var(--display-muted);
+    font-weight: 500;
+  }
+  .sec-lead {
+    margin: 12px 0 0;
+    max-width: 520px;
+    font-size: 14.5px;
+    color: var(--muted);
+    line-height: 1.55;
+  }
+
+  /* ================= 3-COLUMN HALFTONE BENEFITS (EXACT SELECTA CARDS) ================= */
+  .benefits-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid var(--line);
+  }
+  .b-card {
+    padding: 28px 30px 34px;
+    border-right: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    background: #ffffff;
+  }
+  .b-card:last-child { border-right: none; }
+  .b-tag {
+    align-self: flex-start;
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    font-weight: 500;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 3px 8px;
     border: 1px solid var(--line);
-    border-radius: 6px;
-    overflow: hidden;
+    border-radius: 3px;
+    background: var(--surface);
+  }
+  .b-canvas-wrap {
+    height: 196px;
     display: flex;
     align-items: center;
     justify-content: center;
+    margin: 18px 0 20px;
   }
-  .b-art canvas {
+  .b-canvas-wrap canvas {
+    width: 176px;
+    height: 176px;
     display: block;
-    width: 100%;
-    height: 152px;
   }
-  .b-copy h3 {
-    margin: 0 0 6px;
-    font-size: 17px;
+  .b-card h3 {
+    margin: 0 0 8px;
+    font-size: 18px;
     font-weight: 600;
     letter-spacing: -0.025em;
+    line-height: 1.25;
     color: var(--ink);
   }
-  .b-copy p {
+  .b-card p {
     margin: 0;
     font-size: 13.5px;
     color: var(--muted);
     line-height: 1.55;
   }
 
-  /* Live Redaction Strip inside Card 4 (Zero Secrets) */
-  .redact-visual {
-    width: 100%;
-    height: 152px;
-    padding: 16px 18px;
-    background: var(--paper);
-    border: 1px solid var(--line);
-    border-radius: 6px;
+  /* ================= CRYSTAL-CLEAR HOW IT WORKS (NORMAL-USER FRIENDLY) ================= */
+  .how-head {
     display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 10px;
-    font-family: var(--font-mono);
-    font-size: 11.5px;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 20px;
+    padding: 56px 36px 28px;
   }
-  .r-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 26px minmax(0, 1fr);
-    align-items: center;
+  .scenario-tabs {
+    display: flex;
+    flex-wrap: wrap;
     gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 11px;
   }
-  .r-in {
-    background: var(--raw-bg);
-    border: 1px solid var(--raw-line);
-    color: var(--raw);
-    padding: 5px 9px;
-    border-radius: 4px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+  .scenario-tabs button {
+    padding: 7px 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: 5px;
+    background: #ffffff;
+    color: var(--muted);
   }
-  .r-arr {
-    text-align: center;
-    color: var(--display-muted);
-    font-weight: 600;
-  }
-  .r-out {
-    background: var(--saved-bg);
-    border: 1px solid var(--saved-line);
-    color: var(--saved);
-    padding: 5px 9px;
-    border-radius: 4px;
-    font-weight: 600;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+  .scenario-tabs button:hover { border-color: var(--ink); color: var(--ink); }
+  .scenario-tabs button.on {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #ffffff;
+    font-weight: 500;
   }
 
-  /* ================= HOW ONECONTEXT SAVES TOKENS (3 PLAIN-ENGLISH SCENARIOS) ================= */
-  .how-sec { background: var(--paper); }
-  .scenario-bar {
-    padding: 0 36px 24px;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .scenario-bar button {
-    font-family: var(--font-mono);
-    font-size: 11.5px;
-    color: var(--muted);
-    background: var(--surface);
-    border: 1px solid var(--line-strong);
-    padding: 7px 13px;
-    border-radius: 5px;
-  }
-  .scenario-bar button:hover { border-color: var(--ink); color: var(--ink); }
-  .scenario-bar button.on {
-    background: var(--ink);
-    color: #ffffff;
-    border-color: var(--ink);
-  }
   .how-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
     border-top: 1px solid var(--line);
-    background: var(--surface);
   }
   .map-pane {
-    padding: 24px 28px;
+    min-width: 0;
     border-right: 1px solid var(--line);
-    background-color: var(--paper);
-    background-image: radial-gradient(#e0dfd8 1px, transparent 1px);
-    background-size: 16px 16px;
+    padding: 24px 28px 20px;
+    background-color: var(--surface);
+    background-image: radial-gradient(#e4e4e7 1px, transparent 1px);
+    background-size: 18px 18px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+    gap: 12px;
   }
-  .map-pane svg { width: 100%; height: 278px; display: block; }
+  .g-svg {
+    width: 100%;
+    height: 286px;
+    display: block;
+    user-select: none;
+  }
   .g-node { cursor: pointer; }
   .map-foot {
-    margin-top: 10px;
-    padding-top: 12px;
-    border-top: 1px solid var(--line);
     display: flex;
     justify-content: space-between;
-    align-items: center;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 6px 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
     font-family: var(--font-mono);
     font-size: 10.5px;
     color: var(--faint);
   }
-  .map-coords { color: var(--saved); font-weight: 600; }
 
   .detail-pane {
+    min-width: 0;
     padding: 28px 32px;
+    background: #ffffff;
     display: flex;
     flex-direction: column;
-    min-width: 0;
-    background: var(--surface);
+    gap: 15px;
   }
   .d-head {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 10px;
     flex-wrap: wrap;
-    margin-bottom: 12px;
+    gap: 8px;
   }
   .d-step {
     font-family: var(--font-mono);
     font-size: 10.5px;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--faint);
+    color: var(--muted);
   }
   .save-pill {
     font-family: var(--font-mono);
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 600;
     color: var(--saved);
     background: var(--saved-bg);
     border: 1px solid var(--saved-line);
-    padding: 3px 9px;
     border-radius: 4px;
+    padding: 3px 9px;
   }
   .detail-pane h3 {
-    margin: 0 0 8px;
-    font-size: 20px;
+    margin: 0;
+    font-size: 21px;
     font-weight: 600;
-    letter-spacing: -0.028em;
+    letter-spacing: -0.025em;
+    line-height: 1.22;
     color: var(--ink);
   }
   .d-lead {
-    margin: 0 0 16px;
-    font-size: 14px;
+    margin: 0;
+    font-size: 13.5px;
     color: var(--muted);
     line-height: 1.55;
   }
   .cmp-box {
-    background: var(--paper);
+    background: var(--surface);
     border: 1px solid var(--line);
-    border-radius: 6px;
-    padding: 13px 15px;
-    margin-bottom: 16px;
+    border-radius: 7px;
+    padding: 13px 14px;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 11px;
   }
   .cmp-row { display: flex; flex-direction: column; gap: 5px; }
   .cmp-top {
     display: flex;
     justify-content: space-between;
+    align-items: baseline;
     gap: 10px;
     font-family: var(--font-mono);
     font-size: 11px;
   }
   .cmp-lbl { color: var(--muted); }
-  .cmp-val-raw { color: var(--raw); font-weight: 600; white-space: nowrap; }
-  .cmp-val-oc { color: var(--saved); font-weight: 600; white-space: nowrap; }
+  .cmp-val-raw { color: var(--raw); font-weight: 600; white-space: nowrap; flex-shrink: 0; }
+  .cmp-val-oc { color: var(--saved); font-weight: 600; white-space: nowrap; flex-shrink: 0; }
   .cmp-track {
-    height: 6px;
-    background: #e9e8e2;
+    height: 7px;
+    background: #e4e4e7;
     border-radius: 999px;
     overflow: hidden;
   }
-  .cmp-fill-raw { height: 100%; background: #e11d48; border-radius: 999px; }
-  .cmp-fill-oc { height: 100%; background: var(--saved-bright); border-radius: 999px; }
+  .cmp-fill-raw { height: 100%; background: #f43f5e; border-radius: 999px; }
+  .cmp-fill-oc { height: 100%; background: var(--saved-bright); border-radius: 999px; min-width: 7px; }
   .detail-pane ol {
-    margin: 0 0 16px;
+    margin: 0;
     padding-left: 18px;
     font-size: 13.5px;
     color: var(--ink-soft);
-    line-height: 1.6;
   }
-  .detail-pane li + li { margin-top: 5px; }
+  .detail-pane li { margin-bottom: 6px; }
   .step-pills {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
-    margin-bottom: 14px;
+    gap: 7px;
+    font-family: var(--font-mono);
+    font-size: 11px;
   }
   .step-pill {
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-    color: var(--muted);
-    background: var(--paper);
-    border: 1px solid var(--line);
-    padding: 4px 9px;
+    padding: 5px 10px;
+    border: 1px solid var(--line-strong);
     border-radius: 4px;
+    background: #ffffff;
+    color: var(--muted);
   }
+  .step-pill:hover { border-color: var(--ink); color: var(--ink); }
   .step-pill.act {
-    color: var(--saved);
     background: var(--saved-bg);
     border-color: var(--saved-line);
+    color: var(--saved);
     font-weight: 600;
   }
   .d-foot {
@@ -899,57 +706,59 @@
     display: flex;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 6px 12px;
     font-family: var(--font-mono);
     font-size: 10.5px;
     color: var(--faint);
   }
+  .d-foot span:first-child { overflow-wrap: anywhere; min-width: 0; }
 
-  /* ================= PRICING LEDGER ($0 / $9 / $20) ================= */
-  .pricing-sec { background: var(--paper); }
+  /* ================= PRICING ($0 / $9 / $20 — BLUEPRINT CELLS) ================= */
   .pricing-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     border-top: 1px solid var(--line);
-    background: var(--surface);
   }
   .p-card {
-    padding: 28px 28px 30px;
+    padding: 30px 28px 34px;
     border-right: 1px solid var(--line);
     display: flex;
     flex-direction: column;
     gap: 16px;
+    min-width: 0;
+    background: #ffffff;
   }
   .p-card:last-child { border-right: none; }
   .p-card.pro {
-    background: var(--paper);
-    box-shadow: inset 0 2px 0 var(--saved-bright);
+    background: var(--surface);
+    box-shadow: inset 0 2px 0 var(--ink);
   }
   .p-top {
     display: flex;
-    justify-content: space-between;
     align-items: center;
+    justify-content: space-between;
     gap: 8px;
+    min-height: 22px;
   }
   .p-tier {
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 600;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.09em;
     text-transform: uppercase;
     color: var(--muted);
   }
+  .p-card.pro .p-tier { color: var(--ink); }
   .p-pill {
     font-family: var(--font-mono);
     font-size: 9.5px;
     font-weight: 600;
     letter-spacing: 0.07em;
     text-transform: uppercase;
-    color: var(--saved);
-    background: var(--saved-bg);
-    border: 1px solid var(--saved-line);
+    color: #ffffff;
+    background: var(--ink);
     padding: 2px 7px;
-    border-radius: 4px;
+    border-radius: 3px;
   }
   .p-price { display: flex; align-items: baseline; gap: 6px; }
   .p-price strong {
@@ -973,7 +782,7 @@
   .p-list {
     list-style: none;
     margin: 0;
-    padding: 15px 0 0;
+    padding: 16px 0 0;
     border-top: 1px solid var(--line);
     display: flex;
     flex-direction: column;
@@ -983,40 +792,41 @@
   }
   .p-list li { display: flex; align-items: baseline; gap: 8px; }
   .p-list li::before {
-    content: "+";
-    color: var(--saved);
+    content: "—";
+    color: var(--display-muted);
     font-family: var(--font-mono);
-    font-weight: 600;
     flex-shrink: 0;
   }
   .p-cta { margin-top: auto; padding-top: 10px; }
   .p-cta a { width: 100%; }
   .pricing-foot {
-    padding: 15px 24px;
+    padding: 16px 24px;
     border-top: 1px solid var(--line);
     text-align: center;
     font-family: var(--font-mono);
     font-size: 11px;
     color: var(--faint);
-    background: var(--paper);
+    background: #ffffff;
   }
 
-  /* ================= DOTTED-MATRIX FOOTER ("ONECONTEXT SAVES TOKENS") ================= */
-  .dot-footer { background: var(--surface); }
+  /* ================= HALFTONE DOTTED-MATRIX FOOTER (ONECONTEXT SAVES TOKENS) ================= */
+  .dot-footer {
+    background: #ffffff;
+  }
   .dot-stage {
     position: relative;
     width: 100%;
-    height: 264px;
-    background-color: var(--paper);
-    background-image: radial-gradient(#e0dfd8 1px, transparent 1px);
-    background-size: 16px 16px;
+    height: 270px;
+    background-color: #ffffff;
+    background-image: radial-gradient(#e4e4e7 1px, transparent 1px);
+    background-size: 18px 18px;
     border-bottom: 1px solid var(--line);
     overflow: hidden;
   }
   .dot-stage canvas {
     display: block;
     width: 100%;
-    height: 264px;
+    height: 270px;
   }
   .dot-hud {
     position: absolute;
@@ -1039,7 +849,7 @@
     gap: 7px;
     color: var(--saved);
     font-weight: 600;
-    background: rgba(255, 255, 255, 0.94);
+    background: rgba(255, 255, 255, 0.92);
     padding: 3px 9px;
     border: 1px solid var(--saved-line);
     border-radius: 4px;
@@ -1051,13 +861,13 @@
     background: var(--saved-bright);
   }
   .dot-coords-pill {
-    background: rgba(255, 255, 255, 0.94);
+    background: rgba(255, 255, 255, 0.92);
     padding: 3px 9px;
     border: 1px solid var(--line);
     border-radius: 4px;
   }
   .foot-bar {
-    padding: 20px 28px;
+    padding: 22px 28px;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -1066,7 +876,6 @@
     font-family: var(--font-mono);
     font-size: 11.5px;
     color: var(--muted);
-    background: var(--surface);
   }
   .foot-links {
     display: flex;
@@ -1077,27 +886,26 @@
   .foot-links a:hover { color: var(--ink); }
 
   /* ================= RESPONSIVE ================= */
-  @media (max-width: 900px) {
-    .hero { grid-template-columns: minmax(0, 1fr); }
-    .hero-left { border-right: none; border-bottom: 1px solid var(--line); padding: 40px 22px 34px; }
-    .hero-right { min-height: 390px; }
-    .b-span-7, .b-span-5 { grid-column: span 12; border-right: none; }
-    .b-no-b { border-bottom: 1px solid var(--line); }
-    .b-cell:last-child { border-bottom: none; }
-    .how-grid, .pricing-grid { grid-template-columns: minmax(0, 1fr); }
-    .map-pane, .p-card { border-right: none; border-bottom: 1px solid var(--line); }
-    .p-card:last-child { border-bottom: none; }
+  @media (max-width: 860px) {
+    .compat-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .benefits-grid, .how-grid, .pricing-grid { grid-template-columns: minmax(0, 1fr); }
+    .b-card, .map-pane, .p-card { border-right: none; border-bottom: 1px solid var(--line); }
+    .b-card:last-child, .p-card:last-child { border-bottom: none; }
   }
-  @media (max-width: 640px) {
+  @media (max-width: 680px) {
     .nav-inner { padding: 0 16px; }
-    .nav-links, .nav-status { display: none; }
-    .ruler-band { padding: 0 16px; }
-    .ruler-band > span:last-child { display: none; }
-    .sec-head { padding: 34px 18px 20px; }
-    .scenario-bar { padding: 0 18px 18px; }
-    .b-cell, .map-pane, .detail-pane, .p-card { padding: 20px 18px; }
-    .cm-cell { padding: 8px 8px; }
-    .cm-v { font-size: 12px; }
+    .nav-mid { display: none; }
+    .hero { padding: 48px 16px 0; }
+    .halftone-stage { height: auto; }
+    .halftone-stage canvas { height: 196px; }
+    .hero-telemetry {
+      position: static;
+      padding: 10px 0 16px;
+      justify-content: center;
+      gap: 8px;
+    }
+    .sec-pad, .how-head { padding: 44px 18px 24px; }
+    .b-card, .map-pane, .detail-pane, .p-card { padding: 22px 18px; }
     .dot-stage, .dot-stage canvas { height: 210px; }
     .dot-hud { left: 12px; right: 12px; }
     .foot-bar { padding: 18px; }
@@ -1105,281 +913,189 @@
 </style>
 </head>
 <body>
+<div class="page-shell">
 
 <header>
   <div class="nav-inner">
     <a class="wordmark" href="#">
       <svg class="mark-svg" viewBox="0 0 100 100" fill="none" aria-hidden="true">
-        <path d="M 82 10 L 64 10 C 47 10, 38 15, 36 24 C 34 29, 28 31, 19 31 Q 16 31 16 34 L 16 42.5 Q 16 45.5 19 45.5 L 36 45.5 L 36 74 L 19 74 Q 16 74 16 77 L 16 87 Q 16 90 19 90 L 82 90 Q 85 90 85 87 L 85 77 Q 85 74 82 74 L 65 74 C 57 74, 53 69, 53 60 L 53 40 C 53 31, 57 26, 65 26 L 82 26 Q 85 26 85 23 L 85 13 Q 85 10 82 10 Z" fill="#111113"/>
+        <path d="M 82 10 L 64 10 C 47 10, 38 15, 36 24 C 34 29, 28 31, 19 31 Q 16 31 16 34 L 16 42.5 Q 16 45.5 19 45.5 L 36 45.5 L 36 74 L 19 74 Q 16 74 16 77 L 16 87 Q 16 90 19 90 L 82 90 Q 85 90 85 87 L 85 77 Q 85 74 82 74 L 65 74 C 57 74, 53 69, 53 60 L 53 40 C 53 31, 57 26, 65 26 L 82 26 Q 85 26 85 23 L 85 13 Q 85 10 82 10 Z" fill="#0A0A0B"/>
       </svg>
       <span>OneContext</span>
     </a>
-    <nav class="nav-links" aria-label="Primary">
-      <a href="#engine">Engine</a>
-      <a href="#vault">Proof</a>
+    <nav class="nav-mid" aria-label="Primary">
+      <a href="#benefits">Benefits</a>
+      <a href="#vault">How it works</a>
       <a href="#pricing">Pricing</a>
       <a href="https://www.npmjs.com/package/@wecre8agency/onecontext" target="_blank" rel="noreferrer">npm</a>
       <a href="https://github.com/wecre8agency/onecontext" target="_blank" rel="noreferrer">GitHub</a>
     </nav>
-    <div class="nav-right">
-      <span class="nav-status"><i aria-hidden="true"></i>127.0.0.1 local</span>
-      <a class="btn-nav" href="#install">Install CLI</a>
-    </div>
+    <a class="btn-nav" href="#install">Install CLI</a>
   </div>
 </header>
 
-<main class="frame">
+<main class="rail-wrap">
 
-  <!-- 01 · ASYMMETRIC SPLIT HERO + LIVE HALFTONE TOKEN COMPRESSION CHAMBER -->
+  <!-- HERO: Blueprint Dot Grid + Two-Tone Display + Halftone 3D Ring -->
   <section class="hero" id="install">
-    <div class="hero-left">
-      <span class="hero-kicker">OneContext Saves Tokens · Local First</span>
-      <h1>OneContext saves tokens.<span>Best output. One shot.</span></h1>
-      <p class="hero-sub">Install once on your machine. Every AI coding agent remembers how you work, compresses noisy logs before they hit the model, and cuts token burn up to 99%.</p>
+    <div class="hero-badge">
+      <strong>NEW</strong>
+      <span>OneContext Saves Tokens · Local 127.0.0.1</span>
+    </div>
 
-      <div class="install-box">
+    <h1>OneContext saves tokens.<br><span>Best output. One shot.</span></h1>
+    <p class="hero-sub">Install once. Every AI agent you use remembers your workflows, compresses noisy tool logs, and keeps your credits intact — 100% locally on your machine.</p>
+
+    <div class="hero-ctas">
+      <button class="btn-dark" id="heroCopyBtn" type="button">Copy install command</button>
+      <a class="btn-light" href="#vault">See how it works</a>
+    </div>
+
+    <div>
+      <div class="cli-bar">
         <code><i>$</i>npx @wecre8agency/onecontext install</code>
-        <button class="btn-ink" id="copyBtn" type="button">Copy</button>
-      </div>
-
-      <div class="hero-actions">
-        <a class="btn-outline" href="#vault">See live token proof</a>
-        <a class="hero-text-link" href="#pricing">Free forever locally · $9 Pro</a>
-      </div>
-
-      <div class="harness-strip">
-        <span class="harness-lbl">Auto-wires in one command</span>
-        <div class="harness-pills">
-          <span class="h-pill"><i></i>Claude Code</span>
-          <span class="h-pill"><i></i>Codex</span>
-          <span class="h-pill"><i></i>Cursor</span>
-          <span class="h-pill"><i></i>OpenCode</span>
-          <span class="h-pill"><i></i>Obsidian .md</span>
-        </div>
+        <button class="cli-copy" id="copyBtn" type="button">Copy</button>
       </div>
     </div>
 
-    <div class="hero-right">
-      <div class="chamber-top">
-        <span class="chamber-title">WHAT HAPPENS ON EVERY TURN</span>
-        <div class="mode-switch" role="group" aria-label="Compare with and without OneContext">
+    <!-- Monumental Dithered Halftone 3D Ring + Token Savings Telemetry -->
+    <div class="halftone-stage" id="heroStage">
+      <canvas id="heroCanvas" aria-label="Halftone dithered ring showing OneContext compressing chaotic tokens into clean output"></canvas>
+      <div class="hero-telemetry">
+        <span class="ht-chip">RAW IN <b id="leftVal">46,938 tok</b></span>
+        <div class="ht-toggle" role="group" aria-label="Simulation mode">
           <button id="tOn" class="on" type="button" aria-pressed="true">With OneContext</button>
           <button id="tOff" type="button" aria-pressed="false">Raw AI</button>
         </div>
-      </div>
-
-      <!-- STEP 1: NOISY CONTEXT THAT USUALLY WASTES TOKENS -->
-      <div class="pipe-card" id="rawCard">
-        <div class="pipe-head">
-          <span class="lbl">1 · Noisy input from your session</span>
-          <span class="pipe-badge raw" id="rawBadge">24,375 tok blocked locally</span>
-        </div>
-        <div class="pipe-rows" id="rawRows">
-          <div class="pipe-row filtered">
-            <span class="pr-left"><span class="pr-ic">✕</span>45 KB failing test log dump</span>
-            <span class="pr-tok">11,281 tok</span>
-          </div>
-          <div class="pipe-row filtered">
-            <span class="pr-left"><span class="pr-ic">✕</span>12 repo files re-read from scratch</span>
-            <span class="pr-tok">12,252 tok</span>
-          </div>
-          <div class="pipe-row filtered">
-            <span class="pr-left"><span class="pr-ic">✕</span>Re-typing Gmail OTP steps again</span>
-            <span class="pr-tok">842 tok</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- STEP 2: LIVE HALFTONE ONECONTEXT COMPRESSION FUNNEL -->
-      <div class="chamber-stage" id="chamberStage">
-        <canvas id="chamberCanvas" aria-label="Halftone filter compressing 24,375 raw tokens into 371 clean tokens locally"></canvas>
-      </div>
-
-      <!-- STEP 3: TINY CLEAN SIGNAL SENT TO YOUR AI -->
-      <div class="pipe-card is-clean" id="outCard">
-        <div class="pipe-head">
-          <span class="lbl" id="outHeadLbl">3 · What actually hits Claude / Codex</span>
-          <span class="pipe-badge saved" id="outBadge">371 tok · −98.5% saved</span>
-        </div>
-        <div class="pipe-rows" id="outRows">
-          <div class="pipe-row clean-row">
-            <span class="pr-left"><span class="pr-ic">✓</span>Only failing line (auth.test.ts:42)</span>
-            <span class="pr-tok">129 tok</span>
-          </div>
-          <div class="pipe-row clean-row">
-            <span class="pr-left"><span class="pr-ic">✓</span>1 verified decision card recalled</span>
-            <span class="pr-tok">198 tok</span>
-          </div>
-          <div class="pipe-row clean-row">
-            <span class="pr-left"><span class="pr-ic">✓</span>Saved Gmail OTP recipe (auto)</span>
-            <span class="pr-tok">44 tok</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="chamber-metrics">
-        <div class="cm-cell">
-          <span class="cm-k">Without OC</span>
-          <span class="cm-v">24,375 tok</span>
-        </div>
-        <div class="cm-cell is-saved" id="outCell">
-          <span class="cm-k">Sent To AI</span>
-          <span class="cm-v" id="outVal">371 tok</span>
-        </div>
-        <div class="cm-cell is-saved" id="saveCell">
-          <span class="cm-k">Credits Saved</span>
-          <span class="cm-v" id="saveVal">−98.5%</span>
-        </div>
+        <span class="ht-chip saved" id="rightChip"><b id="rightVal">371 tok</b> <span id="rightSub">−99.1% saved</span></span>
       </div>
     </div>
   </section>
 
-  <!-- CALIBRATED INSTRUMENT RULER 01 -->
-  <div class="ruler-band" aria-hidden="true">
-    <span class="crosshair tl"></span><span class="crosshair tr"></span>
-    <span class="idx"><i>01</i> · CORE ENGINE</span>
-    <span>ZERO CLOUD · PLAIN MARKDOWN · 0.4MS RECALL</span>
+  <!-- HATCHED BLUEPRINT DIVIDER -->
+  <div class="hatch-band" aria-hidden="true">
+    <span class="pin tl"></span><span class="pin tr"></span>
+    <span class="pin bl"></span><span class="pin br"></span>
   </div>
 
-  <!-- 02 · ONECONTEXT-ORIGINAL 4-CELL BENTO (BESPOKE HALFTONE DIAGRAMS) -->
-  <section id="engine">
-    <div class="sec-head">
-      <h2>Stop paying twice for <span>the same context.</span></h2>
-      <p>Four local primitives run silently on your laptop so every model starts sharp, fast, and cheap.</p>
-    </div>
-
-    <div class="bento-grid">
-      <!-- Card 1 (7-col): Waveform Compression Halftone -->
-      <article class="b-cell b-span-7">
-        <div class="b-top">
-          <span class="b-tag">Token Firewall</span>
-          <span class="b-stat">−99.1% log size</span>
-        </div>
-        <div class="b-art">
-          <canvas id="artWave" aria-label="Halftone waveform compressing a 45 KB test log into 3 signal lines"></canvas>
-        </div>
-        <div class="b-copy">
-          <h3>Giant logs stay on disk. Only the failing lines reach your AI.</h3>
-          <p>45 KB test dumps, 83 KB git diffs, and giant JSON payloads are stored locally with a 1-hop pointer while your agent sees only the exact error lines — keeping prompt caching warm.</p>
-        </div>
-      </article>
-
-      <!-- Card 2 (5-col): Teach-Once Playbook Visual (crystal clear!) -->
-      <article class="b-cell b-span-5 b-no-r">
-        <div class="b-top">
-          <span class="b-tag">Teach Once · Playbooks</span>
-          <span class="b-stat">−95% user typing</span>
-        </div>
-        <div class="redact-visual" aria-label="How a taught workflow is saved once and recalled with a short prompt">
-          <div class="r-row" style="grid-template-columns: 74px minmax(0,1fr);">
-            <span class="r-in" style="text-align:center;">Day 1</span>
-            <span class="r-in" style="background:#ffffff;border-color:var(--line);color:var(--ink-soft);">Teach 8 Gmail OTP steps once</span>
-          </div>
-          <div class="r-row" style="grid-template-columns: 74px minmax(0,1fr);">
-            <span class="r-out" style="text-align:center;">Saved</span>
-            <span class="r-out" style="background:var(--paper);border-color:var(--saved-line);color:var(--ink-soft);font-weight:500;">playbooks/gmail-otp-fetch.md</span>
-          </div>
-          <div class="r-row" style="grid-template-columns: 74px minmax(0,1fr);">
-            <span class="r-out" style="text-align:center;">Forever</span>
-            <span class="r-out">"Get my OTP" → 1-shot run</span>
-          </div>
-        </div>
-        <div class="b-copy">
-          <h3>Teach a flow once. Recall forever.</h3>
-          <p>Show your AI how to pull a Gmail OTP or deploy once. OneContext saves a clean Markdown recipe and runs it on the first try in every new chat.</p>
-        </div>
-      </article>
-
-      <!-- Card 3 (5-col): 4-to-1 Local Harness Bridge Halftone -->
-      <article class="b-cell b-span-5 b-no-b">
-        <div class="b-top">
-          <span class="b-tag">Cross-LLM Local MCP</span>
-          <span class="b-stat">4 tools · 1 vault</span>
-        </div>
-        <div class="b-art">
-          <canvas id="artBridge" aria-label="Halftone network showing four AI harnesses sharing one local 127.0.0.1 vault"></canvas>
-        </div>
-        <div class="b-copy">
-          <h3>Switch models without starting over.</h3>
-          <p>Start in Claude Code, hand off to Codex or Cursor tomorrow. One local stdio MCP server feeds verified project memory to every harness.</p>
-        </div>
-      </article>
-
-      <!-- Card 4 (7-col): Live Redaction Scrubber (0/42 leaks) -->
-      <article class="b-cell b-span-7 b-no-r b-no-b">
-        <div class="b-top">
-          <span class="b-tag">Zero Cloud · Secret Scrubber</span>
-          <span class="b-stat">0 / 42 leaks</span>
-        </div>
-        <div class="redact-visual" aria-label="Example showing API keys, database URLs, and OTP codes scrubbed before disk write">
-          <div class="r-row">
-            <span class="r-in">AWS_SECRET=wJalrXUtnFEMI</span>
-            <span class="r-arr">→</span>
-            <span class="r-out">AWS_SECRET=[REDACTED]</span>
-          </div>
-          <div class="r-row">
-            <span class="r-in">postgres://admin:pw@db/app</span>
-            <span class="r-arr">→</span>
-            <span class="r-out">postgres://[REDACTED]@db/app</span>
-          </div>
-          <div class="r-row">
-            <span class="r-in">Login OTP code: 482913</span>
-            <span class="r-arr">→</span>
-            <span class="r-out">Login OTP: [REDACTED_OTP]</span>
-          </div>
-        </div>
-        <div class="b-copy">
-          <h3>Plain Markdown on your laptop. Secrets scrubbed automatically.</h3>
-          <p>API keys, DB URLs, Bearer tokens, and 6-digit OTPs are stripped in linear time before anything touches disk. Inspect or edit your entire vault anytime on <code>127.0.0.1:41973</code> or Obsidian.</p>
-        </div>
-      </article>
+  <!-- COMPATIBILITY STRIP (EXACT SELECTA LOGO BAR LAYOUT) -->
+  <section class="compat-sec" aria-label="Supported AI harnesses and tools">
+    <div class="compat-title">One command auto-wires your local AI stack</div>
+    <div class="compat-row">
+      <div class="compat-item">
+        <svg viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="12" rx="3" stroke="#0A0A0B" stroke-width="1.5"/><circle cx="8" cy="8" r="2.2" fill="#0A0A0B"/></svg>
+        Claude Code
+      </div>
+      <div class="compat-item">
+        <svg viewBox="0 0 16 16" fill="none"><path d="M8 2L14 5.5V10.5L8 14L2 10.5V5.5L8 2Z" stroke="#0A0A0B" stroke-width="1.5"/></svg>
+        Codex
+      </div>
+      <div class="compat-item">
+        <svg viewBox="0 0 16 16" fill="none"><path d="M3 3L13 8L8.5 9.5L7 14L3 3Z" stroke="#0A0A0B" stroke-width="1.5" stroke-linejoin="round"/></svg>
+        Cursor
+      </div>
+      <div class="compat-item">
+        <svg viewBox="0 0 16 16" fill="none"><path d="M5.5 4.5L2 8L5.5 11.5M10.5 4.5L14 8L10.5 11.5" stroke="#0A0A0B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        OpenCode
+      </div>
+      <div class="compat-item">
+        <svg viewBox="0 0 16 16" fill="none"><polygon points="8,1.8 13,5.6 11,13.8 5,13.8 3,5.6" stroke="#0A0A0B" stroke-width="1.5" stroke-linejoin="round"/></svg>
+        Obsidian MD
+      </div>
+      <div class="compat-item">
+        <svg viewBox="0 0 16 16" fill="none"><circle cx="4" cy="8" r="2" fill="#0A0A0B"/><circle cx="12" cy="4.5" r="2" fill="#0A0A0B"/><circle cx="12" cy="11.5" r="2" fill="#0A0A0B"/><path d="M6 7.3L10 5.2M6 8.7L10 10.8" stroke="#0A0A0B" stroke-width="1.3"/></svg>
+        Local MCP
+      </div>
     </div>
   </section>
 
-  <!-- CALIBRATED INSTRUMENT RULER 02 -->
-  <div class="ruler-band" aria-hidden="true">
-    <span class="crosshair tl"></span><span class="crosshair tr"></span>
-    <span class="idx"><i>02</i> · MEASURED PROOF</span>
-    <span>CLICK ANY STEP TO INSPECT BEFORE VS AFTER</span>
+  <!-- HATCHED BLUEPRINT DIVIDER -->
+  <div class="hatch-band" aria-hidden="true">
+    <span class="pin tl"></span><span class="pin tr"></span>
+    <span class="pin bl"></span><span class="pin br"></span>
   </div>
 
-  <!-- 03 · CRYSTAL-CLEAR 3-SCENARIO PROOF -->
-  <section class="how-sec" id="vault">
-    <div class="sec-head">
-      <h2>See where every saved <span>token comes from.</span></h2>
-      <p>Pick a real everyday scenario below. Click any box to see what stays local vs. what hits your AI bill.</p>
+  <!-- BENEFITS SECTION: 3 PROCEDURAL HALFTONE 3D SCULPTURE CARDS (EXACT SELECTA STYLE) -->
+  <section id="benefits">
+    <div class="sec-pad">
+      <div class="eyebrow-tag"><span class="eyebrow-dot" aria-hidden="true"></span>Benefits</div>
+      <h2 class="sec-h2">Built for builders <span>saving AI tokens with total control</span></h2>
     </div>
 
-    <div class="scenario-bar" role="group" aria-label="Choose a token-saving scenario">
-      <button class="on" data-s="otp" type="button" aria-pressed="true">1. Teach a flow once</button>
-      <button data-s="handoff" type="button" aria-pressed="false">2. New chat tomorrow</button>
-      <button data-s="logs" type="button" aria-pressed="false">3. Huge test / build log</button>
+    <div class="benefits-grid">
+      <div class="b-card">
+        <span class="b-tag">Teach Once · Playbooks</span>
+        <div class="b-canvas-wrap">
+          <canvas id="glyphCube" width="176" height="176" aria-hidden="true"></canvas>
+        </div>
+        <h3>Teach a flow once. Never explain it again.</h3>
+        <p>Show your AI how to grab an OTP from Gmail or navigate a portal once. It saves a clean recipe and recalls it automatically across every chat.</p>
+      </div>
+
+      <div class="b-card">
+        <span class="b-tag">Token Firewall · −99%</span>
+        <div class="b-canvas-wrap">
+          <canvas id="glyphSphere" width="176" height="176" aria-hidden="true"></canvas>
+        </div>
+        <h3>99% smaller tool logs, warm prompt cache.</h3>
+        <p>Giant test dumps, git diffs, and JSON payloads spill silently to local disk while your AI gets only the exact error lines — saving massive credits.</p>
+      </div>
+
+      <div class="b-card">
+        <span class="b-tag">100% Local · 0 Leaks</span>
+        <div class="b-canvas-wrap">
+          <canvas id="glyphCross" width="176" height="176" aria-hidden="true"></canvas>
+        </div>
+        <h3>Plain Markdown on your machine, zero cloud.</h3>
+        <p>API keys, passwords, and OTP digits are scrubbed before touching disk (0/42 leaks). Browse your memory anytime on 127.0.0.1 or in Obsidian.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- HATCHED BLUEPRINT DIVIDER -->
+  <div class="hatch-band" aria-hidden="true">
+    <span class="pin tl"></span><span class="pin tr"></span>
+    <span class="pin bl"></span><span class="pin br"></span>
+  </div>
+
+  <!-- HOW IT WORKS: CRYSTAL-CLEAR 3-SCENARIO TOKEN-SAVING MAP -->
+  <section id="vault">
+    <div class="how-head">
+      <div>
+        <div class="eyebrow-tag"><span class="eyebrow-dot" aria-hidden="true"></span>How OneContext Saves Tokens</div>
+        <h2 class="sec-h2">See where every saved token <span>comes from</span></h2>
+        <p class="sec-lead">Pick an everyday scenario below. Click any tracked box to see what stays local and what actually reaches your AI.</p>
+      </div>
+      <div class="scenario-tabs" role="group" aria-label="Token-saving scenario">
+        <button class="on" data-s="otp" type="button" aria-pressed="true">1. Teach a flow once</button>
+        <button data-s="handoff" type="button" aria-pressed="false">2. New chat tomorrow</button>
+        <button data-s="logs" type="button" aria-pressed="false">3. Huge test / build log</button>
+      </div>
     </div>
 
     <div class="how-grid">
       <div class="map-pane">
-        <svg id="gSvg" viewBox="0 0 460 278" role="group" aria-label="Three-step token saving diagram"></svg>
+        <svg class="g-svg" id="gSvg" viewBox="0 0 460 286" role="img" aria-label="Interactive 3-step token compression map"></svg>
         <div class="map-foot">
           <span>Click any step box to inspect</span>
-          <span class="map-coords" id="gCoords">x: 230  y: 144 · PLAYBOOK LOCKED</span>
+          <span id="gCoords" style="color:var(--saved);font-weight:600">LOCKED · SAVING TOKENS</span>
         </div>
       </div>
-      <div class="detail-pane" id="mPane" aria-live="polite"></div>
+      <div class="detail-pane" id="mPane"></div>
     </div>
   </section>
 
-  <!-- CALIBRATED INSTRUMENT RULER 03 -->
-  <div class="ruler-band" aria-hidden="true">
-    <span class="crosshair tl"></span><span class="crosshair tr"></span>
-    <span class="idx"><i>03</i> · PRICING</span>
-    <span>FREE LOCALLY FOREVER · SIMPLE TO SCALE</span>
+  <!-- HATCHED BLUEPRINT DIVIDER -->
+  <div class="hatch-band" aria-hidden="true">
+    <span class="pin tl"></span><span class="pin tr"></span>
+    <span class="pin bl"></span><span class="pin br"></span>
   </div>
 
-  <!-- 04 · PRICING ($0 / $9 / $20) -->
-  <section class="pricing-sec" id="pricing">
-    <div class="sec-head">
-      <h2>Free on your machine. <span>Simple when you scale.</span></h2>
-      <p>The entire local engine, CLI, MCP bridge, and Graph UI are free forever. Pay only for encrypted sync or team handoffs.</p>
+  <!-- PRICING ($0 / $9 / $20 — BLUEPRINT ARCHITECTURAL CELLS) -->
+  <section id="pricing">
+    <div class="sec-pad">
+      <div class="eyebrow-tag"><span class="eyebrow-dot" aria-hidden="true"></span>Pricing</div>
+      <h2 class="sec-h2">Free locally. <span>Simple to scale.</span></h2>
     </div>
 
     <div class="pricing-grid">
@@ -1399,14 +1115,14 @@
           <li>Built-in secret redaction before disk write</li>
         </ul>
         <div class="p-cta">
-          <a class="btn-outline" href="#install">Install Free</a>
+          <a class="btn-light" href="#install">Install Free</a>
         </div>
       </div>
 
       <div class="p-card pro">
         <div class="p-top">
           <span class="p-tier">Pro · Solo</span>
-          <span class="p-pill">Most Popular</span>
+          <span class="p-pill">Popular</span>
         </div>
         <div class="p-price">
           <strong>$9</strong>
@@ -1420,7 +1136,7 @@
           <li>Auto self-healing playbooks &amp; staleness alerts</li>
         </ul>
         <div class="p-cta">
-          <a class="btn-ink" href="mailto:hello@wecre8agency.com?subject=OneContext%20Pro%20(%249%2Fmo)">Get Pro</a>
+          <a class="btn-dark" href="mailto:hello@wecre8agency.com?subject=OneContext%20Pro%20(%249%2Fmo)">Get Pro</a>
         </div>
       </div>
 
@@ -1440,7 +1156,7 @@
           <li>Scoped project access &amp; BYO-Git sync</li>
         </ul>
         <div class="p-cta">
-          <a class="btn-outline" href="mailto:hello@wecre8agency.com?subject=OneContext%20Team%20(%2420%2Fseat%2Fmo)">Start Team Pilot</a>
+          <a class="btn-light" href="mailto:hello@wecre8agency.com?subject=OneContext%20Team%20(%2420%2Fseat%2Fmo)">Start Team Pilot</a>
         </div>
       </div>
     </div>
@@ -1448,32 +1164,31 @@
     <div class="pricing-foot">Zero plaintext stored on our servers on any plan · E2EE or BYO-Git · MIT local core · hello@wecre8agency.com</div>
   </section>
 
-  <!-- CALIBRATED INSTRUMENT RULER 04 -->
-  <div class="ruler-band" aria-hidden="true">
-    <span class="crosshair tl"></span><span class="crosshair tr"></span>
-    <span class="idx"><i>04</i> · TELEMETRY</span>
-    <span>ONECONTEXT SAVES TOKENS · 127.0.0.1</span>
+  <!-- HATCHED BLUEPRINT DIVIDER -->
+  <div class="hatch-band" aria-hidden="true">
+    <span class="pin tl"></span><span class="pin tr"></span>
+    <span class="pin bl"></span><span class="pin br"></span>
   </div>
 
-  <!-- 05 · DOTTED-MATRIX FOOTER ("ONECONTEXT SAVES TOKENS") -->
+  <!-- DOTTED-MATRIX HALFTONE FOOTER ("ONECONTEXT SAVES TOKENS") -->
   <footer class="dot-footer">
     <div class="dot-stage" id="dotStage">
       <canvas id="dotCanvas" aria-label="OneContext saves tokens dot-matrix visualization"></canvas>
       <div class="dot-hud">
         <span class="dot-hud-saved"><span class="dot-pulse" aria-hidden="true"></span><span id="dotSavedText">CREDITS SAVED · ONECONTEXT SAVES TOKENS</span></span>
-        <span class="dot-coords-pill" id="dotCoords">x: 720  y: 090 · LOCAL 127.0.0.1</span>
+        <span class="dot-coords-pill" id="dotCoords">x: 412  y: 118 · LOCAL 127.0.0.1</span>
       </div>
     </div>
     <div class="foot-bar">
       <span class="wordmark">
         <svg class="mark-svg" viewBox="0 0 100 100" fill="none" aria-hidden="true">
-          <path d="M 82 10 L 64 10 C 47 10, 38 15, 36 24 C 34 29, 28 31, 19 31 Q 16 31 16 34 L 16 42.5 Q 16 45.5 19 45.5 L 36 45.5 L 36 74 L 19 74 Q 16 74 16 77 L 16 87 Q 16 90 19 90 L 82 90 Q 85 90 85 87 L 85 77 Q 85 74 82 74 L 65 74 C 57 74, 53 69, 53 60 L 53 40 C 53 31, 57 26, 65 26 L 82 26 Q 85 26 85 23 L 85 13 Q 85 10 82 10 Z" fill="#111113"/>
+          <path d="M 82 10 L 64 10 C 47 10, 38 15, 36 24 C 34 29, 28 31, 19 31 Q 16 31 16 34 L 16 42.5 Q 16 45.5 19 45.5 L 36 45.5 L 36 74 L 19 74 Q 16 74 16 77 L 16 87 Q 16 90 19 90 L 82 90 Q 85 90 85 87 L 85 77 Q 85 74 82 74 L 65 74 C 57 74, 53 69, 53 60 L 53 40 C 53 31, 57 26, 65 26 L 82 26 Q 85 26 85 23 L 85 13 Q 85 10 82 10 Z" fill="#0A0A0B"/>
         </svg>
         <span>OneContext</span>
       </span>
       <div class="foot-links">
-        <a href="#engine">Engine</a>
-        <a href="#vault">Proof</a>
+        <a href="#benefits">Benefits</a>
+        <a href="#vault">How it works</a>
         <a href="#pricing">Pricing</a>
         <a href="https://www.npmjs.com/package/@wecre8agency/onecontext" target="_blank" rel="noreferrer">npm</a>
         <a href="https://github.com/wecre8agency/onecontext" target="_blank" rel="noreferrer">GitHub</a>
@@ -1483,146 +1198,197 @@
   </footer>
 
 </main>
+</div>
 
 <script>
 const dpr = Math.min(window.devicePixelRatio || 1, 2);
 const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const BAYER = [
-  [0, 8, 2, 10],
-  [12, 4, 14, 6],
-  [3, 11, 1, 9],
-  [15, 7, 13, 5]
-];
 
-/* ================= 1. VERTICAL HALFTONE TOKEN COMPRESSION FUNNEL (CRYSTAL CLEAR) ================= */
-(function initChamber() {
-  const stage = document.getElementById('chamberStage');
-  const cv = document.getElementById('chamberCanvas');
+/* ================= 1. HERO HALFTONE 3D SCULPTURAL RING + TOKEN TELEMETRY ================= */
+(function initHeroHalftone() {
+  const stage = document.getElementById('heroStage');
+  const cv = document.getElementById('heroCanvas');
   if (!stage || !cv) return;
   const ctx = cv.getContext('2d');
 
-  let W = 440, H = 82;
+  let W = 1040, H = 310;
   let streamlined = true;
   let tick = 0;
   let rafId = null;
   let visible = true;
 
-  // Vertical tokens falling from Top Bloat Card -> Compressed through Center 1C Gate -> Bottom Clean Card
-  const drops = [];
-  for (let i = 0; i < 60; i++) {
-    drops.push({
+  // Deterministic Bayer-like 4x4 threshold matrix for authentic print halftone dithering
+  const BAYER = [
+    [0, 8, 2, 10],
+    [12, 4, 14, 6],
+    [3, 11, 1, 9],
+    [15, 7, 13, 5]
+  ];
+
+  // Scattered raw-token particles flowing into the halftone arch
+  const rawDots = [];
+  for (let i = 0; i < 64; i++) {
+    rawDots.push({
       t: Math.random(),
       lane: (Math.random() - 0.5) * 2,
-      speed: 0.008 + Math.random() * 0.009,
-      r: 1.3 + Math.random() * 1.1,
-      keep: i % 8 === 0
+      speed: 0.0038 + Math.random() * 0.0055,
+      r: 1.2 + Math.random() * 1.4
     });
   }
 
-  function resizeChamber() {
-    const r = stage.getBoundingClientRect();
-    W = Math.max(260, Math.round(r.width));
-    H = Math.round(r.height || 82);
+  function resizeHero() {
+    const r = cv.getBoundingClientRect();
+    W = Math.max(300, Math.round(r.width));
+    H = Math.round(r.height || 310);
     cv.width = W * dpr;
     cv.height = H * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    drawChamber(false);
+    drawHero(false);
   }
 
-  function drawChamber(advance) {
+  function drawHero(advance) {
     if (advance) tick++;
     ctx.clearRect(0, 0, W, H);
 
+    // Rising monumental halftone 3D torus arch (Selecta chrome-matte halftone shading)
     const cx = W * 0.5;
-    const midY = H * 0.5;
-    const step = 4;
-    const phase = tick * 0.04;
+    const cy = H * (W < 540 ? 1.14 : 1.18);
+    const majorR = Math.min(W * (W < 540 ? 0.37 : 0.35), H * 0.92);
+    const tubeR = Math.max(34, Math.min(78, majorR * 0.245));
+    const step = W < 540 ? 4.4 : 4.2;
+    const phase = tick * 0.014;
 
-    // 1. Bayer-halftone vertical funnel trapezoid (wide top intake -> tight bottom beam)
-    for (let y = 4; y < H - 4; y += step) {
-      const prog = y / H; // 0 top -> 1 bottom
-      const halfW = streamlined
-        ? (prog < 0.52 ? (W * 0.44 * (1 - prog * 0.92)) : (W * 0.08 + (1 - prog) * 16))
-        : (W * 0.44);
-      for (let x = Math.max(10, cx - halfW); x <= Math.min(W - 10, cx + halfW); x += step) {
-        const normX = Math.abs(x - cx) / Math.max(1, halfW);
-        const wave = Math.sin(y * 0.25 - phase + normX * 4) * 0.18 + 0.82;
-        const ink = Math.pow(1 - normX, 0.75) * wave * (prog > 0.52 ? 0.90 : 0.58);
-        const t = (BAYER[(Math.floor(y / step)) & 3][(Math.floor(x / step)) & 3] + 0.5) / 16;
-        if (ink > t * 0.92) {
+    for (let y = 14; y < H; y += step) {
+      for (let x = Math.max(10, cx - majorR - tubeR - 46); x < Math.min(W - 10, cx + majorR + tubeR + 46); x += step) {
+        const dx = x - cx;
+        const dy = (y - cy) * 1.16; // perspective tilt like Selecta's arch
+        const dist = Math.hypot(dx, dy);
+        const signed = dist - majorR; // negative = inner face, positive = outer face
+        const tubeDist = Math.abs(signed);
+
+        const haloLimit = streamlined ? tubeR * 1.62 : tubeR * 2.05;
+        if (tubeDist > haloLimit) continue;
+
+        const angle = Math.atan2(dy, dx);
+        const u = signed / tubeR; // [-1, 1] across tube cross-section
+
+        let ink = 0;
+        if (tubeDist <= tubeR) {
+          // 3D normal of torus cross-section + brushed specular highlight band
+          const nz = Math.sqrt(Math.max(0, 1 - u * u));
+          const nr = u;
+          const nx = nr * Math.cos(angle);
+          const ny = nr * Math.sin(angle);
+          // Key light from upper-left-front; high ink = dark shadow, low ink = bright specular highlight
+          const diffuse = nx * -0.35 + ny * -0.62 + nz * 0.70;
+          // Brushed specular streak curving along the upper-inner crest (leaves crisp white halftone gleam!)
+          const specCrest = Math.exp(-Math.pow((u + 0.24) * 3.1, 2)) * Math.max(0, -Math.sin(angle));
+          // Subtle diagonal groove ribs around ring
+          const rib = Math.sin(angle * 10 + u * 4.5 + phase) * 0.09;
+          // Deep dark upper-outer rim and lower-inner shadow, bright silver crest
+          const darkCore = 0.88 - diffuse * 0.42 - specCrest * 0.56 + (u > 0.15 ? 0.16 : 0) + rib;
+          ink = Math.max(0.06, Math.min(0.98, streamlined ? darkCore : darkCore * 0.74));
+        } else {
+          // Fine print-spray halftone mist fading around the ring
+          const fade = 1 - (tubeDist - tubeR) / (haloLimit - tubeR);
+          const spray = Math.sin(x * 0.43 + y * 0.61 + phase * 0.7) * 0.5 + 0.5;
+          const outerBoost = signed > 0 ? 1.15 : 0.65;
+          ink = fade * fade * spray * outerBoost * (streamlined ? 0.34 : 0.56);
+        }
+
+        const bx = Math.floor(x / step) & 3;
+        const by = Math.floor(y / step) & 3;
+        const threshold = (BAYER[by][bx] + 0.5) / 16;
+
+        if (ink > threshold * 0.94) {
+          const dotR = 0.52 + ink * (W < 540 ? 1.12 : 1.32);
+          const alpha = Math.min(0.94, 0.24 + ink * 0.72);
+          ctx.fillStyle = streamlined
+            ? `rgba(10, 10, 11, ${alpha.toFixed(2)})`
+            : `rgba(190, 18, 60, ${(alpha * 0.54).toFixed(2)})`;
           ctx.beginPath();
-          ctx.arc(x, y, 0.55 + ink * 1.05, 0, Math.PI * 2);
-          if (streamlined && prog > 0.5) {
-            ctx.fillStyle = `rgba(4, 120, 87, ${Math.min(0.92, ink).toFixed(2)})`;
-          } else if (!streamlined) {
-            ctx.fillStyle = `rgba(190, 18, 60, ${(ink * 0.55).toFixed(2)})`;
-          } else {
-            ctx.fillStyle = `rgba(17, 17, 19, ${(ink * 0.65).toFixed(2)})`;
-          }
+          ctx.arc(x, y, dotR, 0, Math.PI * 2);
           ctx.fill();
         }
       }
     }
 
-    // 2. Flowing particles dropping through the funnel
-    for (let i = 0; i < drops.length; i++) {
-      const d = drops[i];
-      if (advance) d.t = (d.t + d.speed) % 1;
-      if (streamlined && d.t > 0.52 && !d.keep) continue;
-      const y = 4 + d.t * (H - 8);
-      const spread = streamlined
-        ? (d.t < 0.5 ? (W * 0.40 * (1 - d.t * 1.35)) : 10)
-        : (W * 0.40);
-      const x = cx + d.lane * spread;
-      const a = Math.sin(d.t * Math.PI) * 0.9;
+    // Reclaimed token dots curving cleanly into the halftone arch
+    for (let i = 0; i < rawDots.length; i++) {
+      const p = rawDots[i];
+      if (advance) p.t = (p.t + p.speed) % 1;
+      const startX = W * 0.04 + (i % 5) * 14;
+      const startY = H * 0.20 + (p.lane * 0.5 + 0.5) * (H * 0.56);
+      const endX = streamlined ? (cx - majorR * 0.62) : (W * 0.96);
+      const endY = streamlined ? (H * 0.44 + p.lane * 16) : startY;
+      const u = 1 - p.t;
+      const px = u * startX + p.t * endX;
+      const py = u * startY + p.t * endY - Math.sin(p.t * Math.PI) * 16;
+      const a = Math.sin(p.t * Math.PI) * 0.68;
       ctx.beginPath();
-      ctx.arc(x, y, d.r, 0, Math.PI * 2);
-      ctx.fillStyle = streamlined
-        ? (d.t > 0.5 ? `rgba(5, 150, 105, ${a.toFixed(2)})` : `rgba(190, 18, 60, ${(a * 0.7).toFixed(2)})`)
-        : `rgba(190, 18, 60, ${(a * 0.8).toFixed(2)})`;
+      ctx.arc(px, py, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = streamlined ? `rgba(4, 120, 87, ${a.toFixed(2)})` : `rgba(190, 18, 60, ${(a * 0.65).toFixed(2)})`;
       ctx.fill();
     }
 
-    // 3. Center crisp pill badge ("2 · ONECONTEXT LOCAL FILTER · 0.4MS" vs "NO FILTER · FULL BILL")
-    const pillTxt = streamlined ? '2 · ONECONTEXT LOCAL FILTER · 0.4MS' : '2 · NO FILTER · RAW WASTE SENT TO AI';
-    ctx.save();
-    ctx.font = '600 10px ui-monospace, SF Mono, Menlo, monospace';
-    const pw = Math.min(W - 20, ctx.measureText(pillTxt).width + 22);
-    const ph = 24;
-    const px = cx - pw / 2;
-    const py = midY - ph / 2;
+    // Crisp Pinterest-style tracking reticles positioned cleanly in the shoulder air (desktop only)
+    if (W >= 680) {
+      ctx.save();
+      ctx.font = '600 9.5px ui-monospace, SF Mono, Menlo, monospace';
+      ctx.textAlign = 'left';
 
-    // Horizontal guide line across center
-    ctx.strokeStyle = streamlined ? 'rgba(4, 120, 87, 0.35)' : 'rgba(190, 18, 60, 0.35)';
-    ctx.setLineDash([3, 3]);
-    ctx.beginPath();
-    ctx.moveTo(8, midY); ctx.lineTo(px - 4, midY);
-    ctx.moveTo(px + pw + 4, midY); ctx.lineTo(W - 8, midY);
-    ctx.stroke();
-    ctx.setLineDash([]);
+      const lx = Math.max(16, Math.round(cx - majorR - tubeR - 46));
+      const ly = Math.round(H * 0.24);
+      ctx.strokeStyle = 'rgba(190, 18, 60, 0.38)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(lx, ly, 86, 44);
+      const lTxt = `x: ${lx}  RAW`;
+      const lTw = ctx.measureText(lTxt).width + 10;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+      ctx.fillRect(lx, ly - 17, lTw, 14);
+      ctx.strokeStyle = 'rgba(190, 18, 60, 0.26)';
+      ctx.strokeRect(lx, ly - 17, lTw, 14);
+      ctx.fillStyle = '#be123c';
+      ctx.fillText(lTxt, lx + 5, ly - 7);
 
-    ctx.fillStyle = streamlined ? '#111113' : '#be123c';
-    ctx.beginPath();
-    ctx.roundRect ? ctx.roundRect(px, py, pw, ph, 5) : ctx.rect(px, py, pw, ph);
-    ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(pillTxt, cx, midY + 0.5);
-    ctx.restore();
+      const rx = Math.min(W - 134, Math.round(cx + majorR + tubeR - 44));
+      const ry = Math.round(H * 0.20);
+      ctx.strokeStyle = streamlined ? 'rgba(4, 120, 87, 0.52)' : 'rgba(190, 18, 60, 0.45)';
+      ctx.strokeRect(rx, ry, 114, 42);
+      ctx.beginPath();
+      ctx.arc(rx, ry + 21, 3, 0, Math.PI * 2);
+      ctx.fillStyle = streamlined ? '#059669' : '#be123c';
+      ctx.fill();
+      const rTxt = streamlined ? 'LOCKED · -99.1%' : 'UNFILTERED BILL';
+      const rTw = ctx.measureText(rTxt).width + 10;
+      ctx.fillStyle = streamlined ? 'rgba(236, 253, 245, 0.96)' : 'rgba(255, 241, 242, 0.96)';
+      ctx.fillRect(rx, ry - 17, rTw, 14);
+      ctx.strokeStyle = streamlined ? '#a7f3d0' : '#fecdd3';
+      ctx.strokeRect(rx, ry - 17, rTw, 14);
+      ctx.fillStyle = streamlined ? '#047857' : '#be123c';
+      ctx.fillText(rTxt, rx + 5, ry - 7);
+
+      ctx.setLineDash([3, 4]);
+      ctx.strokeStyle = 'rgba(10, 10, 11, 0.20)';
+      ctx.beginPath();
+      ctx.moveTo(lx + 86, ly + 18);
+      ctx.quadraticCurveTo(cx, H * 0.04, rx, ry + 21);
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 
-  function loopChamber() {
+  function loopHero() {
     rafId = null;
     if (!visible || document.hidden) return;
-    drawChamber(!reduceMotion);
-    if (!reduceMotion) rafId = requestAnimationFrame(loopChamber);
+    drawHero(!reduceMotion);
+    if (!reduceMotion) rafId = requestAnimationFrame(loopHero);
   }
-  function startChamber() {
-    if (reduceMotion) { drawChamber(false); return; }
-    if (visible && !document.hidden && rafId === null) rafId = requestAnimationFrame(loopChamber);
+  function startHero() {
+    if (reduceMotion) { drawHero(false); return; }
+    if (visible && !document.hidden && rafId === null) rafId = requestAnimationFrame(loopHero);
   }
-  function stopChamber() {
+  function stopHero() {
     if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
   }
 
@@ -1634,184 +1400,106 @@ const BAYER = [
     tOff.classList.toggle('on', !on);
     tOn.setAttribute('aria-pressed', String(on));
     tOff.setAttribute('aria-pressed', String(!on));
-
-    // Update top noisy card state
-    document.getElementById('rawBadge').textContent = on ? '24,375 tok blocked locally' : '24,375 tok sent unfiltered';
-    document.querySelectorAll('#rawRows .pipe-row').forEach(el => {
-      el.classList.toggle('filtered', on);
-      el.classList.toggle('raw-live', !on);
-    });
-
-    // Update bottom AI output card
-    const outCard = document.getElementById('outCard');
-    outCard.classList.toggle('is-clean', on);
-    outCard.classList.toggle('is-bloated', !on);
-    const outBadge = document.getElementById('outBadge');
-    outBadge.className = `pipe-badge ${on ? 'saved' : 'raw'}`;
-    outBadge.textContent = on ? '371 tok · −98.5% saved' : '24,375 tok · 0% saved';
-    document.getElementById('outRows').innerHTML = on ? `
-      <div class="pipe-row clean-row"><span class="pr-left"><span class="pr-ic">✓</span>Only failing line (auth.test.ts:42)</span><span class="pr-tok">129 tok</span></div>
-      <div class="pipe-row clean-row"><span class="pr-left"><span class="pr-ic">✓</span>1 verified decision card recalled</span><span class="pr-tok">198 tok</span></div>
-      <div class="pipe-row clean-row"><span class="pr-left"><span class="pr-ic">✓</span>Saved Gmail OTP recipe (auto)</span><span class="pr-tok">44 tok</span></div>
-    ` : `
-      <div class="pipe-row raw-live"><span class="pr-left"><span class="pr-ic">!</span>Entire 45 KB test dump floods context</span><span class="pr-tok">11,281 tok</span></div>
-      <div class="pipe-row raw-live"><span class="pr-left"><span class="pr-ic">!</span>All 12 files re-read every fresh chat</span><span class="pr-tok">12,252 tok</span></div>
-      <div class="pipe-row raw-live"><span class="pr-left"><span class="pr-ic">!</span>You re-explain steps → extra retries</span><span class="pr-tok">842 tok</span></div>
-    `;
-
-    document.getElementById('outVal').textContent = on ? '371 tok' : '24,375 tok';
-    document.getElementById('saveVal').textContent = on ? '−98.5%' : '0% saved';
-    ['outCell', 'saveCell'].forEach(id => {
-      const el = document.getElementById(id);
-      el.classList.toggle('is-saved', on);
-      el.classList.toggle('is-raw', !on);
-    });
-    drawChamber(false);
+    document.getElementById('rightVal').textContent = on ? '371 tok' : '46,938 tok';
+    document.getElementById('rightSub').textContent = on ? '−99.1% saved' : '0% saved · full bill';
+    const chip = document.getElementById('rightChip');
+    chip.classList.toggle('saved', on);
+    drawHero(false);
   }
 
   document.getElementById('tOn').onclick = () => setMode(true);
   document.getElementById('tOff').onclick = () => setMode(false);
-  window.addEventListener('resize', resizeChamber);
-  document.addEventListener('visibilitychange', () => document.hidden ? stopChamber() : startChamber());
+  window.addEventListener('resize', resizeHero);
+  document.addEventListener('visibilitychange', () => document.hidden ? stopHero() : startHero());
   if ('IntersectionObserver' in window) {
     new IntersectionObserver((entries) => {
       visible = entries[0]?.isIntersecting ?? true;
-      visible ? startChamber() : stopChamber();
+      visible ? startHero() : stopHero();
     }, { threshold: 0.01 }).observe(stage);
   }
-  resizeChamber();
-  startChamber();
+  resizeHero();
+  startHero();
 })();
 
-/* ================= 2. THREE BESPOKE ONECONTEXT HALFTONE BENTO DIAGRAMS ================= */
-(function initBentoArt() {
-  function prepCanvas(id) {
-    const c = document.getElementById(id);
-    if (!c) return null;
-    const r = c.getBoundingClientRect();
-    const w = Math.max(240, Math.round(r.width || 400));
-    const h = Math.round(r.height || 152);
-    c.width = w * dpr;
-    c.height = h * dpr;
+/* ================= 2. THREE PROCEDURAL HALFTONE 3D BENEFIT GLYPHS (SELECTA STYLE) ================= */
+(function renderHalftoneGlyphs() {
+  const BAYER = [
+    [0, 8, 2, 10],
+    [12, 4, 14, 6],
+    [3, 11, 1, 9],
+    [15, 7, 13, 5]
+  ];
+
+  function drawDithered(canvasId, evalFn) {
+    const c = document.getElementById(canvasId);
+    if (!c) return;
+    const size = 176;
+    c.width = size * dpr;
+    c.height = size * dpr;
     const g = c.getContext('2d');
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.clearRect(0, 0, w, h);
-    return { g, w, h };
-  }
+    g.clearRect(0, 0, size, size);
 
-  // A) Token Firewall: Giant jagged waveform on left compressed through vertical filter gate into 3 crisp emerald bars
-  function drawWave() {
-    const p = prepCanvas('artWave');
-    if (!p) return;
-    const { g, w, h } = p;
-    const gateX = w * 0.56;
-    const step = 4;
-    for (let y = 14; y < h - 14; y += step) {
-      for (let x = 14; x < w - 14; x += step) {
-        const mid = h * 0.5;
-        const dy = Math.abs(y - mid);
-        let ink = 0;
-        let em = false;
-        if (x < gateX - 8) {
-          const env = (Math.sin(x * 0.09) * 0.35 + Math.cos(x * 0.23) * 0.32 + 0.58) * (h * 0.42);
-          if (dy < env) ink = 0.25 + (1 - dy / env) * 0.68;
-        } else if (x > gateX + 12) {
-          // 3 sharp horizontal signal lines
-          const d0 = Math.abs(y - (mid - 18));
-          const d1 = Math.abs(y - mid);
-          const d2 = Math.abs(y - (mid + 18));
-          const minD = Math.min(d0, d1, d2);
-          const barLen = (minD === d0 ? 0.72 : minD === d1 ? 0.92 : 0.55);
-          const relX = (x - (gateX + 12)) / (w - gateX - 28);
-          if (minD < 5 && relX < barLen) {
-            ink = 0.92 - (minD / 5) * 0.55;
-            em = true;
-          }
-        }
-        if (ink <= 0.06) continue;
-        const t = (BAYER[(Math.floor(y / step)) & 3][(Math.floor(x / step)) & 3] + 0.5) / 16;
-        if (ink > t * 0.88) {
-          g.fillStyle = em ? `rgba(4, 120, 87, ${Math.min(0.95, ink).toFixed(2)})` : `rgba(17, 17, 19, ${Math.min(0.88, ink * 0.85).toFixed(2)})`;
+    const step = 3.2;
+    for (let py = 12; py < size - 12; py += step) {
+      for (let px = 12; px < size - 12; px += step) {
+        const nx = (px / size) * 2 - 1;
+        const ny = (py / size) * 2 - 1;
+        const val = evalFn(nx, ny);
+        if (val <= 0.04) continue;
+        const bx = Math.floor(px / step) & 3;
+        const by = Math.floor(py / step) & 3;
+        const t = (BAYER[by][bx] + 0.5) / 16;
+        if (val > t * 0.92) {
+          g.fillStyle = `rgba(10, 10, 11, ${Math.min(0.95, 0.25 + val * 0.78).toFixed(2)})`;
           g.beginPath();
-          g.arc(x, y, 0.55 + ink * 1.1, 0, Math.PI * 2);
+          g.arc(px, py, 0.55 + val * 1.0, 0, Math.PI * 2);
           g.fill();
         }
       }
     }
-    // Crisp center filter divider
-    g.strokeStyle = '#111113';
-    g.lineWidth = 1.2;
-    g.setLineDash([3, 3]);
-    g.beginPath();
-    g.moveTo(gateX, 12); g.lineTo(gateX, h - 12);
-    g.stroke();
-    g.setLineDash([]);
-    g.font = '600 9.5px ui-monospace, SF Mono, Menlo, monospace';
-    g.fillStyle = '#57575f';
-    g.fillText('45,124 B RAW', 16, 20);
-    g.fillStyle = '#047857';
-    g.textAlign = 'right';
-    g.fillText('516 B SIGNAL', w - 16, 20);
   }
 
-  // B) Cross-LLM Bridge: 4 terminals converging via dotted halftone streams into 1 local hub
-  function drawBridge() {
-    const p = prepCanvas('artBridge');
-    if (!p) return;
-    const { g, w, h } = p;
-    const hubX = w * 0.72, hubY = h * 0.5;
-    const srcs = [
-      { y: h * 0.20, lbl: 'CLAUDE' },
-      { y: h * 0.40, lbl: 'CODEX' },
-      { y: h * 0.60, lbl: 'CURSOR' },
-      { y: h * 0.80, lbl: 'OPENCODE' }
-    ];
-    // Halftone glow around right local vault hub
-    const step = 3.8;
-    for (let y = 14; y < h - 14; y += step) {
-      for (let x = hubX - 44; x < hubX + 44; x += step) {
-        const d = Math.hypot(x - hubX, y - hubY);
-        if (d > 38) continue;
-        const ink = Math.pow(1 - d / 38, 1.35) * 0.95;
-        const t = (BAYER[(Math.floor(y / step)) & 3][(Math.floor(x / step)) & 3] + 0.5) / 16;
-        if (ink > t * 0.88) {
-          g.fillStyle = d < 18 ? 'rgba(4, 120, 87, 0.92)' : 'rgba(17, 17, 19, 0.65)';
-          g.beginPath();
-          g.arc(x, y, 0.55 + ink * 1.15, 0, Math.PI * 2);
-          g.fill();
-        }
-      }
-    }
-    g.font = '600 9.5px ui-monospace, SF Mono, Menlo, monospace';
-    srcs.forEach(s => {
-      g.strokeStyle = 'rgba(17, 17, 19, 0.25)';
-      g.lineWidth = 1.1;
-      g.setLineDash([3, 3]);
-      g.beginPath();
-      g.moveTo(82, s.y);
-      g.bezierCurveTo(w * 0.44, s.y, w * 0.48, hubY, hubX - 20, hubY);
-      g.stroke();
-      g.setLineDash([]);
+  // 1) Isometric Memory Cube with recessed dark aperture (Playbooks)
+  drawDithered('glyphCube', (x, y) => {
+    const rx = x * 0.94 + y * 0.34;
+    const ry = -x * 0.34 + y * 0.94;
+    if (Math.abs(rx) > 0.62 || Math.abs(ry) > 0.62) return 0;
+    const hole = Math.hypot(rx + 0.16, ry - 0.16);
+    if (hole < 0.22) return hole < 0.14 ? 0.92 : 0.44;
+    if (ry < -0.14 && rx < 0.14) return 0.28 + Math.max(0, (rx + 0.62) * 0.16);
+    if (rx >= 0.06) return 0.94 - (ry + 0.6) * 0.14;
+    return 0.48 + (ry + 0.45) * 0.18;
+  });
 
-      g.fillStyle = '#ffffff';
-      g.strokeStyle = '#d4d3cb';
-      g.fillRect(14, s.y - 10, 68, 20);
-      g.strokeRect(14, s.y - 10, 68, 20);
-      g.fillStyle = '#111113';
-      g.textAlign = 'center';
-      g.fillText(s.lbl, 48, s.y + 3.5);
-    });
-    g.fillStyle = '#047857';
-    g.textAlign = 'right';
-    g.fillText('1 VAULT · 127.0.0.1', w - 14, h - 10);
-  }
+  // 2) High-Contrast Ribbed 3D Compression Sphere (Token Firewall — Selecta machined ridges)
+  drawDithered('glyphSphere', (x, y) => {
+    const r = Math.hypot(x, y);
+    if (r > 0.72) return 0;
+    const z = Math.sqrt(Math.max(0, 0.72 * 0.72 - r * r)) / 0.72;
+    const ribPhase = Math.sin((x * 0.56 + y * 0.83) * 18.5);
+    const valley = ribPhase < 0 ? 0.96 : 0.20 + (1 - ribPhase) * 0.32;
+    const limbDark = 0.58 + (1 - z) * 0.48;
+    const keyLight = Math.max(0, x * -0.45 + y * -0.55 + z * 0.72);
+    return Math.max(0.08, Math.min(0.98, valley * limbDark * (1.12 - keyLight * 0.34)));
+  });
 
-  function renderAll() { drawWave(); drawBridge(); }
-  window.addEventListener('resize', renderAll);
-  renderAll();
+  // 3) Interlocking 3D Machined Cross / Local Hub (100% Local Vault)
+  drawDithered('glyphCross', (x, y) => {
+    const rx = x * 0.95 - y * 0.28;
+    const ry = x * 0.28 + y * 0.95;
+    const armH = Math.abs(rx) < 0.75 && Math.abs(ry) < 0.22;
+    const armV = Math.abs(ry) < 0.75 && Math.abs(rx) < 0.22;
+    if (!armH && !armV) return 0;
+    const center = Math.hypot(rx, ry);
+    if (center < 0.23) return center < 0.11 ? 0.86 : 0.30 + center * 0.8;
+    const cylH = armH ? (0.36 + Math.pow(Math.abs(ry) / 0.22, 1.4) * 0.60) : 0;
+    const cylV = armV ? (0.44 + Math.max(0, (rx + 0.22) / 0.44) * 0.52) : 0;
+    return Math.min(0.96, Math.max(cylH, cylV));
+  });
 })();
 
-/* ================= 3. CRYSTAL-CLEAR 3-SCENARIO PROOF ================= */
+/* ================= 3. CRYSTAL-CLEAR 3-SCENARIO TOKEN-SAVING MAP ================= */
 const SCENARIOS = {
   otp: {
     name: 'Teach a flow once',
@@ -1978,42 +1666,45 @@ function drawVault() {
     const isOut = idx === 2;
     const bx = n.x - n.w / 2;
     const by = n.y - n.h / 2;
-    const stroke = isAct ? (isOut ? '#047857' : '#111113') : (isMid ? '#be123c' : '#d4d3cb');
+    const stroke = isAct
+      ? (isOut ? '#047857' : '#0A0A0B')
+      : (isMid ? '#be123c' : '#d4d4d8');
+    const fill = isAct ? '#ffffff' : 'rgba(255,255,255,0.88)';
     const dotColor = isOut ? '#059669' : (isMid ? '#059669' : '#e11d48');
     return `
       <g class="g-node" data-id="${n.id}" role="button" tabindex="0" aria-label="${n.step}: ${n.short}" aria-pressed="${isAct}">
-        <rect x="${bx}" y="${by}" width="${n.w}" height="${n.h}" rx="6" fill="#ffffff" stroke="${stroke}" stroke-width="${isAct ? 1.6 : 1}"/>
-        ${isMid ? `<rect x="${bx - 7}" y="${by - 7}" width="${n.w + 14}" height="${n.h + 14}" rx="8" fill="none" stroke="rgba(190,18,60,0.40)" stroke-width="0.9" stroke-dasharray="3 3"/>` : ''}
+        <rect x="${bx}" y="${by}" width="${n.w}" height="${n.h}" rx="6" fill="${fill}" stroke="${stroke}" stroke-width="${isAct ? 1.6 : 1}"/>
+        ${isMid ? `<rect x="${bx - 7}" y="${by - 7}" width="${n.w + 14}" height="${n.h + 14}" rx="8" fill="none" stroke="rgba(190,18,60,0.42)" stroke-width="0.9" stroke-dasharray="3 3"/>` : ''}
         <circle cx="${bx + 10}" cy="${by + 12}" r="2.6" fill="${dotColor}"/>
-        <text x="${bx + 18}" y="${by + 15}" fill="#6c6c75" font-family="ui-monospace, monospace" font-size="8.5">${idx === 0 ? '01 IN' : idx === 1 ? '02 LOCK' : '03 SAVED'}</text>
-        <text x="${n.x}" y="${n.y + 4}" fill="#111113" font-family="-apple-system, Inter, sans-serif" font-size="12" font-weight="600" text-anchor="middle">${n.short}</text>
-        <text x="${n.x}" y="${n.y + 21}" fill="${isOut ? '#047857' : '#57575f'}" font-family="ui-monospace, monospace" font-size="9.5" text-anchor="middle">${n.sub}</text>
+        <text x="${bx + 18}" y="${by + 15}" fill="#71717a" font-family="ui-monospace, monospace" font-size="8.5">${idx === 0 ? '01 IN' : idx === 1 ? '02 LOCK' : '03 SAVED'}</text>
+        <text x="${n.x}" y="${n.y + 4}" fill="#0a0a0b" font-family="-apple-system, Inter, sans-serif" font-size="12" font-weight="600" text-anchor="middle">${n.short}</text>
+        <text x="${n.x}" y="${n.y + 21}" fill="${isOut ? '#047857' : '#52525b'}" font-family="ui-monospace, monospace" font-size="9.5" text-anchor="middle">${n.sub}</text>
       </g>`;
   }).join('');
 
   svg.innerHTML = `
     <defs>
       <marker id="arrK" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="6" markerHeight="6" orient="auto">
-        <path d="M 1 1 L 7 4 L 1 7" fill="none" stroke="#57575f" stroke-width="1.2"/>
+        <path d="M 1 1 L 7 4 L 1 7" fill="none" stroke="#52525b" stroke-width="1.2"/>
       </marker>
       <marker id="arrG" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="6" markerHeight="6" orient="auto">
         <path d="M 1 1 L 7 4 L 1 7" fill="none" stroke="#047857" stroke-width="1.3"/>
       </marker>
     </defs>
-    <text x="14" y="24" fill="#6c6c75" font-family="ui-monospace, monospace" font-size="9">x: 074  y: 144 · INPUT</text>
-    <text x="230" y="24" fill="#2c2c31" font-family="ui-monospace, monospace" font-size="9" text-anchor="middle">x: 230  y: 100 · ONECONTEXT</text>
+    <text x="14" y="24" fill="#71717a" font-family="ui-monospace, monospace" font-size="9">x: 074  y: 144 · INPUT</text>
+    <text x="230" y="24" fill="#27272a" font-family="ui-monospace, monospace" font-size="9" text-anchor="middle">x: 230  y: 100 · ONECONTEXT</text>
     <text x="446" y="24" fill="#047857" font-family="ui-monospace, monospace" font-size="9" font-weight="600" text-anchor="end">${sc.badge.toUpperCase()}</text>
 
     <path d="M ${n0.x} ${n0.y - n0.h/2 - 6} Q 230 34 ${n2.x} ${n2.y - n2.h/2 - 6}" fill="none" stroke="rgba(190,18,60,0.34)" stroke-width="1" stroke-dasharray="3 4"/>
     <text x="230" y="54" fill="#be123c" font-family="ui-monospace, monospace" font-size="9" text-anchor="middle">raw noise skipped (${sc.rawVal})</text>
 
-    <path d="M ${n0.x + n0.w/2 + 2} ${n0.y} C 148 ${n0.y - 16}, 152 ${n1.y - 16}, ${n1.x - n1.w/2 - 10} ${n1.y}" fill="none" stroke="#57575f" stroke-width="1.2" stroke-dasharray="3 3" marker-end="url(#arrK)"/>
+    <path d="M ${n0.x + n0.w/2 + 2} ${n0.y} C 148 ${n0.y - 16}, 152 ${n1.y - 16}, ${n1.x - n1.w/2 - 10} ${n1.y}" fill="none" stroke="#52525b" stroke-width="1.2" stroke-dasharray="3 3" marker-end="url(#arrK)"/>
     <path d="M ${n1.x + n1.w/2 + 10} ${n1.y} C 310 ${n1.y + 16}, 314 ${n2.y + 16}, ${n2.x - n2.w/2 - 4} ${n2.y}" fill="none" stroke="#047857" stroke-width="1.4" stroke-dasharray="3 3" marker-end="url(#arrG)"/>
 
-    <path d="M ${n1.x - 24} ${n1.y + n1.h/2 + 8} Q ${n1.x - 85} 246 24 246" fill="none" stroke="#d4d3cb" stroke-width="1" stroke-dasharray="2 3"/>
+    <path d="M ${n1.x - 24} ${n1.y + n1.h/2 + 8} Q ${n1.x - 85} 246 24 246" fill="none" stroke="#d4d4d8" stroke-width="1" stroke-dasharray="2 3"/>
     <path d="M ${n1.x + 24} ${n1.y + n1.h/2 + 8} Q ${n1.x + 85} 246 436 246" fill="none" stroke="rgba(4,120,87,0.35)" stroke-width="1" stroke-dasharray="2 3"/>
-    <circle cx="24" cy="246" r="3" fill="#6c6c75"/>
-    <text x="34" y="249" fill="#57575f" font-family="ui-monospace, monospace" font-size="9">plain .md on your laptop</text>
+    <circle cx="24" cy="246" r="3" fill="#71717a"/>
+    <text x="34" y="249" fill="#52525b" font-family="ui-monospace, monospace" font-size="9">plain .md on your laptop</text>
     <circle cx="436" cy="246" r="3" fill="#059669"/>
     <text x="426" y="249" fill="#047857" font-family="ui-monospace, monospace" font-size="9" text-anchor="end">0 secrets · 0 cloud</text>
 
@@ -2024,7 +1715,10 @@ function drawVault() {
   svg.querySelectorAll('.g-node').forEach(el => {
     el.onclick = () => selectStep(el.dataset.id);
     el.onkeydown = (e) => {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectStep(el.dataset.id); }
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        selectStep(el.dataset.id);
+      }
     };
   });
 
@@ -2058,13 +1752,15 @@ function drawVault() {
     </div>
     <div class="d-foot"><span>${activeNode.file}</span><span>Verified Benchmark</span></div>`;
 
-  pane.querySelectorAll('[data-go]').forEach(el => { el.onclick = () => selectStep(el.dataset.go); });
+  pane.querySelectorAll('[data-go]').forEach(el => {
+    el.onclick = () => selectStep(el.dataset.go);
+  });
 }
 
-document.querySelectorAll('.scenario-bar button').forEach(b => b.onclick = () => {
+document.querySelectorAll('.scenario-tabs button').forEach(b => b.onclick = () => {
   curScenario = b.dataset.s;
   curStep = 'mem';
-  document.querySelectorAll('.scenario-bar button').forEach(x => {
+  document.querySelectorAll('.scenario-tabs button').forEach(x => {
     const isThis = x === b;
     x.classList.toggle('on', isThis);
     x.setAttribute('aria-pressed', String(isThis));
@@ -2073,7 +1769,7 @@ document.querySelectorAll('.scenario-bar button').forEach(b => b.onclick = () =>
 });
 drawVault();
 
-/* ================= 4. DAYLIGHT DOTTED-MATRIX FOOTER ("ONECONTEXT SAVES TOKENS") ================= */
+/* ================= 4. DAYLIGHT HALFTONE DOTTED-MATRIX FOOTER ("ONECONTEXT SAVES TOKENS") ================= */
 (function initDotFooter() {
   const stage = document.getElementById('dotStage');
   const canvas = document.getElementById('dotCanvas');
@@ -2082,28 +1778,30 @@ drawVault();
   const coordsEl = document.getElementById('dotCoords');
   const savedEl = document.getElementById('dotSavedText');
 
-  let fW = 1040, fH = 264;
+  let fW = 1080, fH = 270;
   let fRaf = null;
   let fVisible = true;
   let fTick = 0;
   let creditsSaved = 46567;
   let pointer = { x: -999, y: -999, active: false };
+
   let wordDots = [];
   let flyers = [];
 
   function buildDotMatrix() {
     wordDots = [];
     flyers = [];
+
     const gap = fW < 540 ? 5 : 6;
     const off = document.createElement('canvas');
     off.width = fW;
     off.height = fH;
     const octx = off.getContext('2d', { willReadFrequently: true });
 
-    octx.fillStyle = '#111113';
+    octx.fillStyle = '#0a0a0b';
     octx.textAlign = 'center';
     octx.textBaseline = 'middle';
-    const bigSize = Math.max(32, Math.min(110, Math.floor(fW * 0.114)));
+    const bigSize = Math.max(32, Math.min(112, Math.floor(fW * 0.114)));
     octx.font = `800 ${bigSize}px -apple-system, BlinkMacSystemFont, "Inter", "SF Pro Display", sans-serif`;
     octx.fillText('ONECONTEXT', fW * 0.5, fH * 0.40);
 
@@ -2111,7 +1809,12 @@ drawVault();
     for (let y = gap; y < fH - 44; y += gap) {
       for (let x = gap; x < fW - gap; x += gap) {
         if (img[(y * fW + x) * 4 + 3] > 95) {
-          wordDots.push({ x, y, isSub: false, phase: (x * 0.014) + (y * 0.02), r: fW < 540 ? 1.6 : 2.05 });
+          wordDots.push({
+            x, y,
+            isSub: false,
+            phase: (x * 0.014) + (y * 0.02),
+            r: fW < 540 ? 1.6 : 2.05
+          });
         }
       }
     }
@@ -2127,7 +1830,12 @@ drawVault();
     for (let y = subTop; y < subBot; y += subGap) {
       for (let x = subGap; x < fW - subGap; x += subGap) {
         if (subImg[(y * fW + x) * 4 + 3] > 76) {
-          wordDots.push({ x, y, isSub: true, phase: (x * 0.018) + (y * 0.02), r: fW < 540 ? 1.1 : 1.28 });
+          wordDots.push({
+            x, y,
+            isSub: true,
+            phase: (x * 0.018) + (y * 0.02),
+            r: fW < 540 ? 1.1 : 1.28
+          });
         }
       }
     }
@@ -2144,13 +1852,17 @@ drawVault();
     const sy = fromLeft ? (20 + Math.random() * (fH - 66)) : (8 + Math.random() * 24);
     const cx = (sx + target.x) * 0.5 + (Math.random() - 0.5) * 90;
     const cy = Math.min(sy, target.y) - (22 + Math.random() * 44);
-    arr.push({ sx, sy, cx, cy, tx: target.x, ty: target.y, t: startT !== undefined ? startT : 0, speed: 0.008 + Math.random() * 0.008 });
+    arr.push({
+      sx, sy, cx, cy, tx: target.x, ty: target.y,
+      t: startT !== undefined ? startT : 0,
+      speed: 0.008 + Math.random() * 0.008
+    });
   }
 
   function resizeDotFooter() {
     const rect = stage.getBoundingClientRect();
     fW = Math.max(300, Math.round(rect.width));
-    fH = Math.round(rect.height || 264);
+    fH = Math.round(rect.height || 270);
     canvas.width = fW * dpr;
     canvas.height = fH * dpr;
     fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -2162,6 +1874,7 @@ drawVault();
     if (advance) fTick++;
     fctx.clearRect(0, 0, fW, fH);
 
+    // 1. Halftone ink-on-paper ONECONTEXT + forest-emerald SAVES TOKENS
     const waveX = ((fTick * 4.5) % (fW + 240)) - 120;
     for (let i = 0; i < wordDots.length; i++) {
       const d = wordDots[i];
@@ -2173,17 +1886,20 @@ drawVault();
         if (dp < 76) hoverBoost = (1 - dp / 76) * 0.55;
       }
       const shimmer = 0.06 * Math.sin(fTick * 0.045 + d.phase);
-      const alpha = Math.min(1, (d.isSub ? 0.90 : 0.84) + shimmer + waveBoost);
+      const alpha = Math.min(1, (d.isSub ? 0.88 : 0.82) + shimmer + waveBoost);
       const rad = d.r + (hoverBoost * 0.75) + (waveBoost * 0.3);
 
       fctx.beginPath();
       fctx.arc(d.x, d.y, rad, 0, Math.PI * 2);
-      fctx.fillStyle = (d.isSub || hoverBoost > 0.24)
-        ? `rgba(4, 120, 87, ${alpha.toFixed(3)})`
-        : `rgba(17, 17, 19, ${alpha.toFixed(3)})`;
+      if (d.isSub || hoverBoost > 0.24) {
+        fctx.fillStyle = `rgba(4, 120, 87, ${alpha.toFixed(3)})`;
+      } else {
+        fctx.fillStyle = `rgba(10, 10, 11, ${alpha.toFixed(3)})`;
+      }
       fctx.fill();
     }
 
+    // 2. Flying reclaimed-token dots with dashed capture trajectories
     for (let i = 0; i < flyers.length; i++) {
       const fl = flyers[i];
       if (advance) {
@@ -2203,7 +1919,7 @@ drawVault();
       if (i < 4) {
         fctx.save();
         fctx.setLineDash([2, 4]);
-        fctx.strokeStyle = 'rgba(17, 17, 19, 0.16)';
+        fctx.strokeStyle = 'rgba(10, 10, 11, 0.16)';
         fctx.lineWidth = 0.9;
         fctx.beginPath();
         fctx.moveTo(fl.sx, fl.sy);
@@ -2211,20 +1927,22 @@ drawVault();
         fctx.stroke();
         fctx.restore();
       }
+
       fctx.beginPath();
       fctx.arc(x, y, 2.3, 0, Math.PI * 2);
-      fctx.fillStyle = fl.t > 0.62 ? '#059669' : '#111113';
+      fctx.fillStyle = fl.t > 0.62 ? '#059669' : '#0a0a0b';
       fctx.fill();
     }
 
-    const lockX = pointer.active ? Math.round(pointer.x) : Math.round(fW * 0.74 + Math.sin(fTick * 0.018) * (fW * 0.12));
+    // 3. Pinterest-inspired coordinate tracking boxes (anchored cleanly above the upper-right shoulder when idle)
+    const lockX = pointer.active ? Math.round(pointer.x) : Math.round(fW * 0.72 + Math.sin(fTick * 0.018) * (fW * 0.14));
     const lockY = pointer.active ? Math.round(pointer.y) : Math.round(fH * 0.34 + Math.cos(fTick * 0.022) * 10);
     const boxW = 90, boxH = 54;
     const bx = Math.max(12, Math.min(fW - boxW - 12, lockX - boxW / 2));
     const by = Math.max(24, Math.min(fH - boxH - 38, lockY - boxH / 2));
 
     fctx.save();
-    fctx.strokeStyle = pointer.active ? 'rgba(4, 120, 87, 0.72)' : 'rgba(190, 18, 60, 0.50)';
+    fctx.strokeStyle = pointer.active ? 'rgba(4, 120, 87, 0.72)' : 'rgba(190, 18, 60, 0.52)';
     fctx.lineWidth = 1;
     fctx.strokeRect(bx, by, boxW, boxH);
     fctx.beginPath();
@@ -2237,9 +1955,9 @@ drawVault();
     const tw = fctx.measureText(coordTxt).width + 10;
     fctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
     fctx.fillRect(bx, by - 17, tw, 14);
-    fctx.strokeStyle = '#e6e5df';
+    fctx.strokeStyle = '#e4e4e7';
     fctx.strokeRect(bx, by - 17, tw, 14);
-    fctx.fillStyle = pointer.active ? '#047857' : '#111113';
+    fctx.fillStyle = pointer.active ? '#047857' : '#0a0a0b';
     fctx.textAlign = 'left';
     fctx.fillText(coordTxt, bx + 5, by - 7);
 
@@ -2300,10 +2018,9 @@ drawVault();
   startDot();
 })();
 
-/* ================= 5. HONEST CLIPBOARD COPY ================= */
+/* ================= 5. HONEST CLIPBOARD COPY HANDLERS ================= */
 const INSTALL_CMD = 'npx @wecre8agency/onecontext install';
-document.getElementById('copyBtn').onclick = async (e) => {
-  const btn = e.currentTarget;
+async function copyInstallCmd(btn, idleLabel) {
   let ok = false;
   if (navigator.clipboard && navigator.clipboard.writeText) {
     try { await navigator.clipboard.writeText(INSTALL_CMD); ok = true; } catch {}
@@ -2320,9 +2037,11 @@ document.getElementById('copyBtn').onclick = async (e) => {
       ta.remove();
     } catch {}
   }
-  btn.textContent = ok ? 'Copied ✓' : 'Failed';
-  setTimeout(() => btn.textContent = 'Copy', 1600);
-};
+  btn.textContent = ok ? 'Copied ✓' : 'Copy failed';
+  setTimeout(() => btn.textContent = idleLabel, 1600);
+}
+document.getElementById('copyBtn').onclick = (e) => copyInstallCmd(e.currentTarget, 'Copy');
+document.getElementById('heroCopyBtn').onclick = (e) => copyInstallCmd(e.currentTarget, 'Copy install command');
 </script>
 </body>
 </html>
