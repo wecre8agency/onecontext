@@ -250,3 +250,56 @@ test('install supports symlinked ~/.claude/skills, blocks inner symlink escapes,
     assert.match(bad.stderr, /Vault symlink refused/);
   } finally { e.cleanup(); }
 });
+
+/** A stand-in for an older OneContext daemon: answers /api/health with an old version and its own pid, exits on SIGTERM. */
+async function startStaleDaemon(port) {
+  const src = `const http=require('node:http');const port=Number(process.argv[1]);
+const s=http.createServer((q,r)=>{r.writeHead(200,{'content-type':'application/json'});r.end(JSON.stringify({ok:true,localOnly:true,host:'127.0.0.1',port,pid:process.pid,version:'0.1.0'}));});
+s.listen(port,'127.0.0.1',()=>process.stdout.write('ready\\n'));process.on('SIGTERM',()=>s.close(()=>process.exit(0)));`;
+  const child = spawn(process.execPath, ['-e', src, String(port)], { stdio: ['ignore', 'pipe', 'inherit'] });
+  const exited = new Promise((resolve) => child.once('exit', (code, signal) => resolve({ code, signal })));
+  await new Promise((resolve, reject) => {
+    child.stdout.once('data', resolve);
+    child.once('exit', () => reject(new Error('stale daemon stand-in failed to listen')));
+  });
+  return { child, exited };
+}
+
+test('daemon start and graph restart a stale older-version daemon so upgrades serve the new UI', async () => {
+  const e = mkEnv();
+  const port = String(44600 + Math.floor(Math.random() * 1200));
+  const env = { ...e.env, ONECONTEXT_PORT: port, ONECONTEXT_NO_BROWSER: '1' };
+  const { version } = readJ(path.join(ROOT, 'package.json'));
+  const cliAsync = (args) => new Promise((resolve) => {
+    const c = spawn(process.execPath, [BIN, ...args], { env, cwd: env.ONECONTEXT_PROJECT_DIR });
+    let stdout = '', stderr = '';
+    c.stdout.on('data', (d) => { stdout += d; }); c.stderr.on('data', (d) => { stderr += d; });
+    c.on('close', (status) => resolve({ status, stdout, stderr }));
+  });
+  try {
+    // 1. `onecontext daemon start` replaces the stale daemon instead of reporting "already running"
+    let stale = await startStaleDaemon(port);
+    const start = await cliAsync(['daemon', 'start']);
+    assert.equal(start.status, 0, start.stderr);
+    assert.doesNotMatch(start.stdout, /already running/);
+    assert.equal(start.stdout.trim(), `http://127.0.0.1:${port}`);
+    assert.equal((await stale.exited).code, 0, 'the stale daemon was asked to stop (SIGTERM)');
+    const status = await cliAsync(['daemon', 'status']);
+    assert.match(status.stdout, new RegExp(`running\\s+http://127\\.0\\.0\\.1:${port}.*v${version.replace(/\./g, '\\.')}`));
+    // 2. a current-version daemon is left alone
+    const again = await cliAsync(['daemon', 'start']);
+    assert.match(again.stdout, new RegExp(`already running: http://127\\.0\\.0\\.1:${port}`));
+    assert.equal((await cliAsync(['daemon', 'stop'])).status, 0);
+
+    // 3. `onecontext graph` also restarts a stale daemon before handing out the URL
+    stale = await startStaleDaemon(port);
+    const graph = await cliAsync(['graph', '--no-browser']);
+    assert.equal(graph.status, 0, graph.stderr);
+    assert.equal(graph.stdout.trim(), `http://127.0.0.1:${port}`);
+    assert.equal((await stale.exited).code, 0);
+    assert.match((await cliAsync(['daemon', 'status'])).stdout, new RegExp(`v${version.replace(/\./g, '\\.')}`));
+  } finally {
+    await cliAsync(['daemon', 'stop']);
+    e.cleanup();
+  }
+});

@@ -12,7 +12,7 @@ import { cmdInstall as runInstall, cmdUninstall as runUninstall } from './instal
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(HERE, '..', '..');
 const DEFAULT_PORT = 41973;
-const VERSION = '0.3.1';
+const VERSION = '0.3.2';
 
 const home = () => path.resolve(process.env.ONECONTEXT_HOME || path.join(os.homedir(), '.onecontext'));
 const personalDir = () => path.join(home(), 'personal');
@@ -182,7 +182,13 @@ async function cmdDaemon(args, { out, err }) {
   if (sub === 'run') return daemonRun(args, { out });
   if (sub === 'start') {
     const health = await daemonHealth();
-    if (health) { out(`already running: http://127.0.0.1:${health.port}`); return 0; }
+    if (health && health.version === VERSION) { out(`already running: http://127.0.0.1:${health.port}`); return 0; }
+    if (health) {
+      // An older (or newer) OneContext daemon still owns the port after an upgrade: it would keep serving the
+      // old UI and API. Stop it (stop only ever signals the pid that answers /api/health) and start this version.
+      await cmdDaemon({ positionals: ['stop'], values: {} }, { out: () => {}, err });
+      if (await daemonHealth()) { err(`a OneContext daemon v${health.version || '?'} is still running on port ${health.port}; stop it manually`); return 1; }
+    }
     const child = spawn(process.execPath, [path.join(ROOT, 'bin', 'onecontext.mjs'), 'daemon', 'run', '--quiet'], {
       detached: true, stdio: 'ignore', env: process.env, cwd: process.cwd(),
     });
@@ -237,7 +243,7 @@ function openBrowser(url) {
 
 async function cmdOpen(args, { out, err }) {
   let h = await daemonHealth();
-  if (!h) {
+  if (!h || h.version !== VERSION) { // not running, or a stale daemon from before an upgrade: (re)start this version
     const rc = await cmdDaemon({ positionals: ['start'], values: {} }, { out: () => {}, err });
     if (rc !== 0) return rc;
     h = await daemonHealth();

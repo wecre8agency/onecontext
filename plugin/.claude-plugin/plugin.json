@@ -1,6 +1,6 @@
 {
   "name": "onecontext",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Local context for Claude Code with linked Markdown notes, self-healing procedural playbooks, and a cache-safe token firewall. Zero network, zero dependencies.",
   "author": {
     "name": "OneContext"

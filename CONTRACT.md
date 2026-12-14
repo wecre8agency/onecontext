@@ -134,7 +134,7 @@ updated_at: 2026-12-13T00:00:00Z
 - `drainQueue(db)` -> reads & processes pending queue events via `processEvent`, truncates/checkpoints processed lines.
 - `startDaemonServer({ port, projectDir, uiDir })` -> starts `127.0.0.1`-only HTTP server returning `{ server, port, url, close }`.
   - Endpoints:
-    - `GET /api/health` -> `{ ok: true, localOnly: true, host: '127.0.0.1', port, version: '0.3.1' }`
+    - `GET /api/health` -> `{ ok: true, localOnly: true, host: '127.0.0.1', port, version: '0.3.2' }`
     - `GET /api/projects` -> `{ projects, activeProjectId }`
     - `GET /api/stats?projectId=` -> telemetry + vault counts
     - `GET /api/graph?vault=all&focus=&depth=all&type=all&status=all` -> graph JSON

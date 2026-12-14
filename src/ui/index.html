@@ -5,13 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OneContext</title>
 <meta name="color-scheme" content="dark light">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAxMDAgMTAwJz48cmVjdCB3aWR0aD0nMTAwJyBoZWlnaHQ9JzEwMCcgcng9JzIyJyBmaWxsPScjMDUwNTA2Jy8+PHBhdGggZD0nTSA4MiAxMCBMIDY0IDEwIEMgNDcgMTAsIDM4IDE1LCAzNiAyNCBDIDM0IDI5LCAyOCAzMSwgMTkgMzEgUSAxNiAzMSAxNiAzNCBMIDE2IDQyLjUgUSAxNiA0NS41IDE5IDQ1LjUgTCAzNiA0NS41IEwgMzYgNzQgTCAxOSA3NCBRIDE2IDc0IDE2IDc3IEwgMTYgODcgUSAxNiA5MCAxOSA5MCBMIDgyIDkwIFEgODUgOTAgODUgODcgTCA4NSA3NyBRIDg1IDc0IDgyIDc0IEwgNjUgNzQgQyA1NyA3NCwgNTMgNjksIDUzIDYwIEwgNTMgNDAgQyA1MyAzMSwgNTcgMjYsIDY1IDI2IEwgODIgMjYgUSA4NSAyNiA4NSAyMyBMIDg1IDEzIFEgODUgMTAgODIgMTAgWicgZmlsbD0nI2Y0ZjRmOCcvPjwvc3ZnPg==">
 <style>
 :root{
   --bg:#050506; --panel:#0b0b0e; --elev:#111116; --hover:#18181f; --line:#22222b; --line2:#2e2e3a;
   --text:#f4f4f8; --text2:#c8c8d4; --muted:#9494a6; --faint:#5e5e70;
   --accent:#34d399; --accent-soft:rgba(52,211,153,.13); --accent-ink:#04120c; --link:#34d399;
   --index:#fbbf24; --playbook:#34d399; --knowledge:#60a5fa; --raw:#94a3b8; --ghost:#fb7185;
-  --out:#34d399; --in:#60a5fa; --dom:#a78bfa;
+  --out:#34d399; --in:#60a5fa; --dom:#a78bfa; --tag:#e879f9;
   --warn:#fbbf24; --bad:#fb7185; --ok:#34d399;
   --edge:#3a3a49; --edge-arrow:#5c5c70; --grid:#ffffff; --grid-a:.055; --cpill:rgba(10,10,14,.82);
   --topbar:rgba(11,11,14,.86); --float:rgba(11,11,14,.84);
@@ -26,7 +27,7 @@
   --text:#111116; --text2:#34343f; --muted:#6a6a7c; --faint:#a2a2b2;
   --accent:#047857; --accent-soft:rgba(4,120,87,.1); --accent-ink:#ffffff; --link:#047857;
   --index:#b45309; --playbook:#047857; --knowledge:#2563eb; --raw:#64748b; --ghost:#e11d48;
-  --out:#059669; --in:#2563eb; --dom:#7c3aed;
+  --out:#059669; --in:#2563eb; --dom:#7c3aed; --tag:#a21caf;
   --warn:#c2410c; --bad:#be123c; --ok:#047857;
   --edge:#c9c9d4; --edge-arrow:#9a9aab; --grid:#111116; --grid-a:.075; --cpill:rgba(255,255,255,.9);
   --topbar:rgba(255,255,255,.9); --float:rgba(255,255,255,.9);
@@ -83,25 +84,22 @@ canvas#cv.hovering{cursor:pointer}
 
 /* floating graph chrome */
 .float{position:absolute;z-index:2;display:flex;align-items:center;gap:4px;background:var(--float);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:10px;padding:3px}
-#gChrome{position:absolute;z-index:2;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;pointer-events:none;transition:right .26s var(--ease-drawer)}
+#graphPane{--io:0px;--go:0px}
+#graphPane.insp-on{--io:var(--insp-w)}
+#graphPane.gs-on{--go:284px}
+#graphPane.sheet{--go:0px}
+#gChrome{position:absolute;z-index:2;top:12px;left:12px;right:calc(var(--io) + 12px);display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none;transition:right .26s var(--ease-drawer)}
 #gChrome>*{pointer-events:auto}
 #gChrome .float{position:static}
-.gcol{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0;max-width:100%}
-#gTop{display:flex;gap:8px;align-items:center;max-width:100%;min-width:0}
-#chips{margin-left:auto}
-#crumbBar{max-width:100%;padding:3px 4px}
-.chip{border:0;background:transparent;color:var(--muted);padding:3px 10px;border-radius:7px;font-size:12px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:color .15s ease,background-color .15s ease}
-.chip:hover{color:var(--text)}
-.chip i{width:8px;height:8px;border-radius:50%;background:currentColor;opacity:.9}
-.chip[aria-pressed="true"]{background:var(--elev);color:var(--text);box-shadow:0 0 0 1px var(--line2) inset}
-.chip.k i{color:var(--knowledge)}.chip.p i{color:var(--playbook)}.chip.r i{color:var(--raw)}.chip.s i{color:var(--warn)}
-#gbar .chip[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);box-shadow:none}
-.focus-pill{padding:3px 4px 3px 10px;font-size:12px;color:var(--text2);gap:8px;white-space:nowrap;min-width:0}
-.focus-pill[hidden]{display:none}
-.focus-pill .fp-hop{color:var(--accent);font-weight:600}
-.focus-pill .fp-t{overflow:hidden;text-overflow:ellipsis;max-width:220px}
-.focus-pill button{border:0;background:var(--elev);color:var(--text);border-radius:7px;padding:2px 9px;font-size:12px;box-shadow:0 0 0 1px var(--line2) inset}
-.focus-pill button:hover{background:var(--hover)}
+.gcol{display:flex;align-items:center;gap:8px;min-width:0;max-width:100%;flex-wrap:wrap}
+#crumbBar{max-width:100%;padding:3px 4px;min-width:0}
+#gCount{padding:4px 11px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;gap:6px}
+#gCount b{font-weight:560;color:var(--text2)}
+#gsBtn{width:34px;height:34px;padding:0;justify-content:center;color:var(--text2);flex:none;transition:color .15s ease,background-color .15s ease}
+#gsBtn:hover{color:var(--text);background:var(--hover)}
+#gsBtn[aria-expanded="true"]{color:var(--accent);background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 35%,var(--line))}
+#gsBtn svg{transition:transform .4s var(--ease-out)}
+#gsBtn[aria-expanded="true"] svg{transform:rotate(45deg)}
 .nav{width:24px;height:24px;border:0;border-radius:6px;background:transparent;color:var(--text2);font-size:14px;line-height:1}
 .nav:hover:not(:disabled){background:var(--hover)}
 .nav:disabled{opacity:.3;cursor:default}
@@ -114,14 +112,77 @@ canvas#cv.hovering{cursor:pointer}
 #legend{position:absolute;left:12px;bottom:12px;z-index:1;pointer-events:none;background:var(--float);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-size:11.5px;color:var(--muted);display:flex;flex-direction:column;gap:3px;max-width:calc(100% - 80px)}
 #legend .lg-row{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:center}
 #legend span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;line-height:18px}
-#legend .lg-stats{color:var(--text2);font-variant-numeric:tabular-nums;margin-left:auto;padding-left:6px}
-.dock{position:absolute;right:12px;bottom:12px;z-index:2;display:flex;flex-direction:column;gap:2px;background:var(--float);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:10px;padding:3px;transition:right .26s var(--ease-drawer)}
+#legend .lg-dot{width:9px;height:9px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 22%,transparent)}
+#legend .lg-q{font-family:var(--mono);font-size:11px;color:var(--text2);max-width:160px;overflow:hidden;text-overflow:ellipsis}
+.dock{position:absolute;right:calc(var(--io) + var(--go) + 12px);bottom:12px;z-index:2;display:flex;flex-direction:column;gap:2px;background:var(--float);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:10px;padding:3px;transition:right .26s var(--ease-drawer)}
 .dock button{width:30px;height:30px;border:0;background:transparent;color:var(--text2);border-radius:7px;display:grid;place-items:center;transition:background-color .15s ease,color .15s ease,transform .12s var(--ease-out)}
 .dock button:hover{background:var(--hover);color:var(--text)}
 .dock button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent)}
 .dock hr{border:0;border-top:1px solid var(--line);margin:2px 4px}
-#graphPane.insp-on #gChrome,#graphPane.insp-on .dock{right:calc(var(--insp-w) + 12px)}
-#graphPane.insp-on #legend{max-width:calc(100% - var(--insp-w) - 80px)}
+#graphPane.insp-on #legend,#graphPane.gs-on #legend{max-width:calc(100% - var(--io) - var(--go) - 80px)}
+
+/* ---------- graph settings drawer (Obsidian-style) ---------- */
+.gs{position:absolute;z-index:3;top:54px;right:calc(var(--io) + 12px);width:272px;max-height:calc(100% - 66px);display:flex;flex-direction:column;background:var(--elev);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);font-size:12.5px;color:var(--text2);transform-origin:top right;transition:right .26s var(--ease-drawer),opacity .16s ease,transform .2s var(--ease-out)}
+.gs[hidden]{display:flex;visibility:hidden;opacity:0;transform:scale(.96) translateY(-4px);pointer-events:none;transition:right .26s var(--ease-drawer),opacity .12s ease,transform .12s ease,visibility 0s linear .12s}
+.gs-h{display:flex;align-items:center;gap:2px;padding:8px 8px 8px 14px;border-bottom:1px solid var(--line);flex:none}
+.gs-h span{flex:1;font-weight:600;font-size:13px;color:var(--text)}
+.gs-ic{width:28px;height:28px;border:0;border-radius:7px;background:transparent;color:var(--muted);display:grid;place-items:center;transition:color .15s ease,background-color .15s ease}
+.gs-ic:hover{background:var(--hover);color:var(--text)}
+.gs-body{overflow:auto;overscroll-behavior:contain;padding:4px 0 8px;scrollbar-width:thin}
+.gs-sec+.gs-sec{border-top:1px solid var(--line)}
+.gs-sh{width:100%;display:flex;align-items:center;gap:7px;border:0;background:transparent;padding:10px 14px 9px;color:var(--text);font-weight:600;font-size:12.5px;text-align:left;transition:color .15s ease}
+.gs-sh:hover{color:var(--accent)}
+.gs-sh svg{color:var(--muted);transition:transform .2s var(--ease-out)}
+.gs-sh[aria-expanded="true"] svg{transform:rotate(90deg)}
+.gs-sh em{margin-left:auto;font-style:normal;font-weight:500;font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums}
+.gs-sb{padding:0 14px 10px;display:flex;flex-direction:column;gap:2px}
+.gs-sh[aria-expanded="false"]+.gs-sb{display:none}
+.gs-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:36px;padding:2px 0;cursor:pointer}
+.gs-row>span{display:flex;flex-direction:column;line-height:1.3}
+.gs-row small{color:var(--faint);font-size:11px}
+.gs-search{display:flex;align-items:center;gap:7px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:0 8px;margin:2px 0 4px;color:var(--muted);transition:border-color .15s ease}
+.gs-search:focus-within{border-color:var(--accent)}
+.gs-search input{flex:1;min-width:0;border:0;background:transparent;padding:6px 0;font-size:12.5px;color:var(--text);outline:none}
+.gs-hint{margin:0 0 6px;color:var(--faint);font-size:11px;line-height:1.45}
+.gs-hint code{font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+.gs-hint b{color:var(--text2);font-weight:560}
+.gs-sl{display:flex;flex-direction:column;gap:3px;padding:5px 0 4px}
+.gs-sl>div{display:flex;justify-content:space-between;align-items:baseline}
+.gs-sl output{font-family:var(--mono);font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.sw{appearance:none;-webkit-appearance:none;width:30px;height:18px;margin:0;border-radius:999px;background:var(--line2);position:relative;flex:none;cursor:pointer;transition:background-color .18s ease}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.35);transition:transform .2s var(--ease-out)}
+.sw:checked{background:var(--accent)}
+.sw:checked::after{transform:translateX(12px)}
+.rng{-webkit-appearance:none;appearance:none;width:100%;height:18px;margin:0;background:transparent;cursor:pointer;--p:50%}
+.rng::-webkit-slider-runnable-track{height:4px;border-radius:999px;background:linear-gradient(to right,var(--accent) var(--p),var(--line2) var(--p))}
+.rng::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-5px;border:0;border-radius:50%;background:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.4);transition:transform .12s var(--ease-out)}
+.rng:active::-webkit-slider-thumb{transform:scale(1.15)}
+.rng::-moz-range-track{height:4px;border-radius:999px;background:var(--line2)}
+.rng::-moz-range-progress{height:4px;border-radius:999px;background:var(--accent)}
+.rng::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:var(--text)}
+.gs-grp{display:flex;align-items:center;gap:7px;padding:3px 0}
+.gs-grp input[type=text]{flex:1;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:4px 8px;font:11.5px var(--mono);color:var(--text);outline:none}
+.gs-grp input[type=text]:focus{border-color:var(--accent)}
+.gs-grp input[type=color]{-webkit-appearance:none;appearance:none;width:18px;height:18px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;flex:none;box-shadow:0 0 0 1px var(--line2)}
+.gs-grp input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+.gs-grp input[type=color]::-webkit-color-swatch{border:0;border-radius:50%}
+.gs-grp input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
+.gs-grp .gs-ic{width:24px;height:24px}
+.gs-grp small{font-family:var(--mono);font-size:10.5px;color:var(--faint);min-width:22px;text-align:right;font-variant-numeric:tabular-nums}
+.gs-btn{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:6px;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:8px;padding:6px 10px;font-size:12.5px;transition:background-color .15s ease,transform .12s var(--ease-out),color .15s ease}
+.gs-btn:hover{background:var(--hover)}
+.gs-btn:active{transform:scale(.97)}
+.gs-btn.on{background:var(--accent-soft);border-color:transparent;color:var(--accent)}
+
+/* time-lapse playback */
+.tl{position:absolute;z-index:2;bottom:14px;left:50%;transform:translateX(-50%);width:min(440px,calc(100% - var(--io) - var(--go) - 120px));min-width:250px;display:flex;align-items:center;gap:8px;background:var(--float);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 4px;box-shadow:var(--shadow);transition:opacity .18s ease,transform .22s var(--ease-out)}
+.tl[hidden]{display:flex;opacity:0;pointer-events:none;transform:translateX(-50%) translateY(10px)}
+.tl-b{width:28px;height:28px;border:0;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;flex:none;transition:transform .12s var(--ease-out),filter .15s ease}
+.tl-b:hover{filter:brightness(1.08)}
+.tl-b:active{transform:scale(.94)}
+.tl-l{font-size:11.5px;color:var(--text2);white-space:nowrap;font-variant-numeric:tabular-nums;min-width:112px;text-align:right}
+.tl-x{border:0;background:transparent;color:var(--muted);border-radius:999px;padding:4px 10px;font-size:12px;flex:none}
+.tl-x:hover{background:var(--hover);color:var(--text)}
 
 /* hover tooltip */
 #tip{position:absolute;z-index:4;pointer-events:none;background:var(--elev);border:1px solid var(--line2);border-radius:11px;padding:10px 12px 11px;box-shadow:var(--shadow);width:max-content;max-width:300px;opacity:0;transition:opacity .12s ease;font-size:12px}
@@ -138,7 +199,7 @@ canvas#cv.hovering{cursor:pointer}
 .tbadge{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:560;color:var(--c);background:color-mix(in srgb,var(--c) 13%,transparent);border-radius:6px;padding:1px 7px 1px 4px;line-height:19px;white-space:nowrap}
 .tbadge svg{width:15px;height:15px}
 .sbadge{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:0 7px;line-height:19px;white-space:nowrap;max-width:180px;overflow:hidden;text-overflow:ellipsis}
-.t-index{--c:var(--index)}.t-playbook{--c:var(--playbook)}.t-knowledge{--c:var(--knowledge)}.t-raw{--c:var(--raw)}.t-unresolved{--c:var(--ghost)}
+.t-index{--c:var(--index)}.t-playbook{--c:var(--playbook)}.t-knowledge{--c:var(--knowledge)}.t-raw{--c:var(--raw)}.t-unresolved{--c:var(--ghost)}.t-tag{--c:var(--tag)}
 
 /* ---------- inspector (graph mode) ---------- */
 #insp{position:absolute;z-index:3;top:0;right:0;bottom:0;width:var(--insp-w);background:var(--elev);border-left:1px solid var(--line);box-shadow:-18px 0 40px rgba(0,0,0,.28);display:flex;flex-direction:column;transform:translateX(102%);visibility:hidden;transition:transform .26s var(--ease-drawer),visibility 0s linear .26s}
@@ -359,7 +420,11 @@ textarea#editor:focus{border-color:var(--accent)}
 #graphPane.sheet{--insp-w:0px}
 #graphPane.sheet #insp{top:auto;left:0;width:auto;height:58%;border-left:0;border-top:1px solid var(--line);border-radius:14px 14px 0 0;transform:translateY(102%)}
 #graphPane.sheet.insp-on #insp{transform:none}
-#graphPane.sheet.insp-on .dock,#graphPane.sheet.insp-on #legend{opacity:0;pointer-events:none}
+#graphPane.sheet.insp-on .dock,#graphPane.sheet.insp-on #legend,#graphPane.sheet.insp-on .tl{opacity:0;pointer-events:none}
+#graphPane.sheet .gs{left:12px;width:auto;max-height:calc(100% - 128px)}
+#graphPane.sheet.gs-on #legend{display:none}
+#graphPane.sheet.insp-on .gs{opacity:0;pointer-events:none}
+#graphPane.tl-on #legend{opacity:0;transition:opacity .18s ease}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -398,26 +463,14 @@ textarea#editor:focus{border-color:var(--accent)}
     <canvas id="cv" role="img" aria-label="Interactive knowledge graph. Click a node to inspect it, double-click to open the full note, drag to move it."></canvas>
     <div id="gChrome">
       <div class="gcol">
-        <div id="gTop">
-          <div id="gbar" class="float" role="group" aria-label="Graph depth">
-            <button class="chip" data-depth="global" aria-pressed="true">Global</button>
-            <button class="chip" data-depth="1" aria-pressed="false">1-Hop</button>
-            <button class="chip" data-depth="2" aria-pressed="false">2-Hop</button>
-          </div>
-          <div id="focusPill" class="float focus-pill" hidden><span class="fp-hop" id="fpHop">1-Hop</span><span class="fp-t" id="fpTitle"></span><button id="showAll" type="button">Show all</button></div>
-        </div>
         <div id="crumbBar" class="float" aria-label="Traversal trail">
           <button id="back" class="nav" aria-label="Back" disabled>‹</button>
           <button id="fwd" class="nav" aria-label="Forward" disabled>›</button>
           <div id="crumbs"></div>
         </div>
+        <div id="gCount" class="float" aria-live="polite"></div>
       </div>
-      <div id="chips" class="float" role="group" aria-label="Filters">
-        <button class="chip k" data-f="knowledge" aria-pressed="true"><i></i>Knowledge</button>
-        <button class="chip p" data-f="playbook" aria-pressed="true"><i></i>Playbooks</button>
-        <button class="chip r" data-f="raw" aria-pressed="false"><i></i>Raw</button>
-        <button class="chip s" data-f="stale" aria-pressed="false"><i></i>Stale</button>
-      </div>
+      <button type="button" id="gsBtn" class="float" aria-label="Graph settings (G)" title="Graph settings · G" aria-expanded="false" aria-controls="gs"><svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="M13.25 6.35 L15.00 6.80 L15.00 9.20 L13.25 9.65 L12.88 10.54 L13.80 12.10 L12.10 13.80 L10.54 12.88 L9.65 13.25 L9.20 15.00 L6.80 15.00 L6.35 13.25 L5.46 12.88 L3.90 13.80 L2.20 12.10 L3.12 10.54 L2.75 9.65 L1.00 9.20 L1.00 6.80 L2.75 6.35 L3.12 5.46 L2.20 3.90 L3.90 2.20 L5.46 3.12 L6.35 2.75 L6.80 1.00 L9.20 1.00 L9.65 2.75 L10.54 3.12 L12.10 2.20 L13.80 3.90 L12.88 5.46Z"/><circle cx="8" cy="8" r="2.3"/></svg></button>
     </div>
     <div id="legend" aria-hidden="true"></div>
     <div class="dock" role="toolbar" aria-label="Graph view controls">
@@ -427,6 +480,21 @@ textarea#editor:focus{border-color:var(--accent)}
       <hr>
       <button id="zin" type="button" aria-label="Zoom in (+)" title="Zoom in · +"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 3.5v9M3.5 8h9"/></svg></button>
       <button id="zout" type="button" aria-label="Zoom out (-)" title="Zoom out · −"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3.5 8h9"/></svg></button>
+    </div>
+<aside id="gs" class="gs" aria-label="Graph settings" hidden>
+      <header class="gs-h"><span>Graph settings</span><button type="button" id="gsReset" class="gs-ic" aria-label="Restore defaults" title="Restore defaults"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.6-3.7"/><path d="M3 2.6v2.6h2.6"/></svg></button><button type="button" id="gsClose" class="gs-ic" aria-label="Close graph settings" title="Close · G"><svg width="13" height="13" viewBox="0 0 14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8"/></svg></button></header>
+      <div class="gs-body">
+        <section class="gs-sec" data-sec="filters"><button type="button" class="gs-sh" aria-expanded="true"><svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 2l3 3-3 3"/></svg>Filters<em id="gsCount"></em></button><div class="gs-sb"><div class="gs-search"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="M10.5 10.5 14 14"/></svg><input id="gsQ" type="search" placeholder="Search files…" aria-label="Filter graph nodes" autocomplete="off" spellcheck="false" maxlength="300"></div><p class="gs-hint" id="gsQHint"></p><label class="gs-row"><span>Tags<small>Frontmatter #tags as nodes</small></span><input type="checkbox" role="switch" class="sw" data-gs="tags"></label><label class="gs-row"><span>Raw context<small>Evidence files</small></span><input type="checkbox" role="switch" class="sw" data-gs="raw"></label><label class="gs-row"><span>Existing files only<small>Hide unresolved links</small></span><input type="checkbox" role="switch" class="sw" data-gs="existing"></label><label class="gs-row"><span>Orphans<small>Nodes with no links</small></span><input type="checkbox" role="switch" class="sw" data-gs="orphans"></label></div></section>
+        <section class="gs-sec" data-sec="groups"><button type="button" class="gs-sh" aria-expanded="true"><svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 2l3 3-3 3"/></svg>Groups</button><div class="gs-sb"><div id="gsGroups"></div><p class="gs-hint" style="margin:4px 0 0">Lower groups override the ones above.</p><button type="button" id="gsNewGroup" class="gs-btn">New group</button></div></section>
+        <section class="gs-sec" data-sec="display"><button type="button" class="gs-sh" aria-expanded="true"><svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 2l3 3-3 3"/></svg>Display</button><div class="gs-sb"><label class="gs-row"><span>Arrows</span><input type="checkbox" role="switch" class="sw" data-gs="arrows"></label><label class="gs-row"><span>Edge labels<small>Relationship names</small></span><input type="checkbox" role="switch" class="sw" data-gs="edgeLabels"></label><label class="gs-sl" title="Higher hides unselected titles until you zoom in further"><div><span>Text fade threshold</span><output data-gso="textFade"></output></div><input type="range" class="rng" data-gs="textFade" min="-2" max="2" step="0.1"></label><label class="gs-sl"><div><span>Node size</span><output data-gso="nodeSize"></output></div><input type="range" class="rng" data-gs="nodeSize" min="0.6" max="2" step="0.05"></label><label class="gs-sl"><div><span>Link thickness</span><output data-gso="linkThickness"></output></div><input type="range" class="rng" data-gs="linkThickness" min="0.5" max="2.5" step="0.05"></label><button type="button" id="gsAnimate" class="gs-btn">Animate</button></div></section>
+        <section class="gs-sec" data-sec="forces"><button type="button" class="gs-sh" aria-expanded="true"><svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 2l3 3-3 3"/></svg>Forces</button><div class="gs-sb"><label class="gs-sl"><div><span>Center force</span><output data-gso="center"></output></div><input type="range" class="rng" data-gs="center" min="0.02" max="0.6" step="0.01"></label><label class="gs-sl"><div><span>Repel force</span><output data-gso="repel"></output></div><input type="range" class="rng" data-gs="repel" min="0.3" max="2.5" step="0.05"></label><label class="gs-sl"><div><span>Link force</span><output data-gso="link"></output></div><input type="range" class="rng" data-gs="link" min="0.2" max="2.2" step="0.05"></label><label class="gs-sl"><div><span>Link distance</span><output data-gso="distance"></output></div><input type="range" class="rng" data-gs="distance" min="0.5" max="2.2" step="0.05"></label></div></section>
+      </div>
+    </aside>
+    <div id="tl" class="tl" role="group" aria-label="Time-lapse playback" hidden>
+      <button type="button" id="tlPlay" class="tl-b" aria-label="Pause"></button>
+      <input id="tlScrub" type="range" class="rng" min="0" max="1000" step="1" value="0" aria-label="Time-lapse position">
+      <span id="tlLbl" class="tl-l"></span>
+      <button type="button" id="tlStop" class="tl-x">Stop</button>
     </div>
     <aside id="insp" aria-label="Selected node details"></aside>
     <div id="tip" role="tooltip"></div>
@@ -517,10 +585,13 @@ const css = (name) => getComputedStyle(document.documentElement).getPropertyValu
 const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const typeKey = (t) => (t === 'playbook' ? 'p' : t === 'knowledge' ? 'k' : t === 'raw' ? 'r' : 'i');
-const typeColorVar = (t) => (t === 'playbook' ? '--playbook' : t === 'knowledge' ? '--knowledge' : t === 'index' ? '--index' : t === 'unresolved' ? '--ghost' : '--raw');
+const typeColorVar = (t) => (t === 'playbook' ? '--playbook' : t === 'knowledge' ? '--knowledge' : t === 'index' ? '--index' : t === 'unresolved' ? '--ghost' : t === 'tag' ? '--tag' : '--raw');
 /** Visual kind of a node: its stored type, or "unresolved" for a link target that has no page yet. */
-const kindOf = (n) => (!n ? 'knowledge' : n.unresolved ? 'unresolved' : ['index', 'playbook', 'knowledge', 'raw'].includes(n.type) ? n.type : 'knowledge');
-const TYPE_NAME = { index: 'Context index', playbook: 'Playbook', knowledge: 'Knowledge', raw: 'Raw context', unresolved: 'Unresolved' };
+const kindOf = (n) => (!n ? 'knowledge' : n.unresolved ? 'unresolved' : ['index', 'playbook', 'knowledge', 'raw', 'tag'].includes(n.type) ? n.type : 'knowledge');
+const TYPE_NAME = { index: 'Context index', playbook: 'Playbook', knowledge: 'Knowledge', raw: 'Raw context', unresolved: 'Unresolved', tag: 'Tag' };
+/** View-only #tag nodes (Graph settings → Tags) are derived from real page frontmatter, never stored. */
+const TAG_PREFIX = 'tag:#';
+const isTagId = (id) => String(id || '').startsWith(TAG_PREFIX);
 const typeName = (n) => (n?.unresolved && n.type === 'raw' ? 'Missing evidence' : TYPE_NAME[kindOf(n)]);
 function deepFind(obj, re, depth = 0) {
   if (!obj || typeof obj !== 'object' || depth > 4) return undefined;
@@ -536,6 +607,7 @@ const GLYPH = {
   playbook: '<path d="M9.6 8v8l6.4-4z" fill="currentColor" stroke-width="1.2"/>',
   knowledge: '<path d="M8 9h8M8 12h8M8 15h4.8" stroke-width="1.7"/>',
   raw: '<path d="M7.6 9.2 10.4 12l-2.8 2.8M12.4 15.2h4" stroke-width="1.7"/>',
+  tag: '<path d="M10.4 7.4 9.2 16.6M14.8 7.4l-1.2 9.2M7.8 10.2h8.8M7.4 13.8h8.8" stroke-width="1.6"/>',
   unresolved: '<path d="M10 9.6a2.1 2.1 0 1 1 3 1.9c-.7.4-1 .8-1 1.6" stroke-width="1.7"/><circle cx="12" cy="15.6" r="1" fill="currentColor" stroke="none"/>',
 };
 function nodeIcon(n, cls = '') {
@@ -714,6 +786,7 @@ const Graph = (() => {
     knowledge: { base: 16, grow: true, glow: .17 },
     raw: { base: 13, grow: false, glow: 0 },
     unresolved: { base: 14, grow: false, glow: 0 },
+    tag: { base: 11, grow: true, glow: .14 },
   };
   let W = 1, H = 1, dpr = 1;
   const cam = { x: 0, y: 0, k: 1 };
@@ -722,7 +795,11 @@ const Graph = (() => {
   let nodes = [], edges = [], byId = new Map(), nbr = new Map();
   let hover = null, selected = null, focusAt = 0;
   let alpha = 0, dragging = false;
-  let labelMode = 'auto'; // auto | on | off
+  /* live Graph-settings values: Display and Forces (the app owns persistence) */
+  const D = { arrows: true, edgeLabels: false, textFade: 0, nodeSize: 1, linkThickness: 1 };
+  const F = { center: .18, repel: 1, link: 1, distance: 1 };
+  let colorFn = null; // node -> '#rrggbb' | kind token | null (group colours)
+  const memo = new Map(); // last known position per id, so filtered-out nodes come back where they were
   let raf = 0, colors = {}, fontUI = 'system-ui';
   let P = { L: 200, charge: 4800, gx: .03, gy: .03, cut: 900 };
   let hitLabels = [];
@@ -754,7 +831,7 @@ const Graph = (() => {
       bg: v('--bg'), text: v('--text'), text2: v('--text2'), muted: v('--muted'), faint: v('--faint'), edge: v('--edge'), arrow: v('--edge-arrow'),
       grid: v('--grid'), gridA: Number(v('--grid-a')) || .06, pill: v('--cpill'), pillLine: v('--line2'),
       index: v('--index'), playbook: v('--playbook'), knowledge: v('--knowledge'), raw: v('--raw'), unresolved: v('--ghost'),
-      out: v('--out'), in: v('--in'), dom: v('--dom'), warn: v('--warn'), bad: v('--bad'),
+      out: v('--out'), in: v('--in'), dom: v('--dom'), warn: v('--warn'), bad: v('--bad'), tag: v('--tag'),
     };
     fontUI = getComputedStyle(document.body).fontFamily || 'system-ui';
     widths.clear();
@@ -781,21 +858,32 @@ const Graph = (() => {
     const N = nodes.length;
     const vw = Math.max(320, W - inset.right), vh = Math.max(240, H - inset.bottom);
     const aspect = clamp(vw / vh, .6, 2.4);
-    const L = N <= 4 ? 250 : N <= 10 ? 232 : N <= 24 ? 178 : N <= 60 ? 140 : N <= 160 ? 112 : 92;
-    const G = N <= 10 ? .055 : N <= 60 ? .03 : .018;
-    return { L, aspect, charge: L * L * (N <= 10 ? .13 : .1), gx: G / Math.sqrt(aspect), gy: G * Math.sqrt(aspect), cut: L * (N <= 60 ? 2.4 : 2.1) };
+    const L0 = N <= 4 ? 250 : N <= 10 ? 232 : N <= 24 ? 178 : N <= 60 ? 140 : N <= 160 ? 112 : 92;
+    const L = L0 * F.distance;
+    const G = (N <= 10 ? .055 : N <= 60 ? .03 : .018) * (F.center / .18);
+    const charge = L0 * L0 * (N <= 10 ? .13 : .1) * F.repel;
+    return { L, aspect, charge, gx: G / Math.sqrt(aspect), gy: G * Math.sqrt(aspect), cut: Math.max(L, L0) * (N <= 60 ? 2.4 : 2.1) * Math.sqrt(Math.max(1, F.repel)) };
   }
 
-  function setData(gn, ge, { fit = false, relayout = false, focusId = null } = {}) {
+  const edgeKey = (e) => e.source + '\u0000' + e.target + '\u0000' + e.kind;
+  /**
+   * Replace the drawn graph. grow: new nodes/edges fade and scale in (time-lapse); keepCam: never refit the camera;
+   * warm: run the synchronous layout warm-up (skipped for fast incremental reveals).
+   */
+  function setData(gn, ge, { fit = false, relayout = false, focusId = null, grow = false, keepCam = false, warm = true } = {}) {
     const old = new Map(nodes.map((n) => [n.id, n]));
+    const oldEdges = new Set(edges.map(edgeKey));
+    if (relayout) memo.clear();
+    else for (const n of nodes) if (Number.isFinite(n.x)) memo.set(n.id, { x: n.x, y: n.y });
     byId = new Map(); nbr = new Map();
     nodes = gn.map((g) => {
-      const prev = relayout ? null : old.get(g.id);
-      const n = { ...g, x: prev ? prev.x : NaN, y: prev ? prev.y : NaN, vx: 0, vy: 0, fixed: false, vis: prev ? prev.vis : 1, kind: kindOf(g) };
+      const live = relayout ? null : old.get(g.id), prev = live || (relayout ? null : memo.get(g.id));
+      const born = grow && !live;
+      const n = { ...g, x: prev ? prev.x : NaN, y: prev ? prev.y : NaN, vx: 0, vy: 0, fixed: false, vis: born ? 0 : live ? live.vis : 1, born, kind: kindOf(g) };
       byId.set(n.id, n); nbr.set(n.id, new Set());
       return n;
     });
-    edges = ge.filter((e) => byId.has(e.source) && byId.has(e.target) && e.source !== e.target).map((e) => ({ ...e, a: byId.get(e.source), b: byId.get(e.target), vis: 1, directed: e.directed ?? e.kind !== 'domain' }));
+    edges = ge.filter((e) => byId.has(e.source) && byId.has(e.target) && e.source !== e.target).map((e) => ({ ...e, a: byId.get(e.source), b: byId.get(e.target), vis: grow && !oldEdges.has(edgeKey(e)) ? 0 : 1, directed: e.directed ?? (e.kind !== 'domain' && e.kind !== 'tag') }));
     for (const e of edges) { nbr.get(e.source).add(e.target); nbr.get(e.target).add(e.source); }
     // parallel / reciprocal edges between the same pair bow out as opposite arcs
     const pairs = new Map();
@@ -815,15 +903,16 @@ const Graph = (() => {
       n.grav = n.id === focusId ? 3.2 : n.kind === 'index' ? 2.2 : n.deg === 0 ? 1.6 : 1;
     }
     for (const e of edges) {
-      const mul = e.kind === 'domain' ? 1.28 : e.kind === 'evidence' ? .72 : 1;
+      const mul = e.kind === 'domain' ? 1.28 : e.kind === 'evidence' || e.kind === 'tag' ? .72 : 1;
       e.mul = mul;
       e.str = 1 / Math.max(1, Math.min(e.a.deg, e.b.deg));
       e.bias = e.a.deg / Math.max(1, e.a.deg + e.b.deg);
     }
     if (hover && !byId.has(hover)) hover = null;
+    recolor(false);
     P = params();
     const fresh = nodes.filter((n) => !Number.isFinite(n.x)).length;
-    if (relayout || fresh > nodes.length * .5) { seed(focusId); alpha = 1; }
+    if (relayout || (fresh > nodes.length * .5 && !keepCam)) { seed(focusId); alpha = 1; }
     else {
       for (const n of nodes) {
         if (Number.isFinite(n.x)) continue;
@@ -832,15 +921,19 @@ const Graph = (() => {
         if (near.length) { n.x = near.reduce((s, m) => s + m.x, 0) / near.length + Math.cos(j) * P.L * .5; n.y = near.reduce((s, m) => s + m.y, 0) / near.length + Math.sin(j) * P.L * .5; }
         else { n.x = Math.cos(j) * P.L * 2; n.y = Math.sin(j) * P.L * 2; }
       }
-      alpha = Math.max(alpha, fresh ? .5 : .12);
+      alpha = Math.max(alpha, keepCam ? (fresh ? .3 : .06) : fresh ? .5 : .12);
     }
     // warm up synchronously so the first painted frame is already a readable layout
-    const t0 = performance.now(), budget = nodes.length > 600 ? 40 : 70;
-    while (alpha > .03 && performance.now() - t0 < budget) { tick(); alpha *= .962; }
-    if (fit || relayout || autoFit) { settleFit = alpha > .03; fitView(old.size > 0 && !relayout); }
-    stats.textContent = `${nodes.length} node${nodes.length === 1 ? '' : 's'} · ${edges.length} edge${edges.length === 1 ? '' : 's'}`;
+    if (warm) { const t0 = performance.now(), budget = nodes.length > 600 ? 40 : 70; while (alpha > .03 && performance.now() - t0 < budget) { tick(); alpha *= .962; } }
+    if (!keepCam && (fit || relayout || autoFit)) { settleFit = alpha > .03; fitView(old.size > 0 && !relayout); }
     kick();
   }
+  /** Re-evaluate group colours (Graph settings → Groups) without touching the layout. */
+  function recolor(redraw = true) {
+    for (const n of nodes) n.gc = colorFn ? colorFn(n) : null;
+    if (redraw) kick();
+  }
+  const colorOf = (n) => (n.gc ? (n.gc[0] === '#' ? n.gc : colors[n.gc] || colors[n.kind]) : colors[n.kind]);
 
   /** Hub-first radial seed: the focus (or the busiest context index) sits in the middle, neighbours ring it by BFS depth. */
   function seed(focusId) {
@@ -941,7 +1034,7 @@ const Graph = (() => {
       const a = e.a, b = e.b;
       const dx = b.x + b.vx - a.x - a.vx, dy = b.y + b.vy - a.y - a.vy, d = Math.hypot(dx, dy) || 1;
       const len = P.L * e.mul + (a.r + b.r) * .5;
-      const l = (d - len) / d * alpha * e.str * .9;
+      const l = (d - len) / d * alpha * Math.min(1.25, e.str * .9 * F.link);
       b.vx -= dx * l * e.bias; b.vy -= dy * l * e.bias;
       a.vx += dx * l * (1 - e.bias); a.vy += dy * l * (1 - e.bias);
     }
@@ -957,7 +1050,8 @@ const Graph = (() => {
   function collide() {
     const N = nodes.length; if (N < 2) return;
     const labels = N <= 240;
-    for (const n of nodes) { n.hw = Math.max(n.r + 10, labels ? n.lw / 2 + 8 : 0); n.top = n.r + 10; n.bot = n.r + (labels ? 34 : 10); }
+    const ns = D.nodeSize;
+    for (const n of nodes) { const r = n.r * ns; n.hw = Math.max(r + 10, labels ? n.lw / 2 + 8 : 0); n.top = r + 10; n.bot = r + (labels ? 34 : 10); }
     eachPair((a, b) => {
       const dx = b.x - a.x, dy = b.y - a.y;
       const ox = a.hw + b.hw - Math.abs(dx); if (ox <= 0) return;
@@ -1040,9 +1134,10 @@ const Graph = (() => {
     const lo = e.lo.s, hi = e.hi.s, ux = (hi.x - lo.x) / dist, uy = (hi.y - lo.y) / dist;
     g.cx = (a.x + b.x) / 2 - uy * e.bend * dist; g.cy = (a.y + b.y) / 2 + ux * e.bend * dist;
     g.t0 = trimT(g, false, a.r + 2);
-    g.t1 = trimT(g, true, b.r + (e.directed ? 2.5 : 2));
+    const arrowed = e.directed && D.arrows;
+    g.t1 = trimT(g, true, b.r + (arrowed ? 2.5 : 2));
     if (g.t1 - g.t0 < .04) return null;
-    if (e.directed) {
+    if (arrowed) {
       const dx = qd(g.ax, g.cx, g.bx, g.t1), dy = qd(g.ay, g.cy, g.by, g.t1), sp = Math.hypot(dx, dy) || 1;
       g.tipX = qp(g.ax, g.cx, g.bx, g.t1); g.tipY = qp(g.ay, g.cy, g.by, g.t1); g.dx = dx / sp; g.dy = dy / sp;
       g.tl = Math.max(g.t0, g.t1 - (arrowS * .72) / sp);
@@ -1094,6 +1189,13 @@ const Graph = (() => {
       ctx.moveTo(x - r * .36, y); ctx.lineTo(x + r * .36, y);
       ctx.moveTo(x - r * .36, y + r * .27); ctx.lineTo(x + r * .07, y + r * .27);
       ctx.stroke();
+    } else if (g === 'tag') {
+      ctx.beginPath();
+      ctx.moveTo(x - r * .1, y - r * .38); ctx.lineTo(x - r * .22, y + r * .38);
+      ctx.moveTo(x + r * .22, y - r * .38); ctx.lineTo(x + r * .1, y + r * .38);
+      ctx.moveTo(x - r * .36, y - r * .14); ctx.lineTo(x + r * .4, y - r * .14);
+      ctx.moveTo(x - r * .4, y + r * .14); ctx.lineTo(x + r * .36, y + r * .14);
+      ctx.stroke();
     } else if (g === 'raw') {
       ctx.beginPath();
       ctx.moveTo(x - r * .4, y - r * .26); ctx.lineTo(x - r * .13, y); ctx.lineTo(x - r * .4, y + r * .26);
@@ -1131,22 +1233,23 @@ const Graph = (() => {
     if (!nodes.length) return false;
     const f0 = focusId(), f = f0 && byId.has(f0) ? f0 : null; // a filtered-out selection must not dim everything
     const k = cam.k, fn = f ? nbr.get(f) : null;
-    const zr = radiusScale(k);
+    const zr = radiusScale(k) * D.nodeSize, lw = D.linkThickness;
     let animating = false;
-    // project nodes, ease focus dimming
+    // project nodes, ease focus dimming (and the time-lapse pop-in)
     for (const n of nodes) {
-      const sr = Math.max(2.4, n.r * zr);
-      n.s = { x: n.x * k + cam.x, y: n.y * k + cam.y, r: sr };
       const target = (f ? (n.id === f || fn.has(n.id) ? 1 : .16) : 1) * (n.faded ? .38 : 1);
-      if (Math.abs(n.vis - target) > .01) { n.vis += (target - n.vis) * (reduced.matches ? 1 : .24); animating = true; } else n.vis = target;
+      if (Math.abs(n.vis - target) > .01) { n.vis += (target - n.vis) * (reduced.matches ? 1 : .24); animating = true; } else { n.vis = target; n.born = false; }
+      const sr = Math.max(2.4, n.r * zr) * (n.born ? .45 + .55 * Math.min(1, n.vis) : 1);
+      n.s = { x: n.x * k + cam.x, y: n.y * k + cam.y, r: sr };
     }
-    const arrowS = clamp(7.5 + 2.6 * k, 8, 11.5);
-    const showEdgeLabels = labelMode === 'on' || (labelMode === 'auto' && edges.length <= 18);
+    const arrowS = clamp(7.5 + 2.6 * k, 8, 11.5) * Math.sqrt(lw);
+    const showEdgeLabels = D.edgeLabels;
     const focusEdges = [], labels = [];
     // 1. edges
     ctx.lineCap = 'round';
     for (const e of edges) {
-      const role = !f ? null : e.kind === 'domain' ? (e.source === f || e.target === f ? 'dom' : null) : e.source === f ? 'out' : e.target === f ? 'in' : null;
+      const touches = !!f && (e.source === f || e.target === f);
+      const role = !touches ? null : e.kind === 'domain' ? 'dom' : e.kind === 'tag' ? 'tag' : e.source === f ? 'out' : 'in';
       const target = f ? (role ? 1 : .16) : 1;
       if (Math.abs(e.vis - target) > .01) { e.vis += (target - e.vis) * (reduced.matches ? 1 : .24); animating = true; } else e.vis = target;
       const g = edgeGeom(e, arrowS);
@@ -1155,14 +1258,14 @@ const Graph = (() => {
       if (role) { focusEdges.push([e, role]); continue; }
       const faded = (e.a.faded || e.b.faded) ? .4 : 1;
       ctx.globalAlpha = e.vis * faded * (e.kind === 'domain' ? .75 : 1);
-      if (e.kind === 'domain') {
-        ctx.strokeStyle = colors.dom; ctx.lineWidth = 1.1; ctx.setLineDash([5, 5]); ctx.globalAlpha *= .55;
+      if (e.kind === 'domain' || e.kind === 'tag') {
+        ctx.strokeStyle = e.kind === 'tag' ? colors.tag : colors.dom; ctx.lineWidth = 1.1 * lw; ctx.setLineDash(e.kind === 'tag' ? [3, 4] : [5, 5]); ctx.globalAlpha *= e.kind === 'tag' ? .5 : .55;
         strokeSeg(g, g.t0, g.t1); ctx.setLineDash([]);
       } else {
-        ctx.strokeStyle = colors.edge; ctx.lineWidth = e.kind === 'evidence' ? 1 : 1.25;
+        ctx.strokeStyle = colors.edge; ctx.lineWidth = (e.kind === 'evidence' ? 1 : 1.25) * lw;
         if (e.kind === 'evidence') ctx.setLineDash([2, 4]);
         strokeSeg(g, g.t0, g.tl); ctx.setLineDash([]);
-        ctx.fillStyle = colors.arrow; arrow(g, arrowS);
+        if (e.directed && D.arrows) { ctx.fillStyle = colors.arrow; arrow(g, arrowS); }
       }
       if (e.kind === 'domain' && !(showEdgeLabels && g.len > 70)) { ctx.fillStyle = colors.dom; diamond(g.mx, g.my, 3.2); }
       if (showEdgeLabels && g.len > 70 && e.vis > .5) labels.push(edgeLabel(e, null, 30, 100));
@@ -1171,8 +1274,8 @@ const Graph = (() => {
     for (const [e, role] of focusEdges) {
       const g = e.g, col = colors[role];
       ctx.globalAlpha = e.vis; ctx.strokeStyle = col; ctx.fillStyle = col;
-      if (role === 'dom') { ctx.lineWidth = 1.7; ctx.setLineDash([6, 4.5]); strokeSeg(g, g.t0, g.t1); ctx.setLineDash([]); }
-      else { ctx.lineWidth = 2.2; strokeSeg(g, g.t0, g.tl); arrow(g, arrowS + 1); }
+      if (role === 'dom' || role === 'tag') { ctx.lineWidth = 1.7 * lw; ctx.setLineDash(role === 'tag' ? [3, 4] : [6, 4.5]); strokeSeg(g, g.t0, g.t1); ctx.setLineDash([]); }
+      else { ctx.lineWidth = 2.2 * lw; strokeSeg(g, g.t0, g.tl); if (e.directed && D.arrows) arrow(g, arrowS + 1); }
       labels.push(edgeLabel(e, role, 60, focusEdges.length > 12 ? 4e5 : 7e5));
     }
     // 3. pulses travelling along outgoing edges for a few seconds after focus changes
@@ -1192,17 +1295,20 @@ const Graph = (() => {
     const halos = nodes.length <= 500;
     for (const n of nodes) drawNode(n, f, halos);
     ctx.globalAlpha = 1;
-    // 5. labels: greedy placement by priority so pills never collide
-    const zoomedOut = k < .5;
-    const autoAll = nodes.length <= 70 ? k > .42 : k > 1.05;
+    // 5. labels. Text fade: unselected titles fade in around a zoom threshold that the slider shifts by powers of two;
+    //    hubs (context indexes, well-linked pages) cross it earlier. Focused / selected / neighbouring titles never fade.
+    const kFade = (nodes.length <= 70 ? .42 : 1.05) * Math.pow(2, D.textFade);
+    const ramp = (k0) => clamp((k - k0 * .8) / (k0 * .4), 0, 1);
     for (const n of nodes) {
       const isF = n.id === f, isSel = n.id === selected, isNb = fn && fn.has(n.id);
       const important = isF || isSel || isNb;
       if (!important && f && n.vis < .5) continue;
-      if (!important && zoomedOut && !(n.kind === 'index' && k > .3)) continue;
-      if (!important && !autoAll && !(n.kind === 'index' || n.deg >= 4)) continue;
+      const fade = important ? 1 : ramp(n.kind === 'index' || n.deg >= 4 ? kFade * .55 : kFade) * Math.min(1, n.vis * 1.6);
+      if (fade < .03) continue;
       const prio = isF ? 1e6 : isSel ? 9e5 : isNb ? 5e5 + n.deg : (n.kind === 'index' ? 1e4 : 0) + n.deg * 10 + (n.kind === 'playbook' ? 5 : 0);
-      labels.push(nodeLabel(n, prio, isF || isSel, f));
+      const L = nodeLabel(n, prio, isF || isSel, f);
+      L.fade = fade;
+      labels.push(L);
     }
     labels.sort((p, q) => q.prio - p.prio);
     const placed = [];
@@ -1223,18 +1329,18 @@ const Graph = (() => {
   }
   function diamond(x, y, s) { ctx.beginPath(); ctx.moveTo(x, y - s); ctx.lineTo(x + s, y); ctx.lineTo(x, y + s); ctx.lineTo(x - s, y); ctx.closePath(); ctx.fill(); }
   function edgeLabel(e, role, max, prio) {
-    let text = e.kind === 'domain' ? 'same domain' + (e.detail ? ' · ' + e.detail : '') : (e.label || e.kind);
+    let text = e.kind === 'domain' ? 'same domain' + (e.detail ? ' · ' + e.detail : '') : e.kind === 'tag' ? (e.b.title || 'tagged') : (e.label || e.kind);
     if (text.length > max) text = text.slice(0, max - 1) + '…';
     const font = `${role ? 560 : 500} 10.5px ${fontUI}`;
     const w = textW(text, font) + 14, h = 18, g = e.g;
-    const col = role ? colors[role] : e.kind === 'domain' ? colors.dom : colors.muted;
+    const col = role ? colors[role] : e.kind === 'domain' ? colors.dom : e.kind === 'tag' ? colors.tag : colors.muted;
     // apex first, then slide along the curve (never onto the arrowhead) until the pill is clear
     const cands = [.5, .38, .62, .3, .7].map((u) => { const t = g.t0 + (g.tl - g.t0) * u; return [qp(g.ax, g.cx, g.bx, t) - w / 2, qp(g.ay, g.cy, g.by, t) - h / 2]; });
     const L = { x: 0, y: 0, w, h, prio: prio + (e.kind === 'wikilink' ? 10 : 0), force: false, cands, edge: true };
     L.paint = () => {
       ctx.globalAlpha = role ? e.vis : e.vis * .92;
       roundRect(L.x, L.y, w, h, h / 2); ctx.fillStyle = colors.pill; ctx.fill();
-      ctx.lineWidth = 1; ctx.strokeStyle = role || e.kind === 'domain' ? rgba(col, .55) : colors.pillLine; ctx.stroke();
+      ctx.lineWidth = 1; ctx.strokeStyle = role || e.kind === 'domain' || e.kind === 'tag' ? rgba(col, .55) : colors.pillLine; ctx.stroke();
       ctx.font = font; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = col;
       ctx.fillText(text, L.x + w / 2, L.y + h / 2 + .5);
     };
@@ -1244,19 +1350,19 @@ const Graph = (() => {
     const size = n.kind === 'index' || strong ? 12.5 : 12, weight = strong || n.kind === 'index' ? 620 : 500;
     const text = labelText(n, strong ? 48 : 34), font = labelFont(size, weight);
     const w = textW(text, font) + 14, h = 21, s = n.s;
-    const L = { id: n.id, x: 0, y: 0, w, h, prio, force: strong, cands: [[s.x - w / 2, s.y + s.r + 6], [s.x - w / 2, s.y - s.r - 6 - h]] };
+    const L = { id: n.id, x: 0, y: 0, w, h, prio, force: strong, fade: 1, cands: [[s.x - w / 2, s.y + s.r + 6], [s.x - w / 2, s.y - s.r - 6 - h]] };
     L.paint = () => {
-      ctx.globalAlpha = Math.max(n.vis, strong ? 1 : 0);
+      ctx.globalAlpha = strong ? 1 : n.vis * L.fade;
       roundRect(L.x, L.y, w, h, 6); ctx.fillStyle = colors.pill; ctx.fill();
-      if (strong) { ctx.lineWidth = 1; ctx.strokeStyle = rgba(colors[n.kind], .6); ctx.stroke(); }
+      if (strong) { ctx.lineWidth = 1; ctx.strokeStyle = rgba(colorOf(n), .6); ctx.stroke(); }
       ctx.font = font; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillStyle = strong || (n.vis > .9 && f) ? colors.text : n.unresolved ? colors.unresolved : colors.text2;
+      ctx.fillStyle = strong || (n.vis > .9 && f) ? colors.text : n.unresolved ? colors.unresolved : n.kind === 'tag' ? colorOf(n) : colors.text2;
       ctx.fillText(text, L.x + w / 2, L.y + h / 2 + .5);
     };
     return L;
   }
   function drawNode(n, f, halos) {
-    const { x, y, r } = n.s, st = STYLE[n.kind], col = colors[n.kind];
+    const { x, y, r } = n.s, st = STYLE[n.kind], col = colorOf(n);
     if (x + r * 3 < 0 || x - r * 3 > W || y + r * 3 < 0 || y - r * 3 > H) return;
     ctx.globalAlpha = n.vis;
     if (n.id === f || n.id === selected) {
@@ -1326,16 +1432,21 @@ const Graph = (() => {
   }
   const local = (ev) => { const r = cv.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
   function counts(id) {
-    let i = 0, o = 0, d = 0;
-    for (const e of edges) { if (e.kind === 'domain') { if (e.source === id || e.target === id) d++; } else if (e.target === id) i++; else if (e.source === id) o++; }
-    return { in: i, out: o, dom: d };
+    let i = 0, o = 0, d = 0, t = 0;
+    for (const e of edges) {
+      if (e.kind === 'domain') { if (e.source === id || e.target === id) d++; }
+      else if (e.kind === 'tag') { if (e.source === id || e.target === id) t++; }
+      else if (e.target === id) i++; else if (e.source === id) o++;
+    }
+    return { in: i, out: o, dom: d, tag: t };
   }
   function showTip(n, sx, sy) {
     const c = counts(n.id);
     const proj = n.projectName || (n.scope === 'personal' ? 'Personal Vault' : 'Project');
     tip.innerHTML = `<div class="tt-top">${typeBadge(n)}<span class="sbadge" title="${esc(proj)}">${FOLDER}${esc(proj)}</span>${statusTag(n.status && n.status !== 'unresolved' ? n.status : '')}</div>` +
       `<b class="tt-title">${esc(n.title || n.slug)}</b>` +
-      `<div class="tt-meta"><span class="tt-in">← ${c.in} in</span><span class="tt-out">${c.out} out →</span>${c.dom ? `<span class="tt-dom">┈ ${c.dom} shared</span>` : ''}</div>` +
+      (n.kind === 'tag' ? `<div class="tt-meta"><span style="color:var(--tag)"># ${c.tag} tagged page${c.tag === 1 ? '' : 's'}</span></div>`
+        : `<div class="tt-meta"><span class="tt-in">← ${c.in} in</span><span class="tt-out">${c.out} out →</span>${c.dom ? `<span class="tt-dom">┈ ${c.dom} shared</span>` : ''}${c.tag ? `<span style="color:var(--tag)"># ${c.tag}</span>` : ''}</div>`) +
       (n.excerpt ? `<p class="tt-ex">${esc(n.excerpt)}</p>` : n.unresolved ? `<p class="tt-ex">${n.type === 'raw' ? 'Cited evidence file is not on disk.' : 'No page yet. Double-click to create it.'}</p>` : '');
     tip.classList.add('on');
     const tw = tip.offsetWidth, th = tip.offsetHeight, maxX = W - inset.right - 8;
@@ -1400,38 +1511,39 @@ const Graph = (() => {
   cv.addEventListener('wheel', (ev) => { ev.preventDefault(); hideTip(); const [mx, my] = local(ev); zoomAt(Math.exp(-ev.deltaY * (ev.ctrlKey ? .01 : .0016)), mx, my); }, { passive: false });
   new ResizeObserver(resize).observe(pane);
 
-  /* legend (static key + live counts) */
-  const legend = $('#legend');
-  const arrowKey = (col, dashed, rev) => `<svg width="26" height="10" viewBox="0 0 26 10" aria-hidden="true">${rev ? '<path d="M1 5l6-3.6v7.2z" fill="' + col + '"/>' : ''}<path d="M${rev ? 6 : 1} 5H${rev ? 25 : 19}" stroke="${col}" stroke-width="1.8" ${dashed ? 'stroke-dasharray="3.5 3"' : ''}/>${!rev && !dashed ? '<path d="M25 5l-6-3.6v7.2z" fill="' + col + '"/>' : ''}${dashed ? '<path d="M13 2l3 3-3 3-3-3z" fill="' + col + '"/>' : ''}</svg>`;
-  legend.innerHTML = '<div class="lg-row">' + [
-    ['index', 'Context index'], ['playbook', 'Playbook'], ['knowledge', 'Knowledge'], ['raw', 'Raw context'], ['unresolved', 'Unresolved'],
-  ].map(([t, label]) => `<span class="t-${t}"><span style="color:var(--c);display:inline-flex">${nodeIcon(t === 'unresolved' ? { unresolved: true } : { type: t }).replace('<svg', '<svg width="15" height="15"')}</span>${label}</span>`).join('') +
-    '</div><div class="lg-row">' + [['var(--out)', false, false, 'Outgoing'], ['var(--in)', false, true, 'Incoming'], ['var(--dom)', true, false, 'Same domain']]
-    .map((d) => `<span>${arrowKey(d[0], d[1], d[2])}${d[3]}</span>`).join('') + '<span class="lg-stats" id="gStats"></span></div>';
-  const stats = $('#gStats');
-
   resize(); refreshColors();
   return {
-    setData, refreshColors, resize, setInset,
+    setData, refreshColors, resize, setInset, recolor,
+    setColorFn(fn) { colorFn = typeof fn === 'function' ? fn : null; recolor(); },
+    /** Display settings: arrows, edgeLabels, textFade, nodeSize, linkThickness. */
+    setDisplay(next) {
+      const sized = next.nodeSize !== undefined && next.nodeSize !== D.nodeSize;
+      Object.assign(D, next);
+      if (sized && nodes.length) alpha = Math.max(alpha, .2); // re-run collision for the new radii
+      kick();
+    },
+    /** Forces: center, repel, link, distance. Wakes the simulation so the change is visible immediately. */
+    setForces(next) {
+      Object.assign(F, next); P = params();
+      if (nodes.length) { alpha = Math.max(alpha, .6); if (autoFit) settleFit = true; }
+      kick();
+    },
     fit: () => fitView(true),
     reset() { for (const n of nodes) n.fixed = false; seed(selected); alpha = 1; const t0 = performance.now(); while (alpha > .03 && performance.now() - t0 < 70) { tick(); alpha *= .962; } settleFit = true; fitView(true); },
     zoom: (f) => zoomAt(f),
     flyTo,
     setSelected(id) { if (id !== selected) { selected = id; focusAt = performance.now(); } kick(); },
-    toggleLabels() { const auto = edges.length <= 18; labelMode = labelMode === 'auto' ? (auto ? 'off' : 'on') : labelMode === 'on' ? 'off' : 'on'; kick(); return labelsShown(); },
-    labelsShown, on(handlers) { Object.assign(cb, handlers); },
+    labelsShown: () => D.edgeLabels, on(handlers) { Object.assign(cb, handlers); },
     has: (id) => byId.has(id), node: (id) => byId.get(id) || null, counts,
     stats: () => ({ nodes: nodes.length, edges: edges.length }),
     hideTip, redraw: kick,
   };
-  function labelsShown() { return labelMode === 'on' || (labelMode === 'auto' && edges.length <= 18); }
 })();
 </script>
 <script>
 /* ------------------------------------------ 4. app state & traversal */
 const S = {
-  vault: 'all', mode: 'split', depth: 'global', depthFocus: null, layoutKey: '',
-  filters: { knowledge: true, playbook: true, raw: false, stale: false },
+  vault: 'all', mode: 'split', layoutKey: '', view: null,
   projects: [], activeProjectId: null,
   full: { nodes: [], edges: [], byId: new Map() },
   resolve: new Map(),
@@ -1453,8 +1565,8 @@ function resolveTarget(t) {
   const k = String(t || '').trim().toLowerCase();
   return S.resolve.get(k) || S.resolve.get(slugify(k)) || null;
 }
-const nodeOf = (id) => S.full.byId.get(id) || Graph.node(id) || null;
-const nodeTitle = (id) => nodeOf(id)?.title || String(id).split(':').pop();
+const nodeOf = (id) => S.full.byId.get(id) || Graph.node(id) || S.view?.nodes.find((n) => n.id === id) || null;
+const nodeTitle = (id) => nodeOf(id)?.title || (isTagId(id) ? '#' + String(id).slice(TAG_PREFIX.length) : String(id).split(':').pop());
 function pickHome() {
   const idx = S.full.nodes.filter((n) => n.type === 'index');
   return (idx.find((n) => n.scope === 'project') || idx[0] || S.full.nodes.find((n) => !n.unresolved) || {}).id || null;
@@ -1485,57 +1597,167 @@ async function loadFull() {
   buildResolver();
 }
 
-/** Rebuild the visible graph. 1-Hop / 2-Hop ask the daemon for the real BFS neighbourhood around the focus. */
-async function applyView({ fit } = {}) {
-  const seq = ++S.viewSeq;
-  let nodes = S.full.nodes, edges = S.full.edges, focus = null;
-  if (S.depth !== 'global') {
-    focus = S.sel || S.depthFocus || pickHome();
-    if (focus) {
-      try {
-        const j = await api('GET', `/api/graph?vault=${encodeURIComponent(S.vault)}&focus=${encodeURIComponent(focus)}&depth=${S.depth}&type=all&status=all`);
-        nodes = j.nodes || []; edges = j.edges || [];
-      } catch (e) { toast('Graph: ' + e.message); }
+/* ----- Obsidian-style graph filter query -----
+   Plain words match title / slug / excerpt / domains. Operators: tag:#name  type:playbook|knowledge|raw|index|unresolved|tag
+   status:stale|drifted|verified|draft  project:name  path:text. A leading "-" negates a term. All terms must match. */
+const QUERY_KEYS = new Set(['tag', 'type', 'status', 'project', 'path', 'file']);
+function parseQuery(q) {
+  const out = [];
+  for (let tok of String(q || '').match(/-?(?:[a-z]+:)?(?:"[^"]*"|\S+)/gi) || []) {
+    let neg = false;
+    if (tok.length > 1 && tok[0] === '-') { neg = true; tok = tok.slice(1); }
+    let key = 'text', val = tok;
+    const m = /^([a-z]+):(.*)$/i.exec(tok);
+    if (m && QUERY_KEYS.has(m[1].toLowerCase())) { key = m[1].toLowerCase(); val = m[2]; }
+    val = val.replace(/^"|"$/g, '').trim().toLowerCase();
+    if (key === 'tag') val = val.replace(/^#/, '');
+    if (key === 'type') val = ({ playbooks: 'playbook', indexes: 'index', ghost: 'unresolved', missing: 'unresolved', tags: 'tag', evidence: 'raw' })[val] || val;
+    if (key === 'file') key = 'path';
+    if (val) out.push({ key, val, neg });
+  }
+  return out;
+}
+const tagsOf = (n) => (Array.isArray(n.tags) ? n.tags : []).map((t) => String(t).trim().replace(/^#/, '')).filter(Boolean);
+function clauseHit(n, c) {
+  switch (c.key) {
+    case 'tag': return n.type === 'tag' ? n.tagName === c.val : tagsOf(n).some((t) => t.toLowerCase() === c.val);
+    case 'type': return kindOf(n) === c.val;
+    case 'status': return String(n.status || '').toLowerCase() === c.val;
+    case 'project': return (c.val === 'personal' && n.scope === 'personal') || String(n.projectName || '').toLowerCase().includes(c.val) || String(n.projectId || '').toLowerCase() === c.val;
+    case 'path': return String(n.filePath || '').toLowerCase().includes(c.val);
+    default: return [n.title, n.slug, n.excerpt, ...(Array.isArray(n.domains) ? n.domains : [])].join('\n').toLowerCase().includes(c.val);
+  }
+}
+const queryHit = (n, clauses) => clauses.every((c) => clauseHit(n, c) !== c.neg);
+
+/* ----- Graph settings (Filters · Groups · Display · Forces), persisted per browser ----- */
+const DEFAULT_GROUPS = [
+  { q: 'type:index', c: '#fbbf24' }, { q: 'type:playbook', c: '#34d399' }, { q: 'type:knowledge', c: '#60a5fa' },
+  { q: 'type:raw', c: '#94a3b8' }, { q: 'type:unresolved', c: '#fb7185' },
+];
+const GS_DEFAULTS = {
+  search: '', tags: false, raw: false, existing: false, orphans: true,
+  groups: DEFAULT_GROUPS,
+  arrows: true, edgeLabels: false, textFade: 0, nodeSize: 1, linkThickness: 1,
+  center: .18, repel: 1, link: 1, distance: 1,
+};
+const GS_RANGE = { textFade: [-2, 2], nodeSize: [.6, 2], linkThickness: [.5, 2.5], center: [.02, .6], repel: [.3, 2.5], link: [.2, 2.2], distance: [.5, 2.2] };
+const GS = {
+  s: null, open: false, sections: { filters: true, groups: true, display: true, forces: true }, parsed: [],
+  load() {
+    let saved = {};
+    try { saved = JSON.parse(store.get('graph.settings', '{}')) || {}; } catch { saved = {}; }
+    this.s = this.clean(saved.s || {});
+    this.open = saved.open === true;
+    for (const k of Object.keys(this.sections)) if (typeof saved.sections?.[k] === 'boolean') this.sections[k] = saved.sections[k];
+    this.parseGroups();
+  },
+  clean(v) {
+    const s = structuredClone(GS_DEFAULTS);
+    for (const k of ['tags', 'raw', 'existing', 'orphans', 'arrows', 'edgeLabels']) if (typeof v[k] === 'boolean') s[k] = v[k];
+    if (typeof v.search === 'string') s.search = v.search.slice(0, 300);
+    for (const [k, [lo, hi]] of Object.entries(GS_RANGE)) if (Number.isFinite(Number(v[k])) && v[k] !== null && v[k] !== '') s[k] = clamp(Number(v[k]), lo, hi);
+    if (Array.isArray(v.groups)) s.groups = v.groups.filter((g) => g && typeof g.q === 'string' && /^#[0-9a-f]{6}$/i.test(g.c)).slice(0, 40).map((g) => ({ q: g.q.slice(0, 200), c: g.c.toLowerCase() }));
+    return s;
+  },
+  save() { store.set('graph.settings', JSON.stringify({ s: this.s, open: this.open, sections: this.sections })); },
+  parseGroups() { this.parsed = this.s.groups.map((g) => ({ ...g, clauses: parseQuery(g.q) })); },
+  /** Groups cascade: a lower group overrides the ones above it, so "New group" always wins over the type defaults.
+      An untouched default type colour defers to the theme's own shade. */
+  colorOf(n) {
+    for (let i = this.parsed.length - 1; i >= 0; i--) {
+      const g = this.parsed[i];
+      if (!g.clauses.length || !queryHit(n, g.clauses)) continue;
+      const m = /^type:(index|playbook|knowledge|raw|unresolved)$/.exec(g.q.trim().toLowerCase());
+      if (m && DEFAULT_GROUPS.some((d) => d.q === 'type:' + m[1] && d.c === g.c)) return m[1];
+      return g.c;
+    }
+    return null;
+  },
+};
+
+/**
+ * The drawn graph = the real vault graph, filtered by Graph settings. Tag nodes (Tags switch) are materialised only here,
+ * one per distinct tag in the visible pages' stored `tags` frontmatter, linked to exactly the pages that carry it.
+ */
+function computeView() {
+  const g = GS.s, clauses = parseQuery(g.search);
+  const passes = (n) => (g.raw || n.type !== 'raw') && (!g.existing || !n.unresolved);
+  let nodes = S.full.nodes.filter((n) => passes(n) && (!clauses.length || queryHit(n, clauses)));
+  const matched = nodes.length;
+  const ids = new Set(nodes.map((n) => n.id));
+  const extra = S.sel && !ids.has(S.sel) && S.full.byId.get(S.sel);
+  if (extra) { nodes.push({ ...extra, faded: true }); ids.add(extra.id); } // the selection stays on canvas, dimmed
+  const edges = S.full.edges.filter((e) => ids.has(e.source) && ids.has(e.target));
+  if (g.tags) {
+    const tagNodes = new Map();
+    for (const n of nodes) {
+      if (n.unresolved) continue;
+      for (const raw of new Set(tagsOf(n))) {
+        const name = raw.toLowerCase(), id = TAG_PREFIX + name;
+        let t = tagNodes.get(id);
+        if (!t) { t = { id, slug: name, title: '#' + raw, type: 'tag', tagName: name, status: '', domains: [], tags: [], pages: [], projects: new Set(), scope: n.scope, projectId: n.projectId }; tagNodes.set(id, t); }
+        t.pages.push(n.id); t.projects.add(n.projectName || (n.scope === 'personal' ? 'Personal Vault' : 'Project'));
+        edges.push({ source: n.id, target: id, kind: 'tag', label: 'tagged', directed: false });
+      }
+    }
+    for (const t of tagNodes.values()) {
+      t.projectName = t.projects.size === 1 ? [...t.projects][0] : `${t.projects.size} vaults`;
+      t.excerpt = `Frontmatter tag on ${t.pages.length} page${t.pages.length === 1 ? '' : 's'}.`;
+      t.degree = t.pages.length; delete t.projects;
+      nodes.push(t);
     }
   }
-  if (seq !== S.viewSeq) return;
-  S.depthFocus = focus;
-  const f = S.filters;
-  let keep = nodes.filter((n) => {
-    if (n.type === 'index') return true;
-    if (n.type === 'raw') return f.raw;
-    if (n.type === 'playbook') return f.playbook;
-    return f.knowledge; // knowledge + unresolved
-  });
-  for (const id of [S.sel, focus]) if (id && nodes.some((n) => n.id === id) && !keep.some((n) => n.id === id)) keep.push(nodes.find((n) => n.id === id));
-  let keepIds = new Set(keep.map((n) => n.id));
-  let fadedIds = new Set();
-  if (f.stale) {
-    const warn = keep.filter((n) => n.status === 'stale' || n.status === 'drifted');
-    const show = new Set(warn.map((n) => n.id));
-    for (const e of edges) { if (show.has(e.source) && keepIds.has(e.target)) fadedIds.add(e.target); if (show.has(e.target) && keepIds.has(e.source)) fadedIds.add(e.source); }
-    for (const id of show) fadedIds.delete(id);
-    keepIds = new Set([...show, ...fadedIds]);
-    keep = keep.filter((n) => keepIds.has(n.id));
+  if (!g.orphans) {
+    const linked = new Set();
+    for (const e of edges) { linked.add(e.source); linked.add(e.target); }
+    nodes = nodes.filter((n) => linked.has(n.id) || n.id === S.sel);
   }
-  const dispNodes = keep.map((n) => ({ ...n, faded: fadedIds.has(n.id) }));
-  const key = `${S.vault}|${S.depth}|${S.depth === 'global' ? '' : focus}`;
-  const relayout = key !== S.layoutKey;
-  S.layoutKey = key;
-  Graph.setData(dispNodes, edges.filter((e) => keepIds.has(e.source) && keepIds.has(e.target)), { fit: fit ?? relayout, relayout, focusId: focus });
+  return { nodes, edges, matched, total: S.full.nodes.length };
+}
+
+/** Rebuild the visible graph from the full vault graph and the Graph settings filters. */
+function applyView({ fit } = {}) {
+  Timelapse.stop({ restore: false });
+  const v = computeView();
+  S.view = v;
+  if (S.sel && isTagId(S.sel) && !v.nodes.some((n) => n.id === S.sel)) { S.sel = null; Graph.setSelected(null); S.page = null; renderDoc(); }
+  const relayout = S.vault !== S.layoutKey;
+  S.layoutKey = S.vault;
+  Graph.setData(v.nodes, v.edges, { fit: fit ?? relayout, relayout });
   Graph.setSelected(S.sel);
-  renderFocusPill();
+  renderCount();
+  renderLegend();
+  countGroups(); renderQueryHint();
   renderInspector();
-  $('#zlabels').setAttribute('aria-pressed', String(Graph.labelsShown()));
+  $('#zlabels').setAttribute('aria-pressed', String(GS.s.edgeLabels));
   const msg = $('#gmsg');
   if (!S.full.nodes.length) { msg.style.display = 'flex'; msg.innerHTML = `<div><h2 style="color:var(--text2);font-weight:600;margin:0 0 6px">No pages yet</h2>Run <code>onecontext init</code> or press <b>+ Teach</b> to save the first playbook.</div>`; }
-  else if (!dispNodes.length) { msg.style.display = 'flex'; msg.textContent = 'Nothing matches these filters.'; }
+  else if (!v.nodes.length) { msg.style.display = 'flex'; msg.innerHTML = `<div>Nothing matches these filters.<br><button class="btn sm" type="button" data-gs-clear style="margin-top:10px">Clear search</button></div>`; }
   else msg.style.display = 'none';
 }
-function renderFocusPill() {
-  const on = S.depth !== 'global' && S.depthFocus;
-  $('#focusPill').hidden = !on;
-  if (on) { $('#fpHop').textContent = S.depth + '-Hop'; $('#fpTitle').textContent = nodeTitle(S.depthFocus); }
+function renderCount() {
+  const v = S.view; if (!v) return;
+  const pages = v.nodes.filter((n) => n.type !== 'tag').length, tags = v.nodes.length - pages;
+  const filtered = pages < v.total;
+  $('#gCount').innerHTML = `<span><b>${pages}</b>${filtered ? ` of ${v.total}` : ''} node${(filtered ? v.total : pages) === 1 ? '' : 's'}</span><span aria-hidden="true">·</span><span><b>${v.edges.length}</b> link${v.edges.length === 1 ? '' : 's'}</span>${tags ? `<span aria-hidden="true">·</span><span><b>${tags}</b> tag${tags === 1 ? '' : 's'}</span>` : ''}`;
+  const q = GS.s.search.trim();
+  $('#gsCount').textContent = q ? `${v.matched} match${v.matched === 1 ? '' : 'es'}` : '';
+}
+/** Legend mirrors the colour groups: each node kind in its effective colour, plus any custom group rule. */
+function renderLegend() {
+  const colorVar = (c, kind) => (!c ? `var(${typeColorVar(kind)})` : c[0] === '#' ? c : `var(${typeColorVar(c)})`);
+  const kinds = [['index', 'Context index'], ['playbook', 'Playbook'], ['knowledge', 'Knowledge'], ['raw', 'Raw context'], ['unresolved', 'Unresolved']];
+  if (GS.s.tags) kinds.push(['tag', 'Tag']);
+  const sample = (k) => (k === 'unresolved' ? { unresolved: true, type: 'unresolved', status: 'unresolved' } : { type: k });
+  const custom = GS.s.groups.filter((g) => g.q.trim() && !/^type:(index|playbook|knowledge|raw|unresolved|tag)$/i.test(g.q.trim()));
+  const arrowKey = (col, dashed, rev) => `<svg width="26" height="10" viewBox="0 0 26 10" aria-hidden="true">${rev ? '<path d="M1 5l6-3.6v7.2z" fill="' + col + '"/>' : ''}<path d="M${rev ? 6 : 1} 5H${rev ? 25 : 19}" stroke="${col}" stroke-width="1.8" ${dashed ? 'stroke-dasharray="3.5 3"' : ''}/>${!rev && !dashed ? '<path d="M25 5l-6-3.6v7.2z" fill="' + col + '"/>' : ''}${dashed ? '<path d="M13 2l3 3-3 3-3-3z" fill="' + col + '"/>' : ''}</svg>`;
+  $('#legend').innerHTML = '<div class="lg-row">' + kinds.map(([k, label]) => {
+    const c = colorVar(GS.colorOf(sample(k)), k);
+    return `<span><span style="color:${esc(c)};display:inline-flex">${nodeIcon(sample(k)).replace('<svg', '<svg width="15" height="15"')}</span>${label}</span>`;
+  }).join('') + custom.slice(0, 4).map((g) => `<span><i class="lg-dot" style="--c:${esc(g.c)}"></i><span class="lg-q">${esc(g.q)}</span></span>`).join('') +
+    '</div><div class="lg-row">' + [['var(--out)', false, false, 'Outgoing'], ['var(--in)', false, true, 'Incoming'], ['var(--dom)', true, false, 'Same domain']]
+    .map((d) => `<span>${arrowKey(d[0], d[1], d[2])}${d[3]}</span>`).join('') + '</div>';
 }
 
 /* ----- history / breadcrumb trail ----- */
@@ -1574,9 +1796,8 @@ async function go(id, { push = true, fly = true, ghost = 'select' } = {}) {
   Graph.setSelected(id);
   renderCrumbs();
   syncInspector();
-  const page = same && S.page && S.page.id === id ? null : node?.unresolved ? showGhost(node) : loadPage(id);
-  if (S.depth !== 'global' && id !== S.depthFocus) await applyView({ fit: true });
-  else if (fly) Graph.flyTo(id);
+  const page = same && S.page && S.page.id === id ? null : node?.type === 'tag' ? showTagView(node) : node?.unresolved ? showGhost(node) : loadPage(id);
+  if (fly) Graph.flyTo(id);
   await page;
 }
 const goBack = () => { if (S.hi > 0) { S.hi--; go(S.hist[S.hi], { push: false }); } };
@@ -1591,6 +1812,7 @@ function deselect() {
 /** Double-click / "Open full note": the full Markdown reader in Split view, or + Teach for a missing page. */
 async function openFull(id) {
   const node = nodeOf(id);
+  if (node?.type === 'tag') { setGraphSearch('tag:#' + node.tagName); return; }
   if (node?.unresolved) { if (id !== S.sel) await go(id, { fly: false }); return createFromGhost(node); }
   if (S.mode === 'graph') setMode('split');
   await go(id, { fly: true });
@@ -1600,12 +1822,6 @@ function createFromGhost(node) {
   openTeach({ title: node.title || node.slug, type: 'knowledge', scope: node.scope, projectId: node.projectId });
 }
 
-function setDepth(d) {
-  S.depth = String(d);
-  $$('#gbar [data-depth]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.depth === S.depth)));
-  if (S.depth !== 'global' && !S.sel) { const h = pickHome(); if (h) { go(h); return; } }
-  applyView({ fit: true });
-}
 function setMode(m) {
   S.mode = m; store.set('mode', m);
   document.body.className = 'v-' + m;
@@ -1615,11 +1831,11 @@ function setMode(m) {
 }
 async function reloadAll({ keepSel = true, refit = true } = {}) {
   await loadFull();
-  if (!keepSel || (S.sel && !S.full.byId.has(S.sel))) { S.sel = null; S.hist = []; S.hi = -1; }
+  if (!keepSel || (S.sel && !S.full.byId.has(S.sel) && !isTagId(S.sel))) { S.sel = null; S.hist = []; S.hi = -1; }
   await applyView(refit ? { fit: true } : { fit: false });
   renderCrumbs();
   if (!S.sel && !keepSel) { const h = location.hash ? decodeURIComponent(location.hash.slice(1)) : null; await go(S.full.byId.has(h) ? h : pickHome(), { fly: false }); }
-  else if (S.sel) { const n = nodeOf(S.sel); if (n?.unresolved) showGhost(n); else await loadPage(S.sel); }
+  else if (S.sel) { const n = nodeOf(S.sel); if (n?.type === 'tag') showTagView(n); else if (n?.unresolved) showGhost(n); else await loadPage(S.sel); }
   else syncInspector();
 }
 
@@ -1629,7 +1845,7 @@ function relationsFor(id) {
   const peer = (pid, e) => { const n = nodeOf(pid) || { id: pid }; return { id: pid, title: n.title, type: n.type, status: n.status, scope: n.scope, projectName: n.projectName, unresolved: !!n.unresolved, kind: e.kind, label: e.label, detail: e.detail }; };
   const incoming = [], outgoing = [], shared = [];
   const seen = new Set();
-  for (const e of S.full.edges.length ? S.full.edges : []) {
+  for (const e of [...S.full.edges, ...(S.view?.edges || []).filter((x) => x.kind === 'tag')]) {
     const k = e.source + '|' + e.target + '|' + e.kind; if (seen.has(k)) continue; seen.add(k);
     if (e.kind === 'domain') { if (e.source === id) shared.push(peer(e.target, e)); else if (e.target === id) shared.push(peer(e.source, e)); }
     else if (e.target === id) incoming.push(peer(e.source, e));
@@ -1669,8 +1885,8 @@ function renderInspector() {
   const arr = (v) => (Array.isArray(v) ? v : v ? [v] : []);
   const rel = currentRelations();
   const proj = p?.projectName || n.projectName || (n.scope === 'personal' ? 'Personal Vault' : 'Project');
+  const scopeNote = n.type === 'tag' ? 'derived from frontmatter' : n.scope === 'personal' ? 'personal scope' : 'project scope';
   const status = n.status && n.status !== 'unresolved' ? n.status : n.unresolved ? 'unresolved' : '';
-  const hop = (d) => `<button class="btn sm" data-act="hop" data-d="${d}" aria-pressed="${S.depth === d && S.depthFocus === id}">${d}-Hop</button>`;
   const meta = [];
   const updated = fm.updated_at || n.updated_at;
   if (updated) meta.push(['Updated', `<span>${esc(fmtDate(updated))}</span>`]);
@@ -1684,11 +1900,14 @@ function renderInspector() {
   if (tags.length) meta.push(['Tags', chips(tags.map((t) => '#' + t))]);
   const tools = arr(fm.tools).length ? arr(fm.tools) : arr(n.tools);
   if (tools.length) meta.push(['Tools', chips(tools, 'mono')]);
-  if (!n.unresolved) meta.push(['Anchors', `<span>${Number(n.anchorsCount ?? arr(fm.anchors).length) || 0}</span>`]);
+  if (n.type === 'tag') meta.push(['Pages', `<span>${rel.incoming.length}</span>`]);
+  else if (!n.unresolved) meta.push(['Anchors', `<span>${Number(n.anchorsCount ?? arr(fm.anchors).length) || 0}</span>`]);
   if (n.unresolved) meta.push(['Linked from', `<span>${rel.incoming.length} page${rel.incoming.length === 1 ? '' : 's'}</span>`]);
 
   let preview;
-  if (n.unresolved) {
+  if (n.type === 'tag') {
+    preview = `<div class="ghostnote" style="border-color:color-mix(in srgb,var(--tag) 45%,transparent);background:color-mix(in srgb,var(--tag) 7%,transparent)">Shown because the Tags filter is on: ${rel.incoming.length} visible page${rel.incoming.length === 1 ? '' : 's'} list <b>${esc(n.title)}</b> in their frontmatter.</div>`;
+  } else if (n.unresolved) {
     preview = `<div class="ghostnote">${n.type === 'raw' ? 'This evidence file is cited but is not on disk.' : `No page called “${esc(n.title)}” exists yet. Pages below link to it.`}</div>`;
   } else if (!p) preview = '<div class="inone">Loading content…</div>';
   else {
@@ -1714,14 +1933,14 @@ function renderInspector() {
   el.innerHTML = `<header class="ih">
       <div class="ih-row">${typeBadge(n)}${statusTag(status)}<span class="spacer"></span><button class="icon" data-act="close" aria-label="Close details" title="Close · Esc"><svg width="14" height="14" viewBox="0 0 14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 3l8 8M11 3l-8 8"/></svg></button></div>
       <h2>${esc(n.title || n.slug || id)}</h2>
-      <div class="iproj">${FOLDER}<span>${esc(proj)}</span><em>${esc(n.scope === 'personal' ? 'personal scope' : 'project scope')}</em></div>
-      <div class="iacts">${n.unresolved ? (n.type === 'raw' ? '' : '<button class="btn sm primary" data-act="create">Create page</button>') : '<button class="btn sm primary" data-act="open">Open full note</button>'}${hop('1')}${hop('2')}</div>
+      <div class="iproj">${FOLDER}<span>${esc(proj)}</span><em>${esc(scopeNote)}</em></div>
+      <div class="iacts">${n.type === 'tag' ? '<button class="btn sm primary" data-act="tagfilter">Filter graph to this tag</button>' : n.unresolved ? (n.type === 'raw' ? '' : '<button class="btn sm primary" data-act="create">Create page</button>') : '<button class="btn sm primary" data-act="open">Open full note</button>'}</div>
     </header>
     <div class="ib">
       ${meta.length ? `<section class="isec"><dl class="imeta">${meta.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></section>` : ''}
-      <section class="isec"><h3>${n.unresolved ? 'Status' : 'Content'}</h3>${preview}</section>
-      <section class="isec rel-in"><h3><span class="dir">←</span>Incoming <b>${rel.incoming.length}</b></h3>${relRows(rel.incoming, 'in', 'Nothing links here yet.')}</section>
-      <section class="isec rel-out"><h3><span class="dir">→</span>Outgoing <b>${rel.outgoing.length}</b></h3>${relRows(rel.outgoing, 'out', n.unresolved ? 'A missing page links nowhere.' : 'This page links to nothing yet.')}</section>
+      <section class="isec"><h3>${n.unresolved || n.type === 'tag' ? 'Status' : 'Content'}</h3>${preview}</section>
+      <section class="isec rel-in"><h3><span class="dir">←</span>${n.type === 'tag' ? 'Tagged pages' : 'Incoming'} <b>${rel.incoming.length}</b></h3>${relRows(rel.incoming, 'in', 'Nothing links here yet.')}</section>
+      ${n.type === 'tag' ? '' : `<section class="isec rel-out"><h3><span class="dir">→</span>Outgoing <b>${rel.outgoing.length}</b></h3>${relRows(rel.outgoing, 'out', n.unresolved ? 'A missing page links nowhere.' : 'This page links to nothing yet.')}</section>`}
       ${rel.shared.length ? `<section class="isec rel-dom"><h3><span class="dir">┈</span>Shared domain <b>${rel.shared.length}</b></h3>${relRows(rel.shared, 'dom', '')}</section>` : ''}
       ${pbs.size ? `<section class="isec rel-pb"><h3><span class="dir">▸</span>Related playbooks <b>${pbs.size}</b></h3>${relRows([...pbs.values()], '', '')}</section>` : ''}
     </div>`;
@@ -1773,6 +1992,18 @@ function showGhost(node) {
   $('#doc').innerHTML = `<h1 class="title">${esc(node.title)}</h1><div class="meta">${statusTag('unresolved')}<span class="tag dim">${esc(node.projectName || node.scope || '')}</span></div>
     <div class="callout missing"><div class="ct">${node.type === 'raw' ? 'Evidence file missing' : 'This page does not exist yet'}</div><div class="cb"><p>${rel.incoming.length} page${rel.incoming.length === 1 ? '' : 's'} link here.</p>${node.type === 'raw' ? '' : '<p><button class="btn sm primary" data-ghost-create>Create page</button></p>'}</div></div>
     <div class="links"><details open><summary><span class="dir in">←</span>Incoming <b>${rel.incoming.length}</b></summary>${relRows(rel.incoming, 'in', 'Nothing links here.')}</details></div>`;
+  renderInspector();
+  return null;
+}
+
+function showTagView(node) {
+  ++S.seq;
+  S.page = null; S.edit = false; S.draft = null;
+  const rel = relationsFor(node.id);
+  $('#mdPath').textContent = ''; $('#saveBtn').style.display = 'none'; $('#delBtn').style.display = 'none';
+  $('#doc').innerHTML = `<h1 class="title" style="color:var(--tag)">${esc(node.title)}</h1><div class="meta"><span class="tag dim">Tag</span><span class="tag dim">${esc(node.projectName || '')}</span></div>
+    <p style="color:var(--text2)">${rel.incoming.length} visible page${rel.incoming.length === 1 ? '' : 's'} carry this tag in their frontmatter. <button class="btn sm" data-tag-filter="${esc(node.tagName)}">Filter graph to ${esc(node.title)}</button></p>
+    <div class="links"><details open><summary><span class="dir in">←</span>Tagged pages <b>${rel.incoming.length}</b></summary>${relRows(rel.incoming, 'in', 'No visible page carries this tag.')}</details></div>`;
   renderInspector();
   return null;
 }
@@ -2044,13 +2275,199 @@ Graph.on({
   deselect: () => deselect(),
 });
 
-$$('#gbar [data-depth]').forEach((b) => b.addEventListener('click', () => setDepth(b.dataset.depth)));
-$('#showAll').onclick = () => setDepth('global');
-$$('#chips [data-f]').forEach((b) => b.addEventListener('click', () => {
-  const k = b.dataset.f; S.filters[k] = !S.filters[k];
-  b.setAttribute('aria-pressed', String(S.filters[k]));
-  applyView({ fit: false });
-}));
+/* ----- Graph settings drawer (⚙ / G) ----- */
+GS.load();
+const FORCE_KEYS = ['center', 'repel', 'link', 'distance'];
+const DISPLAY_KEYS = ['arrows', 'edgeLabels', 'textFade', 'nodeSize', 'linkThickness'];
+const FILTER_KEYS = ['search', 'tags', 'raw', 'existing', 'orphans'];
+const pick = (keys) => Object.fromEntries(keys.map((k) => [k, GS.s[k]]));
+const pushDisplay = () => Graph.setDisplay(pick(DISPLAY_KEYS));
+const pushForces = () => Graph.setForces(pick(FORCE_KEYS));
+const saveGs = debounce(() => GS.save(), 180);
+const fmtSetting = (k, v) => (k === 'textFade' ? (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1) : k === 'nodeSize' || k === 'linkThickness' ? Number(v).toFixed(2) + '×' : Number(v).toFixed(2));
+function paintRange(el) {
+  const lo = Number(el.min), hi = Number(el.max), v = Number(el.value);
+  el.style.setProperty('--p', ((v - lo) / (hi - lo)) * 100 + '%');
+  const o = el.dataset.gs && $(`#gs [data-gso="${el.dataset.gs}"]`);
+  if (o) o.textContent = fmtSetting(el.dataset.gs, v);
+}
+const X_ICON = '<svg width="11" height="11" viewBox="0 0 14 14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8"/></svg>';
+function renderGroups() {
+  $('#gsGroups').innerHTML = GS.s.groups.map((g, i) => `<div class="gs-grp" data-i="${i}">
+      <input type="color" value="${esc(g.c)}" aria-label="Colour for group ${i + 1}">
+      <input type="text" value="${esc(g.q)}" placeholder="tag:#starter, status:stale…" aria-label="Group ${i + 1} query" spellcheck="false" autocomplete="off" maxlength="200">
+      <small title="Visible nodes matching this query"></small>
+      <button type="button" class="gs-ic" data-del aria-label="Delete group ${i + 1}" title="Delete group">${X_ICON}</button></div>`).join('') ||
+    '<p class="gs-hint">No colour groups: nodes use their type colour.</p>';
+  countGroups();
+}
+function countGroups() {
+  const nodes = S.view?.nodes || [];
+  $$('#gsGroups .gs-grp').forEach((row) => {
+    const g = GS.parsed[Number(row.dataset.i)];
+    row.querySelector('small').textContent = g && g.clauses.length ? String(nodes.filter((n) => queryHit(n, g.clauses)).length) : '';
+  });
+}
+function groupsChanged() { GS.parseGroups(); Graph.recolor(); renderLegend(); countGroups(); saveGs(); }
+function renderQueryHint() {
+  const q = GS.s.search.trim();
+  $('#gsQHint').innerHTML = q
+    ? `Showing <b>${S.view ? S.view.matched : 0}</b> of ${S.full.nodes.length}. <a href="#" data-gs-clear style="color:var(--accent)">Clear</a>`
+    : 'Try <code>tag:#starter</code> <code>type:playbook</code> <code>status:stale</code> <code>project:name</code> <code>-type:raw</code>';
+}
+function syncGraphSettings() {
+  $$('#gs [data-gs]').forEach((el) => {
+    const v = GS.s[el.dataset.gs];
+    if (el.type === 'checkbox') el.checked = !!v; else { el.value = String(v); paintRange(el); }
+  });
+  if (document.activeElement !== $('#gsQ')) $('#gsQ').value = GS.s.search;
+  $$('#gs .gs-sec').forEach((sec) => sec.querySelector('.gs-sh').setAttribute('aria-expanded', String(GS.sections[sec.dataset.sec] !== false)));
+  $('#zlabels').setAttribute('aria-pressed', String(GS.s.edgeLabels));
+  renderGroups(); renderQueryHint();
+}
+function setGsOpen(on) {
+  GS.open = !!on; GS.save();
+  $('#gs').hidden = !GS.open;
+  $('#gsBtn').setAttribute('aria-expanded', String(GS.open));
+  $('#graphPane').classList.toggle('gs-on', GS.open);
+}
+function setGraphSetting(k, v) {
+  GS.s[k] = v; saveGs();
+  if (FILTER_KEYS.includes(k)) applyView({ fit: false });
+  else if (FORCE_KEYS.includes(k)) pushForces();
+  else pushDisplay();
+  if (k === 'edgeLabels') { $('#zlabels').setAttribute('aria-pressed', String(v)); const sw = $('#gs [data-gs="edgeLabels"]'); if (sw) sw.checked = v; }
+  if (k === 'tags') renderLegend();
+}
+/** Put a query in Filters → Search files… (double-click a tag node, or "Filter graph to this tag"). */
+function setGraphSearch(q) {
+  GS.sections.filters = true;
+  setGsOpen(true);
+  GS.s.search = q; $('#gsQ').value = q;
+  syncGraphSettings();
+  setGraphSetting('search', q);
+}
+function restoreGraphDefaults() {
+  Timelapse.stop();
+  GS.s = GS.clean({}); GS.parseGroups(); GS.save();
+  syncGraphSettings(); pushDisplay(); pushForces(); Graph.recolor();
+  applyView({ fit: true });
+  toast('Graph settings restored to defaults');
+}
+const searchChanged = debounce((v) => setGraphSetting('search', v), 140);
+
+/* ----- Animate: time-lapse of the vault growing, ordered by each page's real updated_at ----- */
+const PLAY_ICON = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.2 1.8v8.4L10.2 6z" fill="currentColor"/></svg>';
+const PAUSE_ICON = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.8 2h2.3v8H2.8zM6.9 2h2.3v8H6.9z" fill="currentColor"/></svg>';
+const REPLAY_ICON = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.6-3.7"/><path d="M3 2.6v2.6h2.6"/></svg>';
+const Timelapse = {
+  on: false, playing: false, p: 0, order: [], when: new Map(), shown: -1, t0: 0, dur: 6000, raf: 0,
+  start() {
+    const v = S.view;
+    if (!v || v.nodes.length < 2) { toast('Animate needs at least two visible nodes'); return; }
+    const stamp = (x) => { const d = Date.parse(x || ''); return Number.isFinite(d) ? d : null; };
+    const when = new Map();
+    for (const n of v.nodes) if (!n.unresolved && n.type !== 'tag') when.set(n.id, stamp(n.updated_at));
+    const dated = [...when.values()].filter((t) => t !== null);
+    const first = dated.length ? Math.min(...dated) : 0;
+    for (const [id, t] of when) if (t === null) when.set(id, first); // undated pages exist from the start
+    // unresolved targets and tag nodes appear together with the earliest page that references them
+    for (const e of v.edges) {
+      for (const [x, y] of [[e.source, e.target], [e.target, e.source]]) {
+        const ty = when.get(y), nx = v.nodes.find((n) => n.id === x);
+        if (ty === undefined || !nx || !(nx.unresolved || nx.type === 'tag')) continue;
+        const cur = when.get(x); if (cur === undefined || ty < cur) when.set(x, ty);
+      }
+    }
+    for (const n of v.nodes) if (!when.has(n.id)) when.set(n.id, first);
+    const rank = { index: 0, playbook: 1, knowledge: 2, raw: 3, unresolved: 4, tag: 5 };
+    this.order = [...v.nodes].sort((a, b) => when.get(a.id) - when.get(b.id) || rank[kindOf(a)] - rank[kindOf(b)] || (b.degree || 0) - (a.degree || 0) || String(a.id).localeCompare(String(b.id)));
+    this.when = when;
+    this.dur = clamp(this.order.length * 90, 5000, 8000);
+    this.on = true; this.shown = -1;
+    Graph.fit();
+    $('#tl').hidden = false; $('#graphPane').classList.add('tl-on');
+    const b = $('#gsAnimate'); b.textContent = 'Stop animation'; b.classList.add('on');
+    this.play(0);
+  },
+  play(from = this.p >= 1 ? 0 : this.p) {
+    this.p = from; this.playing = true; this.t0 = performance.now() - from * this.dur;
+    cancelAnimationFrame(this.raf); this.raf = requestAnimationFrame((t) => this.frame(t));
+    this.ui();
+  },
+  pause() { this.playing = false; cancelAnimationFrame(this.raf); this.ui(); },
+  frame(now) {
+    if (!this.playing) return;
+    this.p = Math.min(1, (now - this.t0) / this.dur);
+    this.render(this.p);
+    if (this.p >= 1) { this.playing = false; this.ui(); return; }
+    this.raf = requestAnimationFrame((t) => this.frame(t));
+  },
+  seek(p) { if (this.playing) this.pause(); this.p = clamp(p, 0, 1); this.render(this.p); this.ui(); },
+  render(p) {
+    const N = this.order.length, count = Math.max(1, Math.ceil(p * N));
+    $('#tlScrub').value = String(Math.round(p * 1000)); paintRange($('#tlScrub'));
+    if (count === this.shown) return;
+    this.shown = count;
+    const shown = this.order.slice(0, count), ids = new Set(shown.map((n) => n.id));
+    Graph.setData(shown, S.view.edges.filter((e) => ids.has(e.source) && ids.has(e.target)), { grow: true, keepCam: true, warm: false });
+    Graph.setSelected(S.sel && ids.has(S.sel) ? S.sel : null);
+    const t = this.when.get(shown[count - 1].id);
+    $('#tlLbl').textContent = `${t ? new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : 'Undated'} · ${count}/${N}`;
+  },
+  ui() {
+    const b = $('#tlPlay');
+    b.innerHTML = this.playing ? PAUSE_ICON : this.p >= 1 ? REPLAY_ICON : PLAY_ICON;
+    b.setAttribute('aria-label', this.playing ? 'Pause' : this.p >= 1 ? 'Replay' : 'Play');
+  },
+  stop({ restore = true } = {}) {
+    if (!this.on) return;
+    cancelAnimationFrame(this.raf);
+    this.on = false; this.playing = false; this.p = 0;
+    $('#tl').hidden = true; $('#graphPane').classList.remove('tl-on');
+    const b = $('#gsAnimate'); b.textContent = 'Animate'; b.classList.remove('on');
+    if (restore && S.view) { Graph.setData(S.view.nodes, S.view.edges, { keepCam: true, warm: false }); Graph.setSelected(S.sel); }
+  },
+};
+
+Graph.setColorFn((n) => GS.colorOf(n));
+pushDisplay(); pushForces();
+syncGraphSettings(); setGsOpen(GS.open);
+
+$('#gsBtn').onclick = () => setGsOpen(!GS.open);
+$('#gsClose').onclick = () => { setGsOpen(false); $('#gsBtn').focus(); };
+$('#gsReset').onclick = restoreGraphDefaults;
+$('#gs').addEventListener('click', (e) => {
+  const sh = e.target.closest('.gs-sh');
+  if (sh) { const key = sh.parentElement.dataset.sec; GS.sections[key] = sh.getAttribute('aria-expanded') !== 'true'; sh.setAttribute('aria-expanded', String(GS.sections[key])); GS.save(); return; }
+  if (e.target.closest('[data-gs-clear]')) { e.preventDefault(); $('#gsQ').value = ''; setGraphSetting('search', ''); return; }
+  const del = e.target.closest('[data-del]');
+  if (del) { GS.s.groups.splice(Number(del.closest('.gs-grp').dataset.i), 1); renderGroups(); groupsChanged(); }
+});
+$('#gs').addEventListener('input', (e) => {
+  const el = e.target;
+  if (el.id === 'gsQ') { GS.s.search = el.value; searchChanged(el.value); return; }
+  const row = el.closest('.gs-grp');
+  if (row) {
+    const g = GS.s.groups[Number(row.dataset.i)]; if (!g) return;
+    if (el.type === 'color') g.c = el.value.toLowerCase(); else g.q = el.value;
+    groupsChanged(); return;
+  }
+  const k = el.dataset.gs; if (!k) return;
+  if (el.type === 'checkbox') setGraphSetting(k, el.checked);
+  else { paintRange(el); setGraphSetting(k, clamp(Number(el.value), ...GS_RANGE[k])); }
+});
+$('#gsNewGroup').onclick = () => {
+  const palette = ['#f472b6', '#a78bfa', '#facc15', '#2dd4bf', '#f97316', '#e879f9', '#38bdf8'];
+  GS.s.groups.push({ q: '', c: palette[GS.s.groups.length % palette.length] });
+  GS.sections.groups = true; syncGraphSettings(); groupsChanged();
+  $('#gsGroups .gs-grp:last-child input[type=text]')?.focus();
+};
+$('#gsAnimate').onclick = () => (Timelapse.on ? Timelapse.stop() : Timelapse.start());
+$('#tlPlay').onclick = () => (Timelapse.playing ? Timelapse.pause() : Timelapse.play());
+$('#tlStop').onclick = () => Timelapse.stop();
+$('#tlScrub').addEventListener('input', (e) => Timelapse.seek(Number(e.target.value) / 1000));
+$('#gmsg').addEventListener('click', (e) => { if (e.target.closest('[data-gs-clear]')) { $('#gsQ').value = ''; setGraphSetting('search', ''); renderQueryHint(); } });
 $$('[data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
 $('#back').onclick = goBack; $('#fwd').onclick = goFwd;
 $('#crumbs').addEventListener('click', (e) => { const b = e.target.closest('button[data-i]'); if (b) { S.hi = Number(b.dataset.i); go(S.hist[S.hi], { push: false }); } });
@@ -2058,11 +2475,11 @@ $('#zin').onclick = () => Graph.zoom(1.3);
 $('#zout').onclick = () => Graph.zoom(1 / 1.3);
 $('#zfit').onclick = () => Graph.fit();
 $('#zreset').onclick = () => Graph.reset();
-$('#zlabels').onclick = () => $('#zlabels').setAttribute('aria-pressed', String(Graph.toggleLabels()));
+$('#zlabels').onclick = () => setGraphSetting('edgeLabels', !GS.s.edgeLabels);
 
 $('#vault').addEventListener('change', async (e) => {
   S.vault = e.target.value; store.set('vault', S.vault);
-  S.sel = null; S.hist = []; S.hi = -1; S.depthFocus = null;
+  S.sel = null; S.hist = []; S.hi = -1;
   await reloadAll({ keepSel: false });
 });
 
@@ -2082,11 +2499,12 @@ $('#insp').addEventListener('click', (e) => {
   if (act === 'close') deselect();
   else if (act === 'open') openFull(S.sel);
   else if (act === 'create') { const n = nodeOf(S.sel); if (n) createFromGhost(n); }
-  else if (act === 'hop') setDepth(a.getAttribute('aria-pressed') === 'true' ? 'global' : a.dataset.d);
+  else if (act === 'tagfilter') { const n = nodeOf(S.sel); if (n?.tagName) setGraphSearch('tag:#' + n.tagName); }
 });
 $('#doc').addEventListener('click', (e) => {
   if (wikiClick(e)) return;
   if (e.target.closest('[data-ghost-create]')) { const n = nodeOf(S.sel); if (n) createFromGhost(n); return; }
+  const tf = e.target.closest('[data-tag-filter]'); if (tf) { setGraphSearch('tag:#' + tf.dataset.tagFilter); return; }
   const g = e.target.closest('[data-go]'); if (g) { go(g.dataset.go); return; }
   const cp = e.target.closest('button.copy');
   if (cp) {
@@ -2147,7 +2565,7 @@ document.addEventListener('click', (e) => { if (!e.target.closest('.pop,#localBt
 
 $('#themeBtn').onclick = () => {
   const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-  document.documentElement.dataset.theme = next; store.set('theme', next); Graph.refreshColors();
+  document.documentElement.dataset.theme = next; store.set('theme', next); Graph.refreshColors(); renderLegend();
 };
 
 /* resizable split */
@@ -2173,12 +2591,15 @@ const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 $('#kbdHint').textContent = isMac ? '⌘K' : 'Ctrl K';
 document.addEventListener('keydown', (e) => {
   const mod = e.metaKey || e.ctrlKey;
-  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '') || document.activeElement?.isContentEditable;
+  const ae = document.activeElement;
+  const typing = (ae?.tagName === 'INPUT' && !['checkbox', 'range', 'color', 'button'].includes(ae.type)) || /^(TEXTAREA|SELECT)$/.test(ae?.tagName || '') || ae?.isContentEditable;
   const overlay = $('.modal.on,.pop.on,.drawer.on');
   if (mod && e.key.toLowerCase() === 'k') { e.preventDefault(); openSearch(); return; }
   if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); if (S.edit) savePage(); return; }
   if (e.key === 'Escape') {
     if (overlay) closeOverlays();
+    else if (GS.open && $('#gs').contains(document.activeElement)) { setGsOpen(false); $('#gsBtn').focus(); }
+    else if (Timelapse.on) Timelapse.stop();
     else if (S.edit && !S.dirty) { S.edit = false; renderDoc(); }
     else if (S.mode === 'graph' && S.sel) deselect();
     return;
@@ -2191,7 +2612,8 @@ document.addEventListener('keydown', (e) => {
   const key = e.key.toLowerCase();
   if (key === 'f') { e.preventDefault(); Graph.fit(); }
   else if (key === 'r') { e.preventDefault(); Graph.reset(); }
-  else if (key === 'l') { e.preventDefault(); $('#zlabels').setAttribute('aria-pressed', String(Graph.toggleLabels())); }
+  else if (key === 'l') { e.preventDefault(); setGraphSetting('edgeLabels', !GS.s.edgeLabels); }
+  else if (key === 'g') { e.preventDefault(); setGsOpen(!GS.open); }
   else if (e.key === '+' || e.key === '=') { e.preventDefault(); Graph.zoom(1.3); }
   else if (e.key === '-' || e.key === '_') { e.preventDefault(); Graph.zoom(1 / 1.3); }
 });
@@ -2201,7 +2623,7 @@ window.addEventListener('beforeunload', (e) => { if (S.dirty) { e.preventDefault
 let lastSig = '';
 const sigOf = (g) => (g.nodes || []).map((n) => `${n.id}:${n.status}:${n.degree}`).sort().join('|');
 setInterval(async () => {
-  if (document.hidden || S.dirty || S.edit || $('.modal.on')) return;
+  if (document.hidden || S.dirty || S.edit || Timelapse.on || $('.modal.on')) return;
   try {
     const j = await api('GET', `/api/graph?vault=${encodeURIComponent(S.vault)}&depth=all&type=all&status=all`);
     const sig = sigOf(j);
