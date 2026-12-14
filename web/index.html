@@ -666,47 +666,85 @@
 
   .graph-body {
     display: grid;
-    grid-template-columns: minmax(0, 1.42fr) minmax(290px, 0.58fr);
-    min-height: 430px;
+    grid-template-columns: minmax(0, 1.48fr) minmax(290px, 0.52fr);
+    min-height: 520px;
   }
   .graph-canvas-wrap {
     position: relative;
-    height: 430px;
-    background-color: #070709;
-    background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
-    background-size: 24px 24px;
+    height: 520px;
+    background: radial-gradient(circle at 50% 48%, #0e0e13 0%, #070709 68%, #050506 100%);
     border-right: 1px solid var(--line);
     overflow: hidden;
   }
   #demoGraphCanvas {
     display: block;
     width: 100%;
-    height: 430px;
-    cursor: pointer;
+    height: 520px;
+    cursor: crosshair;
   }
+  #demoGraphCanvas.mode-pan { cursor: grab; }
+  #demoGraphCanvas.mode-pan:active { cursor: grabbing; }
   .graph-legend {
     position: absolute;
     left: 16px;
-    bottom: 14px;
+    top: 14px;
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 12px;
     flex-wrap: wrap;
-    padding: 6px 12px;
+    padding: 5px 11px;
     border-radius: 8px;
-    background: rgba(11, 11, 14, 0.88);
+    background: rgba(11, 11, 14, 0.78);
     border: 1px solid var(--line);
-    font-size: 11.5px;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    font-size: 11px;
     color: var(--muted);
     pointer-events: none;
   }
-  .gl-item { display: inline-flex; align-items: center; gap: 6px; }
-  .gl-dot { width: 7px; height: 7px; border-radius: 50%; }
+  .gl-item { display: inline-flex; align-items: center; gap: 5px; }
+  .gl-dot { width: 6.5px; height: 6.5px; border-radius: 50%; }
+  .graph-dock {
+    position: absolute;
+    left: 50%;
+    bottom: 14px;
+    transform: translateX(-50%);
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 4px;
+    border-radius: 10px;
+    background: rgba(16, 16, 20, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+  }
+  .dock-btn {
+    width: 32px;
+    height: 30px;
+    border-radius: 7px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+  }
+  .dock-btn:hover { color: var(--ink); background: rgba(255, 255, 255, 0.06); }
+  .dock-btn[aria-pressed="true"] {
+    background: #3b5bfd;
+    color: #ffffff;
+  }
+  .dock-sep {
+    width: 1px;
+    height: 16px;
+    background: rgba(255, 255, 255, 0.10);
+    margin: 0 3px;
+  }
   .graph-hint {
     position: absolute;
     right: 16px;
-    bottom: 16px;
-    font-size: 11.5px;
+    top: 16px;
+    font-size: 11px;
     color: var(--faint);
     pointer-events: none;
   }
@@ -830,6 +868,8 @@
     padding: 2px 7px;
     border-radius: 5px;
     border: 1px solid var(--line);
+    white-space: nowrap;
+    flex-shrink: 0;
   }
 
   /* ==================== QUIET METRICS STRIP ==================== */
@@ -1342,14 +1382,32 @@
 
         <div class="graph-body">
           <div class="graph-canvas-wrap">
-            <canvas id="demoGraphCanvas" aria-label="Simple interactive memory graph"></canvas>
+            <canvas id="demoGraphCanvas" aria-label="Interactive magnetic constellation memory graph"></canvas>
             <div class="graph-legend" aria-hidden="true">
               <span class="gl-item"><span class="gl-dot" style="background:var(--amber)"></span>Index</span>
               <span class="gl-item"><span class="gl-dot" style="background:var(--calm)"></span>Playbook</span>
               <span class="gl-item"><span class="gl-dot" style="background:var(--blue)"></span>Memory</span>
-              <span class="gl-item"><span class="gl-dot" style="background:#94a3b8"></span>Kept on disk</span>
+              <span class="gl-item"><span class="gl-dot" style="background:#94a3b8"></span>On disk</span>
             </div>
-            <span class="graph-hint" aria-hidden="true">Click or drag any bubble</span>
+            <span class="graph-hint" aria-hidden="true">Move cursor · Drag nodes · Scroll to zoom</span>
+            <div class="graph-dock" role="toolbar" aria-label="Graph interaction tools">
+              <button class="dock-btn" type="button" id="dockSelect" aria-pressed="true" title="Move & pull nodes">
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3.2 2.4L12.6 8.2L8.4 9.1L6.6 13.2L3.2 2.4Z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/></svg>
+              </button>
+              <button class="dock-btn" type="button" id="dockPan" aria-pressed="false" title="Pan canvas">
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M5.5 7.5V3.8a.9.9 0 0 1 1.8 0v2.9m0-3.5a.9.9 0 0 1 1.8 0v3.5m0-2.6a.9.9 0 0 1 1.8 0v3.2m0-1.6a.9.9 0 0 1 1.8 0v3.4a4.2 4.2 0 0 1-4.2 4.2H7.6a3.6 3.6 0 0 1-3.1-1.8L3.1 8.8a.9.9 0 0 1 1.4-1.1l1 1.1" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+              <span class="dock-sep" aria-hidden="true"></span>
+              <button class="dock-btn" type="button" id="dockZoomIn" title="Zoom in">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M8 3.5v9M3.5 8h9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+              </button>
+              <button class="dock-btn" type="button" id="dockZoomOut" title="Zoom out">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3.5 8h9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+              </button>
+              <button class="dock-btn" type="button" id="dockReset" title="Reset view">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 8a5 5 0 1 0 1.6-3.7M3 2.6v2.6h2.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </div>
           </div>
 
           <aside class="graph-inspector" aria-label="Selected memory details">
@@ -1717,182 +1775,431 @@
     });
   })();
 
-  /* ---- 4. SIMPLE, HUMAN-READABLE INTERACTIVE MEMORY GRAPH ---- */
+  /* ---- 4. INTERACTIVE MAGNETIC CONSTELLATION MEMORY GRAPH ---- */
   (function initDemoGraph() {
     const cv = document.getElementById('demoGraphCanvas');
     if (!cv) return;
     const gctx = cv.getContext('2d');
     const COLORS = { index: '#fbbf24', playbook: '#34d399', memory: '#60a5fa', disk: '#94a3b8' };
     const TYPE_LABEL = { index: 'Project Index', playbook: 'Saved Playbook', memory: 'Saved Memory', disk: 'Kept on Disk' };
+    const CHIP_COLORS = ['#ef4444', '#3b82f6', '#34d399', '#a855f7', '#f59e0b', '#e2e8f0'];
 
-    const NODES = [
-      { id: 'index', title: 'Project Memory', type: 'index', status: 'Loaded in 0.4 ms', fx: 0.50, fy: 0.22, r: 24,
-        body: 'A tiny map of your project rules, past decisions, and workflows. Every new AI chat reads this first instead of scanning your whole repo.',
+    const HUBS = [
+      { id: 'index', title: 'Project Memory', type: 'index', status: 'Loaded in 0.4 ms', fx: 0.50, fy: 0.23, r: 19, rings: [32, 48],
+        body: 'A compact local map of your project rules, past decisions, and workflows. Every new AI chat reads this first instead of scanning your whole repo.',
         payoff: '<strong>~76% less re-reading</strong> — new chats start oriented without scanning 12 project files.' },
-      { id: 'deploy', title: 'Deploy Steps', type: 'playbook', status: 'Sent to AI', fx: 0.22, fy: 0.52, r: 20,
+      { id: 'deploy', title: 'Deploy Steps', type: 'playbook', status: 'Sent to AI', fx: 0.24, fy: 0.49, r: 15, rings: [26, 39],
         body: 'Your exact release routine saved once: run tests, check secrets, publish, and verify health. One short prompt runs all 4 steps.',
         payoff: '<strong>Teach once, run in 1 line</strong> — no re-explaining your checklist in every chat.' },
-      { id: 'rules', title: 'Project Rules', type: 'memory', status: 'Sent to AI', fx: 0.78, fy: 0.48, r: 19,
+      { id: 'rules', title: 'Project Rules', type: 'memory', status: 'Sent to AI', fx: 0.77, fy: 0.46, r: 15, rings: [26, 38],
         body: 'Your standing preferences: never leak API keys or OTPs, keep changes minimal, and match your repo conventions automatically.',
         payoff: '<strong>Shared across tools</strong> — Claude Code, Codex, Cursor, and OpenCode all follow the same rules.' },
-      { id: 'fixes', title: 'Past Fix Notes', type: 'memory', status: 'Sent to AI', fx: 0.34, fy: 0.77, r: 19,
+      { id: 'fixes', title: 'Past Fix Notes', type: 'memory', status: 'Sent to AI', fx: 0.36, fy: 0.75, r: 15, rings: [25],
         body: 'Remembers why tests broke before and how you solved them — so your AI skips dead ends and fixes issues on the first try.',
         payoff: '<strong>Fewer retries</strong> — past bugs and decisions carry into every new session.' },
-      { id: 'rawlog', title: '45 KB Test Log', type: 'disk', status: 'Stayed on disk', fx: 0.74, fy: 0.76, r: 17,
+      { id: 'rawlog', title: '45 KB Test Log', type: 'disk', status: 'Stayed on disk', fx: 0.72, fy: 0.75, r: 13, rings: [22],
         body: 'Giant raw terminal output stays safely on your laptop. Only the 516-byte failure summary goes to the AI — full log is 1 click away if needed.',
         payoff: '<strong>45 KB kept off your bill</strong> — only the failure line reached the model.' }
     ];
 
-    const EDGES = [
-      { source: 'index', target: 'deploy', label: 'finds' },
-      { source: 'index', target: 'rules', label: 'finds' },
-      { source: 'deploy', target: 'rules', label: 'follows' },
-      { source: 'index', target: 'fixes', label: 'recalls' },
-      { source: 'fixes', target: 'rawlog', label: 'summarizes' }
+    const HUB_EDGES = [
+      { source: 'index', target: 'deploy', label: 'finds', curve: -24 },
+      { source: 'index', target: 'rules', label: 'finds', curve: 26 },
+      { source: 'deploy', target: 'rules', label: 'follows', curve: -18 },
+      { source: 'index', target: 'fixes', label: 'recalls', curve: -14 },
+      { source: 'fixes', target: 'rawlog', label: 'summarizes', curve: 18 }
     ];
 
     const SCENES = { deploy: 'deploy', fix: 'fixes', chat: 'index' };
+    const byId = Object.fromEntries(HUBS.map((n) => [n.id, n]));
 
-    const byId = Object.fromEntries(NODES.map((n) => [n.id, n]));
-    let W = 680, H = 430;
+    // Deterministic cosmic constellation micro-nodes + gossamer links + tiny memory chips
+    let seed = 1337;
+    const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+
+    const STARS = [];
+    const WEB_LINKS = [];
+    const PULSES = [];
+
+    for (let i = 0; i < 62; i++) {
+      const hub = HUBS[i % HUBS.length];
+      const ang = rand() * Math.PI * 2;
+      const dist = i < 40 ? (0.06 + rand() * 0.19) : (0.14 + rand() * 0.28);
+      const bx = Math.max(0.05, Math.min(0.95, hub.fx + Math.cos(ang) * dist * 1.15));
+      const by = Math.max(0.06, Math.min(0.90, hub.fy + Math.sin(ang) * dist * 0.92));
+      const isChip = i % 5 === 0;
+      const isBright = i % 9 === 0;
+      STARS.push({
+        hubId: hub.id,
+        fx: bx, fy: by,
+        x: 0, y: 0, ox: 0, oy: 0, vx: 0, vy: 0,
+        r: isBright ? (4.2 + rand() * 3.2) : (1.5 + rand() * 2.2),
+        depth: 0.35 + rand() * 0.9,
+        phase: rand() * Math.PI * 2,
+        isChip,
+        isBright,
+        chipW: 12 + Math.floor(rand() * 14),
+        chipH: 6 + Math.floor(rand() * 6),
+        color: isBright ? '#ffffff' : CHIP_COLORS[i % CHIP_COLORS.length]
+      });
+    }
+
+    // Build delicate constellation threads: star->hub + star->nearby star + long orbital arcs
+    for (let i = 0; i < STARS.length; i++) {
+      WEB_LINKS.push({ aType: 'star', a: i, bType: 'hub', b: STARS[i].hubId, curve: (rand() - 0.5) * 44, col: STARS[i].color });
+      for (let j = i + 1; j < STARS.length; j++) {
+        const d = Math.hypot(STARS[i].fx - STARS[j].fx, STARS[i].fy - STARS[j].fy);
+        if (d < 0.145 && rand() < 0.38) {
+          WEB_LINKS.push({ aType: 'star', a: i, bType: 'star', b: j, curve: (rand() - 0.5) * 32, col: STARS[i].color });
+        }
+      }
+      if (i % 7 === 0) {
+        const otherHub = HUBS[(i + 2) % HUBS.length];
+        WEB_LINKS.push({ aType: 'star', a: i, bType: 'hub', b: otherHub.id, curve: (rand() - 0.5) * 70, col: COLORS[otherHub.type] });
+      }
+    }
+
+    for (let i = 0; i < 14; i++) {
+      PULSES.push({ edgeIdx: i % WEB_LINKS.length, t: rand(), speed: 0.004 + rand() * 0.005 });
+    }
+
+    let W = 720, H = 520;
     let selected = 'deploy';
     let hovered = null;
-    let dragNode = null, dragMoved = false;
+    let tool = 'select'; // 'select' | 'pan'
+    let cam = { x: 0, y: 0, k: 1 };
+    let ptr = { x: -999, y: -999, active: false };
+    let dragHub = null, dragMoved = false, panning = false, panStart = null;
+    let rafId = 0, visible = true, tick = 0;
+
+    function resetPositions() {
+      HUBS.forEach((h) => {
+        h.hx = h.fx * W; h.hy = h.fy * H;
+        h.x = h.hx; h.y = h.hy;
+        h.vx = 0; h.vy = 0;
+      });
+      STARS.forEach((s) => {
+        s.hx = s.fx * W; s.hy = s.fy * H;
+        s.x = s.hx; s.y = s.hy;
+        s.vx = 0; s.vy = 0;
+      });
+    }
 
     function resizeGraph() {
       const r = cv.parentElement.getBoundingClientRect();
-      const prevW = W || 680, prevH = H || 430;
       W = Math.max(300, Math.round(r.width));
-      H = Math.round(r.height || 430);
+      H = Math.round(r.height || 520);
       cv.width = W * dpr;
       cv.height = H * dpr;
       gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      NODES.forEach((n) => {
-        n.x = n.x === undefined ? n.fx * W : (n.x / prevW) * W;
-        n.y = n.y === undefined ? n.fy * H : (n.y / prevH) * H;
-      });
-      drawGraph();
+      resetPositions();
+      drawGraph(false);
+    }
+
+    function toWorld(sx, sy) {
+      return { x: (sx - W / 2 - cam.x) / cam.k + W / 2, y: (sy - H / 2 - cam.y) / cam.k + H / 2 };
+    }
+
+    function stepPhysics() {
+      tick++;
+      const wPtr = ptr.active ? toWorld(ptr.x, ptr.y) : null;
+      const parX = ptr.active ? ((ptr.x / W) - 0.5) * 18 : Math.sin(tick * 0.008) * 5;
+      const parY = ptr.active ? ((ptr.y / H) - 0.5) * 14 : Math.cos(tick * 0.007) * 4;
+
+      // Elastic hub physics: gently spring to home + subtly react to cursor proximity
+      for (const h of HUBS) {
+        if (dragHub === h) continue;
+        let tx = h.hx - parX * 0.55;
+        let ty = h.hy - parY * 0.55;
+        if (wPtr) {
+          const dx = h.x - wPtr.x, dy = h.y - wPtr.y;
+          const d = Math.hypot(dx, dy);
+          if (d > 1 && d < 140) {
+            const pull = (1 - d / 140) * 10;
+            tx -= (dx / d) * pull;
+            ty -= (dy / d) * pull;
+          }
+        }
+        h.vx = (h.vx + (tx - h.x) * 0.08) * 0.78;
+        h.vy = (h.vy + (ty - h.y) * 0.08) * 0.78;
+        h.x += h.vx;
+        h.y += h.vy;
+      }
+
+      // Constellation stars follow their parent hub + breathe + bend elastically around the cursor!
+      for (const s of STARS) {
+        const parent = byId[s.hubId];
+        const offX = (parent.x - parent.hx) * 0.58;
+        const offY = (parent.y - parent.hy) * 0.58;
+        const driftX = Math.sin(tick * 0.012 + s.phase) * 3.5;
+        const driftY = Math.cos(tick * 0.011 + s.phase) * 3.5;
+        let tx = s.hx + offX - parX * s.depth + driftX;
+        let ty = s.hy + offY - parY * s.depth + driftY;
+
+        if (wPtr) {
+          const dx = s.x - wPtr.x, dy = s.y - wPtr.y;
+          const d = Math.hypot(dx, dy);
+          if (d > 1 && d < 165) {
+            // Smooth magnetic ripple — stars part gently right under cursor and tighten around the aura ring
+            const f = (1 - d / 165);
+            const push = d < 68 ? (1 - d / 68) * 28 : -f * 10;
+            tx += (dx / d) * push;
+            ty += (dy / d) * push;
+          }
+        }
+        s.vx = (s.vx + (tx - s.x) * 0.09) * 0.76;
+        s.vy = (s.vy + (ty - s.y) * 0.09) * 0.76;
+        s.x += s.vx;
+        s.y += s.vy;
+      }
+
+      for (const p of PULSES) {
+        p.t += p.speed;
+        if (p.t >= 1) { p.t = 0; p.edgeIdx = (p.edgeIdx + 7) % WEB_LINKS.length; }
+      }
+    }
+
+    function quadPt(ax, ay, cx, cy, bx, by, t) {
+      const u = 1 - t;
+      return { x: u * u * ax + 2 * u * t * cx + t * t * bx, y: u * u * ay + 2 * u * t * cy + t * t * by };
+    }
+
+    function curveControl(ax, ay, bx, by, bend) {
+      const mx = (ax + bx) / 2, my = (ay + by) / 2;
+      const dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy) || 1;
+      return { cx: mx - (dy / len) * bend, cy: my + (dx / len) * bend };
     }
 
     function drawNodeGlyph(n) {
       gctx.save();
       gctx.strokeStyle = COLORS[n.type];
       gctx.fillStyle = COLORS[n.type];
-      gctx.lineWidth = 1.7;
+      gctx.lineWidth = 1.6;
       gctx.lineCap = 'round';
       gctx.lineJoin = 'round';
       const x = n.x, y = n.y;
       if (n.type === 'index') {
-        gctx.beginPath(); gctx.arc(x, y, 6, 0, Math.PI * 2); gctx.stroke();
-        gctx.beginPath(); gctx.arc(x, y, 2.2, 0, Math.PI * 2); gctx.fill();
+        gctx.beginPath(); gctx.arc(x, y, 5, 0, Math.PI * 2); gctx.stroke();
+        gctx.beginPath(); gctx.arc(x, y, 2, 0, Math.PI * 2); gctx.fill();
       } else if (n.type === 'playbook') {
-        gctx.beginPath(); gctx.moveTo(x - 3.2, y - 5); gctx.lineTo(x + 5, y); gctx.lineTo(x - 3.2, y + 5); gctx.closePath(); gctx.fill();
+        gctx.beginPath(); gctx.moveTo(x - 2.6, y - 4.2); gctx.lineTo(x + 4.4, y); gctx.lineTo(x - 2.6, y + 4.2); gctx.closePath(); gctx.fill();
       } else if (n.type === 'memory') {
         gctx.beginPath();
-        gctx.moveTo(x - 5, y - 3.2); gctx.lineTo(x + 5, y - 3.2);
-        gctx.moveTo(x - 5, y); gctx.lineTo(x + 5, y);
-        gctx.moveTo(x - 5, y + 3.2); gctx.lineTo(x + 2, y + 3.2);
+        gctx.moveTo(x - 4.2, y - 2.6); gctx.lineTo(x + 4.2, y - 2.6);
+        gctx.moveTo(x - 4.2, y); gctx.lineTo(x + 4.2, y);
+        gctx.moveTo(x - 4.2, y + 2.6); gctx.lineTo(x + 1.8, y + 2.6);
         gctx.stroke();
       } else {
         gctx.beginPath();
-        gctx.moveTo(x - 4.5, y - 3); gctx.lineTo(x - 1, y); gctx.lineTo(x - 4.5, y + 3);
-        gctx.moveTo(x + 0.5, y + 3); gctx.lineTo(x + 5, y + 3);
+        gctx.moveTo(x - 3.8, y - 2.6); gctx.lineTo(x - 0.8, y); gctx.lineTo(x - 3.8, y + 2.6);
+        gctx.moveTo(x + 0.5, y + 2.6); gctx.lineTo(x + 4.2, y + 2.6);
         gctx.stroke();
       }
       gctx.restore();
     }
 
-    function drawGraph() {
+    function drawGraph(advance) {
+      if (advance) stepPhysics();
       gctx.clearRect(0, 0, W, H);
+
+      const wPtr = ptr.active ? toWorld(ptr.x, ptr.y) : null;
       const active = hovered || selected;
       const connected = new Set([active]);
-      EDGES.forEach((e) => {
+      HUB_EDGES.forEach((e) => {
         if (e.source === active) connected.add(e.target);
         if (e.target === active) connected.add(e.source);
       });
 
-      // Edges — clean lines, crisp arrowheads, labels ONLY on active connections (zero clutter/overlap!)
-      EDGES.forEach((e) => {
+      gctx.save();
+      gctx.translate(W / 2 + cam.x, H / 2 + cam.y);
+      gctx.scale(cam.k, cam.k);
+      gctx.translate(-W / 2, -H / 2);
+
+      // Soft flashlight aura under cursor
+      if (wPtr) {
+        const aura = gctx.createRadialGradient(wPtr.x, wPtr.y, 4, wPtr.x, wPtr.y, 175);
+        aura.addColorStop(0, 'rgba(52, 211, 153, 0.10)');
+        aura.addColorStop(0.5, 'rgba(96, 165, 250, 0.04)');
+        aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        gctx.fillStyle = aura;
+        gctx.beginPath();
+        gctx.arc(wPtr.x, wPtr.y, 175, 0, Math.PI * 2);
+        gctx.fill();
+      }
+
+      // 1. Delicate cosmic gossamer web threads (brighten smoothly under cursor!)
+      for (let i = 0; i < WEB_LINKS.length; i++) {
+        const l = WEB_LINKS[i];
+        const a = l.aType === 'star' ? STARS[l.a] : byId[l.a];
+        const b = l.bType === 'star' ? STARS[l.b] : byId[l.b];
+        const { cx, cy } = curveControl(a.x, a.y, b.x, b.y, l.curve);
+        let alpha = 0.13;
+        if (wPtr) {
+          const midD = Math.hypot((a.x + b.x) / 2 - wPtr.x, (a.y + b.y) / 2 - wPtr.y);
+          if (midD < 180) alpha += (1 - midD / 180) * 0.34;
+        }
+        if ((l.aType === 'star' && a.hubId === active) || (l.bType === 'hub' && l.b === active)) alpha += 0.10;
+        gctx.beginPath();
+        gctx.moveTo(a.x, a.y);
+        gctx.quadraticCurveTo(cx, cy, b.x, b.y);
+        gctx.strokeStyle = l.col;
+        gctx.globalAlpha = Math.min(0.62, alpha);
+        gctx.lineWidth = 0.85;
+        gctx.stroke();
+      }
+      gctx.globalAlpha = 1;
+
+      // 2. Traveling constellation signal pulses
+      for (const p of PULSES) {
+        const l = WEB_LINKS[p.edgeIdx];
+        const a = l.aType === 'star' ? STARS[l.a] : byId[l.a];
+        const b = l.bType === 'star' ? STARS[l.b] : byId[l.b];
+        const { cx, cy } = curveControl(a.x, a.y, b.x, b.y, l.curve);
+        const pt = quadPt(a.x, a.y, cx, cy, b.x, b.y, p.t);
+        gctx.beginPath();
+        gctx.arc(pt.x, pt.y, 1.8, 0, Math.PI * 2);
+        gctx.fillStyle = '#ffffff';
+        gctx.globalAlpha = 0.65;
+        gctx.fill();
+      }
+      gctx.globalAlpha = 1;
+
+      // 3. Micro-stars & tiny colored memory card chips (no text clutter, pure rich constellation depth!)
+      for (const s of STARS) {
+        let boost = 0;
+        if (wPtr) {
+          const d = Math.hypot(s.x - wPtr.x, s.y - wPtr.y);
+          if (d < 160) boost = 1 - d / 160;
+        }
+        const nearActive = s.hubId === active;
+        gctx.save();
+        gctx.globalAlpha = Math.min(1, (nearActive ? 0.68 : 0.42) + boost * 0.5);
+        if (s.isChip) {
+          gctx.fillStyle = s.color;
+          gctx.beginPath();
+          gctx.roundRect(s.x - s.chipW / 2, s.y - s.chipH / 2, s.chipW, s.chipH, 2);
+          gctx.fill();
+        } else {
+          if (s.isBright || boost > 0.35) {
+            const g = gctx.createRadialGradient(s.x, s.y, 0.5, s.x, s.y, s.r * 2.8);
+            g.addColorStop(0, s.color);
+            g.addColorStop(1, 'rgba(0,0,0,0)');
+            gctx.fillStyle = g;
+            gctx.beginPath();
+            gctx.arc(s.x, s.y, s.r * 2.8, 0, Math.PI * 2);
+            gctx.fill();
+          }
+          gctx.beginPath();
+          gctx.arc(s.x, s.y, s.r + boost * 1.4, 0, Math.PI * 2);
+          gctx.fillStyle = s.color;
+          gctx.fill();
+        }
+        gctx.restore();
+      }
+
+      // 4. Cursor magnetic tether lines to closest stars (makes cursor feel directly connected!)
+      if (wPtr) {
+        let drawn = 0;
+        for (const s of STARS) {
+          const d = Math.hypot(s.x - wPtr.x, s.y - wPtr.y);
+          if (d < 115 && drawn < 6) {
+            gctx.beginPath();
+            gctx.moveTo(wPtr.x, wPtr.y);
+            gctx.lineTo(s.x, s.y);
+            gctx.strokeStyle = `rgba(52, 211, 153, ${((1 - d / 115) * 0.42).toFixed(3)})`;
+            gctx.lineWidth = 0.9;
+            gctx.stroke();
+            drawn++;
+          }
+        }
+      }
+
+      // 5. Main directional hub connections (clean curves, crisp arrowheads, labels only on active!)
+      HUB_EDGES.forEach((e) => {
         const a = byId[e.source], b = byId[e.target];
         const isHot = e.source === active || e.target === active;
-        const isDiskEdge = b.type === 'disk';
-
-        const dx = b.x - a.x, dy = b.y - a.y;
-        const len = Math.hypot(dx, dy) || 1;
-        const ux = dx / len, uy = dy / len;
-        const sx = a.x + ux * (a.r + 4), sy = a.y + uy * (a.r + 4);
-        const ex = b.x - ux * (b.r + 7), ey = b.y - uy * (b.r + 7);
-
-        const stroke = isHot
-          ? (isDiskEdge ? '#94a3b8' : '#34d399')
-          : 'rgba(255,255,255,0.14)';
+        const isDisk = b.type === 'disk';
+        const { cx, cy } = curveControl(a.x, a.y, b.x, b.y, e.curve);
+        const pStart = quadPt(a.x, a.y, cx, cy, b.x, b.y, 0.08);
+        const pEnd = quadPt(a.x, a.y, cx, cy, b.x, b.y, 0.90);
+        const pBefore = quadPt(a.x, a.y, cx, cy, b.x, b.y, 0.85);
+        const stroke = isHot ? (isDisk ? '#94a3b8' : '#34d399') : 'rgba(255,255,255,0.22)';
 
         gctx.save();
         gctx.beginPath();
-        if (isDiskEdge) gctx.setLineDash([5, 4]);
-        gctx.moveTo(sx, sy);
-        gctx.lineTo(ex, ey);
+        if (isDisk) gctx.setLineDash([5, 4]);
+        gctx.moveTo(pStart.x, pStart.y);
+        gctx.quadraticCurveTo(cx, cy, pEnd.x, pEnd.y);
         gctx.strokeStyle = stroke;
         gctx.lineWidth = isHot ? 2 : 1.1;
         gctx.stroke();
         gctx.setLineDash([]);
 
-        // Arrowhead
-        const ang = Math.atan2(ey - sy, ex - sx);
-        const hl = isHot ? 9 : 6.5;
+        const ang = Math.atan2(pEnd.y - pBefore.y, pEnd.x - pBefore.x);
+        const hl = isHot ? 8.5 : 6;
         gctx.beginPath();
-        gctx.moveTo(ex, ey);
-        gctx.lineTo(ex - hl * Math.cos(ang - 0.42), ey - hl * Math.sin(ang - 0.42));
-        gctx.lineTo(ex - hl * Math.cos(ang + 0.42), ey - hl * Math.sin(ang + 0.42));
+        gctx.moveTo(pEnd.x, pEnd.y);
+        gctx.lineTo(pEnd.x - hl * Math.cos(ang - 0.42), pEnd.y - hl * Math.sin(ang - 0.42));
+        gctx.lineTo(pEnd.x - hl * Math.cos(ang + 0.42), pEnd.y - hl * Math.sin(ang + 0.42));
         gctx.closePath();
         gctx.fillStyle = stroke;
         gctx.fill();
 
-        // Only label active connections so there is ZERO background label overlap
         if (isHot) {
-          const mx = (sx + ex) / 2, my = (sy + ey) / 2;
-          gctx.font = '500 11px "Geist", -apple-system, sans-serif';
+          const mid = quadPt(a.x, a.y, cx, cy, b.x, b.y, 0.5);
+          gctx.font = '500 10.5px "Geist", -apple-system, sans-serif';
           const tw = gctx.measureText(e.label).width + 14;
-          gctx.fillStyle = 'rgba(10, 10, 14, 0.94)';
-          gctx.strokeStyle = isDiskEdge ? 'rgba(148,163,184,0.45)' : 'rgba(52,211,153,0.45)';
+          gctx.fillStyle = 'rgba(10, 10, 14, 0.92)';
+          gctx.strokeStyle = isDisk ? 'rgba(148,163,184,0.45)' : 'rgba(52,211,153,0.48)';
           gctx.lineWidth = 1;
           gctx.beginPath();
-          gctx.roundRect(mx - tw / 2, my - 10, tw, 20, 10);
+          gctx.roundRect(mid.x - tw / 2, mid.y - 9.5, tw, 19, 9.5);
           gctx.fill();
           gctx.stroke();
-          gctx.fillStyle = isDiskEdge ? '#cbd5e1' : '#6ee7b7';
+          gctx.fillStyle = isDisk ? '#cbd5e1' : '#6ee7b7';
           gctx.textAlign = 'center';
           gctx.textBaseline = 'middle';
-          gctx.fillText(e.label, mx, my + 0.5);
+          gctx.fillText(e.label, mid.x, mid.y + 0.5);
         }
         gctx.restore();
       });
 
-      // Nodes — clear, airy, readable
-      NODES.forEach((n) => {
+      // 6. Luminous major memory hubs with celestial concentric orbital rings
+      HUBS.forEach((n) => {
         const isSel = n.id === selected;
         const isHov = n.id === hovered;
         const isNear = connected.has(n.id);
         const col = COLORS[n.type];
 
         gctx.save();
-        gctx.globalAlpha = isNear ? 1 : 0.38;
+        gctx.globalAlpha = isNear ? 1 : 0.62;
+
+        // Concentric orbital hairlines (inspired by constellation map)
+        (n.rings || []).forEach((rr, idx) => {
+          gctx.beginPath();
+          gctx.arc(n.x, n.y, rr, 0, Math.PI * 2);
+          gctx.strokeStyle = col;
+          gctx.globalAlpha = (isSel || isHov) ? (0.30 - idx * 0.1) : (0.14 - idx * 0.04);
+          gctx.lineWidth = 0.85;
+          gctx.stroke();
+        });
+        gctx.globalAlpha = isNear ? 1 : 0.62;
 
         if (isSel || isHov) {
-          const glow = gctx.createRadialGradient(n.x, n.y, n.r * 0.4, n.x, n.y, n.r * 2.2);
-          glow.addColorStop(0, col + '40');
+          const glow = gctx.createRadialGradient(n.x, n.y, n.r * 0.3, n.x, n.y, n.r * 2.6);
+          glow.addColorStop(0, col + '55');
           glow.addColorStop(1, col + '00');
           gctx.fillStyle = glow;
           gctx.beginPath();
-          gctx.arc(n.x, n.y, n.r * 2.2, 0, Math.PI * 2);
+          gctx.arc(n.x, n.y, n.r * 2.6, 0, Math.PI * 2);
           gctx.fill();
         }
 
         gctx.beginPath();
         gctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
-        gctx.fillStyle = '#0e0e12';
+        gctx.fillStyle = '#0d0d12';
         gctx.fill();
-        gctx.lineWidth = (isSel || isHov) ? 2.4 : 1.6;
+        gctx.lineWidth = (isSel || isHov) ? 2.3 : 1.6;
         gctx.strokeStyle = col;
         if (n.type === 'disk') gctx.setLineDash([4, 3]);
         gctx.stroke();
@@ -1900,15 +2207,15 @@
 
         drawNodeGlyph(n);
 
-        // Crisp title directly below node
-        gctx.font = (isSel || isHov ? '500' : '400') + ' 12.5px "Geist", -apple-system, sans-serif';
-        const tw = gctx.measureText(n.title).width + 16;
-        const ly = n.y + n.r + 16;
-        gctx.fillStyle = 'rgba(10, 10, 14, 0.90)';
-        gctx.strokeStyle = isSel ? col + '70' : 'rgba(255,255,255,0.10)';
+        // Clean pill title below hub
+        gctx.font = (isSel || isHov ? '500' : '400') + ' 12px "Geist", -apple-system, sans-serif';
+        const tw = gctx.measureText(n.title).width + 14;
+        const ly = n.y + n.r + 15;
+        gctx.fillStyle = 'rgba(9, 9, 13, 0.90)';
+        gctx.strokeStyle = isSel ? col + '75' : 'rgba(255,255,255,0.12)';
         gctx.lineWidth = 1;
         gctx.beginPath();
-        gctx.roundRect(n.x - tw / 2, ly - 11, tw, 22, 7);
+        gctx.roundRect(n.x - tw / 2, ly - 10, tw, 20, 6);
         gctx.fill();
         gctx.stroke();
         gctx.fillStyle = (isSel || isHov) ? '#ffffff' : '#e4e4e7';
@@ -1917,6 +2224,19 @@
         gctx.fillText(n.title, n.x, ly + 0.5);
         gctx.restore();
       });
+
+      gctx.restore();
+    }
+
+    function loop() {
+      rafId = 0;
+      if (!visible || document.hidden || reduceMotion) return;
+      drawGraph(true);
+      rafId = requestAnimationFrame(loop);
+    }
+    function startLoop() {
+      if (reduceMotion) { drawGraph(false); return; }
+      if (visible && !document.hidden && !rafId) rafId = requestAnimationFrame(loop);
     }
 
     function syncScenePills() {
@@ -1926,7 +2246,7 @@
     }
 
     function renderInspector() {
-      const n = byId[selected] || NODES[0];
+      const n = byId[selected] || HUBS[0];
       const col = COLORS[n.type];
       const typeEl = document.getElementById('giType');
       typeEl.textContent = TYPE_LABEL[n.type];
@@ -1943,7 +2263,7 @@
 
       const list = document.getElementById('giLinks');
       list.innerHTML = '';
-      EDGES.filter((e) => e.source === n.id || e.target === n.id).forEach((e) => {
+      HUB_EDGES.filter((e) => e.source === n.id || e.target === n.id).forEach((e) => {
         const isOut = e.source === n.id;
         const other = byId[isOut ? e.target : e.source];
         const b = document.createElement('button');
@@ -1951,54 +2271,95 @@
         b.className = 'gi-link';
         const relText = isOut ? e.label : (e.label === 'finds' ? 'indexed by' : 'used by');
         b.innerHTML = `<span class="gi-link-left"><span class="gl-dot" style="background:${COLORS[other.type]}"></span><span>${other.title}</span></span><span class="gi-link-edge">${relText}</span>`;
-        b.addEventListener('click', () => { selected = other.id; syncScenePills(); renderInspector(); drawGraph(); });
+        b.addEventListener('click', () => { selected = other.id; syncScenePills(); renderInspector(); drawGraph(false); });
         list.appendChild(b);
       });
     }
 
-    function hitNode(x, y) {
-      for (let i = NODES.length - 1; i >= 0; i--) {
-        const n = NODES[i];
-        if (Math.hypot(x - n.x, y - n.y) <= n.r + 10) return n;
+    function hitHub(wx, wy) {
+      for (let i = HUBS.length - 1; i >= 0; i--) {
+        const n = HUBS[i];
+        if (Math.hypot(wx - n.x, wy - n.y) <= n.r + 12) return n;
       }
       return null;
     }
-    function coords(ev) {
-      const r = cv.getBoundingClientRect();
-      return { x: ev.clientX - r.left, y: ev.clientY - r.top };
+
+    function setTool(next) {
+      tool = next;
+      cv.classList.toggle('mode-pan', tool === 'pan');
+      document.getElementById('dockSelect').setAttribute('aria-pressed', String(tool === 'select'));
+      document.getElementById('dockPan').setAttribute('aria-pressed', String(tool === 'pan'));
     }
 
+    document.getElementById('dockSelect').addEventListener('click', () => setTool('select'));
+    document.getElementById('dockPan').addEventListener('click', () => setTool('pan'));
+    document.getElementById('dockZoomIn').addEventListener('click', () => { cam.k = Math.min(2.2, cam.k * 1.18); drawGraph(false); });
+    document.getElementById('dockZoomOut').addEventListener('click', () => { cam.k = Math.max(0.65, cam.k / 1.18); drawGraph(false); });
+    document.getElementById('dockReset').addEventListener('click', () => { cam = { x: 0, y: 0, k: 1 }; resetPositions(); drawGraph(false); });
+
+    cv.addEventListener('wheel', (ev) => {
+      ev.preventDefault();
+      const factor = ev.deltaY < 0 ? 1.1 : 0.91;
+      cam.k = Math.max(0.65, Math.min(2.2, cam.k * factor));
+      if (reduceMotion) drawGraph(false);
+    }, { passive: false });
+
     cv.addEventListener('pointerdown', (ev) => {
-      const p = coords(ev);
-      const hit = hitNode(p.x, p.y);
-      if (hit) { dragNode = hit; dragMoved = false; cv.setPointerCapture(ev.pointerId); }
+      const r = cv.getBoundingClientRect();
+      const sx = ev.clientX - r.left, sy = ev.clientY - r.top;
+      const wp = toWorld(sx, sy);
+      const hit = tool === 'select' ? hitHub(wp.x, wp.y) : null;
+      if (hit) {
+        dragHub = hit;
+        dragMoved = false;
+      } else {
+        panning = true;
+        panStart = { sx, sy, cx: cam.x, cy: cam.y };
+      }
+      cv.setPointerCapture(ev.pointerId);
     });
+
     cv.addEventListener('pointermove', (ev) => {
-      const p = coords(ev);
-      if (dragNode) {
-        dragMoved = true;
-        dragNode.x = Math.max(58, Math.min(W - 58, p.x));
-        dragNode.y = Math.max(42, Math.min(H - 64, p.y));
-        drawGraph();
+      const r = cv.getBoundingClientRect();
+      const sx = ev.clientX - r.left, sy = ev.clientY - r.top;
+      ptr = { x: sx, y: sy, active: true };
+      if (dragHub) {
+        const wp = toWorld(sx, sy);
+        if (Math.hypot(wp.x - dragHub.x, wp.y - dragHub.y) > 3) dragMoved = true;
+        dragHub.x = wp.x; dragHub.y = wp.y;
+        dragHub.hx = wp.x; dragHub.hy = wp.y;
+        if (reduceMotion) drawGraph(false);
         return;
       }
-      const hit = hitNode(p.x, p.y);
-      const next = hit ? hit.id : null;
-      if (next !== hovered) {
-        hovered = next;
-        cv.style.cursor = hit ? 'pointer' : 'default';
-        drawGraph();
+      if (panning && panStart) {
+        cam.x = panStart.cx + (sx - panStart.sx);
+        cam.y = panStart.cy + (sy - panStart.sy);
+        if (reduceMotion) drawGraph(false);
+        return;
       }
+      const wp = toWorld(sx, sy);
+      const hit = hitHub(wp.x, wp.y);
+      hovered = hit ? hit.id : null;
+      cv.style.cursor = tool === 'pan' ? 'grab' : (hit ? 'pointer' : 'crosshair');
     });
+
     cv.addEventListener('pointerup', (ev) => {
-      if (dragNode) {
-        if (!dragMoved) { selected = dragNode.id; syncScenePills(); renderInspector(); drawGraph(); }
-        try { cv.releasePointerCapture(ev.pointerId); } catch {}
-        dragNode = null;
+      if (dragHub && !dragMoved) {
+        selected = dragHub.id;
+        syncScenePills();
+        renderInspector();
       }
+      dragHub = null;
+      panning = false;
+      panStart = null;
+      try { cv.releasePointerCapture(ev.pointerId); } catch {}
+      if (reduceMotion) drawGraph(false);
     });
+
     cv.addEventListener('pointerleave', () => {
-      if (!dragNode && hovered) { hovered = null; drawGraph(); }
+      ptr.active = false;
+      if (!dragHub) hovered = null;
+      if (reduceMotion) drawGraph(false);
     });
 
     document.querySelectorAll('[data-gscene]').forEach((b) => {
@@ -2006,14 +2367,23 @@
         selected = SCENES[b.dataset.gscene] || 'deploy';
         syncScenePills();
         renderInspector();
-        drawGraph();
+        drawGraph(false);
       });
     });
+
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver((e) => {
+        visible = e[0]?.isIntersecting ?? true;
+        if (visible) startLoop();
+        else if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+      }, { threshold: 0.02 }).observe(cv);
+    }
 
     window.addEventListener('resize', resizeGraph);
     resizeGraph();
     syncScenePills();
     renderInspector();
+    startLoop();
   })();
 
   /* ---- 5. APPROVED LUMINOUS DOTTED-MATRIX FOOTER ("ONECONTEXT") ---- */
