@@ -612,40 +612,103 @@
     flex-wrap: wrap;
   }
 
-  /* ==================== RAW FULL-BLEED CONSTELLATION GRAPH ==================== */
-  .raw-graph-wrap {
-    position: relative;
-    width: 100%;
-    max-width: 1280px;
-    height: 620px;
-    margin: 0 auto;
-    background: var(--bg);
+  /* ==================== INTERACTIVE KNOWLEDGE GRAPH DEMO (SIMPLE & CLEAR) ==================== */
+  .graph-shell {
+    background: #08080a;
+    border: 1px solid var(--line);
+    border-radius: 14px;
     overflow: hidden;
   }
-  .raw-graph-wrap::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background:
-      linear-gradient(to bottom, #0b0b0c 0%, rgba(11,11,12,0) 12%, rgba(11,11,12,0) 86%, #0b0b0c 100%),
-      linear-gradient(to right, #0b0b0c 0%, rgba(11,11,12,0) 9%, rgba(11,11,12,0) 91%, #0b0b0c 100%);
-    z-index: 2;
+  .graph-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 20px;
+    border-bottom: 1px solid var(--line);
+    background: #0d0d10;
+    flex-wrap: wrap;
+  }
+  .graph-bar-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .graph-bar-left strong {
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .graph-pills {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .g-pill {
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    color: var(--muted);
+    border: 1px solid var(--line);
+    background: transparent;
+  }
+  .g-pill:hover {
+    color: var(--ink);
+    border-color: var(--line-strong);
+  }
+  .g-pill[aria-pressed="true"] {
+    color: var(--ink);
+    background: rgba(52, 211, 153, 0.12);
+    border-color: var(--calm-line);
+  }
+
+  .graph-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1.48fr) minmax(290px, 0.52fr);
+    min-height: 520px;
+  }
+  .graph-canvas-wrap {
+    position: relative;
+    height: 520px;
+    background: radial-gradient(circle at 50% 48%, #0e0e13 0%, #070709 68%, #050506 100%);
+    border-right: 1px solid var(--line);
+    overflow: hidden;
   }
   #demoGraphCanvas {
     display: block;
     width: 100%;
-    height: 620px;
+    height: 520px;
     cursor: crosshair;
   }
   #demoGraphCanvas.mode-pan { cursor: grab; }
   #demoGraphCanvas.mode-pan:active { cursor: grabbing; }
+  .graph-legend {
+    position: absolute;
+    left: 16px;
+    top: 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 5px 11px;
+    border-radius: 8px;
+    background: rgba(11, 11, 14, 0.78);
+    border: 1px solid var(--line);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    font-size: 11px;
+    color: var(--muted);
+    pointer-events: none;
+  }
+  .gl-item { display: inline-flex; align-items: center; gap: 5px; }
+  .gl-dot { width: 6.5px; height: 6.5px; border-radius: 50%; }
   .graph-dock {
     position: absolute;
     left: 50%;
-    bottom: 20px;
+    bottom: 14px;
     transform: translateX(-50%);
-    z-index: 5;
     display: inline-flex;
     align-items: center;
     gap: 3px;
@@ -677,39 +740,136 @@
     background: rgba(255, 255, 255, 0.10);
     margin: 0 3px;
   }
-  .graph-tip {
+  .graph-hint {
     position: absolute;
-    z-index: 6;
-    max-width: 240px;
-    padding: 10px 12px;
-    border-radius: 9px;
-    background: rgba(13, 13, 17, 0.94);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
+    right: 16px;
+    top: 16px;
+    font-size: 11px;
+    color: var(--faint);
     pointer-events: none;
-    opacity: 0;
-    transform: translateY(4px);
-    transition: opacity 150ms ease, transform 150ms var(--ease);
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
   }
-  .graph-tip.on { opacity: 1; transform: translateY(0); }
-  .graph-tip-k {
-    font-family: var(--font-mono);
-    font-size: 10px;
+
+  .graph-inspector {
+    padding: 24px 22px 20px;
+    background: #0d0d10;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+  }
+  .gi-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .gi-type {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--line-strong);
+    color: var(--ink-soft);
+  }
+  .gi-status {
+    font-size: 11.5px;
     color: var(--calm);
-    margin-bottom: 3px;
+    font-family: var(--font-mono);
   }
-  .graph-tip-t {
-    font-size: 13px;
+  .gi-title {
+    margin: 0;
+    font-size: 18px;
     font-weight: 500;
+    letter-spacing: -0.02em;
     color: var(--ink);
   }
-  .graph-tip-d {
-    margin-top: 4px;
+  .gi-body {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: var(--ink-soft);
+  }
+  .gi-rel-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+  }
+  .gi-rel-head {
     font-size: 12px;
-    line-height: 1.45;
     color: var(--muted);
+  }
+  .gi-rel-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .gi-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 11px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid var(--line);
+    font-size: 13px;
+    color: var(--ink-soft);
+    text-align: left;
+  }
+  .gi-link:hover {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: var(--line-strong);
+    color: var(--ink);
+  }
+  .gi-link-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .gi-link-edge {
+    font-size: 11.5px;
+    color: var(--faint);
+    flex-shrink: 0;
+  }
+  .gi-payoff {
+    margin-top: auto;
+    padding: 11px 12px;
+    border-radius: 9px;
+    background: rgba(52, 211, 153, 0.06);
+    border: 1px solid var(--calm-line);
+    font-size: 12.5px;
+    color: var(--ink-soft);
+    line-height: 1.45;
+  }
+  .gi-payoff strong {
+    color: var(--calm);
+    font-weight: 500;
+  }
+  .gi-foot {
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+    font-size: 12px;
+    color: var(--faint);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .gi-foot code {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--ink-soft);
+    background: var(--surface);
+    padding: 2px 7px;
+    border-radius: 5px;
+    border: 1px solid var(--line);
+    white-space: nowrap;
+    flex-shrink: 0;
   }
 
   /* ==================== QUIET METRICS STRIP ==================== */
@@ -971,7 +1131,9 @@
     .nav-inner { grid-template-columns: auto 1fr; }
     .nav-links { display: none; }
     .unified-grid { grid-template-columns: 1fr; gap: 28px; }
-    .raw-graph-wrap, #demoGraphCanvas { height: 420px; }
+    .graph-body { grid-template-columns: 1fr; }
+    .graph-canvas-wrap { border-right: none; border-bottom: 1px solid var(--line); height: 380px; }
+    #demoGraphCanvas { height: 380px; }
     .metrics-grid { grid-template-columns: 1fr; }
     .metric-cell { border-right: none; border-bottom: 1px solid var(--line); padding: 28px 16px; }
     .metric-cell:last-child { border-bottom: none; }
@@ -1195,39 +1357,80 @@
     </div>
   </section>
 
-  <!-- RAW INTERACTIVE CONSTELLATION GRAPH -->
-  <section class="section" id="graph" aria-label="Interactive memory constellation">
-    <div class="wrap-narrow">
-      <div class="section-head" style="margin-bottom: 24px;">
-        <h2>Your AI’s memory, alive in one place.</h2>
-        <p>Move your cursor, pull any node, or run <code style="font-family:var(--font-mono);color:var(--ink-soft);font-size:13.5px;">onecontext graph</code> to explore your own local vault.</p>
+  <!-- INTERACTIVE KNOWLEDGE GRAPH -->
+  <section class="section" id="graph">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>See what your AI pulls — and what stays on disk.</h2>
+        <p>Pick a task below or click any memory bubble. OneContext links your rules, workflows, and logs locally so your AI only reads what it needs.</p>
       </div>
-    </div>
 
-    <div class="raw-graph-wrap">
-      <canvas id="demoGraphCanvas" aria-label="Interactive raw memory constellation graph"></canvas>
-      <div class="graph-tip" id="graphTip" aria-hidden="true">
-        <div class="graph-tip-k" id="tipKind"></div>
-        <div class="graph-tip-t" id="tipTitle"></div>
-        <div class="graph-tip-d" id="tipDesc"></div>
-      </div>
-      <div class="graph-dock" role="toolbar" aria-label="Graph controls">
-        <button class="dock-btn" type="button" id="dockSelect" aria-pressed="true" title="Move & pull nodes">
-          <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3.2 2.4L12.6 8.2L8.4 9.1L6.6 13.2L3.2 2.4Z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/></svg>
-        </button>
-        <button class="dock-btn" type="button" id="dockPan" aria-pressed="false" title="Pan canvas">
-          <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M5.5 7.5V3.8a.9.9 0 0 1 1.8 0v2.9m0-3.5a.9.9 0 0 1 1.8 0v3.5m0-2.6a.9.9 0 0 1 1.8 0v3.2m0-1.6a.9.9 0 0 1 1.8 0v3.4a4.2 4.2 0 0 1-4.2 4.2H7.6a3.6 3.6 0 0 1-3.1-1.8L3.1 8.8a.9.9 0 0 1 1.4-1.1l1 1.1" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
-        <span class="dock-sep" aria-hidden="true"></span>
-        <button class="dock-btn" type="button" id="dockZoomIn" title="Zoom in">
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M8 3.5v9M3.5 8h9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-        </button>
-        <button class="dock-btn" type="button" id="dockZoomOut" title="Zoom out">
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3.5 8h9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-        </button>
-        <button class="dock-btn" type="button" id="dockReset" title="Reset view">
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 8a5 5 0 1 0 1.6-3.7M3 2.6v2.6h2.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
+      <div class="graph-shell">
+        <div class="graph-bar">
+          <div class="graph-bar-left">
+            <svg class="brand-mark" style="width:16px;height:16px;" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+              <path d="M 82 10 L 64 10 C 47 10, 38 15, 36 24 C 34 29, 28 31, 19 31 Q 16 31 16 34 L 16 42.5 Q 16 45.5 19 45.5 L 36 45.5 L 36 74 L 19 74 Q 16 74 16 77 L 16 87 Q 16 90 19 90 L 82 90 Q 85 90 85 87 L 85 77 Q 85 74 82 74 L 65 74 C 57 74, 53 69, 53 60 L 53 40 C 53 31, 57 26, 65 26 L 82 26 Q 85 26 85 23 L 85 13 Q 85 10 82 10 Z" fill="#FFFFFF"/>
+            </svg>
+            <span>Try asking your AI:</span>
+          </div>
+          <div class="graph-pills" role="group" aria-label="Sample prompts">
+            <button class="g-pill" type="button" data-gscene="deploy" aria-pressed="true">"Deploy to prod"</button>
+            <button class="g-pill" type="button" data-gscene="fix" aria-pressed="false">"Fix failing test"</button>
+            <button class="g-pill" type="button" data-gscene="chat" aria-pressed="false">"Start a new chat"</button>
+          </div>
+        </div>
+
+        <div class="graph-body">
+          <div class="graph-canvas-wrap">
+            <canvas id="demoGraphCanvas" aria-label="Interactive magnetic constellation memory graph"></canvas>
+            <div class="graph-legend" aria-hidden="true">
+              <span class="gl-item"><span class="gl-dot" style="background:var(--amber)"></span>Index</span>
+              <span class="gl-item"><span class="gl-dot" style="background:var(--calm)"></span>Playbook</span>
+              <span class="gl-item"><span class="gl-dot" style="background:var(--blue)"></span>Memory</span>
+              <span class="gl-item"><span class="gl-dot" style="background:#94a3b8"></span>On disk</span>
+            </div>
+            <span class="graph-hint" aria-hidden="true">Move cursor · Drag nodes · Scroll to zoom</span>
+            <div class="graph-dock" role="toolbar" aria-label="Graph interaction tools">
+              <button class="dock-btn" type="button" id="dockSelect" aria-pressed="true" title="Move & pull nodes">
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3.2 2.4L12.6 8.2L8.4 9.1L6.6 13.2L3.2 2.4Z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/></svg>
+              </button>
+              <button class="dock-btn" type="button" id="dockPan" aria-pressed="false" title="Pan canvas">
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M5.5 7.5V3.8a.9.9 0 0 1 1.8 0v2.9m0-3.5a.9.9 0 0 1 1.8 0v3.5m0-2.6a.9.9 0 0 1 1.8 0v3.2m0-1.6a.9.9 0 0 1 1.8 0v3.4a4.2 4.2 0 0 1-4.2 4.2H7.6a3.6 3.6 0 0 1-3.1-1.8L3.1 8.8a.9.9 0 0 1 1.4-1.1l1 1.1" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+              <span class="dock-sep" aria-hidden="true"></span>
+              <button class="dock-btn" type="button" id="dockZoomIn" title="Zoom in">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M8 3.5v9M3.5 8h9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+              </button>
+              <button class="dock-btn" type="button" id="dockZoomOut" title="Zoom out">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3.5 8h9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+              </button>
+              <button class="dock-btn" type="button" id="dockReset" title="Reset view">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 8a5 5 0 1 0 1.6-3.7M3 2.6v2.6h2.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <aside class="graph-inspector" aria-label="Selected memory details">
+            <div class="gi-top">
+              <span class="gi-type" id="giType">Playbook</span>
+              <span class="gi-status" id="giStatus">Sent to AI</span>
+            </div>
+            <h3 class="gi-title" id="giTitle">Deploy Checklist</h3>
+            <p class="gi-body" id="giBody"></p>
+
+            <div class="gi-rel-group">
+              <div class="gi-rel-head">Connected memories</div>
+              <div class="gi-rel-list" id="giLinks"></div>
+            </div>
+
+            <div class="gi-payoff" id="giPayoff"></div>
+
+            <div class="gi-foot">
+              <span>Explore your own vault</span>
+              <code>onecontext graph</code>
+            </div>
+          </aside>
+        </div>
       </div>
     </div>
   </section>
@@ -1618,25 +1821,25 @@
     const WEB_LINKS = [];
     const PULSES = [];
 
-    for (let i = 0; i < 96; i++) {
+    for (let i = 0; i < 62; i++) {
       const hub = HUBS[i % HUBS.length];
       const ang = rand() * Math.PI * 2;
-      const dist = i < 62 ? (0.05 + rand() * 0.21) : (0.14 + rand() * 0.34);
-      const bx = Math.max(0.05, Math.min(0.95, hub.fx + Math.cos(ang) * dist * 1.25));
-      const by = Math.max(0.06, Math.min(0.88, hub.fy + Math.sin(ang) * dist * 0.92));
+      const dist = i < 40 ? (0.06 + rand() * 0.19) : (0.14 + rand() * 0.28);
+      const bx = Math.max(0.05, Math.min(0.95, hub.fx + Math.cos(ang) * dist * 1.15));
+      const by = Math.max(0.06, Math.min(0.90, hub.fy + Math.sin(ang) * dist * 0.92));
       const isChip = i % 5 === 0;
-      const isBright = i % 8 === 0;
+      const isBright = i % 9 === 0;
       STARS.push({
         hubId: hub.id,
         fx: bx, fy: by,
         x: 0, y: 0, ox: 0, oy: 0, vx: 0, vy: 0,
-        r: isBright ? (4.8 + rand() * 4.2) : (1.5 + rand() * 2.3),
-        depth: 0.35 + rand() * 0.95,
+        r: isBright ? (4.2 + rand() * 3.2) : (1.5 + rand() * 2.2),
+        depth: 0.35 + rand() * 0.9,
         phase: rand() * Math.PI * 2,
         isChip,
         isBright,
-        chipW: 14 + Math.floor(rand() * 18),
-        chipH: 7 + Math.floor(rand() * 8),
+        chipW: 12 + Math.floor(rand() * 14),
+        chipH: 6 + Math.floor(rand() * 6),
         color: isBright ? '#ffffff' : CHIP_COLORS[i % CHIP_COLORS.length]
       });
     }
@@ -2036,23 +2239,41 @@
       if (visible && !document.hidden && !rafId) rafId = requestAnimationFrame(loop);
     }
 
-    const tipEl = document.getElementById('graphTip');
-    const tipKind = document.getElementById('tipKind');
-    const tipTitle = document.getElementById('tipTitle');
-    const tipDesc = document.getElementById('tipDesc');
+    function syncScenePills() {
+      document.querySelectorAll('[data-gscene]').forEach((b) => {
+        b.setAttribute('aria-pressed', String(SCENES[b.dataset.gscene] === selected));
+      });
+    }
 
-    function updateTip(hit, sx, sy) {
-      if (!tipEl) return;
-      if (!hit) { tipEl.classList.remove('on'); return; }
-      tipKind.textContent = `${TYPE_LABEL[hit.type]} · ${hit.status}`;
-      tipKind.style.color = COLORS[hit.type];
-      tipTitle.textContent = hit.title;
-      tipDesc.textContent = hit.body;
-      const left = Math.min(W - 256, Math.max(14, sx + 18));
-      const top = Math.min(H - 130, Math.max(14, sy - 18));
-      tipEl.style.left = left + 'px';
-      tipEl.style.top = top + 'px';
-      tipEl.classList.add('on');
+    function renderInspector() {
+      const n = byId[selected] || HUBS[0];
+      const col = COLORS[n.type];
+      const typeEl = document.getElementById('giType');
+      typeEl.textContent = TYPE_LABEL[n.type];
+      typeEl.style.color = col;
+      typeEl.style.borderColor = col + '55';
+
+      const statusEl = document.getElementById('giStatus');
+      statusEl.textContent = n.status;
+      statusEl.style.color = n.type === 'disk' ? '#94a3b8' : '#34d399';
+
+      document.getElementById('giTitle').textContent = n.title;
+      document.getElementById('giBody').textContent = n.body;
+      document.getElementById('giPayoff').innerHTML = n.payoff;
+
+      const list = document.getElementById('giLinks');
+      list.innerHTML = '';
+      HUB_EDGES.filter((e) => e.source === n.id || e.target === n.id).forEach((e) => {
+        const isOut = e.source === n.id;
+        const other = byId[isOut ? e.target : e.source];
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'gi-link';
+        const relText = isOut ? e.label : (e.label === 'finds' ? 'indexed by' : 'used by');
+        b.innerHTML = `<span class="gi-link-left"><span class="gl-dot" style="background:${COLORS[other.type]}"></span><span>${other.title}</span></span><span class="gi-link-edge">${relText}</span>`;
+        b.addEventListener('click', () => { selected = other.id; syncScenePills(); renderInspector(); drawGraph(false); });
+        list.appendChild(b);
+      });
     }
 
     function hitHub(wx, wy) {
@@ -2091,11 +2312,9 @@
       if (hit) {
         dragHub = hit;
         dragMoved = false;
-        updateTip(null);
       } else {
         panning = true;
         panStart = { sx, sy, cx: cam.x, cy: cam.y };
-        updateTip(null);
       }
       cv.setPointerCapture(ev.pointerId);
     });
@@ -2122,11 +2341,14 @@
       const hit = hitHub(wp.x, wp.y);
       hovered = hit ? hit.id : null;
       cv.style.cursor = tool === 'pan' ? 'grab' : (hit ? 'pointer' : 'crosshair');
-      updateTip(hit, sx, sy);
     });
 
     cv.addEventListener('pointerup', (ev) => {
-      if (dragHub && !dragMoved) selected = dragHub.id;
+      if (dragHub && !dragMoved) {
+        selected = dragHub.id;
+        syncScenePills();
+        renderInspector();
+      }
       dragHub = null;
       panning = false;
       panStart = null;
@@ -2137,8 +2359,16 @@
     cv.addEventListener('pointerleave', () => {
       ptr.active = false;
       if (!dragHub) hovered = null;
-      updateTip(null);
       if (reduceMotion) drawGraph(false);
+    });
+
+    document.querySelectorAll('[data-gscene]').forEach((b) => {
+      b.addEventListener('click', () => {
+        selected = SCENES[b.dataset.gscene] || 'deploy';
+        syncScenePills();
+        renderInspector();
+        drawGraph(false);
+      });
     });
 
     if ('IntersectionObserver' in window) {
@@ -2151,6 +2381,8 @@
 
     window.addEventListener('resize', resizeGraph);
     resizeGraph();
+    syncScenePills();
+    renderInspector();
     startLoop();
   })();
 
