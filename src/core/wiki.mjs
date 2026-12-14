@@ -163,10 +163,16 @@ export function getCompactIndex(vaultDir,maxChars = 9000) {
 }
 export function exportPlaybooksToClaudeSkills(vaultDir,targetSkillsDir) {
   const exported = [];
+  const root = path.resolve(targetSkillsDir);
+  const rootStat = fs.statSync(root,{throwIfNoEntry:false});
+  if (rootStat && !rootStat.isDirectory()) throw new Error('Skills target is not a directory');
+  if (!rootStat) fs.mkdirSync(root,{recursive:true,mode:0o700});
+  const realRoot = fs.realpathSync(root);
   for (const page of listVaultPages(vaultDir,{})) {
     if (page.type !== 'playbook' || page.status !== 'verified') continue;
     const name = 'onecontext-' + page.slug;
-    const file = vaultPath(targetSkillsDir,path.join(name,'SKILL.md'));
+    vaultPath(realRoot,path.join(name,'SKILL.md'));
+    const file = path.join(root,name,'SKILL.md');
     fs.mkdirSync(path.dirname(file),{recursive:true,mode:0o700});
     atomicWrite(file,serializeMarkdownPage({name,description:page.title + (page.triggers.length ? '. Use for ' + page.triggers.join(', ') : '')},page.body));
     exported.push(file);

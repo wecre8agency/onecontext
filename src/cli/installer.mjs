@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 
 export const TARGETS = ['claude', 'codex', 'cursor', 'opencode'];
@@ -216,7 +217,10 @@ function uninstallCursor(ctx, o) {
 function installOpencode(ctx, o) {
   const dir = dirFor.opencode(), file = path.join(dir, 'opencode.json');
   if (o.dry) return { target: 'opencode', notes: [`would merge mcp.onecontext into ${file}`] };
-  if (!fs.existsSync(file) && fs.existsSync(path.join(dir, 'opencode.jsonc'))) return { target: 'opencode', notes: [`${path.join(dir, 'opencode.jsonc')} uses JSONC; add the mcp entry by hand (onecontext mcp)`] };
+  if (!fs.existsSync(file) && fs.existsSync(path.join(dir, 'opencode.jsonc'))) {
+    const { command, args } = mcpCommand(ctx);
+    return { target: 'opencode', status: 'manual', notes: [`${path.join(dir, 'opencode.jsonc')} uses JSONC; left untouched. Add mcp.onecontext: ${JSON.stringify({ type: 'local', command: [command, ...args], enabled: true })}`] };
+  }
   const cfg = readJson(file);
   const { command, args } = mcpCommand(ctx);
   if (!fs.existsSync(file)) cfg.$schema = 'https://opencode.ai/config.json';
@@ -248,6 +252,54 @@ function selected(args, io) {
 const manifestFile = (ctx) => path.join(ctx.home(), 'install-manifest.json');
 function readManifest(ctx) { try { return JSON.parse(fs.readFileSync(manifestFile(ctx), 'utf8')); } catch { return {}; } }
 
+function isCliOnPath(name = 'onecontext') {
+  const dirs = String(process.env.PATH || '').split(path.delimiter).filter(Boolean);
+  const names = process.platform === 'win32' ? [name + '.cmd', name + '.exe', name] : [name];
+  for (const dir of dirs) {
+    for (const n of names) {
+      const candidate = path.join(dir, n);
+      try {
+        const st = fs.statSync(candidate);
+        if (st.isFile() && (process.platform === 'win32' || (st.mode & 0o111) !== 0)) return candidate;
+      } catch { /* missing */ }
+    }
+  }
+  return null;
+}
+
+function isNpxCacheRoot(root) {
+  return String(root || '').includes(path.sep + '_npx' + path.sep);
+}
+
+function ensureGlobalCli(ctx, { dry, out }) {
+  const onPath = isCliOnPath('onecontext');
+  const fromNpx = isNpxCacheRoot(ctx.ROOT);
+  if (dry) {
+    if (!onPath || fromNpx) out('  cli      : would install @wecre8agency/onecontext globally so `onecontext` works on PATH');
+    return { ctx, onPath: !!onPath };
+  }
+  if (onPath && !fromNpx) {
+    out(`  cli      : ready (${onPath})`);
+    return { ctx, onPath: true };
+  }
+  // Never run global npm install inside isolated test runs (ONECONTEXT_HOME set) or when explicitly opted out.
+  if (process.env.ONECONTEXT_HOME || process.env.ONECONTEXT_NO_GLOBAL_INSTALL === '1') {
+    return { ctx, onPath: !!onPath };
+  }
+  const npmBin = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+  const inst = spawnSync(npmBin, ['install', '-g', '@wecre8agency/onecontext'], { encoding: 'utf8', timeout: 45000 });
+  if (inst.status === 0) {
+    const rootRes = spawnSync(npmBin, ['root', '-g'], { encoding: 'utf8', timeout: 10000 });
+    const gRoot = rootRes.status === 0 ? path.join(rootRes.stdout.trim(), '@wecre8agency', 'onecontext') : '';
+    const nextCtx = gRoot && fs.existsSync(path.join(gRoot, 'bin', 'onecontext.mjs')) ? { ...ctx, ROOT: gRoot } : ctx;
+    const nowOnPath = isCliOnPath('onecontext');
+    out(`  cli      : installed globally${nowOnPath ? ` (${nowOnPath})` : ''}`);
+    return { ctx: nextCtx, onPath: !!nowOnPath };
+  }
+  out('  cli      : not installed globally yet (run: npm i -g @wecre8agency/onecontext)');
+  return { ctx, onPath: !!onPath };
+}
+
 export async function cmdInstall(args, io, ctx) {
   const { out, err } = io;
   const dry = !!args.values['dry-run'];
@@ -255,6 +307,10 @@ export async function cmdInstall(args, io, ctx) {
   if (only === null && args.values.only) return 2;
   const projectDir = ctx.projectDirFor(typeof args.values.project === 'string' ? args.values.project : undefined);
   out(`OneContext install${dry ? ' (dry run, nothing is written)' : ''}`);
+
+  // 0. ensure global CLI so `onecontext graph` works on PATH and harness configs never point into temp _npx cache
+  const cliInfo = ensureGlobalCli(ctx, { dry, out });
+  ctx = cliInfo.ctx;
 
   // 1. vaults
   if (dry) out(`  vaults   : would init ${ctx.personalDir()} and ${path.join(projectDir, '.onecontext')}; would index brain micro-skills`);
@@ -290,13 +346,20 @@ export async function cmdInstall(args, io, ctx) {
       const r = await INSTALL[t](ctx, { dry, projectDir });
       if (r.manifest) manifest[t] = r.manifest;
       results.push(r);
-      out(`  ${t.padEnd(8)} : ${dry ? 'plan' : 'wired'}`);
+      out(`  ${t.padEnd(8)} : ${dry ? 'plan' : (r.status || 'wired')}`);
       r.notes.forEach((n) => out(`             - ${n}`));
     } catch (e) { failed++; err(`  ${t.padEnd(8)} : FAILED ${e.message}`); }
   }
   if (!dry && Object.keys(manifest).length) { fs.mkdirSync(ctx.home(), { recursive: true }); writeAtomic(manifestFile(ctx), JSON.stringify(manifest, null, 2) + '\n'); }
   out(results.length ? '\nDone. Restart your LLM tools once; they now recall your local context automatically.' : failed ? '\nNo harness was wired (see the errors above). Existing config was left untouched.' : '\nNo harness detected. Use --only claude,codex,cursor,opencode to force one.');
-  out('Undo anytime: onecontext uninstall');
+  if (cliInfo.onPath) {
+    out('Open graph : onecontext graph');
+    out('Undo       : onecontext uninstall');
+  } else {
+    out('Install CLI: npm i -g @wecre8agency/onecontext');
+    out('Open graph : npx @wecre8agency/onecontext graph');
+    out('Undo       : npx @wecre8agency/onecontext uninstall');
+  }
   return failed ? 1 : 0;
 }
 

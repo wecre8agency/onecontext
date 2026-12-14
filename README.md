@@ -25,8 +25,11 @@ Everything lives **100% locally on your machine** as plain, Obsidian-compatible 
 ## Quick Start
 
 ```bash
-# One command: init vaults, start the 127.0.0.1 daemon, auto-wire every LLM harness found on your machine
-npx @wecre8agency/onecontext install
+# Install globally + init vaults, start the 127.0.0.1 daemon, and auto-wire every LLM harness found
+npm i -g @wecre8agency/onecontext && onecontext install
+
+# Open your local Obsidian-inspired Knowledge Graph UI anytime
+onecontext graph
 ```
 
 `install` detects **Claude Code, Codex, Cursor and OpenCode** and wires each one to your local vaults. Existing settings, hooks, MCP servers and `AGENTS.md` content are preserved, re-running is idempotent, and every OneContext entry is tagged so it can be removed cleanly:

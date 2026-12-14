@@ -217,3 +217,36 @@ test('install starts the loopback daemon unless --no-daemon', () => {
     e.cleanup();
   }
 });
+
+test('install supports symlinked ~/.claude/skills, blocks inner symlink escapes, and marks opencode.jsonc manual', () => {
+  const e = mkEnv();
+  try {
+    const sharedSkills = path.join(e.base, 'shared-skills');
+    fs.mkdirSync(sharedSkills, { recursive: true });
+    fs.writeFileSync(path.join(sharedSkills, 'keep.txt'), 'existing skill data');
+    fs.symlinkSync(sharedSkills, path.join(e.dirs.claude, 'skills'), 'dir');
+    fs.writeFileSync(path.join(e.dirs.opencode, 'opencode.jsonc'), '// comment\n{\n}\n');
+
+    const r = cli(['install', '--no-daemon', '--only', 'claude,opencode'], e.env);
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /claude\s+: wired/);
+    assert.match(r.stdout, /opencode\s+: manual/);
+    assert.ok(fs.existsSync(path.join(sharedSkills, 'onecontext-gmail-otp-fetch', 'SKILL.md')), 'playbook exported through symlinked skills root');
+    assert.equal(fs.readFileSync(path.join(sharedSkills, 'keep.txt'), 'utf8'), 'existing skill data');
+
+    // Uninstall removes only OneContext's exported skills and preserves the symlink and user files.
+    const un = cli(['uninstall', '--only', 'claude'], e.env);
+    assert.equal(un.status, 0, un.stderr);
+    assert.ok(fs.lstatSync(path.join(e.dirs.claude, 'skills')).isSymbolicLink());
+    assert.ok(!fs.existsSync(path.join(sharedSkills, 'onecontext-gmail-otp-fetch')));
+    assert.equal(fs.readFileSync(path.join(sharedSkills, 'keep.txt'), 'utf8'), 'existing skill data');
+
+    // Inner symlink escape inside skills/onecontext-gmail-otp-fetch must still be refused.
+    const outside = path.join(e.base, 'outside');
+    fs.mkdirSync(outside, { recursive: true });
+    fs.symlinkSync(outside, path.join(sharedSkills, 'onecontext-gmail-otp-fetch'), 'dir');
+    const bad = cli(['install', '--no-daemon', '--only', 'claude'], e.env);
+    assert.equal(bad.status, 1);
+    assert.match(bad.stderr, /Vault symlink refused/);
+  } finally { e.cleanup(); }
+});

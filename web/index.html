@@ -1095,7 +1095,7 @@
     .vf-num { font-size: 12.5px; }
     .vf-label, .vf-delta { font-size: 10px; }
     .vf-toggle { padding: 5px 10px; font-size: 11px; }
-    .cmd-btn { max-width: 100%; font-size: 10.5px; gap: 7px; padding: 9px 11px; white-space: nowrap; }
+    .cmd-btn { max-width: 100%; font-size: 10.5px; gap: 7px; padding: 9px 11px; white-space: normal; text-align: left; }
     .cmd-btn .copy-state { padding-left: 7px; font-size: 11px; }
     .flow-strip { grid-template-columns: 1fr; }
     .flow-arrow { transform: rotate(90deg); }
@@ -1150,7 +1150,7 @@
       <div class="hero-actions">
         <button class="cmd-btn" type="button" id="heroCopyBtn" data-copy-install aria-label="Copy install command">
           <span class="prompt">$</span>
-          <span>npx @wecre8agency/onecontext install</span>
+          <span>npm i -g @wecre8agency/onecontext &amp;&amp; onecontext install</span>
           <span class="copy-state" id="heroCopyLabel">Copy</span>
         </button>
         <a class="hero-secondary" href="#graph">
@@ -1479,7 +1479,7 @@
 
 <script>
 (() => {
-  const INSTALL_CMD = 'npx @wecre8agency/onecontext install';
+  const INSTALL_CMD = 'npm i -g @wecre8agency/onecontext && onecontext install';
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
