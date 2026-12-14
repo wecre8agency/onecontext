@@ -79,7 +79,16 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
         res.writeHead(200,{'content-type':mime[path.extname(file)] || 'application/octet-stream','x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-frame-options':'DENY','content-security-policy':csp,'cache-control':'no-store'});
         res.end(fs.readFileSync(file));return;
       }
-      if (method==='GET' && route==='/api/health') return json(200,{ok:true,localOnly:true,host:'127.0.0.1',port:ownPort,pid:process.pid,version:'0.1.0'});
+      if (method==='GET' && route==='/api/health') return json(200,{ok:true,localOnly:true,host:'127.0.0.1',port:ownPort,pid:process.pid,version:'0.2.0'});
+      if (method==='GET' && route==='/api/brain') {
+        // Read-only: the brain and skills are local; importing (network) is CLI-only, never via the daemon.
+        const [brain,reg]=await Promise.all([import('../core/brain.mjs'),import('../core/skills-registry.mjs')]);
+        const skills=reg.listSkills().map(s=>{
+          const full=reg.getSkill(s.id) || s;
+          return {id:s.id,name:s.name,description:s.description || '',source:s.source,origin:s.origin || null,trust:s.trust || null,manualOnly:!!s.manualOnly,intents:s.intents || [],markdown:String(full.markdown || '').slice(0,20000)};
+        });
+        return json(200,{enabled:brain.isBrainEnabled(),version:brain.BRAIN_VERSION,briefMaxChars:brain.BRIEF_MAX_CHARS,skills,intentRules:brain.describeIntentRules()});
+      }
       if (method==='GET' && route==='/api/projects') return json(200,{projects:listProjects(),activeProjectId:active.id});
       if (method==='GET' && route==='/api/stats') {
         const graph=buildGraph(db,{vault:q.projectId ? 'project:'+q.projectId : 'all'});

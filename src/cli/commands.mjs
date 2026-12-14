@@ -12,7 +12,7 @@ import { cmdInstall as runInstall, cmdUninstall as runUninstall } from './instal
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(HERE, '..', '..');
 const DEFAULT_PORT = 41973;
-const VERSION = '0.1.0';
+const VERSION = '0.2.0';
 
 const home = () => path.resolve(process.env.ONECONTEXT_HOME || path.join(os.homedir(), '.onecontext'));
 const personalDir = () => path.join(home(), 'personal');
@@ -96,8 +96,15 @@ Usage: onecontext <command> [options]
   lint [--json]                    Stale anchors, drifted playbooks, orphans, unresolved links
   status [--json]                  Daemon, vault counts, queue, telemetry
   export-skills [--to dir] [--user] [--scope personal|project|all]
+  brief "<prompt>" [--json] [--project dir]
+                                   Deterministic pre-flight brief: intent, gaps, micro-skill, verify cue
+  skill list [--json]              Built-in + imported micro-skills
+  skill add <owner/repo[/path]|url> [--ref main] [--skill name]
+                                   Import SKILL.md files from GitHub (redacted, screened, tagged untrusted)
+  skill remove <id> | skill reindex
+  brain status [--json] | brain enable | brain disable
 
-Env: ONECONTEXT_HOME (default ~/.onecontext), ONECONTEXT_PROJECT_DIR, ONECONTEXT_{CLAUDE,CODEX,CURSOR,OPENCODE}_DIR, ONECONTEXT_PORT (default ${DEFAULT_PORT})`;
+Env: ONECONTEXT_HOME (default ~/.onecontext), ONECONTEXT_PROJECT_DIR, ONECONTEXT_BRAIN=0 (brief off), ONECONTEXT_{CLAUDE,CODEX,CURSOR,OPENCODE}_DIR, ONECONTEXT_PORT (default ${DEFAULT_PORT})`;
 
 // ------------------------------------------------------------------ commands
 /** Idempotent vault bootstrap shared by `init` and `install`. */
@@ -419,6 +426,69 @@ async function cmdExportSkills(args, { out, err }) {
   return 0;
 }
 
+async function cmdBrief(args, { out, err }) {
+  const prompt = args.positionals.join(' ').trim();
+  if (!prompt) { err('brief needs a prompt, e.g. onecontext brief "fix the login test"'); return 2; }
+  const brain = await core('core/brain.mjs');
+  const cwd = typeof args.values.project === 'string' ? path.resolve(args.values.project) : projectDirFor();
+  const b = brain.buildBrief({ prompt, cwd });
+  if (args.values.json) { out(JSON.stringify(b || { brief: null, enabled: brain.isBrainEnabled() }, null, 2)); return 0; }
+  out(b ? b.text : brain.isBrainEnabled() ? 'no brief (nothing to add for this prompt)' : 'brain is disabled (onecontext brain enable)');
+  return 0;
+}
+
+async function cmdSkill(args, { out, err }) {
+  const [sub = 'list', ...rest] = args.positionals;
+  const reg = await core('core/skills-registry.mjs');
+  if (sub === 'list') {
+    const skills = reg.listSkills();
+    if (args.values.json) { out(JSON.stringify(skills, null, 2)); return 0; }
+    for (const s of skills) out(`${s.source.padEnd(8)} ${s.id.padEnd(28)} ${s.description || ''}${s.source === 'imported' ? `  (${s.origin}, untrusted${s.manualOnly ? ', manual-only' : ''})` : ''}`);
+    out(`${skills.length} skill(s) · ${reg.skillsHome()}`);
+    return 0;
+  }
+  if (sub === 'add') {
+    const ref = rest[0];
+    if (!ref) { err('skill add needs owner/repo, owner/repo/path or a github.com URL'); return 2; }
+    const r = await reg.importFromGithub(ref, { ref: typeof args.values.ref === 'string' ? args.values.ref : undefined, skillName: typeof args.values.skill === 'string' ? args.values.skill : undefined });
+    if (args.values.json) { out(JSON.stringify(r, null, 2)); return r.imported.length ? 0 : 1; }
+    out(`imported ${r.imported.length} skill(s) from ${r.origin} (tagged untrusted)`);
+    r.imported.forEach((s) => out(`  + ${s.id}  ${s.from}`));
+    r.skipped.forEach((s) => out(`  - skipped ${s.path}: ${s.reason}`));
+    return r.imported.length ? 0 : 1;
+  }
+  if (sub === 'remove') {
+    if (!rest[0]) { err('skill remove needs an id (see: onecontext skill list)'); return 2; }
+    try { out(`removed ${reg.removeSkill(rest[0]).removed}`); return 0; } catch (e) { err(e.message); return 1; }
+  }
+  if (sub === 'reindex') { const idx = reg.rebuildIndex(); out(`indexed ${idx.skills.length} skill(s) · ${path.join(reg.skillsHome(), 'index.json')}`); return 0; }
+  err(`unknown skill command: ${sub}`);
+  return 2;
+}
+
+async function cmdBrain(args, { out, err }) {
+  const sub = args.positionals[0] || 'status';
+  const brain = await core('core/brain.mjs');
+  if (sub === 'enable' || sub === 'disable') {
+    brain.setBrainEnabled(sub === 'enable');
+    out(`brain ${sub}d${sub === 'enable' && process.env.ONECONTEXT_BRAIN === '0' ? ' (but ONECONTEXT_BRAIN=0 still overrides it in this shell)' : ''}`);
+    return 0;
+  }
+  if (sub !== 'status') { err(`unknown brain command: ${sub}`); return 2; }
+  const reg = await core('core/skills-registry.mjs');
+  const skills = reg.listSkills();
+  const info = {
+    version: brain.BRAIN_VERSION, enabled: brain.isBrainEnabled(), envKillSwitch: process.env.ONECONTEXT_BRAIN === '0',
+    skills: { builtin: skills.filter((s) => s.source === 'builtin').length, imported: skills.filter((s) => s.source === 'imported').length },
+    briefMaxChars: brain.BRIEF_MAX_CHARS, bench: brain.selfBench({ cwd: projectDirFor(), iterations: 5 }),
+  };
+  if (args.values.json) { out(JSON.stringify(info, null, 2)); return 0; }
+  out(`brain ${info.version}  ${info.enabled ? 'enabled' : 'disabled'}${info.envKillSwitch ? ' (ONECONTEXT_BRAIN=0)' : ''}`);
+  out(`skills : ${info.skills.builtin} built-in, ${info.skills.imported} imported`);
+  out(`bench  : p50 ${info.bench.p50} ms, p95 ${info.bench.p95} ms over ${info.bench.runs} warm briefs (cap ${info.briefMaxChars} chars)`);
+  return 0;
+}
+
 const installCtx = () => ({
   ROOT, home, personalDir, projectDirFor, core, initVaults,
   startDaemon: (io) => cmdDaemon({ positionals: ['start'], values: {} }, io),
@@ -439,7 +509,7 @@ const OPTIONS = {
   type: { type: 'string' }, scope: { type: 'string' }, status: { type: 'string' }, slug: { type: 'string' }, dir: { type: 'string' },
   domain: { type: 'string' }, limit: { type: 'string' }, to: { type: 'string' }, port: { type: 'string' },
   user: { type: 'boolean' }, json: { type: 'boolean' }, apply: { type: 'boolean' }, 'dry-run': { type: 'boolean' },
-  only: { type: 'string' }, project: { type: 'string' }, 'no-daemon': { type: 'boolean' },
+  only: { type: 'string' }, project: { type: 'string' }, 'no-daemon': { type: 'boolean' }, ref: { type: 'string' }, skill: { type: 'string' },
   'no-seed': { type: 'boolean' }, quiet: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
 };
 
@@ -455,6 +525,7 @@ export async function main(argv = process.argv.slice(2), ioOverride) {
   const table = {
     init: cmdInit, install: cmdInstall, uninstall: cmdUninstall, mcp: cmdMcp, daemon: cmdDaemon, open: cmdOpen, 'install-plugin': cmdInstallPlugin, teach: cmdTeach,
     search: cmdSearch, lint: cmdLint, status: cmdStatus, 'export-skills': cmdExportSkills,
+    brief: cmdBrief, skill: cmdSkill, skills: cmdSkill, brain: cmdBrain,
   };
   const fn = table[cmd];
   if (!fn) { io.err(`unknown command: ${cmd}\n`); io.out(HELP); return 2; }

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // UserPromptSubmit: (1) recall matching playbooks/knowledge as factual,
-// cache-safe additionalContext; (2) detect user teaching and enqueue it async.
+// cache-safe additionalContext; (2) a deterministic Brain brief (intent, gaps, micro-skill, verify cue);
+// (3) detect user teaching and enqueue it async.
 import {
   runHook, searchKnowledge, formatHits, hostsIn, enqueue, redact, loadCore, readState, writeState, clip, findProjectDir,
 } from './hook-runner.mjs';
@@ -18,7 +19,7 @@ function localTeaching(prompt) {
   return hit && prompt.trim().length >= 24;
 }
 
-await runHook('user-prompt-submit', async (input) => {
+await runHook('user-prompt-submit', async (input, ctx) => {
   const prompt = String(input.prompt || '');
   const cwd = input.cwd || process.cwd();
   if (!prompt.trim() || prompt.trim().startsWith('/')) return;
@@ -47,11 +48,29 @@ await runHook('user-prompt-submit', async (input) => {
     header: 'OneContext local notes matching this request (taught by the user earlier; secrets are redacted):',
     maxChars: 2600, stepMax: 6,
   });
-  if (fresh.length) {
+
+  // ---- brain brief: deterministic, advisory, never blocks (lazy-loaded; skipped for teaching prompts)
+  let brief = null;
+  if (!isTeaching && ctx && ctx.left() > 600 && process.env.ONECONTEXT_BRAIN !== '0') {
+    try {
+      const brain = await loadCore('core/brain.mjs');
+      if (brain?.buildBrief) {
+        brief = brain.buildBrief({
+          prompt, cwd, sessionId: input.session_id || null, state,
+          deadlineMs: Math.max(5, Math.min(90, ctx.left() - 500)),
+        });
+      }
+    } catch { brief = null; }
+  }
+
+  if (fresh.length || brief) {
     writeState(input.session_id, {
       ...state,
-      injected: [...new Set([...injected, ...fresh.map((h) => h.id)])].slice(-40),
-      active: { ...(state.active || {}), ...Object.fromEntries(fresh.map((h) => [h.id, h.title])) },
+      ...(fresh.length ? {
+        injected: [...new Set([...injected, ...fresh.map((h) => h.id)])].slice(-40),
+        active: { ...(state.active || {}), ...Object.fromEntries(fresh.map((h) => [h.id, h.title])) },
+      } : {}),
+      ...(brief ? { lastIntent: brief.intent, briefedRepoHash: brief.repoHash } : {}),
     });
   }
 
@@ -70,6 +89,8 @@ await runHook('user-prompt-submit', async (input) => {
     });
   }
 
-  if (!additionalContext) return;
-  return { hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext } };
+  // The deterministic brief goes first so the variable recall text never shifts it.
+  const context = [brief?.text, additionalContext].filter(Boolean).join('\n\n');
+  if (!context) return;
+  return { hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: context } };
 }, { budgetMs: 3200 });

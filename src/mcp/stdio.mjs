@@ -9,8 +9,9 @@ import { openIndexDb, syncAllVaults, syncVaultToDb, searchPages, buildGraph } fr
 import { runLint } from '../core/compiler.mjs';
 import { slugify } from '../core/markdown.mjs';
 import { redactText } from '../core/redactor.mjs';
+import { buildBrief } from '../core/brain.mjs';
 
-const VERSION = '0.1.0';
+const VERSION = '0.2.0';
 const PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 const INDEX_URI = 'onecontext://index';
 
@@ -80,6 +81,19 @@ const TOOLS = [
         type: { type: 'string', enum: ['playbook', 'knowledge'] }, scope: { type: 'string', enum: ['personal', 'project'] },
         domains: { type: 'array', items: { type: 'string' } }, triggers: { type: 'array', items: { type: 'string' } },
         tags: { type: 'array', items: { type: 'string' } }, gotchas: { type: 'array', items: { type: 'string' } },
+      },
+    },
+  },
+  {
+    name: 'onecontext_brief',
+    description: 'Deterministic pre-flight brief for a task: intent, ambiguity gaps, the best matching micro-skill and a verify cue. Call at task start (alongside onecontext_recall); it is advisory, local and read-only.',
+    annotations: { readOnlyHint: true },
+    inputSchema: {
+      type: 'object', required: ['prompt'], additionalProperties: false,
+      properties: {
+        prompt: { type: 'string', description: 'The user request, verbatim.' },
+        cwd: { type: 'string', description: 'Working directory of the task (defaults to the project directory).' },
+        format: { type: 'string', enum: ['text', 'json'] },
       },
     },
   },
@@ -161,13 +175,22 @@ function toolTeach(a) {
   return json({ saved: page.id, file: page.filePath, status: page.status });
 }
 
+function toolBrief(a) {
+  const prompt = String(a.prompt ?? '');
+  if (!prompt.trim()) return fail('prompt is required');
+  const cwd = typeof a.cwd === 'string' && a.cwd.trim() ? path.resolve(a.cwd) : resolveProjectDir();
+  const brief = buildBrief({ prompt, cwd });
+  if (a.format === 'json') return json(brief || { brief: null, reason: 'nothing to add (chatter, slash command, brain disabled, or no actionable intent)' });
+  return text(brief ? brief.text : 'No brief: nothing to add for this prompt. Proceed directly.');
+}
+
 async function toolLint(a) {
   const dir = resolveProjectDir(a.projectDir);
   const report = await withDb(async (db) => { syncAllVaults(db, dir); return runLint(db, { projectDir: dir }); });
   return json(report);
 }
 
-const HANDLERS = { onecontext_recall: toolRecall, onecontext_read: toolRead, onecontext_teach: toolTeach, onecontext_lint: toolLint };
+const HANDLERS = { onecontext_recall: toolRecall, onecontext_read: toolRead, onecontext_teach: toolTeach, onecontext_brief: toolBrief, onecontext_lint: toolLint };
 
 // ------------------------------------------------------------------ resources
 function readIndex() {
@@ -198,7 +221,7 @@ export async function handleMessage(msg) {
         protocolVersion: PROTOCOLS.includes(params.protocolVersion) ? params.protocolVersion : PROTOCOLS[0],
         capabilities: { tools: { listChanged: false }, resources: { listChanged: false, subscribe: false } },
         serverInfo: { name: 'onecontext', version: VERSION },
-        instructions: 'Call onecontext_recall before non-trivial tasks and follow verified playbooks. Call onecontext_teach when the user teaches a repeatable flow. Never pass secrets.',
+        instructions: 'At task start call onecontext_brief (intent, gaps, micro-skill, verify cue) and onecontext_recall, then follow verified playbooks; the brief is advisory. Call onecontext_teach when the user teaches a repeatable flow. Never pass secrets.',
       });
       case 'ping': return isNote ? null : ok(id, {});
       case 'tools/list': return ok(id, { tools: TOOLS });

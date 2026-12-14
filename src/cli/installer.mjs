@@ -148,6 +148,7 @@ function installCodex(ctx, o) {
   else { writeAtomic(cfg, upsertBlock(src, TOML_START, TOML_END, table.join('\n'))); notes.push(`[mcp_servers.onecontext] in ${cfg}`); }
   const directive = [
     '## OneContext (local context)',
+    '- At task start, call MCP tool `onecontext_brief` with the user request: it returns intent, gaps, the matching micro-skill and a verify cue (advisory).',
     '- Before any non-trivial task, call MCP tool `onecontext_recall` with the task (and `domain` if a website is involved); follow returned verified playbooks.',
     '- When the user teaches a repeatable flow or fix, call `onecontext_teach` once. Never include secrets or OTPs.',
   ].join('\n');
@@ -170,6 +171,7 @@ function uninstallCodex(ctx, o) {
 
 function cursorRule(ctx) {
   return `---\ndescription: OneContext local context and playbooks\nalwaysApply: true\n---\n${RULE_MARK}\n` +
+    'At task start, call the `onecontext_brief` MCP tool with the user request for intent, gaps, the matching micro-skill and a verify cue (advisory).\n' +
     'Before any non-trivial task, call the `onecontext_recall` MCP tool with the task (and the website domain if relevant) and follow returned verified playbooks.\n' +
     'When the user teaches a repeatable flow or fix, call `onecontext_teach` once. Never include secrets or OTPs.\n';
 }
@@ -253,11 +255,16 @@ export async function cmdInstall(args, io, ctx) {
   out(`OneContext install${dry ? ' (dry run, nothing is written)' : ''}`);
 
   // 1. vaults
-  if (dry) out(`  vaults   : would init ${ctx.personalDir()} and ${path.join(projectDir, '.onecontext')}`);
+  if (dry) out(`  vaults   : would init ${ctx.personalDir()} and ${path.join(projectDir, '.onecontext')}; would index brain micro-skills`);
   else {
     const r = await ctx.initVaults(projectDir, { project: path.resolve(projectDir) !== os.homedir() });
     out(`  vaults   : personal ${r.personal}`);
     if (r.projectVault) out(`             project  ${r.projectVault}  (${r.indexed} pages indexed)`);
+    try {
+      const reg = await ctx.core('core/skills-registry.mjs');
+      const idx = reg.rebuildIndex();
+      out(`  brain    : ${idx.skills.length} micro-skills indexed (${path.join(reg.skillsHome(), 'index.json')})`);
+    } catch (e) { out(`  brain    : skill index not built (${e.message})`); }
   }
 
   // 2. daemon

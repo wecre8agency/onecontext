@@ -216,6 +216,34 @@ textarea#editor:focus{border-color:var(--accent)}
 #lintPop .grp>b{font-weight:600;color:var(--text2)}
 #lintPop button.lk{display:block;width:100%;text-align:left;border:0;background:transparent;color:var(--text2);padding:4px 6px;border-radius:6px;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #lintPop button.lk:hover{background:var(--hover);color:var(--text)}
+/* ---------- brain drawer (read-only) ---------- */
+.drawer{position:fixed;z-index:21;top:0;right:0;bottom:0;width:min(460px,100vw);background:var(--panel);border-left:1px solid var(--line);box-shadow:var(--shadow);display:none;flex-direction:column}
+.drawer.on{display:flex}
+.drawer header{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.drawer header h3{margin:0;font-size:15px;font-weight:600;flex:1;display:flex;align-items:center;gap:8px}
+.drawer header h3 em{font-style:normal;font-family:var(--mono);font-size:11.5px;color:var(--muted);font-weight:400}
+.drawer .state{font-size:11.5px;border-radius:999px;padding:2px 9px;border:1px solid var(--line);color:var(--muted)}
+.drawer .state.on{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%,transparent)}
+.drawer .tabs{display:flex;gap:4px;padding:8px 16px 0}
+.drawer .tabs button{border:0;background:transparent;color:var(--muted);padding:6px 10px;border-radius:7px 7px 0 0;font-size:13px;border-bottom:2px solid transparent}
+.drawer .tabs button[aria-selected="true"]{color:var(--text);border-bottom-color:var(--accent)}
+.drawer .body{overflow:auto;padding:10px 16px 24px;flex:1;min-height:0}
+.drawer .hint{color:var(--muted);font-size:12.5px;margin:4px 0 12px}
+.drawer details{border:1px solid var(--line);border-radius:10px;margin:0 0 8px;background:var(--bg)}
+.drawer summary{cursor:pointer;list-style:none;padding:9px 12px;display:flex;flex-direction:column;gap:3px}
+.drawer summary::-webkit-details-marker{display:none}
+.drawer summary b{font-family:var(--mono);font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}
+.drawer summary span{color:var(--text2);font-size:12.5px}
+.drawer .badge{font-style:normal;font-family:var(--ui);font-size:10.5px;font-weight:500;border-radius:999px;padding:1px 7px;background:var(--accent-soft);color:var(--accent)}
+.drawer .badge.imported{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.drawer details .md{padding:0 12px 10px;font-size:13px;border-top:1px solid var(--line)}
+.drawer .rule{border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin:0 0 8px;background:var(--bg)}
+.drawer .rule b{font-family:var(--mono);font-size:13px}
+.drawer .rule small{color:var(--muted);margin-left:6px}
+.drawer .rule ul{margin:6px 0 0;padding-left:18px;color:var(--text2);font-size:12.5px}
+.drawer .rule details{border:0;background:transparent;margin:4px 0 0}
+.drawer .rule summary{padding:4px 0}
+.drawer .rule code{font-size:11px;word-break:break-all;color:var(--muted)}
 #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(14px);background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:8px 16px;font-size:13px;box-shadow:var(--shadow);z-index:40;opacity:0;pointer-events:none;transition:all .18s}
 #toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 
@@ -248,6 +276,7 @@ textarea#editor:focus{border-color:var(--accent)}
     <button data-mode="md" aria-pressed="false">MD</button>
   </div>
   <div class="spacer"></div>
+  <button id="brainBtn" class="pill" aria-haspopup="dialog" aria-controls="brain">Brain</button>
   <button id="lintBtn" class="pill hide-s">Lint</button>
   <button id="teachBtn" class="pill accent">+ Teach</button>
   <button id="exportBtn" class="pill hide-s">Export Skills</button>
@@ -319,6 +348,11 @@ textarea#editor:focus{border-color:var(--accent)}
 </div>
 <div id="localPop" class="pop" role="dialog" aria-label="Privacy"></div>
 <div id="lintPop" class="pop" role="dialog" aria-label="Lint report"></div>
+<aside id="brain" class="drawer" role="dialog" aria-label="OneContext Brain (read-only)">
+  <header><h3>Brain <em id="brainVer"></em></h3><span id="brainState" class="state"></span><button id="brainClose" class="icon" aria-label="Close Brain">✕</button></header>
+  <div class="tabs" role="tablist"><button role="tab" data-btab="skills" aria-selected="true">Skills</button><button role="tab" data-btab="intents" aria-selected="false">Intent rules</button></div>
+  <div id="brainBody" class="body"></div>
+</aside>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
 'use strict';
@@ -1115,7 +1149,7 @@ function pickQ(i) { const n = qItems[i]; if (!n) return; closeOverlays(); go(n.i
 /* ------------------------------------------ 7. modals & popovers */
 function closeOverlays() {
   $('#scrim').classList.remove('on');
-  $$('.modal.on,.pop.on').forEach((m) => m.classList.remove('on'));
+  $$('.modal.on,.pop.on,.drawer.on').forEach((m) => m.classList.remove('on'));
 }
 function openTeach(pre = {}) {
   closeOverlays();
@@ -1193,6 +1227,32 @@ async function runLintUi() {
     await reloadAll({ keepSel: true });
   } catch (e) { el.innerHTML = `<h4>Lint</h4><p>${esc(e.message)}</p>`; }
 }
+/* Brain drawer: read-only view of micro-skills and intent rules (GET /api/brain). */
+const BrainUi = { data: null, tab: 'skills' };
+function renderBrain() {
+  const d = BrainUi.data, body = $('#brainBody');
+  $$('#brain [data-btab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.btab === BrainUi.tab)));
+  if (!d) { body.innerHTML = '<p class="hint">Loading…</p>'; return; }
+  $('#brainVer').textContent = 'v' + d.version;
+  const st = $('#brainState'); st.textContent = d.enabled ? 'enabled' : 'disabled'; st.classList.toggle('on', !!d.enabled);
+  if (BrainUi.tab === 'intents') {
+    body.innerHTML = '<p class="hint">Deterministic rule table (English, Hinglish, Devanagari). The highest weighted match wins; ties follow this order.</p>' +
+      d.intentRules.map((r) => `<div class="rule"><b>${esc(r.intent)}</b><small>weight ${esc(r.weight)}</small><ul>${r.examples.map((x) => `<li>${esc(x)}</li>`).join('')}</ul><details><summary><span>patterns</span></summary>${r.patterns.map((p) => `<div><code>${esc(p)}</code></div>`).join('')}</details></div>`).join('');
+    return;
+  }
+  const builtin = d.skills.filter((x) => x.source === 'builtin').length;
+  body.innerHTML = `<p class="hint">${builtin} built-in · ${d.skills.length - builtin} imported. Import with <code>onecontext skill add owner/repo</code>; imported skills are untrusted and weighted lower.</p>` +
+    d.skills.map((k) => `<details><summary><b>${esc(k.name)}<i class="badge ${k.source === 'imported' ? 'imported' : ''}">${k.source === 'imported' ? 'imported · untrusted' : 'built-in'}</i></b><span>${esc(k.description)}</span>${k.source === 'imported' && k.origin ? `<span style="font-family:var(--mono);font-size:11px;color:var(--faint)">${esc(k.origin)}</span>` : ''}</summary><div class="md">${renderMarkdown(k.markdown)}</div></details>`).join('');
+}
+async function openBrain() {
+  closeOverlays();
+  $('#scrim').classList.add('on'); $('#brain').classList.add('on');
+  renderBrain();
+  $('#brainClose').focus();
+  try { BrainUi.data = await api('GET', '/api/brain'); renderBrain(); }
+  catch (e) { $('#brainBody').innerHTML = `<p class="hint">Brain unavailable: ${esc(e.message)}</p>`; }
+}
+
 async function exportSkills() {
   try {
     const body = {};
@@ -1279,6 +1339,9 @@ $('#scrim').onclick = closeOverlays;
 $('#localBtn').onclick = (e) => { e.stopPropagation(); showLocal(); };
 $('#lintBtn').onclick = (e) => { e.stopPropagation(); runLintUi(); };
 $('#exportBtn').onclick = exportSkills;
+$('#brainBtn').onclick = (e) => { e.stopPropagation(); openBrain(); };
+$('#brainClose').onclick = closeOverlays;
+$('#brain .tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-btab]'); if (!b) return; BrainUi.tab = b.dataset.btab; renderBrain(); });
 $('#lintPop').addEventListener('click', (e) => {
   const b = e.target.closest('[data-lint]'); if (!b) return;
   const x = window.__lintItems[Number(b.dataset.lint)];
@@ -1318,7 +1381,7 @@ document.addEventListener('keydown', (e) => {
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
   if (mod && e.key.toLowerCase() === 'k') { e.preventDefault(); openSearch(); }
   else if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); if (S.edit) savePage(); }
-  else if (e.key === 'Escape') { if ($('.modal.on,.pop.on')) closeOverlays(); else if (S.edit && !S.dirty) { S.edit = false; renderDoc(); } }
+  else if (e.key === 'Escape') { if ($('.modal.on,.pop.on,.drawer.on')) closeOverlays(); else if (S.edit && !S.dirty) { S.edit = false; renderDoc(); } }
   else if (e.altKey && e.key === 'ArrowLeft') { e.preventDefault(); goBack(); }
   else if (e.altKey && e.key === 'ArrowRight') { e.preventDefault(); goFwd(); }
   else if (e.key === '/' && !typing) { e.preventDefault(); openSearch(); }
