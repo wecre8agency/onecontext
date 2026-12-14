@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>OneContext — OneContext saves tokens. Best output. One shot.</title>
-<meta name="description" content="Local-first Markdown memory, self-healing playbooks, and cache-safe token firewall for Claude Code, Codex, Cursor, and OpenCode. OneContext saves tokens locally on 127.0.0.1." />
+<meta name="description" content="Local-first persistent memory, intelligent context optimization, and reusable playbooks for Claude Code, Codex, Cursor, and OpenCode. 100% local on 127.0.0.1." />
 <link rel="canonical" href="https://onecontext.wecre8agency.com/" />
 <link rel="icon" type="image/svg+xml" href="favicon.svg" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -13,36 +13,37 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://onecontext.wecre8agency.com/" />
 <meta property="og:title" content="OneContext — OneContext saves tokens. Best output. One shot." />
-<meta property="og:description" content="100% local Markdown memory, procedural playbooks, and cache-safe token firewall for Claude Code, Codex, Cursor, and OpenCode." />
+<meta property="og:description" content="100% local persistent memory, context optimization, and reusable playbooks for Claude Code, Codex, Cursor, and OpenCode." />
 <meta name="twitter:card" content="summary" />
 <meta name="twitter:title" content="OneContext — Local-First Agent Memory" />
-<meta name="twitter:description" content="Install once. Every AI harness remembers your flows and saves tokens on 127.0.0.1." />
+<meta name="twitter:description" content="Install once. Every AI agent remembers your context and saves up to 99% tokens locally." />
 <style>
   :root {
-    --bg: #ffffff;
-    --surface: #fafafa;
-    --surface-2: #f4f4f5;
-    --line: #e4e4e7;
-    --line-strong: #d4d4d8;
-    --ink: #0a0a0b;
-    --ink-soft: #27272a;
-    --muted: #52525b;
-    --display-muted: #a1a1aa;
-    --faint: #63636e;
-    --saved: #047857;
-    --saved-bright: #059669;
-    --saved-bg: #ecfdf5;
-    --saved-line: #a7f3d0;
-    --raw: #be123c;
-    --raw-bg: #fff1f2;
-    --raw-line: #fecdd3;
+    --bg: #050506;
+    --surface: #0a0a0d;
+    --surface-2: #111116;
+    --surface-3: #18181f;
+    --line: rgba(255, 255, 255, 0.09);
+    --line-strong: rgba(255, 255, 255, 0.16);
+    --ink: #fafafa;
+    --ink-soft: #d4d4d8;
+    --muted: #a1a1aa;
+    --display-muted: #71717a;
+    --faint: #787886;
+    --saved: #34d399;
+    --saved-bright: #10b981;
+    --saved-bg: rgba(16, 185, 129, 0.10);
+    --saved-line: rgba(52, 211, 153, 0.30);
+    --raw: #fb7185;
+    --raw-bg: rgba(244, 63, 94, 0.10);
+    --raw-line: rgba(251, 113, 133, 0.30);
     --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "SF Pro Display", "Segoe UI", sans-serif;
     --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   }
 
   * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
+  html { scroll-behavior: smooth; color-scheme: dark; }
   html, body {
     margin: 0;
     padding: 0;
@@ -64,14 +65,14 @@
     padding: 0;
     transition: transform 140ms var(--ease-out), background 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
   }
-  button:active, .btn-dark:active, .btn-light:active { transform: scale(0.97); }
-  a:focus-visible, button:focus-visible, .g-node:focus-visible {
-    outline: 2px solid var(--ink);
+  button:active, .btn-light-cta:active, .btn-ghost-cta:active { transform: scale(0.97); }
+  a:focus-visible, button:focus-visible {
+    outline: 2px solid var(--saved);
     outline-offset: 2px;
-    border-radius: 3px;
+    border-radius: 4px;
   }
 
-  /* ================= SWISS BLUEPRINT PAGE FRAME ================= */
+  /* ================= DARK ARCHITECTURAL STUDIO FRAME ================= */
   .page-shell {
     position: relative;
     min-height: 100%;
@@ -85,7 +86,6 @@
     border-right: 1px solid var(--line);
     background: var(--bg);
   }
-  /* Subtle hatched outer side gutters on wide screens (Selecta blueprint style) */
   @media (min-width: 1180px) {
     .page-shell::before,
     .page-shell::after {
@@ -99,9 +99,8 @@
       background-image: repeating-linear-gradient(
         -45deg,
         transparent 0 5px,
-        #ededf0 5px 6px
+        rgba(255, 255, 255, 0.045) 5px 6px
       );
-      opacity: 0.78;
       z-index: 0;
       border-top: 1px solid var(--line);
     }
@@ -109,13 +108,13 @@
     .page-shell::after { right: 10px; border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
   }
 
-  /* Corner registration pins (tiny 7x7 white squares at structural grid intersections) */
+  /* Corner registration pins */
   .pin {
     position: absolute;
     width: 7px;
     height: 7px;
-    background: #ffffff;
-    border: 1px solid #d4d4d8;
+    background: #0d0d11;
+    border: 1px solid rgba(255, 255, 255, 0.22);
     z-index: 5;
     pointer-events: none;
   }
@@ -124,7 +123,7 @@
   .pin.bl { bottom: -4px; left: -4px; }
   .pin.br { bottom: -4px; right: -4px; }
 
-  /* Horizontal hatched architectural band between sections */
+  /* Horizontal dark hatched architectural band */
   .hatch-band {
     position: relative;
     height: 22px;
@@ -132,8 +131,8 @@
     border-bottom: 1px solid var(--line);
     background-image: repeating-linear-gradient(
       -45deg,
-      #ffffff 0 5px,
-      #ececef 5px 6px
+      #050506 0 5px,
+      rgba(255, 255, 255, 0.055) 5px 6px
     );
   }
 
@@ -142,9 +141,9 @@
     position: sticky;
     top: 0;
     z-index: 40;
-    background: rgba(255, 255, 255, 0.90);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    background: rgba(5, 5, 6, 0.86);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
     border-bottom: 1px solid var(--line);
   }
   .nav-inner {
@@ -188,31 +187,30 @@
     font-weight: 500;
     color: var(--ink);
     padding: 7px 16px;
-    background: #ffffff;
+    background: var(--surface-2);
     border: 1px solid var(--line-strong);
     border-radius: 5px;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-    transition: border-color 150ms ease, background 150ms ease;
   }
-  .btn-nav:hover { border-color: var(--ink); background: var(--surface); }
+  .btn-nav:hover { border-color: rgba(255, 255, 255, 0.45); background: var(--surface-3); }
 
-  /* ================= HERO (BLUEPRINT DOT-GRID + HALFTONE RING) ================= */
+  /* ================= HERO (OBSIDIAN BLUEPRINT DOT GRID + STREAMLINE + EVOLUTION) ================= */
   .hero {
     position: relative;
-    padding: 68px 28px 0;
+    padding: 66px 28px 0;
     text-align: center;
-    background-image: radial-gradient(#e4e4e7 1px, transparent 1px);
-    background-size: 20px 20px;
-    background-position: 0 0;
+    background:
+      radial-gradient(64% 48% at 50% 0%, rgba(16, 185, 129, 0.08) 0%, transparent 68%),
+      radial-gradient(rgba(255, 255, 255, 0.085) 1px, transparent 1px);
+    background-size: 100% 100%, 20px 20px;
     overflow: hidden;
   }
   .hero-badge {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    padding: 3px 10px 3px 4px;
-    background: #ffffff;
-    border: 1px solid var(--line);
+    padding: 3px 11px 3px 4px;
+    background: var(--surface-2);
+    border: 1px solid var(--line-strong);
     border-radius: 4px;
     margin-bottom: 22px;
     font-family: var(--font-mono);
@@ -223,11 +221,11 @@
   }
   .hero-badge strong {
     background: var(--ink);
-    color: #ffffff;
+    color: #050506;
     padding: 2px 6px;
     border-radius: 3px;
     font-size: 9.5px;
-    font-weight: 600;
+    font-weight: 700;
     letter-spacing: 0.08em;
   }
   .hero h1 {
@@ -251,7 +249,6 @@
     line-height: 1.55;
   }
 
-  /* Crisp Selecta-style dual rectangular CTA row */
   .hero-ctas {
     display: inline-flex;
     align-items: center;
@@ -260,48 +257,45 @@
     gap: 10px;
     margin-bottom: 18px;
   }
-  .btn-dark {
+  .btn-light-cta {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
-    background: var(--ink);
-    color: #ffffff;
+    background: #fafafa;
+    color: #050506;
     font-size: 13px;
-    font-weight: 500;
+    font-weight: 600;
     padding: 10px 20px;
     border-radius: 5px;
-    border: 1px solid var(--ink);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+    border: 1px solid #fafafa;
     white-space: nowrap;
   }
-  .btn-dark:hover { background: #1f1f23; }
-  .btn-light {
+  .btn-light-cta:hover { background: #ffffff; box-shadow: 0 0 24px rgba(255, 255, 255, 0.14); }
+  .btn-ghost-cta {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
-    background: #ffffff;
+    background: var(--surface-2);
     color: var(--ink);
     font-size: 13px;
     font-weight: 500;
     padding: 10px 20px;
     border-radius: 5px;
     border: 1px solid var(--line-strong);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
     white-space: nowrap;
   }
-  .btn-light:hover { border-color: var(--ink); background: var(--surface); }
+  .btn-ghost-cta:hover { border-color: rgba(255, 255, 255, 0.42); background: var(--surface-3); }
 
-  /* Compact CLI command pill right under buttons */
   .cli-bar {
     display: inline-flex;
     align-items: center;
     gap: 12px;
     max-width: 100%;
     padding: 6px 8px 6px 14px;
-    background: #ffffff;
-    border: 1px solid var(--line);
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
     border-radius: 6px;
     margin-bottom: 10px;
   }
@@ -313,7 +307,7 @@
     overflow-x: auto;
   }
   .cli-bar code i {
-    color: var(--display-muted);
+    color: var(--saved);
     font-style: normal;
     margin-right: 7px;
   }
@@ -324,13 +318,13 @@
     color: var(--ink);
     padding: 4px 10px;
     background: var(--surface-2);
-    border: 1px solid var(--line);
+    border: 1px solid var(--line-strong);
     border-radius: 4px;
     white-space: nowrap;
   }
-  .cli-copy:hover { border-color: var(--ink); background: #ffffff; }
+  .cli-copy:hover { border-color: var(--ink); background: var(--surface-3); }
 
-  /* Hero Streamline Flow Stage (Clean Left Chaos -> Center OneContext -> Right Saved Output) */
+  /* Hero Streamline Flow Stage (Obsidian Glass) */
   .halftone-stage {
     position: relative;
     width: 100%;
@@ -342,8 +336,8 @@
     position: relative;
     width: 100%;
     height: 224px;
-    background: rgba(255, 255, 255, 0.78);
-    border: 1px solid var(--line);
+    background: rgba(10, 10, 13, 0.88);
+    border: 1px solid var(--line-strong);
     border-radius: 8px;
     overflow: hidden;
   }
@@ -365,8 +359,8 @@
     align-items: center;
     gap: 8px;
     padding: 5px 10px;
-    background: #ffffff;
-    border: 1px solid var(--line);
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
     border-radius: 5px;
     font-family: var(--font-mono);
     font-size: 10.5px;
@@ -379,7 +373,7 @@
   .ht-chip.raw b { color: var(--raw); }
   .ht-toggle {
     display: inline-flex;
-    background: #ffffff;
+    background: var(--surface);
     border: 1px solid var(--line-strong);
     border-radius: 5px;
     padding: 2px;
@@ -393,32 +387,32 @@
     color: var(--muted);
   }
   .ht-toggle button.on {
-    background: var(--ink);
-    color: #ffffff;
-    font-weight: 500;
+    background: #fafafa;
+    color: #050506;
+    font-weight: 600;
   }
 
-  /* Subtle Home-Page Evolution Strip (grounded cleanly at the base of the hero) */
+  /* Subtle White-on-Black Evolution Strip at Hero Base */
   .hero-evo {
     margin: 26px auto 0;
-    padding: 20px 0 22px;
+    padding: 22px 0 26px;
     max-width: 960px;
     border-top: 1px dashed var(--line-strong);
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 10px;
+    gap: 11px;
   }
   .hero-evo-img {
     display: block;
     width: 100%;
-    max-width: 340px;
+    max-width: 360px;
     height: auto;
-    mix-blend-mode: multiply;
-    opacity: 0.62;
+    mix-blend-mode: lighten;
+    opacity: 0.72;
     transition: opacity 220ms ease;
   }
-  .hero-evo:hover .hero-evo-img { opacity: 0.94; }
+  .hero-evo:hover .hero-evo-img { opacity: 0.98; }
   .hero-evo-cap {
     display: inline-flex;
     align-items: center;
@@ -431,26 +425,19 @@
     color: var(--faint);
   }
   .hero-evo-cap s {
-    color: var(--display-muted);
-    text-decoration-color: rgba(190, 18, 60, 0.45);
+    color: #52525b;
+    text-decoration-color: rgba(251, 113, 133, 0.55);
   }
-  .hero-evo-cap b {
-    color: var(--ink);
-    font-weight: 600;
-  }
-  .hero-evo-cap em {
-    font-style: normal;
-    color: var(--saved);
-    font-weight: 600;
-  }
+  .hero-evo-cap b { color: var(--ink); font-weight: 600; }
+  .hero-evo-cap em { font-style: normal; color: var(--saved); font-weight: 600; }
 
-  /* ================= WORKS WITH STRIP (EXACT SELECTA LOGO BAR GEOMETRY) ================= */
+  /* ================= COMPATIBILITY STRIP ================= */
   .compat-sec {
-    background: #ffffff;
+    background: var(--bg);
     text-align: center;
   }
   .compat-title {
-    padding: 18px 20px;
+    padding: 16px 20px;
     border-bottom: 1px solid var(--line);
     font-size: 12.5px;
     font-weight: 500;
@@ -468,28 +455,22 @@
     align-items: center;
     justify-content: center;
     gap: 7px;
-    font-size: 14px;
+    font-size: 13.5px;
     font-weight: 600;
     letter-spacing: -0.02em;
-    color: var(--ink);
+    color: var(--ink-soft);
   }
-  .compat-item svg {
-    width: 16px;
-    height: 16px;
-    flex-shrink: 0;
-  }
+  .compat-item svg { width: 16px; height: 16px; flex-shrink: 0; }
 
-  /* ================= SECTION HEADERS (SELECTA TWO-TONE STYLE) ================= */
-  .sec-pad {
-    padding: 64px 36px 40px;
-  }
+  /* ================= SECTION HEADERS ================= */
+  .sec-pad { padding: 60px 36px 36px; }
   .eyebrow-tag {
     display: inline-flex;
     align-items: center;
     gap: 7px;
     padding: 3px 9px;
-    background: #ffffff;
-    border: 1px solid var(--line);
+    background: var(--surface-2);
+    border: 1px solid var(--line-strong);
     border-radius: 4px;
     font-family: var(--font-mono);
     font-size: 10px;
@@ -503,36 +484,33 @@
     width: 7px;
     height: 7px;
     border-radius: 1.5px;
-    background: var(--ink);
+    background: var(--saved-bright);
     display: inline-block;
   }
   .sec-h2 {
     margin: 0;
-    max-width: 600px;
+    max-width: 620px;
     font-size: clamp(26px, 3.8vw, 38px);
     font-weight: 600;
     line-height: 1.12;
     letter-spacing: -0.035em;
     color: var(--ink);
   }
-  .sec-h2 span {
-    color: var(--display-muted);
-    font-weight: 500;
-  }
+  .sec-h2 span { color: var(--display-muted); font-weight: 500; }
   .sec-lead {
     margin: 12px 0 0;
-    max-width: 520px;
+    max-width: 540px;
     font-size: 14.5px;
     color: var(--muted);
     line-height: 1.55;
   }
 
-  /* ================= ONE SIMPLE UNIFIED SECTION (LEFT 3 LAYERS -> RIGHT LIVE PROOF) ================= */
+  /* ================= ONE SIMPLE UNIFIED SECTION (DARK STUDIO + CHALK 2D SKETCH) ================= */
   .unified-grid {
     display: grid;
-    grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr);
+    grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
     border-top: 1px solid var(--line);
-    background: #ffffff;
+    background: var(--bg);
   }
   .layer-list {
     display: flex;
@@ -547,7 +525,7 @@
     flex-direction: column;
     gap: 7px;
     text-align: left;
-    background: #ffffff;
+    background: var(--bg);
     cursor: pointer;
     transition: background 150ms ease;
   }
@@ -560,8 +538,8 @@
     box-shadow: inset 3px 0 0 var(--ink);
   }
   .layer-row.is-primary.is-active {
-    background: #fafcfb;
-    box-shadow: inset 3px 0 0 var(--saved);
+    background: rgba(16, 185, 129, 0.045);
+    box-shadow: inset 3px 0 0 var(--saved-bright);
   }
   .layer-top {
     display: flex;
@@ -577,9 +555,7 @@
     text-transform: uppercase;
     color: var(--faint);
   }
-  .layer-row.is-primary .layer-num {
-    color: var(--saved);
-  }
+  .layer-row.is-primary .layer-num { color: var(--saved); }
   .layer-save {
     font-family: var(--font-mono);
     font-size: 10px;
@@ -604,25 +580,24 @@
     line-height: 1.5;
   }
 
-  /* Right unified visual stage (single clean Before -> After card) */
+  /* Right unified dark proof card + hand-drawn chalk/pencil 2D sketch */
   .proof-stage {
-    padding: 28px 32px;
+    padding: 26px 30px;
     background-color: var(--surface);
-    background-image: radial-gradient(#e4e4e7 1px, transparent 1px);
+    background-image: radial-gradient(rgba(255, 255, 255, 0.065) 1px, transparent 1px);
     background-size: 18px 18px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 18px;
   }
   .proof-card {
-    background: #ffffff;
-    border: 1px solid var(--line);
+    background: #08080b;
+    border: 1px solid var(--line-strong);
     border-radius: 8px;
-    padding: 24px 26px;
+    padding: 22px 24px;
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 16px;
     flex: 1;
   }
   .proof-head {
@@ -650,23 +625,23 @@
   }
   .proof-title {
     margin: 0;
-    font-size: 20px;
+    font-size: 19.5px;
     font-weight: 600;
     letter-spacing: -0.03em;
-    line-height: 1.22;
+    line-height: 1.24;
     color: var(--ink);
   }
   .proof-glyph {
-    width: 78px;
-    height: 78px;
+    width: 74px;
+    height: 74px;
     flex-shrink: 0;
     display: block;
   }
 
-  /* Hand-drawn 2D pencil sketch diagram stage */
+  /* Hand-drawn 2D dark-drafting chalk/pencil sketch canvas */
   .diagram-box {
-    background-color: #fdfdfb;
-    background-image: radial-gradient(#dfded6 1px, transparent 1px);
+    background-color: #0b0b0f;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px);
     background-size: 16px 16px;
     border: 1px solid var(--line);
     border-radius: 8px;
@@ -683,7 +658,7 @@
   }
 
   .ba-stack {
-    background: var(--surface);
+    background: var(--surface-2);
     border: 1px solid var(--line);
     border-radius: 7px;
     padding: 12px 14px;
@@ -691,11 +666,7 @@
     flex-direction: column;
     gap: 10px;
   }
-  .ba-row {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-  }
+  .ba-row { display: flex; flex-direction: column; gap: 5px; }
   .ba-top {
     display: flex;
     align-items: baseline;
@@ -709,12 +680,13 @@
   .ba-val-oc { color: var(--saved); font-weight: 600; white-space: nowrap; flex-shrink: 0; }
   .ba-track {
     height: 7px;
-    background: #e4e4e7;
+    background: rgba(255, 255, 255, 0.08);
     border-radius: 999px;
     overflow: hidden;
   }
   .ba-fill-raw { height: 100%; background: #f43f5e; border-radius: 999px; }
   .ba-fill-oc { height: 100%; background: var(--saved-bright); border-radius: 999px; min-width: 8px; }
+
   .proof-foot {
     margin-top: auto;
     padding-top: 12px;
@@ -728,7 +700,7 @@
     color: var(--faint);
   }
 
-  /* ================= PRICING ($0 / $9 / $20 — BLUEPRINT CELLS) ================= */
+  /* ================= PRICING ($0 / $9 / $20 — DARK ARCHITECTURAL CELLS) ================= */
   .pricing-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -741,25 +713,24 @@
     flex-direction: column;
     gap: 16px;
     min-width: 0;
-    background: #ffffff;
+    background: var(--bg);
   }
   .p-card:last-child { border-right: none; }
   .p-card.pro {
     background: var(--surface);
-    box-shadow: inset 0 2px 0 var(--ink);
+    box-shadow: inset 0 2px 0 var(--saved-bright);
   }
   .p-top {
     display: flex;
-    align-items: center;
     justify-content: space-between;
+    align-items: center;
     gap: 8px;
-    min-height: 22px;
   }
   .p-tier {
     font-family: var(--font-mono);
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 600;
-    letter-spacing: 0.09em;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--muted);
   }
@@ -767,11 +738,11 @@
   .p-pill {
     font-family: var(--font-mono);
     font-size: 9.5px;
-    font-weight: 600;
+    font-weight: 700;
     letter-spacing: 0.07em;
     text-transform: uppercase;
-    color: #ffffff;
-    background: var(--ink);
+    color: #050506;
+    background: var(--saved);
     padding: 2px 7px;
     border-radius: 3px;
   }
@@ -808,7 +779,7 @@
   .p-list li { display: flex; align-items: baseline; gap: 8px; }
   .p-list li::before {
     content: "—";
-    color: var(--display-muted);
+    color: var(--saved);
     font-family: var(--font-mono);
     flex-shrink: 0;
   }
@@ -821,19 +792,17 @@
     font-family: var(--font-mono);
     font-size: 11px;
     color: var(--faint);
-    background: #ffffff;
+    background: var(--bg);
   }
 
-  /* ================= HALFTONE DOTTED-MATRIX FOOTER (ONECONTEXT SAVES TOKENS) ================= */
-  .dot-footer {
-    background: #ffffff;
-  }
+  /* ================= LUMINOUS DOTTED-MATRIX FOOTER (PURE BLACK) ================= */
+  .dot-footer { background: var(--bg); }
   .dot-stage {
     position: relative;
     width: 100%;
-    height: 270px;
-    background-color: #ffffff;
-    background-image: radial-gradient(#e4e4e7 1px, transparent 1px);
+    height: 256px;
+    background-color: var(--bg);
+    background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
     background-size: 18px 18px;
     border-bottom: 1px solid var(--line);
     overflow: hidden;
@@ -841,7 +810,7 @@
   .dot-stage canvas {
     display: block;
     width: 100%;
-    height: 270px;
+    height: 256px;
   }
   .dot-hud {
     position: absolute;
@@ -864,7 +833,7 @@
     gap: 7px;
     color: var(--saved);
     font-weight: 600;
-    background: rgba(255, 255, 255, 0.92);
+    background: rgba(10, 10, 13, 0.92);
     padding: 3px 9px;
     border: 1px solid var(--saved-line);
     border-radius: 4px;
@@ -874,12 +843,14 @@
     height: 6px;
     border-radius: 50%;
     background: var(--saved-bright);
+    box-shadow: 0 0 8px var(--saved-bright);
   }
   .dot-coords-pill {
-    background: rgba(255, 255, 255, 0.92);
+    background: rgba(10, 10, 13, 0.92);
     padding: 3px 9px;
-    border: 1px solid var(--line);
+    border: 1px solid var(--line-strong);
     border-radius: 4px;
+    color: var(--muted);
   }
   .foot-bar {
     padding: 22px 28px;
@@ -911,7 +882,6 @@
     .nav-inner { padding: 0 16px; }
     .nav-mid { display: none; }
     .hero { padding: 48px 16px 0; }
-    .halftone-stage { padding-bottom: 24px; }
     .flow-frame, .flow-frame canvas { height: 210px; }
     .hero-telemetry { justify-content: center; gap: 8px; }
     .sec-pad { padding: 44px 18px 24px; }
@@ -931,7 +901,7 @@
   <div class="nav-inner">
     <a class="wordmark" href="#">
       <svg class="mark-svg" viewBox="0 0 100 100" fill="none" aria-hidden="true">
-        <path d="M 82 10 L 64 10 C 47 10, 38 15, 36 24 C 34 29, 28 31, 19 31 Q 16 31 16 34 L 16 42.5 Q 16 45.5 19 45.5 L 36 45.5 L 36 74 L 19 74 Q 16 74 16 77 L 16 87 Q 16 90 19 90 L 82 90 Q 85 90 85 87 L 85 77 Q 85 74 82 74 L 65 74 C 57 74, 53 69, 53 60 L 53 40 C 53 31, 57 26, 65 26 L 82 26 Q 85 26 85 23 L 85 13 Q 85 10 82 10 Z" fill="#0A0A0B"/>
+        <path d="M 82 10 L 64 10 C 47 10, 38 15, 36 24 C 34 29, 28 31, 19 31 Q 16 31 16 34 L 16 42.5 Q 16 45.5 19 45.5 L 36 45.5 L 36 74 L 19 74 Q 16 74 16 77 L 16 87 Q 16 90 19 90 L 82 90 Q 85 90 85 87 L 85 77 Q 85 74 82 74 L 65 74 C 57 74, 53 69, 53 60 L 53 40 C 53 31, 57 26, 65 26 L 82 26 Q 85 26 85 23 L 85 13 Q 85 10 82 10 Z" fill="#FAFAFA"/>
       </svg>
       <span>OneContext</span>
     </a>
@@ -947,7 +917,7 @@
 
 <main class="rail-wrap">
 
-  <!-- HERO: Blueprint Dot Grid + Two-Tone Display + Halftone 3D Ring -->
+  <!-- HERO: Obsidian Blueprint Grid + Streamline Flow + Subtle White-on-Black Evolution -->
   <section class="hero" id="install">
     <div class="hero-badge">
       <strong>NEW</strong>
@@ -958,8 +928,8 @@
     <p class="hero-sub">Install once. Every AI agent you use remembers your workflows, compresses noisy tool logs, and keeps your credits intact — 100% locally on your machine.</p>
 
     <div class="hero-ctas">
-      <button class="btn-dark" id="heroCopyBtn" type="button">Copy install command</button>
-      <a class="btn-light" href="#vault">See how it works</a>
+      <button class="btn-light-cta" id="heroCopyBtn" type="button">Copy install command</button>
+      <a class="btn-ghost-cta" href="#vault">See how it works</a>
     </div>
 
     <div>
@@ -969,7 +939,6 @@
       </div>
     </div>
 
-    <!-- Crystal-Clear Minimal Streamline Flow (Noisy Input -> OneContext -> Clean AI Signal) -->
     <div class="halftone-stage" id="heroStage">
       <div class="flow-frame">
         <canvas id="heroCanvas" aria-label="Minimal streamline animation showing 24,375 noisy input tokens compressed by OneContext into 371 clean tokens sent to your AI"></canvas>
@@ -984,9 +953,9 @@
       </div>
     </div>
 
-    <!-- Subtle Home-Page Evolution Strip (Ape -> Hunched Coder -> Upright Agent Builder) -->
+    <!-- Subtle White-on-Black Evolution Strip -->
     <div class="hero-evo">
-      <img class="hero-evo-img" src="evolution.png" alt="Subtle silhouette evolution from hunched coder at a desk to an upright builder effortlessly directing an AI agent" width="1300" height="468" />
+      <img class="hero-evo-img" src="evolution-dark.png" alt="White silhouette evolution on black background from hunched coder at a desk to an upright builder effortlessly directing an AI agent" width="1300" height="468" />
       <div class="hero-evo-cap">
         <s>something, somewhere went terribly wrong</s>
         <span>→</span>
@@ -995,50 +964,50 @@
     </div>
   </section>
 
-  <!-- HATCHED BLUEPRINT DIVIDER -->
+  <!-- HATCHED ARCHITECTURAL DIVIDER -->
   <div class="hatch-band" aria-hidden="true">
     <span class="pin tl"></span><span class="pin tr"></span>
     <span class="pin bl"></span><span class="pin br"></span>
   </div>
 
-  <!-- COMPATIBILITY STRIP (EXACT SELECTA LOGO BAR LAYOUT) -->
+  <!-- COMPATIBILITY STRIP -->
   <section class="compat-sec" aria-label="Supported AI harnesses and tools">
     <div class="compat-title">One command auto-wires your local AI stack</div>
     <div class="compat-row">
       <div class="compat-item">
-        <svg viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="12" rx="3" stroke="#0A0A0B" stroke-width="1.5"/><circle cx="8" cy="8" r="2.2" fill="#0A0A0B"/></svg>
+        <svg viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="12" rx="3" stroke="#FAFAFA" stroke-width="1.5"/><circle cx="8" cy="8" r="2.2" fill="#FAFAFA"/></svg>
         Claude Code
       </div>
       <div class="compat-item">
-        <svg viewBox="0 0 16 16" fill="none"><path d="M8 2L14 5.5V10.5L8 14L2 10.5V5.5L8 2Z" stroke="#0A0A0B" stroke-width="1.5"/></svg>
+        <svg viewBox="0 0 16 16" fill="none"><path d="M8 2L14 5.5V10.5L8 14L2 10.5V5.5L8 2Z" stroke="#FAFAFA" stroke-width="1.5"/></svg>
         Codex
       </div>
       <div class="compat-item">
-        <svg viewBox="0 0 16 16" fill="none"><path d="M3 3L13 8L8.5 9.5L7 14L3 3Z" stroke="#0A0A0B" stroke-width="1.5" stroke-linejoin="round"/></svg>
+        <svg viewBox="0 0 16 16" fill="none"><path d="M3 3L13 8L8.5 9.5L7 14L3 3Z" stroke="#FAFAFA" stroke-width="1.5" stroke-linejoin="round"/></svg>
         Cursor
       </div>
       <div class="compat-item">
-        <svg viewBox="0 0 16 16" fill="none"><path d="M5.5 4.5L2 8L5.5 11.5M10.5 4.5L14 8L10.5 11.5" stroke="#0A0A0B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <svg viewBox="0 0 16 16" fill="none"><path d="M5.5 4.5L2 8L5.5 11.5M10.5 4.5L14 8L10.5 11.5" stroke="#FAFAFA" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
         OpenCode
       </div>
       <div class="compat-item">
-        <svg viewBox="0 0 16 16" fill="none"><polygon points="8,1.8 13,5.6 11,13.8 5,13.8 3,5.6" stroke="#0A0A0B" stroke-width="1.5" stroke-linejoin="round"/></svg>
+        <svg viewBox="0 0 16 16" fill="none"><polygon points="8,1.8 13,5.6 11,13.8 5,13.8 3,5.6" stroke="#FAFAFA" stroke-width="1.5" stroke-linejoin="round"/></svg>
         Obsidian MD
       </div>
       <div class="compat-item">
-        <svg viewBox="0 0 16 16" fill="none"><circle cx="4" cy="8" r="2" fill="#0A0A0B"/><circle cx="12" cy="4.5" r="2" fill="#0A0A0B"/><circle cx="12" cy="11.5" r="2" fill="#0A0A0B"/><path d="M6 7.3L10 5.2M6 8.7L10 10.8" stroke="#0A0A0B" stroke-width="1.3"/></svg>
+        <svg viewBox="0 0 16 16" fill="none"><circle cx="4" cy="8" r="2" fill="#FAFAFA"/><circle cx="12" cy="4.5" r="2" fill="#FAFAFA"/><circle cx="12" cy="11.5" r="2" fill="#FAFAFA"/><path d="M6 7.3L10 5.2M6 8.7L10 10.8" stroke="#FAFAFA" stroke-width="1.3"/></svg>
         Local MCP
       </div>
     </div>
   </section>
 
-  <!-- HATCHED BLUEPRINT DIVIDER -->
+  <!-- HATCHED ARCHITECTURAL DIVIDER -->
   <div class="hatch-band" aria-hidden="true">
     <span class="pin tl"></span><span class="pin tr"></span>
     <span class="pin bl"></span><span class="pin br"></span>
   </div>
 
-  <!-- ONE SIMPLE UNIFIED SECTION: PROBLEM -> 3 CORE LAYERS -> LIVE BEFORE/AFTER -->
+  <!-- ONE SIMPLE UNIFIED SECTION: PROBLEM -> 3 CORE LAYERS -> 2D SKETCH + LIVE PROOF -->
   <section id="vault">
     <div class="sec-pad">
       <div class="eyebrow-tag"><span class="eyebrow-dot" aria-hidden="true"></span>How OneContext Works</div>
@@ -1082,13 +1051,13 @@
     </div>
   </section>
 
-  <!-- HATCHED BLUEPRINT DIVIDER -->
+  <!-- HATCHED ARCHITECTURAL DIVIDER -->
   <div class="hatch-band" aria-hidden="true">
     <span class="pin tl"></span><span class="pin tr"></span>
     <span class="pin bl"></span><span class="pin br"></span>
   </div>
 
-  <!-- PRICING ($0 / $9 / $20 — BLUEPRINT ARCHITECTURAL CELLS) -->
+  <!-- PRICING ($0 / $9 / $20) -->
   <section id="pricing">
     <div class="sec-pad">
       <div class="eyebrow-tag"><span class="eyebrow-dot" aria-hidden="true"></span>Pricing</div>
@@ -1107,12 +1076,12 @@
         <p class="p-desc">Full local core on your machine across every AI harness. Zero cloud.</p>
         <ul class="p-list">
           <li>Claude Code, Codex, Cursor &amp; OpenCode</li>
-          <li>Cache-safe Token Firewall &amp; 0.4ms FTS5 recall</li>
+          <li>Cache-safe Token Firewall &amp; 0.4ms recall</li>
           <li>Personal &amp; project playbooks + Graph UI</li>
           <li>Built-in secret redaction before disk write</li>
         </ul>
         <div class="p-cta">
-          <a class="btn-light" href="#install">Install Free</a>
+          <a class="btn-ghost-cta" href="#install">Install Free</a>
         </div>
       </div>
 
@@ -1133,7 +1102,7 @@
           <li>Auto self-healing playbooks &amp; staleness alerts</li>
         </ul>
         <div class="p-cta">
-          <a class="btn-dark" href="mailto:hello@wecre8agency.com?subject=OneContext%20Pro%20(%249%2Fmo)">Get Pro</a>
+          <a class="btn-light-cta" href="mailto:hello@wecre8agency.com?subject=OneContext%20Pro%20(%249%2Fmo)">Get Pro</a>
         </div>
       </div>
 
@@ -1153,7 +1122,7 @@
           <li>Scoped project access &amp; BYO-Git sync</li>
         </ul>
         <div class="p-cta">
-          <a class="btn-light" href="mailto:hello@wecre8agency.com?subject=OneContext%20Team%20(%2420%2Fseat%2Fmo)">Start Team Pilot</a>
+          <a class="btn-ghost-cta" href="mailto:hello@wecre8agency.com?subject=OneContext%20Team%20(%2420%2Fseat%2Fmo)">Start Team Pilot</a>
         </div>
       </div>
     </div>
@@ -1161,16 +1130,16 @@
     <div class="pricing-foot">Zero plaintext stored on our servers on any plan · E2EE or BYO-Git · MIT local core · hello@wecre8agency.com</div>
   </section>
 
-  <!-- HATCHED BLUEPRINT DIVIDER -->
+  <!-- HATCHED ARCHITECTURAL DIVIDER -->
   <div class="hatch-band" aria-hidden="true">
     <span class="pin tl"></span><span class="pin tr"></span>
     <span class="pin bl"></span><span class="pin br"></span>
   </div>
 
-  <!-- DOTTED-MATRIX HALFTONE FOOTER ("ONECONTEXT SAVES TOKENS") -->
+  <!-- LUMINOUS DOTTED-MATRIX FOOTER -->
   <footer class="dot-footer">
     <div class="dot-stage" id="dotStage">
-      <canvas id="dotCanvas" aria-label="OneContext saves tokens dot-matrix visualization"></canvas>
+      <canvas id="dotCanvas" aria-label="OneContext luminous dot-matrix visualization"></canvas>
       <div class="dot-hud">
         <span class="dot-hud-saved"><span class="dot-pulse" aria-hidden="true"></span><span id="dotSavedText">CREDITS SAVED · ONECONTEXT SAVES TOKENS</span></span>
         <span class="dot-coords-pill" id="dotCoords">x: 412  y: 118 · LOCAL 127.0.0.1</span>
@@ -1179,7 +1148,7 @@
     <div class="foot-bar">
       <span class="wordmark">
         <svg class="mark-svg" viewBox="0 0 100 100" fill="none" aria-hidden="true">
-          <path d="M 82 10 L 64 10 C 47 10, 38 15, 36 24 C 34 29, 28 31, 19 31 Q 16 31 16 34 L 16 42.5 Q 16 45.5 19 45.5 L 36 45.5 L 36 74 L 19 74 Q 16 74 16 77 L 16 87 Q 16 90 19 90 L 82 90 Q 85 90 85 87 L 85 77 Q 85 74 82 74 L 65 74 C 57 74, 53 69, 53 60 L 53 40 C 53 31, 57 26, 65 26 L 82 26 Q 85 26 85 23 L 85 13 Q 85 10 82 10 Z" fill="#0A0A0B"/>
+          <path d="M 82 10 L 64 10 C 47 10, 38 15, 36 24 C 34 29, 28 31, 19 31 Q 16 31 16 34 L 16 42.5 Q 16 45.5 19 45.5 L 36 45.5 L 36 74 L 19 74 Q 16 74 16 77 L 16 87 Q 16 90 19 90 L 82 90 Q 85 90 85 87 L 85 77 Q 85 74 82 74 L 65 74 C 57 74, 53 69, 53 60 L 53 40 C 53 31, 57 26, 65 26 L 82 26 Q 85 26 85 23 L 85 13 Q 85 10 82 10 Z" fill="#FAFAFA"/>
         </svg>
         <span>OneContext</span>
       </span>
@@ -1200,7 +1169,7 @@
 const dpr = Math.min(window.devicePixelRatio || 1, 2);
 const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/* ================= 1. CRYSTAL-CLEAR HORIZONTAL STREAMLINE (CHAOS -> ONECONTEXT -> CLEAN SIGNAL) ================= */
+/* ================= 1. HERO STREAMLINE FLOW (OBSIDIAN BLACK EDITION) ================= */
 (function initHeroStreamline() {
   const stage = document.getElementById('heroStage');
   const cv = document.getElementById('heroCanvas');
@@ -1213,7 +1182,6 @@ const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-mo
   let rafId = null;
   let visible = true;
 
-  // Chaotic input tokens rushing from left cards -> filtered at center OneContext -> clean thin beam right
   const particles = [];
   for (let i = 0; i < 96; i++) {
     particles.push({
@@ -1248,8 +1216,9 @@ const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-mo
     const compact = W < 620;
     const cx = W * 0.5;
     const cy = H * 0.5;
+    const leftYs = [cy - 42, cy + 8, cy + 58];
+    const streamCy = cy + 8;
 
-    // Layout geometry: Left noisy source cards | Center OneContext monolith | Right clean AI output card
     const cardW = compact ? Math.min(106, W * 0.28) : 178;
     const midW = compact ? 76 : 124;
     const midH = compact ? 104 : 132;
@@ -1260,23 +1229,19 @@ const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-mo
     const midL = cx - midW / 2;
     const midR = cx + midW / 2;
 
-    // 1. Subtle horizontal guide rails connecting left -> center -> right
+    // 1. Guide rails
     ctx.save();
     ctx.setLineDash([3, 4]);
     ctx.lineWidth = 1;
-    // Left 3 noisy input feeds converging to center monolith
-    const leftYs = [cy - 42, cy + 8, cy + 58];
-    const streamCy = cy + 8;
     leftYs.forEach((ly) => {
-      ctx.strokeStyle = 'rgba(190, 18, 60, 0.22)';
+      ctx.strokeStyle = 'rgba(251, 113, 133, 0.26)';
       ctx.beginPath();
       ctx.moveTo(streamStart, ly);
       ctx.bezierCurveTo(streamStart + (midL - streamStart) * 0.55, ly, midL - 28, streamCy, midL, streamCy);
       ctx.stroke();
     });
-    // Right output channel (single laser emerald line when OneContext ON, 3 red noisy lanes when Raw AI)
     if (streamlined) {
-      ctx.strokeStyle = 'rgba(4, 120, 87, 0.45)';
+      ctx.strokeStyle = 'rgba(52, 211, 153, 0.62)';
       ctx.lineWidth = 1.6;
       ctx.setLineDash([]);
       ctx.beginPath();
@@ -1285,7 +1250,7 @@ const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-mo
       ctx.stroke();
     } else {
       leftYs.forEach((ry) => {
-        ctx.strokeStyle = 'rgba(190, 18, 60, 0.30)';
+        ctx.strokeStyle = 'rgba(251, 113, 133, 0.36)';
         ctx.beginPath();
         ctx.moveTo(midR, streamCy);
         ctx.bezierCurveTo(midR + 28, streamCy, streamEnd - (streamEnd - midR) * 0.55, ry, streamEnd, ry);
@@ -1294,7 +1259,7 @@ const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-mo
     }
     ctx.restore();
 
-    // 2. Flowing token stream particles (chaos on left -> absorbed at center -> razor-thin calm stream on right)
+    // 2. Flowing token stream particles
     for (let i = 0; i < particles.length; i++) {
       const p = particles[i];
       if (advance) p.t = (p.t + p.speed) % 1;
@@ -1311,62 +1276,66 @@ const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-mo
         const spread = streamlined ? (4 * (1 - u * 0.7)) : (56 * (0.28 + u * 0.72));
         y = streamCy + p.lane * spread;
       }
-      const alpha = Math.sin(p.t * Math.PI) * 0.88;
+      const alpha = Math.sin(p.t * Math.PI) * 0.92;
       ctx.beginPath();
       ctx.arc(x, y, streamlined && p.t > 0.5 ? 2.4 : p.r, 0, Math.PI * 2);
       if (p.t > 0.5 && streamlined) {
-        ctx.fillStyle = `rgba(5, 150, 105, ${alpha.toFixed(2)})`;
-      } else if (!streamlined && p.t > 0.45) {
-        ctx.fillStyle = `rgba(190, 18, 60, ${(alpha * 0.75).toFixed(2)})`;
+        ctx.fillStyle = `rgba(52, 211, 153, ${alpha.toFixed(2)})`;
       } else {
-        ctx.fillStyle = `rgba(190, 18, 60, ${(alpha * 0.55).toFixed(2)})`;
+        ctx.fillStyle = `rgba(251, 113, 133, ${(alpha * 0.75).toFixed(2)})`;
       }
       ctx.fill();
     }
 
-    // 3. LEFT CARDS: 3 plain-English noisy sources
+    // 3. LEFT CARDS
     const sources = compact
       ? [{ t: '45KB log', tok: '11.2k' }, { t: '12 files', tok: '12.2k' }, { t: 'OTP steps', tok: '842' }]
       : [{ t: '45 KB test log', tok: '11,281' }, { t: '12 files re-read', tok: '12,252' }, { t: 'Re-typed steps', tok: '842' }];
 
     ctx.save();
     ctx.font = `600 ${compact ? 9 : 10}px ui-monospace, SF Mono, Menlo, monospace`;
-    ctx.fillStyle = '#be123c';
+    ctx.fillStyle = '#fb7185';
     ctx.textAlign = 'left';
     ctx.fillText(compact ? 'RAW INPUT' : 'NOISY SESSION INPUT', leftX, 24);
 
     sources.forEach((s, idx) => {
       const sy = leftYs[idx] - 20;
       drawRoundedRect(leftX, sy, cardW, 40, 6);
-      ctx.fillStyle = streamlined ? '#fafafa' : '#fff1f2';
+      ctx.fillStyle = streamlined ? '#111116' : 'rgba(244, 63, 94, 0.12)';
       ctx.fill();
-      ctx.strokeStyle = streamlined ? '#e4e4e7' : '#fecdd3';
+      ctx.strokeStyle = streamlined ? 'rgba(255, 255, 255, 0.12)' : 'rgba(251, 113, 133, 0.42)';
       ctx.lineWidth = 1;
       ctx.stroke();
 
       ctx.font = `600 ${compact ? 10 : 11.5}px -apple-system, Inter, sans-serif`;
-      ctx.fillStyle = streamlined ? '#52525b' : '#0a0a0b';
+      ctx.fillStyle = streamlined ? '#d4d4d8' : '#ffffff';
       ctx.textAlign = 'left';
       ctx.fillText(s.t, leftX + 10, sy + 17);
 
       ctx.font = `500 ${compact ? 9 : 10}px ui-monospace, SF Mono, Menlo, monospace`;
-      ctx.fillStyle = '#be123c';
+      ctx.fillStyle = '#fb7185';
       ctx.fillText(`${s.tok} tok`, leftX + 10, sy + 32);
     });
 
-    // 4. CENTER MONOLITH: ONECONTEXT LOCAL FILTER
+    // 4. CENTER MONOLITH (luminous dark carbon monolith w/ crisp emerald rim)
+    if (streamlined) {
+      const glow = ctx.createRadialGradient(cx, streamCy, 12, cx, streamCy, midW * 0.85);
+      glow.addColorStop(0, 'rgba(16, 185, 129, 0.18)');
+      glow.addColorStop(1, 'rgba(16, 185, 129, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(midL - 28, streamCy - midH / 2 - 24, midW + 56, midH + 48);
+    }
     drawRoundedRect(midL, streamCy - midH / 2, midW, midH, 8);
-    ctx.fillStyle = streamlined ? '#0a0a0b' : '#ffffff';
+    ctx.fillStyle = streamlined ? '#121317' : 'rgba(244, 63, 94, 0.10)';
     ctx.fill();
-    ctx.strokeStyle = streamlined ? '#0a0a0b' : '#fecdd3';
+    ctx.strokeStyle = streamlined ? 'rgba(255, 255, 255, 0.36)' : 'rgba(251, 113, 133, 0.55)';
     ctx.lineWidth = 1.4;
     ctx.stroke();
 
-    // Subtle crisp halftone corner stipples inside center dark monolith
     if (streamlined) {
       for (let gx = midL + 10; gx < midR - 8; gx += 7) {
         for (let gy = streamCy - midH / 2 + 10; gy < streamCy - midH / 2 + 26; gy += 7) {
-          ctx.fillStyle = 'rgba(255,255,255,0.14)';
+          ctx.fillStyle = 'rgba(255,255,255,0.16)';
           ctx.beginPath();
           ctx.arc(gx, gy, 1, 0, Math.PI * 2);
           ctx.fill();
@@ -1375,29 +1344,29 @@ const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-mo
     }
 
     ctx.textAlign = 'center';
-    ctx.font = `700 ${compact ? 10 : 12}px -apple-system, Inter, sans-serif`;
-    ctx.fillStyle = streamlined ? '#ffffff' : '#be123c';
+    ctx.font = `700 ${compact ? 10 : 12.5}px -apple-system, Inter, sans-serif`;
+    ctx.fillStyle = streamlined ? '#fafafa' : '#fb7185';
     ctx.fillText(streamlined ? 'OneContext' : 'Bypassed', cx, streamCy - 4);
 
     ctx.font = `500 ${compact ? 8 : 9.5}px ui-monospace, SF Mono, Menlo, monospace`;
-    ctx.fillStyle = streamlined ? '#34d399' : '#be123c';
+    ctx.fillStyle = streamlined ? '#34d399' : '#fb7185';
     ctx.fillText(streamlined ? 'LOCAL · 0.4ms' : 'NO FILTER', cx, streamCy + 14);
 
-    ctx.fillStyle = streamlined ? '#a1a1aa' : '#71717a';
+    ctx.fillStyle = streamlined ? '#a1a1aa' : '#a1a1aa';
     ctx.fillText(streamlined ? '−98.5% CUT' : 'FULL BILL', cx, streamCy + 32);
 
-    // 5. RIGHT CARD: CLEAN AI PAYLOAD (OR BLOATED RAW BILL)
+    // 5. RIGHT CARD
     ctx.font = `600 ${compact ? 9 : 10}px ui-monospace, SF Mono, Menlo, monospace`;
-    ctx.fillStyle = streamlined ? '#047857' : '#be123c';
+    ctx.fillStyle = streamlined ? '#34d399' : '#fb7185';
     ctx.textAlign = 'left';
     ctx.fillText(compact ? 'SENT TO AI' : 'SENT TO CLAUDE / CODEX', rightX, 24);
 
     const outH = streamlined ? 118 : 148;
     const outY = streamCy - outH / 2;
     drawRoundedRect(rightX, outY, cardW, outH, 7);
-    ctx.fillStyle = streamlined ? '#ecfdf5' : '#fff1f2';
+    ctx.fillStyle = streamlined ? 'rgba(16, 185, 129, 0.11)' : 'rgba(244, 63, 94, 0.11)';
     ctx.fill();
-    ctx.strokeStyle = streamlined ? '#a7f3d0' : '#fecdd3';
+    ctx.strokeStyle = streamlined ? 'rgba(52, 211, 153, 0.44)' : 'rgba(251, 113, 133, 0.45)';
     ctx.lineWidth = 1.4;
     ctx.stroke();
 
@@ -1410,11 +1379,11 @@ const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-mo
           : ['! Full 45 KB test log', '! 12 files re-read', '! Slow + rate limits']);
 
     ctx.font = `600 ${compact ? 11 : 14}px ui-monospace, SF Mono, Menlo, monospace`;
-    ctx.fillStyle = streamlined ? '#047857' : '#be123c';
+    ctx.fillStyle = streamlined ? '#34d399' : '#fb7185';
     ctx.fillText(streamlined ? '371 tok' : '24,375 tok', rightX + 12, outY + 26);
 
     ctx.font = `500 ${compact ? 9.5 : 11}px -apple-system, Inter, sans-serif`;
-    ctx.fillStyle = '#18181b';
+    ctx.fillStyle = '#e4e4e7';
     lines.forEach((ln, idx) => {
       ctx.fillText(ln, rightX + 12, outY + 52 + idx * 21);
     });
@@ -1465,7 +1434,7 @@ const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-mo
   startHero();
 })();
 
-/* ================= 2. ONE SIMPLE UNIFIED PROOF CARD + HALFTONE GLYPHS ================= */
+/* ================= 2. UNIFIED SECTION: WHITE-CHALK 2D PENCIL SKETCH + LUMINOUS HALFTONE GLYPHS ================= */
 (function initUnifiedSection() {
   const BAYER = [
     [0, 8, 2, 10],
@@ -1481,19 +1450,19 @@ const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-mo
       if (Math.abs(rx) > 0.62 || Math.abs(ry) > 0.62) return 0;
       const hole = Math.hypot(rx + 0.16, ry - 0.16);
       if (hole < 0.22) return hole < 0.14 ? 0.92 : 0.44;
-      if (ry < -0.14 && rx < 0.14) return 0.28 + Math.max(0, (rx + 0.62) * 0.16);
+      if (ry < -0.14 && rx < 0.14) return 0.34 + Math.max(0, (rx + 0.62) * 0.16);
       if (rx >= 0.06) return 0.94 - (ry + 0.6) * 0.14;
-      return 0.48 + (ry + 0.45) * 0.18;
+      return 0.56 + (ry + 0.45) * 0.18;
     },
     optimize(x, y) {
       const r = Math.hypot(x, y);
       if (r > 0.72) return 0;
       const z = Math.sqrt(Math.max(0, 0.72 * 0.72 - r * r)) / 0.72;
       const ribPhase = Math.sin((x * 0.56 + y * 0.83) * 18.5);
-      const valley = ribPhase < 0 ? 0.96 : 0.20 + (1 - ribPhase) * 0.32;
-      const limbDark = 0.58 + (1 - z) * 0.48;
+      const valley = ribPhase < 0 ? 0.96 : 0.24 + (1 - ribPhase) * 0.32;
+      const limbDark = 0.60 + (1 - z) * 0.44;
       const keyLight = Math.max(0, x * -0.45 + y * -0.55 + z * 0.72);
-      return Math.max(0.08, Math.min(0.98, valley * limbDark * (1.12 - keyLight * 0.34)));
+      return Math.max(0.10, Math.min(0.98, valley * limbDark * (1.12 - keyLight * 0.34)));
     },
     playbooks(x, y) {
       const rx = x * 0.95 - y * 0.28;
@@ -1502,16 +1471,16 @@ const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-mo
       const armV = Math.abs(ry) < 0.75 && Math.abs(rx) < 0.22;
       if (!armH && !armV) return 0;
       const center = Math.hypot(rx, ry);
-      if (center < 0.23) return center < 0.11 ? 0.86 : 0.30 + center * 0.8;
-      const cylH = armH ? (0.36 + Math.pow(Math.abs(ry) / 0.22, 1.4) * 0.60) : 0;
-      const cylV = armV ? (0.44 + Math.max(0, (rx + 0.22) / 0.44) * 0.52) : 0;
+      if (center < 0.23) return center < 0.11 ? 0.86 : 0.34 + center * 0.8;
+      const cylH = armH ? (0.40 + Math.pow(Math.abs(ry) / 0.22, 1.4) * 0.58) : 0;
+      const cylV = armV ? (0.48 + Math.max(0, (rx + 0.22) / 0.44) * 0.50) : 0;
       return Math.min(0.96, Math.max(cylH, cylV));
     }
   };
 
   function drawGlyph(canvas, evalFn) {
     if (!canvas || !evalFn) return;
-    const size = 78;
+    const size = 74;
     canvas.width = size * dpr;
     canvas.height = size * dpr;
     const g = canvas.getContext('2d');
@@ -1524,9 +1493,9 @@ const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-mo
         if (val <= 0.04) continue;
         const t = (BAYER[Math.floor(py / step) & 3][Math.floor(px / step) & 3] + 0.5) / 16;
         if (val > t * 0.92) {
-          g.fillStyle = `rgba(10, 10, 11, ${Math.min(0.95, 0.25 + val * 0.78).toFixed(2)})`;
+          g.fillStyle = `rgba(244, 244, 245, ${Math.min(0.94, 0.22 + val * 0.76).toFixed(2)})`;
           g.beginPath();
-          g.arc(px, py, 0.45 + val * 0.76, 0, Math.PI * 2);
+          g.arc(px, py, 0.45 + val * 0.74, 0, Math.PI * 2);
           g.fill();
         }
       }
@@ -1593,15 +1562,13 @@ const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-mo
     }
   };
 
-  // Deterministic pseudo-random generator for natural hand-drawn pencil wobble
   function mkRand(seed) {
     let s = seed >>> 0;
     return () => { s = (s * 1664525 + 1013904223) >>> 0; return (s / 4294967296) - 0.5; };
   }
 
-  // Hand-drawn 2-pass graphite pencil line (with tiny organic curve + ghost stroke)
   function skLine(x1, y1, x2, y2, rnd, opts = {}) {
-    const col = opts.stroke || '#1f1f23';
+    const col = opts.stroke || '#e4e4e7';
     const w = opts.width || 1.5;
     const bow = opts.bow || 2.4;
     const mx = (x1 + x2) / 2 + rnd() * bow;
@@ -1615,7 +1582,6 @@ const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-mo
          + `<path d="${d2}" fill="none" stroke="${col}" stroke-width="${(w * 0.55).toFixed(2)}" stroke-opacity="0.34" stroke-linecap="round"${dash}/>`;
   }
 
-  // Hand-sketched rectangle with natural corner overshoots + optional colored-pencil diagonal hatching
   function skBox(x, y, w, h, rnd, opts = {}) {
     const ov = 2.6;
     let out = '';
@@ -1623,23 +1589,18 @@ const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-mo
       out += `<path d="M ${(x + 2).toFixed(1)} ${(y + 1).toFixed(1)} L ${(x + w - 1).toFixed(1)} ${(y + 2).toFixed(1)} L ${(x + w - 2).toFixed(1)} ${(y + h - 1).toFixed(1)} L ${(x + 1).toFixed(1)} ${(y + h - 2).toFixed(1)} Z" fill="${opts.fill}"/>`;
     }
     if (opts.hatch) {
-      const gap = opts.hatchGap || 9;
+      const gap = opts.hatchGap || 11;
       for (let d = -h; d < w + h; d += gap) {
-        const sx = Math.max(x + 3, x + d);
-        const sy = Math.min(y + h - 3, y + h - Math.max(0, d - w) - Math.max(0, -d));
-        const tx = Math.min(x + w - 3, x + d + h);
-        const ty = Math.max(y + 3, y + Math.max(0, -(d)));
-        // Simple clipped diagonal pencil strokes inside box
         const p1x = x + Math.max(3, d);
         const p1y = y + Math.max(3, 3 - d);
         const p2x = x + Math.min(w - 3, d + h - 6);
         const p2y = y + Math.min(h - 3, h - 3 - Math.max(0, (d + h - 6) - (w - 3)));
         if (p2x - p1x > 4 && p2y - p1y > 4) {
-          out += `<line x1="${(p1x + rnd() * 1.2).toFixed(1)}" y1="${(p1y + rnd() * 1.2).toFixed(1)}" x2="${(p2x + rnd() * 1.2).toFixed(1)}" y2="${(p2y + rnd() * 1.2).toFixed(1)}" stroke="${opts.hatch}" stroke-width="1.15" stroke-opacity="0.32" stroke-linecap="round"/>`;
+          out += `<line x1="${(p1x + rnd() * 1.2).toFixed(1)}" y1="${(p1y + rnd() * 1.2).toFixed(1)}" x2="${(p2x + rnd() * 1.2).toFixed(1)}" y2="${(p2y + rnd() * 1.2).toFixed(1)}" stroke="${opts.hatch}" stroke-width="1.15" stroke-opacity="0.22" stroke-linecap="round"/>`;
         }
       }
     }
-    const stroke = opts.stroke || '#1f1f23';
+    const stroke = opts.stroke || '#e4e4e7';
     const sw = opts.width || 1.55;
     out += skLine(x - ov, y, x + w + ov, y, rnd, { stroke, width: sw, bow: 2.2 });
     out += skLine(x + w, y - ov, x + w, y + h + ov, rnd, { stroke, width: sw, bow: 2.0 });
@@ -1648,8 +1609,7 @@ const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-mo
     return out;
   }
 
-  // Hand-drawn curved arrow with sketchy 2-stroke arrowhead
-  function skArrow(x1, y1, cx, cy, x2, y2, rnd, stroke = '#1f1f23', dash = '') {
+  function skArrow(x1, y1, cx, cy, x2, y2, rnd, stroke = '#d4d4d8', dash = '') {
     const dashAttr = dash ? ` stroke-dasharray="${dash}"` : '';
     const d1 = `M ${x1} ${y1} Q ${(cx + rnd() * 3).toFixed(1)} ${(cy + rnd() * 3).toFixed(1)} ${x2} ${y2}`;
     const d2 = `M ${(x1 + rnd() * 1.2).toFixed(1)} ${(y1 + rnd() * 1.2).toFixed(1)} Q ${(cx + rnd() * 4).toFixed(1)} ${(cy + rnd() * 4).toFixed(1)} ${(x2 + rnd()).toFixed(1)} ${(y2 + rnd()).toFixed(1)}`;
@@ -1663,99 +1623,88 @@ const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-mo
          + skLine(ax2, ay2, x2, y2, rnd, { stroke, width: 1.6, bow: 0.8 });
   }
 
-  // Hand-sketched 2D mini doodles per layer (human notebook feel!)
   function skDoodle(key, cx, cy, rnd) {
     if (key === 'memory') {
-      // Sketched open notebook with emerald bookmark ribbon
-      return skBox(cx - 16, cy - 11, 15, 21, rnd, { stroke: '#1f1f23', width: 1.35, fill: '#ffffff' })
-           + skBox(cx, cy - 11, 16, 21, rnd, { stroke: '#1f1f23', width: 1.35, fill: '#ffffff' })
-           + skLine(cx - 12, cy - 5, cx - 4, cy - 5, rnd, { stroke: '#71717a', width: 1.1, bow: 0.6 })
-           + skLine(cx - 12, cy, cx - 4, cy, rnd, { stroke: '#71717a', width: 1.1, bow: 0.6 })
-           + skLine(cx - 12, cy + 5, cx - 5, cy + 5, rnd, { stroke: '#71717a', width: 1.1, bow: 0.6 })
-           + skLine(cx + 4, cy - 5, cx + 12, cy - 5, rnd, { stroke: '#047857', width: 1.25, bow: 0.6 })
-           + skLine(cx + 4, cy, cx + 12, cy, rnd, { stroke: '#047857', width: 1.25, bow: 0.6 })
-           + `<path d="M ${cx + 9} ${cy - 11} L ${cx + 9} ${cy + 2} L ${cx + 12} ${cy - 1} L ${cx + 15} ${cy + 2} L ${cx + 15} ${cy - 11}" fill="#10b981" fill-opacity="0.45" stroke="#047857" stroke-width="1.1"/>`;
+      return skBox(cx - 16, cy - 11, 15, 21, rnd, { stroke: '#fafafa', width: 1.35, fill: '#111116' })
+           + skBox(cx, cy - 11, 16, 21, rnd, { stroke: '#fafafa', width: 1.35, fill: '#111116' })
+           + skLine(cx - 12, cy - 5, cx - 4, cy - 5, rnd, { stroke: '#a1a1aa', width: 1.1, bow: 0.6 })
+           + skLine(cx - 12, cy, cx - 4, cy, rnd, { stroke: '#a1a1aa', width: 1.1, bow: 0.6 })
+           + skLine(cx - 12, cy + 5, cx - 5, cy + 5, rnd, { stroke: '#a1a1aa', width: 1.1, bow: 0.6 })
+           + skLine(cx + 4, cy - 5, cx + 12, cy - 5, rnd, { stroke: '#34d399', width: 1.25, bow: 0.6 })
+           + skLine(cx + 4, cy, cx + 12, cy, rnd, { stroke: '#34d399', width: 1.25, bow: 0.6 })
+           + `<path d="M ${cx + 9} ${cy - 11} L ${cx + 9} ${cy + 2} L ${cx + 12} ${cy - 1} L ${cx + 15} ${cy + 2} L ${cx + 15} ${cy - 11}" fill="#10b981" fill-opacity="0.65" stroke="#34d399" stroke-width="1.1"/>`;
     }
     if (key === 'optimize') {
-      // Sketched 2D funnel (wide noisy top -> narrow clean bottom drip!)
-      return skLine(cx - 17, cy - 11, cx + 17, cy - 11, rnd, { stroke: '#1f1f23', width: 1.4, bow: 1 })
-           + skLine(cx - 17, cy - 11, cx - 4, cy + 2, rnd, { stroke: '#1f1f23', width: 1.4, bow: 1 })
-           + skLine(cx + 17, cy - 11, cx + 4, cy + 2, rnd, { stroke: '#1f1f23', width: 1.4, bow: 1 })
-           + skLine(cx - 4, cy + 2, cx - 4, cy + 11, rnd, { stroke: '#047857', width: 1.5, bow: 0.6 })
-           + skLine(cx + 4, cy + 2, cx + 4, cy + 11, rnd, { stroke: '#047857', width: 1.5, bow: 0.6 })
-           + `<circle cx="${cx}" cy="${cy + 14.5}" r="2.2" fill="#059669"/>`
-           + `<circle cx="${cx - 7}" cy="${cy - 15}" r="1.4" fill="#be123c"/><circle cx="${cx + 1}" cy="${cy - 16}" r="1.6" fill="#1f1f23"/><circle cx="${cx + 8}" cy="${cy - 14.5}" r="1.3" fill="#be123c"/>`;
+      return skLine(cx - 17, cy - 11, cx + 17, cy - 11, rnd, { stroke: '#fafafa', width: 1.4, bow: 1 })
+           + skLine(cx - 17, cy - 11, cx - 4, cy + 2, rnd, { stroke: '#fafafa', width: 1.4, bow: 1 })
+           + skLine(cx + 17, cy - 11, cx + 4, cy + 2, rnd, { stroke: '#fafafa', width: 1.4, bow: 1 })
+           + skLine(cx - 4, cy + 2, cx - 4, cy + 11, rnd, { stroke: '#34d399', width: 1.5, bow: 0.6 })
+           + skLine(cx + 4, cy + 2, cx + 4, cy + 11, rnd, { stroke: '#34d399', width: 1.5, bow: 0.6 })
+           + `<circle cx="${cx}" cy="${cy + 14.5}" r="2.2" fill="#34d399"/>`
+           + `<circle cx="${cx - 7}" cy="${cy - 15}" r="1.5" fill="#fb7185"/><circle cx="${cx + 1}" cy="${cy - 16}" r="1.6" fill="#d4d4d8"/><circle cx="${cx + 8}" cy="${cy - 14.5}" r="1.4" fill="#fb7185"/>`;
     }
-    // Playbooks: sketched 3-step checklist card with green checkmarks
-    return skBox(cx - 14, cy - 12, 28, 24, rnd, { stroke: '#1f1f23', width: 1.35, fill: '#ffffff' })
-         + `<path d="M ${cx - 10} ${cy - 5} L ${cx - 8} ${cy - 3} L ${cx - 4} ${cy - 8}" fill="none" stroke="#059669" stroke-width="1.5" stroke-linecap="round"/>`
-         + skLine(cx - 1, cy - 5, cx + 10, cy - 5, rnd, { stroke: '#1f1f23', width: 1.2, bow: 0.6 })
-         + `<path d="M ${cx - 10} ${cy + 1} L ${cx - 8} ${cy + 3} L ${cx - 4} ${cy - 2}" fill="none" stroke="#059669" stroke-width="1.5" stroke-linecap="round"/>`
-         + skLine(cx - 1, cy + 1, cx + 10, cy + 1, rnd, { stroke: '#1f1f23', width: 1.2, bow: 0.6 })
-         + `<path d="M ${cx - 10} ${cy + 7} L ${cx - 8} ${cy + 9} L ${cx - 4} ${cy + 4}" fill="none" stroke="#059669" stroke-width="1.5" stroke-linecap="round"/>`
-         + skLine(cx - 1, cy + 7, cx + 8, cy + 7, rnd, { stroke: '#047857', width: 1.2, bow: 0.6 });
+    return skBox(cx - 14, cy - 12, 28, 24, rnd, { stroke: '#fafafa', width: 1.35, fill: '#111116' })
+         + `<path d="M ${cx - 10} ${cy - 5} L ${cx - 8} ${cy - 3} L ${cx - 4} ${cy - 8}" fill="none" stroke="#34d399" stroke-width="1.6" stroke-linecap="round"/>`
+         + skLine(cx - 1, cy - 5, cx + 10, cy - 5, rnd, { stroke: '#e4e4e7', width: 1.2, bow: 0.6 })
+         + `<path d="M ${cx - 10} ${cy + 1} L ${cx - 8} ${cy + 3} L ${cx - 4} ${cy - 2}" fill="none" stroke="#34d399" stroke-width="1.6" stroke-linecap="round"/>`
+         + skLine(cx - 1, cy + 1, cx + 10, cy + 1, rnd, { stroke: '#e4e4e7', width: 1.2, bow: 0.6 })
+         + `<path d="M ${cx - 10} ${cy + 7} L ${cx - 8} ${cy + 9} L ${cx - 4} ${cy + 4}" fill="none" stroke="#34d399" stroke-width="1.6" stroke-linecap="round"/>`
+         + skLine(cx - 1, cy + 7, cx + 8, cy + 7, rnd, { stroke: '#34d399', width: 1.2, bow: 0.6 });
   }
 
   function buildDiagramSvg(key, d) {
     const seed = key === 'memory' ? 42 : key === 'optimize' ? 137 : 271;
     const rnd = mkRand(seed);
 
-    // 3 hand-sketched boxes on notebook paper
-    const leftBox = skBox(18, 70, 120, 74, rnd, { fill: '#ffffff', stroke: '#3f3f46', width: 1.45 });
-    const midBox = skBox(176, 58, 128, 96, rnd, { fill: '#f8faf8', hatch: '#10b981', hatchGap: 11, stroke: '#18181b', width: 1.8 });
-    const rightBox = skBox(342, 70, 120, 74, rnd, { fill: '#ecfdf5', stroke: '#047857', width: 1.65 });
+    const leftBox = skBox(18, 70, 120, 74, rnd, { fill: '#121217', stroke: '#a1a1aa', width: 1.45 });
+    const midBox = skBox(176, 58, 128, 96, rnd, { fill: '#101513', hatch: '#34d399', hatchGap: 11, stroke: '#fafafa', width: 1.8 });
+    const rightBox = skBox(342, 70, 120, 74, rnd, { fill: 'rgba(16, 185, 129, 0.10)', stroke: '#34d399', width: 1.65 });
 
-    // Overhead hand-drawn red pencil scribble arc + highlighter swipe for skipped waste
-    const bypassArc = `<path d="M 78 65 Q 240 10 402 65" fill="none" stroke="#be123c" stroke-width="1.2" stroke-opacity="0.52" stroke-dasharray="4 4" stroke-linecap="round"/>`;
-    const redSwipe = `<path d="M 150 28 Q 240 24 330 29" fill="none" stroke="#fda4af" stroke-width="13" stroke-opacity="0.40" stroke-linecap="round"/>`;
-    const greenSwipe = `<path d="M 358 128 Q 402 125 446 129" fill="none" stroke="#6ee7b7" stroke-width="11" stroke-opacity="0.48" stroke-linecap="round"/>`;
+    const bypassArc = `<path d="M 78 65 Q 240 10 402 65" fill="none" stroke="#fb7185" stroke-width="1.2" stroke-opacity="0.55" stroke-dasharray="4 4" stroke-linecap="round"/>`;
+    const redSwipe = `<path d="M 148 28 Q 240 24 332 29" fill="none" stroke="#f43f5e" stroke-width="14" stroke-opacity="0.22" stroke-linecap="round"/>`;
+    const greenSwipe = `<path d="M 356 128 Q 402 125 448 129" fill="none" stroke="#10b981" stroke-width="12" stroke-opacity="0.24" stroke-linecap="round"/>`;
 
-    // Curvy hand-drawn connecting arrows
-    const arrow1 = skArrow(141, 108, 158, 100, 172, 107, rnd, '#3f3f46');
-    const arrow2 = skArrow(307, 107, 324, 114, 338, 107, rnd, '#047857');
-
-    // Hand-drawn doodle inside center OneContext box
+    const arrow1 = skArrow(141, 108, 158, 100, 172, 107, rnd, '#a1a1aa');
+    const arrow2 = skArrow(307, 107, 324, 114, 338, 107, rnd, '#34d399');
     const doodle = skDoodle(key, 240, 86, rnd);
 
-    // Little bottom sketchy pointers ("stays on your laptop" / "zero cloud")
     const botLeft = skArrow(214, 157, 170, 178, 134, 184, rnd, '#71717a', '3 3');
-    const botRight = skArrow(266, 157, 310, 178, 346, 184, rnd, '#047857', '3 3');
+    const botRight = skArrow(266, 157, 310, 178, 346, 184, rnd, '#34d399', '3 3');
 
-    // Hand-drawn small left doodle (tiny messy lines) + right sparkle
-    const leftLines = skLine(42, 86, 62, 86, rnd, { stroke: '#e11d48', width: 1.2, bow: 0.7 })
-                    + skLine(42, 91, 56, 91, rnd, { stroke: '#a1a1aa', width: 1.1, bow: 0.7 });
-    const rightCheck = `<path d="M 392 84 L 398 90 L 410 78" fill="none" stroke="#059669" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>`;
+    const leftLines = skLine(42, 86, 62, 86, rnd, { stroke: '#fb7185', width: 1.25, bow: 0.7 })
+                    + skLine(42, 91, 56, 91, rnd, { stroke: '#71717a', width: 1.1, bow: 0.7 });
+    const rightCheck = `<path d="M 392 84 L 398 90 L 410 78" fill="none" stroke="#34d399" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>`;
 
     return `
       <svg class="diagram-svg" viewBox="0 0 480 210" role="img" aria-label="Hand-drawn 2D sketch: ${d.leftTitle} through OneContext to ${d.rightTitle}">
         ${bypassArc}
         ${redSwipe}
-        <text x="240" y="32" class="sk-hand" fill="#be123c" font-size="16" font-weight="700" text-anchor="middle">${d.skipLabel}</text>
+        <text x="240" y="32" class="sk-hand" fill="#fda4af" font-size="16" font-weight="700" text-anchor="middle">${d.skipLabel}</text>
 
         ${leftBox}
         ${leftLines}
-        <text x="78" y="112" class="sk-hand" fill="#18181b" font-size="18.5" font-weight="700" text-anchor="middle">${d.leftTitle}</text>
-        <text x="78" y="130" class="sk-hand" fill="#71717a" font-size="13.5" font-weight="600" text-anchor="middle">${d.leftSub}</text>
+        <text x="78" y="112" class="sk-hand" fill="#fafafa" font-size="18.5" font-weight="700" text-anchor="middle">${d.leftTitle}</text>
+        <text x="78" y="130" class="sk-hand" fill="#a1a1aa" font-size="13.5" font-weight="600" text-anchor="middle">${d.leftSub}</text>
 
         ${arrow1}
 
         ${midBox}
         ${doodle}
-        <text x="240" y="122" class="sk-hand" fill="#0a0a0b" font-size="20" font-weight="700" text-anchor="middle">${d.midTitle}</text>
-        <text x="240" y="140" class="sk-hand" fill="#047857" font-size="14.5" font-weight="700" text-anchor="middle">${d.midSub}</text>
+        <text x="240" y="122" class="sk-hand" fill="#fafafa" font-size="20" font-weight="700" text-anchor="middle">${d.midTitle}</text>
+        <text x="240" y="140" class="sk-hand" fill="#34d399" font-size="14.5" font-weight="700" text-anchor="middle">${d.midSub}</text>
 
         ${arrow2}
 
         ${rightBox}
         ${rightCheck}
         ${greenSwipe}
-        <text x="402" y="112" class="sk-hand" fill="#0a0a0b" font-size="18.5" font-weight="700" text-anchor="middle">${d.rightTitle}</text>
-        <text x="402" y="131" class="sk-hand" fill="#047857" font-size="15" font-weight="700" text-anchor="middle">${d.rightSub}</text>
+        <text x="402" y="112" class="sk-hand" fill="#fafafa" font-size="18.5" font-weight="700" text-anchor="middle">${d.rightTitle}</text>
+        <text x="402" y="131" class="sk-hand" fill="#34d399" font-size="15" font-weight="700" text-anchor="middle">${d.rightSub}</text>
 
         ${botLeft}
         ${botRight}
-        <text x="128" y="191" class="sk-hand" fill="#52525b" font-size="14.5" font-weight="600" text-anchor="end">stays on your laptop</text>
-        <text x="352" y="191" class="sk-hand" fill="#047857" font-size="14.5" font-weight="700" text-anchor="start">no cloud · no leaks</text>
+        <text x="128" y="191" class="sk-hand" fill="#a1a1aa" font-size="14.5" font-weight="600" text-anchor="end">stays on your laptop</text>
+        <text x="352" y="191" class="sk-hand" fill="#34d399" font-size="14.5" font-weight="700" text-anchor="start">no cloud · no leaks</text>
       </svg>`;
   }
 
@@ -1774,7 +1723,7 @@ const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-mo
           <span class="proof-badge">${d.badge}</span>
           <h3 class="proof-title">${d.title}</h3>
         </div>
-        <canvas class="proof-glyph" id="activeGlyph" width="78" height="78" aria-hidden="true"></canvas>
+        <canvas class="proof-glyph" id="activeGlyph" width="74" height="74" aria-hidden="true"></canvas>
       </div>
 
       <div class="diagram-box">${buildDiagramSvg(key, d)}</div>
@@ -1810,7 +1759,7 @@ const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-mo
   selectLayer('memory');
 })();
 
-/* ================= 4. DAYLIGHT HALFTONE DOTTED-MATRIX FOOTER ("ONECONTEXT SAVES TOKENS") ================= */
+/* ================= 3. LUMINOUS DARK DOTTED-MATRIX FOOTER ("ONECONTEXT") ================= */
 (function initDotFooter() {
   const stage = document.getElementById('dotStage');
   const canvas = document.getElementById('dotCanvas');
@@ -1819,7 +1768,7 @@ const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-mo
   const coordsEl = document.getElementById('dotCoords');
   const savedEl = document.getElementById('dotSavedText');
 
-  let fW = 1080, fH = 270;
+  let fW = 1080, fH = 256;
   let fRaf = null;
   let fVisible = true;
   let fTick = 0;
@@ -1839,7 +1788,7 @@ const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-mo
     off.height = fH;
     const octx = off.getContext('2d', { willReadFrequently: true });
 
-    octx.fillStyle = '#0a0a0b';
+    octx.fillStyle = '#ffffff';
     octx.textAlign = 'center';
     octx.textBaseline = 'middle';
     const bigSize = Math.max(32, Math.min(118, Math.floor(fW * 0.118)));
@@ -1852,7 +1801,6 @@ const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-mo
         if (img[(y * fW + x) * 4 + 3] > 95) {
           wordDots.push({
             x, y,
-            isSub: false,
             phase: (x * 0.014) + (y * 0.02),
             r: fW < 540 ? 1.6 : 2.05
           });
@@ -1882,7 +1830,7 @@ const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-mo
   function resizeDotFooter() {
     const rect = stage.getBoundingClientRect();
     fW = Math.max(300, Math.round(rect.width));
-    fH = Math.round(rect.height || 270);
+    fH = Math.round(rect.height || 256);
     canvas.width = fW * dpr;
     canvas.height = fH * dpr;
     fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1894,32 +1842,32 @@ const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-mo
     if (advance) fTick++;
     fctx.clearRect(0, 0, fW, fH);
 
-    // 1. Halftone ink-on-paper ONECONTEXT + forest-emerald SAVES TOKENS
+    // 1. Luminous white/emerald dots forming ONECONTEXT on pure black
     const waveX = ((fTick * 4.5) % (fW + 240)) - 120;
     for (let i = 0; i < wordDots.length; i++) {
       const d = wordDots[i];
       const distWave = Math.abs(d.x - waveX);
-      const waveBoost = distWave < 95 ? (1 - distWave / 95) * 0.35 : 0;
+      const waveBoost = distWave < 95 ? (1 - distWave / 95) * 0.38 : 0;
       let hoverBoost = 0;
       if (pointer.active) {
         const dp = Math.hypot(d.x - pointer.x, d.y - pointer.y);
-        if (dp < 76) hoverBoost = (1 - dp / 76) * 0.55;
+        if (dp < 76) hoverBoost = (1 - dp / 76) * 0.6;
       }
-      const shimmer = 0.06 * Math.sin(fTick * 0.045 + d.phase);
-      const alpha = Math.min(1, (d.isSub ? 0.88 : 0.82) + shimmer + waveBoost);
-      const rad = d.r + (hoverBoost * 0.75) + (waveBoost * 0.3);
+      const shimmer = 0.08 * Math.sin(fTick * 0.045 + d.phase);
+      const alpha = Math.min(1, 0.72 + shimmer + waveBoost);
+      const rad = d.r + (hoverBoost * 0.75) + (waveBoost * 0.35);
 
       fctx.beginPath();
       fctx.arc(d.x, d.y, rad, 0, Math.PI * 2);
-      if (d.isSub || hoverBoost > 0.24) {
-        fctx.fillStyle = `rgba(4, 120, 87, ${alpha.toFixed(3)})`;
+      if (hoverBoost > 0.24 || waveBoost > 0.28) {
+        fctx.fillStyle = `rgba(52, 211, 153, ${alpha.toFixed(3)})`;
       } else {
-        fctx.fillStyle = `rgba(10, 10, 11, ${alpha.toFixed(3)})`;
+        fctx.fillStyle = `rgba(244, 244, 245, ${alpha.toFixed(3)})`;
       }
       fctx.fill();
     }
 
-    // 2. Flying reclaimed-token dots with dashed capture trajectories
+    // 2. Flying reclaimed-token dots
     for (let i = 0; i < flyers.length; i++) {
       const fl = flyers[i];
       if (advance) {
@@ -1939,7 +1887,7 @@ const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-mo
       if (i < 4) {
         fctx.save();
         fctx.setLineDash([2, 4]);
-        fctx.strokeStyle = 'rgba(10, 10, 11, 0.16)';
+        fctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
         fctx.lineWidth = 0.9;
         fctx.beginPath();
         fctx.moveTo(fl.sx, fl.sy);
@@ -1950,11 +1898,11 @@ const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-mo
 
       fctx.beginPath();
       fctx.arc(x, y, 2.3, 0, Math.PI * 2);
-      fctx.fillStyle = fl.t > 0.62 ? '#059669' : '#0a0a0b';
+      fctx.fillStyle = fl.t > 0.55 ? '#34d399' : '#fafafa';
       fctx.fill();
     }
 
-    // 3. Pinterest-inspired coordinate tracking boxes (anchored cleanly above the upper-right shoulder when idle)
+    // 3. Tracking reticle
     const lockX = pointer.active ? Math.round(pointer.x) : Math.round(fW * 0.72 + Math.sin(fTick * 0.018) * (fW * 0.14));
     const lockY = pointer.active ? Math.round(pointer.y) : Math.round(fH * 0.34 + Math.cos(fTick * 0.022) * 10);
     const boxW = 90, boxH = 54;
@@ -1962,22 +1910,22 @@ const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-mo
     const by = Math.max(24, Math.min(fH - boxH - 38, lockY - boxH / 2));
 
     fctx.save();
-    fctx.strokeStyle = pointer.active ? 'rgba(4, 120, 87, 0.72)' : 'rgba(190, 18, 60, 0.52)';
+    fctx.strokeStyle = pointer.active ? 'rgba(52, 211, 153, 0.72)' : 'rgba(251, 113, 133, 0.55)';
     fctx.lineWidth = 1;
     fctx.strokeRect(bx, by, boxW, boxH);
     fctx.beginPath();
     fctx.arc(lockX, lockY, 2.8, 0, Math.PI * 2);
-    fctx.fillStyle = '#059669';
+    fctx.fillStyle = '#34d399';
     fctx.fill();
 
     const coordTxt = `x: ${String(lockX).padStart(3, '0')}  y: ${String(lockY).padStart(3, '0')}`;
     fctx.font = '600 9.5px ui-monospace, SF Mono, Menlo, monospace';
     const tw = fctx.measureText(coordTxt).width + 10;
-    fctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+    fctx.fillStyle = 'rgba(10, 10, 13, 0.94)';
     fctx.fillRect(bx, by - 17, tw, 14);
-    fctx.strokeStyle = '#e4e4e7';
+    fctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
     fctx.strokeRect(bx, by - 17, tw, 14);
-    fctx.fillStyle = pointer.active ? '#047857' : '#0a0a0b';
+    fctx.fillStyle = pointer.active ? '#34d399' : '#fafafa';
     fctx.textAlign = 'left';
     fctx.fillText(coordTxt, bx + 5, by - 7);
 
@@ -1986,13 +1934,13 @@ const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-mo
       const u0 = 1 - fl0.t;
       const fx = Math.round(u0 * u0 * fl0.sx + 2 * u0 * fl0.t * fl0.cx + fl0.t * fl0.t * fl0.tx);
       const fy = Math.round(u0 * u0 * fl0.sy + 2 * u0 * fl0.t * fl0.cy + fl0.t * fl0.t * fl0.ty);
-      fctx.strokeStyle = 'rgba(4, 120, 87, 0.55)';
+      fctx.strokeStyle = 'rgba(52, 211, 153, 0.55)';
       fctx.strokeRect(fx - 12, fy - 12, 24, 24);
-      fctx.fillStyle = 'rgba(236, 253, 245, 0.96)';
+      fctx.fillStyle = 'rgba(16, 185, 129, 0.16)';
       fctx.fillRect(fx + 15, fy - 9, 76, 15);
-      fctx.strokeStyle = '#a7f3d0';
+      fctx.strokeStyle = 'rgba(52, 211, 153, 0.45)';
       fctx.strokeRect(fx + 15, fy - 9, 76, 15);
-      fctx.fillStyle = '#047857';
+      fctx.fillStyle = '#34d399';
       fctx.fillText('SAVED +42t', fx + 19, fy + 2);
     }
     fctx.restore();
@@ -2038,7 +1986,7 @@ const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-mo
   startDot();
 })();
 
-/* ================= 5. HONEST CLIPBOARD COPY HANDLERS ================= */
+/* ================= 4. HONEST CLIPBOARD COPY ================= */
 const INSTALL_CMD = 'npx @wecre8agency/onecontext install';
 async function copyInstallCmd(btn, idleLabel) {
   let ok = false;
