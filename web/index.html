@@ -612,7 +612,7 @@
     flex-wrap: wrap;
   }
 
-  /* ==================== INTERACTIVE KNOWLEDGE GRAPH DEMO ==================== */
+  /* ==================== INTERACTIVE KNOWLEDGE GRAPH DEMO (SIMPLE & CLEAR) ==================== */
   .graph-shell {
     background: #08080a;
     border: 1px solid var(--line);
@@ -624,7 +624,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 12px 18px;
+    padding: 13px 20px;
     border-bottom: 1px solid var(--line);
     background: #0d0d10;
     flex-wrap: wrap;
@@ -633,84 +633,90 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    font-size: 12.5px;
-    color: var(--ink-soft);
+    font-size: 13px;
+    color: var(--muted);
   }
-  .graph-bar-left code {
-    font-family: var(--font-mono);
-    font-size: 11.5px;
-    color: var(--calm);
-    background: rgba(52, 211, 153, 0.09);
-    border: 1px solid var(--calm-line);
-    padding: 2px 8px;
-    border-radius: 5px;
+  .graph-bar-left strong {
+    color: var(--ink);
+    font-weight: 500;
   }
   .graph-pills {
     display: flex;
     align-items: center;
     gap: 6px;
+    flex-wrap: wrap;
   }
   .g-pill {
-    padding: 4px 10px;
-    border-radius: 6px;
-    font-size: 12px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 12.5px;
     color: var(--muted);
-    border: 1px solid transparent;
+    border: 1px solid var(--line);
+    background: transparent;
   }
-  .g-pill:hover { color: var(--ink); }
+  .g-pill:hover {
+    color: var(--ink);
+    border-color: var(--line-strong);
+  }
   .g-pill[aria-pressed="true"] {
     color: var(--ink);
-    background: rgba(255, 255, 255, 0.07);
-    border-color: var(--line-strong);
+    background: rgba(52, 211, 153, 0.12);
+    border-color: var(--calm-line);
   }
 
   .graph-body {
     display: grid;
-    grid-template-columns: minmax(0, 1.38fr) minmax(270px, 0.62fr);
-    min-height: 460px;
+    grid-template-columns: minmax(0, 1.42fr) minmax(290px, 0.58fr);
+    min-height: 430px;
   }
   .graph-canvas-wrap {
     position: relative;
-    height: 460px;
+    height: 430px;
     background-color: #070709;
-    background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
-    background-size: 22px 22px;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+    background-size: 24px 24px;
     border-right: 1px solid var(--line);
     overflow: hidden;
   }
   #demoGraphCanvas {
     display: block;
     width: 100%;
-    height: 460px;
-    cursor: grab;
+    height: 430px;
+    cursor: pointer;
   }
-  #demoGraphCanvas:active { cursor: grabbing; }
   .graph-legend {
     position: absolute;
-    left: 14px;
-    bottom: 12px;
+    left: 16px;
+    bottom: 14px;
     display: flex;
     align-items: center;
     gap: 14px;
     flex-wrap: wrap;
-    padding: 6px 11px;
+    padding: 6px 12px;
     border-radius: 8px;
-    background: rgba(11, 11, 14, 0.86);
+    background: rgba(11, 11, 14, 0.88);
     border: 1px solid var(--line);
-    font-size: 11px;
+    font-size: 11.5px;
     color: var(--muted);
     pointer-events: none;
   }
-  .gl-item { display: inline-flex; align-items: center; gap: 5px; }
+  .gl-item { display: inline-flex; align-items: center; gap: 6px; }
   .gl-dot { width: 7px; height: 7px; border-radius: 50%; }
-  .gl-sep { width: 1px; height: 10px; background: var(--line-strong); }
+  .graph-hint {
+    position: absolute;
+    right: 16px;
+    bottom: 16px;
+    font-size: 11.5px;
+    color: var(--faint);
+    pointer-events: none;
+  }
 
   .graph-inspector {
-    padding: 20px 20px 18px;
+    padding: 24px 22px 20px;
     background: #0d0d10;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 16px;
     min-width: 0;
   }
   .gi-top {
@@ -723,65 +729,56 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font-size: 11px;
-    font-family: var(--font-mono);
-    padding: 2px 8px;
-    border-radius: 5px;
+    font-size: 11.5px;
+    padding: 2px 9px;
+    border-radius: 999px;
     border: 1px solid var(--line-strong);
     color: var(--ink-soft);
   }
-  .gi-scope {
-    font-size: 11px;
-    color: var(--faint);
+  .gi-status {
+    font-size: 11.5px;
+    color: var(--calm);
     font-family: var(--font-mono);
   }
   .gi-title {
     margin: 0;
-    font-size: 16px;
+    font-size: 18px;
     font-weight: 500;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.02em;
     color: var(--ink);
   }
   .gi-body {
     margin: 0;
-    font-size: 13px;
-    line-height: 1.55;
-    color: var(--muted);
-    padding: 12px;
-    border-radius: 8px;
-    background: #09090b;
-    border: 1px solid var(--line);
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: var(--ink-soft);
   }
   .gi-rel-group {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 8px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
   }
   .gi-rel-head {
-    font-size: 11px;
-    font-family: var(--font-mono);
-    color: var(--faint);
-    display: flex;
-    align-items: center;
-    gap: 6px;
+    font-size: 12px;
+    color: var(--muted);
   }
-  .gi-rel-head.out { color: var(--calm); }
-  .gi-rel-head.inc { color: var(--blue); }
   .gi-rel-list {
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 6px;
   }
   .gi-link {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    padding: 6px 9px;
-    border-radius: 6px;
+    gap: 10px;
+    padding: 8px 11px;
+    border-radius: 8px;
     background: rgba(255, 255, 255, 0.025);
     border: 1px solid var(--line);
-    font-size: 12.5px;
+    font-size: 13px;
     color: var(--ink-soft);
     text-align: left;
   }
@@ -790,17 +787,35 @@
     border-color: var(--line-strong);
     color: var(--ink);
   }
+  .gi-link-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
   .gi-link-edge {
-    font-family: var(--font-mono);
-    font-size: 10.5px;
+    font-size: 11.5px;
     color: var(--faint);
     flex-shrink: 0;
   }
-  .gi-foot {
+  .gi-payoff {
     margin-top: auto;
+    padding: 11px 12px;
+    border-radius: 9px;
+    background: rgba(52, 211, 153, 0.06);
+    border: 1px solid var(--calm-line);
+    font-size: 12.5px;
+    color: var(--ink-soft);
+    line-height: 1.45;
+  }
+  .gi-payoff strong {
+    color: var(--calm);
+    font-weight: 500;
+  }
+  .gi-foot {
     padding-top: 12px;
     border-top: 1px solid var(--line);
-    font-size: 11.5px;
+    font-size: 12px;
     color: var(--faint);
     display: flex;
     align-items: center;
@@ -809,7 +824,12 @@
   }
   .gi-foot code {
     font-family: var(--font-mono);
+    font-size: 11.5px;
     color: var(--ink-soft);
+    background: var(--surface);
+    padding: 2px 7px;
+    border-radius: 5px;
+    border: 1px solid var(--line);
   }
 
   /* ==================== QUIET METRICS STRIP ==================== */
@@ -1301,8 +1321,8 @@
   <section class="section" id="graph">
     <div class="wrap">
       <div class="section-head">
-        <h2>See your agent’s memory as a living graph.</h2>
-        <p>Click any node to trace incoming and outgoing relationships — then run <code style="font-family:var(--font-mono);color:var(--ink-soft);font-size:13.5px;">onecontext graph</code> to open your own vault locally.</p>
+        <h2>See what your AI pulls — and what stays on disk.</h2>
+        <p>Pick a task below or click any memory bubble. OneContext links your rules, workflows, and logs locally so your AI only reads what it needs.</p>
       </div>
 
       <div class="graph-shell">
@@ -1311,50 +1331,45 @@
             <svg class="brand-mark" style="width:16px;height:16px;" viewBox="0 0 100 100" fill="none" aria-hidden="true">
               <path d="M 82 10 L 64 10 C 47 10, 38 15, 36 24 C 34 29, 28 31, 19 31 Q 16 31 16 34 L 16 42.5 Q 16 45.5 19 45.5 L 36 45.5 L 36 74 L 19 74 Q 16 74 16 77 L 16 87 Q 16 90 19 90 L 82 90 Q 85 90 85 87 L 85 77 Q 85 74 82 74 L 65 74 C 57 74, 53 69, 53 60 L 53 40 C 53 31, 57 26, 65 26 L 82 26 Q 85 26 85 23 L 85 13 Q 85 10 82 10 Z" fill="#FFFFFF"/>
             </svg>
-            <span>Local Memory Graph preview</span>
-            <code>onecontext graph</code>
+            <span>Try asking your AI:</span>
           </div>
-          <div class="graph-pills" role="group" aria-label="Graph depth filter">
-            <button class="g-pill" type="button" data-gdepth="all" aria-pressed="true">Global</button>
-            <button class="g-pill" type="button" data-gdepth="1" aria-pressed="false">1-Hop</button>
+          <div class="graph-pills" role="group" aria-label="Sample prompts">
+            <button class="g-pill" type="button" data-gscene="deploy" aria-pressed="true">"Deploy to prod"</button>
+            <button class="g-pill" type="button" data-gscene="fix" aria-pressed="false">"Fix failing test"</button>
+            <button class="g-pill" type="button" data-gscene="chat" aria-pressed="false">"Start a new chat"</button>
           </div>
         </div>
 
         <div class="graph-body">
           <div class="graph-canvas-wrap">
-            <canvas id="demoGraphCanvas" aria-label="Interactive knowledge graph with directional edges"></canvas>
+            <canvas id="demoGraphCanvas" aria-label="Simple interactive memory graph"></canvas>
             <div class="graph-legend" aria-hidden="true">
               <span class="gl-item"><span class="gl-dot" style="background:var(--amber)"></span>Index</span>
               <span class="gl-item"><span class="gl-dot" style="background:var(--calm)"></span>Playbook</span>
-              <span class="gl-item"><span class="gl-dot" style="background:var(--blue)"></span>Knowledge</span>
-              <span class="gl-item"><span class="gl-dot" style="background:#94a3b8"></span>Raw log</span>
-              <span class="gl-sep"></span>
-              <span class="gl-item" style="color:var(--calm)">→ Outgoing</span>
-              <span class="gl-item" style="color:var(--blue)">← Incoming</span>
+              <span class="gl-item"><span class="gl-dot" style="background:var(--blue)"></span>Memory</span>
+              <span class="gl-item"><span class="gl-dot" style="background:#94a3b8"></span>Kept on disk</span>
             </div>
+            <span class="graph-hint" aria-hidden="true">Click or drag any bubble</span>
           </div>
 
-          <aside class="graph-inspector" aria-label="Selected node details">
+          <aside class="graph-inspector" aria-label="Selected memory details">
             <div class="gi-top">
-              <span class="gi-type" id="giType">playbook</span>
-              <span class="gi-scope" id="giScope">Personal Vault</span>
+              <span class="gi-type" id="giType">Playbook</span>
+              <span class="gi-status" id="giStatus">Sent to AI</span>
             </div>
-            <h3 class="gi-title" id="giTitle">Release &amp; Deploy Checklist</h3>
+            <h3 class="gi-title" id="giTitle">Deploy Checklist</h3>
             <p class="gi-body" id="giBody"></p>
 
             <div class="gi-rel-group">
-              <div class="gi-rel-head out" id="giOutHead">→ Outgoing</div>
-              <div class="gi-rel-list" id="giOutList"></div>
+              <div class="gi-rel-head">Connected memories</div>
+              <div class="gi-rel-list" id="giLinks"></div>
             </div>
 
-            <div class="gi-rel-group">
-              <div class="gi-rel-head inc" id="giIncHead">← Incoming</div>
-              <div class="gi-rel-list" id="giIncList"></div>
-            </div>
+            <div class="gi-payoff" id="giPayoff"></div>
 
             <div class="gi-foot">
-              <span>Illustrative vault sample</span>
-              <code>127.0.0.1:41973</code>
+              <span>Explore your own vault</span>
+              <code>onecontext graph</code>
             </div>
           </aside>
         </div>
@@ -1702,57 +1717,53 @@
     });
   })();
 
-  /* ---- 4. INTERACTIVE OBSIDIAN-INSPIRED KNOWLEDGE GRAPH PREVIEW ---- */
+  /* ---- 4. SIMPLE, HUMAN-READABLE INTERACTIVE MEMORY GRAPH ---- */
   (function initDemoGraph() {
     const cv = document.getElementById('demoGraphCanvas');
     if (!cv) return;
     const gctx = cv.getContext('2d');
-    const COLORS = { index: '#fbbf24', playbook: '#34d399', knowledge: '#60a5fa', raw: '#94a3b8' };
+    const COLORS = { index: '#fbbf24', playbook: '#34d399', memory: '#60a5fa', disk: '#94a3b8' };
+    const TYPE_LABEL = { index: 'Project Index', playbook: 'Saved Playbook', memory: 'Saved Memory', disk: 'Kept on Disk' };
 
     const NODES = [
-      { id: 'idx', title: 'Context Index', type: 'index', scope: 'Personal Vault', fx: 0.50, fy: 0.24, r: 22,
-        body: 'Master local index refreshed automatically whenever a memory or playbook is saved. Keeps agents oriented in < 1 ms.' },
-      { id: 'pb-rel', title: 'Release & Deploy Checklist', type: 'playbook', scope: 'Project · API', fx: 0.27, fy: 0.50, r: 18,
-        body: '1. Run npm test & plugin validation. 2. Verify zero leaked tokens. 3. Tag release and publish package. 4. Smoke-check live health endpoint.' },
-      { id: 'kn-auth', title: 'Auth & Redaction Rules', type: 'knowledge', scope: 'Project · API', fx: 0.72, fy: 0.46, r: 17,
-        body: 'Never commit raw credentials or OTPs. All tool outputs pass through the local redactor before hitting SQLite or disk logs.' },
-      { id: 'pb-fix', title: 'Debug Failing Tests', type: 'playbook', scope: 'Personal Vault', fx: 0.51, fy: 0.66, r: 18,
-        body: 'Read the compact assertion line first; inspect the spilled raw trace on disk only when stack context is actually needed.' },
-      { id: 'kn-arch', title: 'Loopback Daemon Design', type: 'knowledge', scope: 'Project · API', fx: 0.25, fy: 0.74, r: 16,
-        body: 'Binds strictly to 127.0.0.1 with strict CSP and host verification. No cloud telemetry or external asset requests.' },
-      { id: 'raw-run', title: 'raw/runs/test-trace.log', type: 'raw', scope: 'Local Disk Spill', fx: 0.77, fy: 0.73, r: 14,
-        body: '45 KB failing npm test output stored locally off the prompt window. Only the 516-byte failure summary reached the AI model.' }
+      { id: 'index', title: 'Project Memory', type: 'index', status: 'Loaded in 0.4 ms', fx: 0.50, fy: 0.22, r: 24,
+        body: 'A tiny map of your project rules, past decisions, and workflows. Every new AI chat reads this first instead of scanning your whole repo.',
+        payoff: '<strong>~76% less re-reading</strong> — new chats start oriented without scanning 12 project files.' },
+      { id: 'deploy', title: 'Deploy Steps', type: 'playbook', status: 'Sent to AI', fx: 0.22, fy: 0.52, r: 20,
+        body: 'Your exact release routine saved once: run tests, check secrets, publish, and verify health. One short prompt runs all 4 steps.',
+        payoff: '<strong>Teach once, run in 1 line</strong> — no re-explaining your checklist in every chat.' },
+      { id: 'rules', title: 'Project Rules', type: 'memory', status: 'Sent to AI', fx: 0.78, fy: 0.48, r: 19,
+        body: 'Your standing preferences: never leak API keys or OTPs, keep changes minimal, and match your repo conventions automatically.',
+        payoff: '<strong>Shared across tools</strong> — Claude Code, Codex, Cursor, and OpenCode all follow the same rules.' },
+      { id: 'fixes', title: 'Past Fix Notes', type: 'memory', status: 'Sent to AI', fx: 0.34, fy: 0.77, r: 19,
+        body: 'Remembers why tests broke before and how you solved them — so your AI skips dead ends and fixes issues on the first try.',
+        payoff: '<strong>Fewer retries</strong> — past bugs and decisions carry into every new session.' },
+      { id: 'rawlog', title: '45 KB Test Log', type: 'disk', status: 'Stayed on disk', fx: 0.74, fy: 0.76, r: 17,
+        body: 'Giant raw terminal output stays safely on your laptop. Only the 516-byte failure summary goes to the AI — full log is 1 click away if needed.',
+        payoff: '<strong>45 KB kept off your bill</strong> — only the failure line reached the model.' }
     ];
 
     const EDGES = [
-      { source: 'idx', target: 'pb-rel', label: 'indexes' },
-      { source: 'idx', target: 'kn-auth', label: 'indexes' },
-      { source: 'idx', target: 'pb-fix', label: 'indexes' },
-      { source: 'pb-rel', target: 'kn-auth', label: 'uses' },
-      { source: 'pb-rel', target: 'kn-arch', label: 'uses' },
-      { source: 'pb-fix', target: 'raw-run', label: 'cites evidence' },
-      { source: 'pb-fix', target: 'kn-auth', label: 'uses' },
-      { source: 'kn-auth', target: 'kn-arch', label: 'references' }
+      { source: 'index', target: 'deploy', label: 'finds' },
+      { source: 'index', target: 'rules', label: 'finds' },
+      { source: 'deploy', target: 'rules', label: 'follows' },
+      { source: 'index', target: 'fixes', label: 'recalls' },
+      { source: 'fixes', target: 'rawlog', label: 'summarizes' }
     ];
 
-    const byId = Object.fromEntries(NODES.map((n) => [n.id, n]));
-    let W = 680, H = 460;
-    let selected = 'pb-rel';
-    let hovered = null;
-    let depth = 'all';
-    let dragNode = null, dragMoved = false;
+    const SCENES = { deploy: 'deploy', fix: 'fixes', chat: 'index' };
 
-    function layoutReset() {
-      NODES.forEach((n) => {
-        if (n.x === undefined) { n.x = n.fx * W; n.y = n.fy * H; }
-      });
-    }
+    const byId = Object.fromEntries(NODES.map((n) => [n.id, n]));
+    let W = 680, H = 430;
+    let selected = 'deploy';
+    let hovered = null;
+    let dragNode = null, dragMoved = false;
 
     function resizeGraph() {
       const r = cv.parentElement.getBoundingClientRect();
-      const prevW = W || 680, prevH = H || 460;
+      const prevW = W || 680, prevH = H || 430;
       W = Math.max(300, Math.round(r.width));
-      H = Math.round(r.height || 460);
+      H = Math.round(r.height || 430);
       cv.width = W * dpr;
       cv.height = H * dpr;
       gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1763,39 +1774,29 @@
       drawGraph();
     }
 
-    function visibleSet() {
-      if (depth !== '1' || !selected) return new Set(NODES.map((n) => n.id));
-      const set = new Set([selected]);
-      EDGES.forEach((e) => {
-        if (e.source === selected) set.add(e.target);
-        if (e.target === selected) set.add(e.source);
-      });
-      return set;
-    }
-
     function drawNodeGlyph(n) {
       gctx.save();
       gctx.strokeStyle = COLORS[n.type];
       gctx.fillStyle = COLORS[n.type];
-      gctx.lineWidth = 1.6;
+      gctx.lineWidth = 1.7;
       gctx.lineCap = 'round';
       gctx.lineJoin = 'round';
       const x = n.x, y = n.y;
       if (n.type === 'index') {
-        gctx.beginPath(); gctx.arc(x, y, 5.5, 0, Math.PI * 2); gctx.stroke();
-        gctx.beginPath(); gctx.arc(x, y, 2, 0, Math.PI * 2); gctx.fill();
+        gctx.beginPath(); gctx.arc(x, y, 6, 0, Math.PI * 2); gctx.stroke();
+        gctx.beginPath(); gctx.arc(x, y, 2.2, 0, Math.PI * 2); gctx.fill();
       } else if (n.type === 'playbook') {
-        gctx.beginPath(); gctx.moveTo(x - 3, y - 4.5); gctx.lineTo(x + 4.5, y); gctx.lineTo(x - 3, y + 4.5); gctx.closePath(); gctx.fill();
-      } else if (n.type === 'knowledge') {
+        gctx.beginPath(); gctx.moveTo(x - 3.2, y - 5); gctx.lineTo(x + 5, y); gctx.lineTo(x - 3.2, y + 5); gctx.closePath(); gctx.fill();
+      } else if (n.type === 'memory') {
         gctx.beginPath();
-        gctx.moveTo(x - 4.5, y - 3); gctx.lineTo(x + 4.5, y - 3);
-        gctx.moveTo(x - 4.5, y); gctx.lineTo(x + 4.5, y);
-        gctx.moveTo(x - 4.5, y + 3); gctx.lineTo(x + 2, y + 3);
+        gctx.moveTo(x - 5, y - 3.2); gctx.lineTo(x + 5, y - 3.2);
+        gctx.moveTo(x - 5, y); gctx.lineTo(x + 5, y);
+        gctx.moveTo(x - 5, y + 3.2); gctx.lineTo(x + 2, y + 3.2);
         gctx.stroke();
       } else {
         gctx.beginPath();
-        gctx.moveTo(x - 4, y - 3); gctx.lineTo(x - 1, y); gctx.lineTo(x - 4, y + 3);
-        gctx.moveTo(x + 0.5, y + 3); gctx.lineTo(x + 4.5, y + 3);
+        gctx.moveTo(x - 4.5, y - 3); gctx.lineTo(x - 1, y); gctx.lineTo(x - 4.5, y + 3);
+        gctx.moveTo(x + 0.5, y + 3); gctx.lineTo(x + 5, y + 3);
         gctx.stroke();
       }
       gctx.restore();
@@ -1803,43 +1804,42 @@
 
     function drawGraph() {
       gctx.clearRect(0, 0, W, H);
-      const vis = visibleSet();
       const active = hovered || selected;
-      const connected = new Set(active ? [active] : []);
-      if (active) {
-        EDGES.forEach((e) => {
-          if (e.source === active) connected.add(e.target);
-          if (e.target === active) connected.add(e.source);
-        });
-      }
-
-      // Draw directional edges with arrowheads & pill labels
+      const connected = new Set([active]);
       EDGES.forEach((e) => {
-        if (!vis.has(e.source) || !vis.has(e.target)) return;
+        if (e.source === active) connected.add(e.target);
+        if (e.target === active) connected.add(e.source);
+      });
+
+      // Edges — clean lines, crisp arrowheads, labels ONLY on active connections (zero clutter/overlap!)
+      EDGES.forEach((e) => {
         const a = byId[e.source], b = byId[e.target];
-        const isOut = active && e.source === active;
-        const isInc = active && e.target === active;
-        const dimmed = active && !isOut && !isInc;
+        const isHot = e.source === active || e.target === active;
+        const isDiskEdge = b.type === 'disk';
 
         const dx = b.x - a.x, dy = b.y - a.y;
         const len = Math.hypot(dx, dy) || 1;
         const ux = dx / len, uy = dy / len;
-        const sx = a.x + ux * (a.r + 3), sy = a.y + uy * (a.r + 3);
-        const ex = b.x - ux * (b.r + 6), ey = b.y - uy * (b.r + 6);
+        const sx = a.x + ux * (a.r + 4), sy = a.y + uy * (a.r + 4);
+        const ex = b.x - ux * (b.r + 7), ey = b.y - uy * (b.r + 7);
 
-        const stroke = isOut ? '#34d399' : isInc ? '#60a5fa' : 'rgba(255,255,255,0.22)';
+        const stroke = isHot
+          ? (isDiskEdge ? '#94a3b8' : '#34d399')
+          : 'rgba(255,255,255,0.14)';
+
         gctx.save();
-        gctx.globalAlpha = dimmed ? 0.16 : 1;
         gctx.beginPath();
+        if (isDiskEdge) gctx.setLineDash([5, 4]);
         gctx.moveTo(sx, sy);
         gctx.lineTo(ex, ey);
         gctx.strokeStyle = stroke;
-        gctx.lineWidth = (isOut || isInc) ? 2 : 1.15;
+        gctx.lineWidth = isHot ? 2 : 1.1;
         gctx.stroke();
+        gctx.setLineDash([]);
 
-        // Crisp directional arrowhead
+        // Arrowhead
         const ang = Math.atan2(ey - sy, ex - sx);
-        const hl = (isOut || isInc) ? 9 : 7;
+        const hl = isHot ? 9 : 6.5;
         gctx.beginPath();
         gctx.moveTo(ex, ey);
         gctx.lineTo(ex - hl * Math.cos(ang - 0.42), ey - hl * Math.sin(ang - 0.42));
@@ -1848,19 +1848,19 @@
         gctx.fillStyle = stroke;
         gctx.fill();
 
-        // Readable pill label along edge
-        if (isOut || isInc || W >= 520) {
+        // Only label active connections so there is ZERO background label overlap
+        if (isHot) {
           const mx = (sx + ex) / 2, my = (sy + ey) / 2;
-          gctx.font = '500 10px "Geist Mono", ui-monospace, monospace';
-          const tw = gctx.measureText(e.label).width + 12;
-          gctx.fillStyle = 'rgba(10, 10, 14, 0.90)';
-          gctx.strokeStyle = isOut ? 'rgba(52,211,153,0.42)' : isInc ? 'rgba(96,165,250,0.42)' : 'rgba(255,255,255,0.12)';
+          gctx.font = '500 11px "Geist", -apple-system, sans-serif';
+          const tw = gctx.measureText(e.label).width + 14;
+          gctx.fillStyle = 'rgba(10, 10, 14, 0.94)';
+          gctx.strokeStyle = isDiskEdge ? 'rgba(148,163,184,0.45)' : 'rgba(52,211,153,0.45)';
           gctx.lineWidth = 1;
           gctx.beginPath();
-          gctx.roundRect(mx - tw / 2, my - 9, tw, 18, 9);
+          gctx.roundRect(mx - tw / 2, my - 10, tw, 20, 10);
           gctx.fill();
           gctx.stroke();
-          gctx.fillStyle = isOut ? '#6ee7b7' : isInc ? '#93c5fd' : '#9ca3af';
+          gctx.fillStyle = isDiskEdge ? '#cbd5e1' : '#6ee7b7';
           gctx.textAlign = 'center';
           gctx.textBaseline = 'middle';
           gctx.fillText(e.label, mx, my + 0.5);
@@ -1868,62 +1868,60 @@
         gctx.restore();
       });
 
-      // Draw distinct nodes with glow, ring, glyph & pill title
+      // Nodes — clear, airy, readable
       NODES.forEach((n) => {
-        if (!vis.has(n.id)) return;
         const isSel = n.id === selected;
         const isHov = n.id === hovered;
-        const dimmed = active && !connected.has(n.id);
+        const isNear = connected.has(n.id);
         const col = COLORS[n.type];
 
         gctx.save();
-        gctx.globalAlpha = dimmed ? 0.22 : 1;
+        gctx.globalAlpha = isNear ? 1 : 0.38;
 
         if (isSel || isHov) {
-          const glow = gctx.createRadialGradient(n.x, n.y, n.r * 0.4, n.x, n.y, n.r * 2.1);
-          glow.addColorStop(0, col + '44');
+          const glow = gctx.createRadialGradient(n.x, n.y, n.r * 0.4, n.x, n.y, n.r * 2.2);
+          glow.addColorStop(0, col + '40');
           glow.addColorStop(1, col + '00');
           gctx.fillStyle = glow;
           gctx.beginPath();
-          gctx.arc(n.x, n.y, n.r * 2.1, 0, Math.PI * 2);
+          gctx.arc(n.x, n.y, n.r * 2.2, 0, Math.PI * 2);
           gctx.fill();
         }
 
         gctx.beginPath();
         gctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
-        gctx.fillStyle = '#0d0d11';
+        gctx.fillStyle = '#0e0e12';
         gctx.fill();
         gctx.lineWidth = (isSel || isHov) ? 2.4 : 1.6;
         gctx.strokeStyle = col;
+        if (n.type === 'disk') gctx.setLineDash([4, 3]);
         gctx.stroke();
-
-        if (isSel) {
-          gctx.beginPath();
-          gctx.arc(n.x, n.y, n.r + 5, 0, Math.PI * 2);
-          gctx.lineWidth = 1;
-          gctx.strokeStyle = col + '77';
-          gctx.stroke();
-        }
+        gctx.setLineDash([]);
 
         drawNodeGlyph(n);
 
-        // Crisp pill-backed node label
-        gctx.font = (isSel || isHov ? '500' : '400') + ' 12px "Geist", -apple-system, sans-serif';
-        const tw = gctx.measureText(n.title).width + 14;
-        const ly = n.y + n.r + 14;
-        gctx.fillStyle = 'rgba(10, 10, 14, 0.88)';
-        gctx.strokeStyle = isSel ? col + '66' : 'rgba(255,255,255,0.10)';
+        // Crisp title directly below node
+        gctx.font = (isSel || isHov ? '500' : '400') + ' 12.5px "Geist", -apple-system, sans-serif';
+        const tw = gctx.measureText(n.title).width + 16;
+        const ly = n.y + n.r + 16;
+        gctx.fillStyle = 'rgba(10, 10, 14, 0.90)';
+        gctx.strokeStyle = isSel ? col + '70' : 'rgba(255,255,255,0.10)';
         gctx.lineWidth = 1;
         gctx.beginPath();
-        gctx.roundRect(n.x - tw / 2, ly - 10, tw, 20, 6);
+        gctx.roundRect(n.x - tw / 2, ly - 11, tw, 22, 7);
         gctx.fill();
         gctx.stroke();
-        gctx.fillStyle = (isSel || isHov) ? '#ffffff' : '#d4d4d8';
+        gctx.fillStyle = (isSel || isHov) ? '#ffffff' : '#e4e4e7';
         gctx.textAlign = 'center';
         gctx.textBaseline = 'middle';
         gctx.fillText(n.title, n.x, ly + 0.5);
-
         gctx.restore();
+      });
+    }
+
+    function syncScenePills() {
+      document.querySelectorAll('[data-gscene]').forEach((b) => {
+        b.setAttribute('aria-pressed', String(SCENES[b.dataset.gscene] === selected));
       });
     }
 
@@ -1931,53 +1929,40 @@
       const n = byId[selected] || NODES[0];
       const col = COLORS[n.type];
       const typeEl = document.getElementById('giType');
-      typeEl.textContent = n.type;
+      typeEl.textContent = TYPE_LABEL[n.type];
       typeEl.style.color = col;
       typeEl.style.borderColor = col + '55';
-      document.getElementById('giScope').textContent = n.scope;
+
+      const statusEl = document.getElementById('giStatus');
+      statusEl.textContent = n.status;
+      statusEl.style.color = n.type === 'disk' ? '#94a3b8' : '#34d399';
+
       document.getElementById('giTitle').textContent = n.title;
       document.getElementById('giBody').textContent = n.body;
+      document.getElementById('giPayoff').innerHTML = n.payoff;
 
-      const outEdges = EDGES.filter((e) => e.source === n.id);
-      const incEdges = EDGES.filter((e) => e.target === n.id);
-
-      const renderList = (elId, list, isOut) => {
-        const el = document.getElementById(elId);
-        el.innerHTML = '';
-        if (!list.length) {
-          const empty = document.createElement('div');
-          empty.style.cssText = 'font-size:12px;color:#676972;padding:4px 2px;';
-          empty.textContent = isOut ? 'No outgoing links' : 'No incoming links';
-          el.appendChild(empty);
-          return;
-        }
-        list.forEach((e) => {
-          const target = byId[isOut ? e.target : e.source];
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.className = 'gi-link';
-          b.innerHTML = `<span>${target.title}</span><span class="gi-link-edge">${e.label}</span>`;
-          b.addEventListener('click', () => { selected = target.id; renderInspector(); drawGraph(); });
-          el.appendChild(b);
-        });
-      };
-
-      document.getElementById('giOutHead').textContent = `→ Outgoing (${outEdges.length})`;
-      document.getElementById('giIncHead').textContent = `← Incoming (${incEdges.length})`;
-      renderList('giOutList', outEdges, true);
-      renderList('giIncList', incEdges, false);
+      const list = document.getElementById('giLinks');
+      list.innerHTML = '';
+      EDGES.filter((e) => e.source === n.id || e.target === n.id).forEach((e) => {
+        const isOut = e.source === n.id;
+        const other = byId[isOut ? e.target : e.source];
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'gi-link';
+        const relText = isOut ? e.label : (e.label === 'finds' ? 'indexed by' : 'used by');
+        b.innerHTML = `<span class="gi-link-left"><span class="gl-dot" style="background:${COLORS[other.type]}"></span><span>${other.title}</span></span><span class="gi-link-edge">${relText}</span>`;
+        b.addEventListener('click', () => { selected = other.id; syncScenePills(); renderInspector(); drawGraph(); });
+        list.appendChild(b);
+      });
     }
 
     function hitNode(x, y) {
-      const vis = visibleSet();
       for (let i = NODES.length - 1; i >= 0; i--) {
         const n = NODES[i];
-        if (!vis.has(n.id)) continue;
-        if (Math.hypot(x - n.x, y - n.y) <= n.r + 8) return n;
+        if (Math.hypot(x - n.x, y - n.y) <= n.r + 10) return n;
       }
       return null;
     }
-
     function coords(ev) {
       const r = cv.getBoundingClientRect();
       return { x: ev.clientX - r.left, y: ev.clientY - r.top };
@@ -1986,19 +1971,14 @@
     cv.addEventListener('pointerdown', (ev) => {
       const p = coords(ev);
       const hit = hitNode(p.x, p.y);
-      if (hit) {
-        dragNode = hit;
-        dragMoved = false;
-        cv.setPointerCapture(ev.pointerId);
-      }
+      if (hit) { dragNode = hit; dragMoved = false; cv.setPointerCapture(ev.pointerId); }
     });
-
     cv.addEventListener('pointermove', (ev) => {
       const p = coords(ev);
       if (dragNode) {
         dragMoved = true;
-        dragNode.x = Math.max(44, Math.min(W - 44, p.x));
-        dragNode.y = Math.max(40, Math.min(H - 54, p.y));
+        dragNode.x = Math.max(58, Math.min(W - 58, p.x));
+        dragNode.y = Math.max(42, Math.min(H - 64, p.y));
         drawGraph();
         return;
       }
@@ -2010,34 +1990,29 @@
         drawGraph();
       }
     });
-
     cv.addEventListener('pointerup', (ev) => {
       if (dragNode) {
-        if (!dragMoved) {
-          selected = dragNode.id;
-          renderInspector();
-          drawGraph();
-        }
+        if (!dragMoved) { selected = dragNode.id; syncScenePills(); renderInspector(); drawGraph(); }
         try { cv.releasePointerCapture(ev.pointerId); } catch {}
         dragNode = null;
       }
     });
-
     cv.addEventListener('pointerleave', () => {
       if (!dragNode && hovered) { hovered = null; drawGraph(); }
     });
 
-    document.querySelectorAll('[data-gdepth]').forEach((b) => {
+    document.querySelectorAll('[data-gscene]').forEach((b) => {
       b.addEventListener('click', () => {
-        depth = b.dataset.gdepth;
-        document.querySelectorAll('[data-gdepth]').forEach((el) => el.setAttribute('aria-pressed', String(el === b)));
+        selected = SCENES[b.dataset.gscene] || 'deploy';
+        syncScenePills();
+        renderInspector();
         drawGraph();
       });
     });
 
-    layoutReset();
     window.addEventListener('resize', resizeGraph);
     resizeGraph();
+    syncScenePills();
     renderInspector();
   })();
 
