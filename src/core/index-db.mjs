@@ -86,14 +86,60 @@ export function searchPages(db,{ query = '',domain,tool,scope,projectId,type,lim
   }).sort((a,b) => b.score-a.score || a.id.localeCompare(b.id)).slice(0,Math.min(100,Math.max(0,Number(limit) || 0)));
 }
 
+/** One clean line of plain text from a page body: no title heading, no Markdown syntax, at most 180 chars. */
+export function bodyExcerpt(body,title='',max=180) {
+  const lines=String(body || '').replace(/\r\n?/g,'\n').split('\n');
+  while (lines.length && !lines[0].trim()) lines.shift();
+  const first=/^#\s+(.*)$/.exec(lines[0] || '');
+  if (first && first[1].trim().toLowerCase()===String(title || '').trim().toLowerCase()) lines.shift();
+  const text=lines.join('\n')
+    .replace(/^\s*(`{3,}|~{3,}).*$/gm,' ')
+    .replace(/!?\[\[([^\]\n|]+?)(?:\|([^\]\n]+?))?\]\]/g,(_,target,alias)=>alias || target)
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g,'$1')
+    .replace(/^\s{0,3}>\s?\[![\w-]+\][+-]?\s*/gm,'')
+    .replace(/^\s{0,3}#{1,6}\s+(.+?)\s*#*\s*$/gm,(_,h)=>/[.:!?]$/.test(h) ? h : h+':')
+    .replace(/^\s{0,3}(?:>\s?|[-*+]\s+\[[ xX]\]\s+|[-*+]\s+|\d+[.)]\s+)/gm,'')
+    .replace(/^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/gm,' ')
+    .replace(/[*_~=`|]+/g,' ')
+    .replace(/\s+/g,' ').trim();
+  return text.length>max ? text.slice(0,max-1).trimEnd()+'…' : text;
+}
+/** Relationship label derived only from the stored edge kind and the two endpoint node types. */
+function edgeLabel(kind,source,target) {
+  if (kind==='evidence') return 'cites evidence';
+  if (kind==='domain') return 'same domain';
+  if (source?.type==='index') return 'indexes';
+  if (target?.unresolved) return 'unresolved link';
+  if (source?.type==='playbook' && target?.type==='knowledge') return 'uses';
+  if (source?.type==='playbook' && target?.type==='playbook') return 'calls';
+  return 'references';
+}
+function projectNameLookup() {
+  let projects=[];
+  try {projects=listProjects();} catch {/* unreadable registry: fall back to ids */}
+  return new Map(projects.map(p=>[p.id,p.name || path.basename(String(p.rootPath || '')) || p.id]));
+}
+export function projectNameFor(scope,projectId,names=projectNameLookup()) {
+  return scope==='personal' ? 'Personal Vault' : (names.get(projectId) || projectId || 'Project');
+}
+
 export function buildGraph(db,{vault='all',focusId=null,depth='all',type='all',status='all'}={}) {
-  const rows = db.prepare('SELECT id, slug, title, type, scope, project_id, status, file_path, vault_dir, domains_json, triggers_json, tags_json, tools_json, updated_at, wikilinks_json, evidence_json FROM pages ORDER BY id').all();
+  const rows = db.prepare('SELECT id, slug, title, type, scope, project_id, status, file_path, vault_dir, domains_json, triggers_json, tags_json, tools_json, anchors_json, updated_at, wikilinks_json, evidence_json, body FROM pages ORDER BY id').all();
+  const projectNames = projectNameLookup();
   const nodes = new Map(), groups = new Map(), links = new Map(), edges = new Map();
   const domains = new Map();
-  const addEdge = (source,target,kind) => edges.set(JSON.stringify([source,target,kind]),{source,target,kind});
+  const addEdge = (source,target,kind,domain) => {
+    const key = JSON.stringify([source,target,kind]);
+    let edge = edges.get(key);
+    if (!edge) { edge = kind==='domain' ? {source,target,kind,domains:[]} : {source,target,kind}; edges.set(key,edge); }
+    if (domain && !edge.domains.includes(domain)) edge.domains.push(domain);
+  };
+  const arrayLength = (json) => { try { const v = JSON.parse(json || '[]'); return Array.isArray(v) ? v.length : 0; } catch { return 0; } };
   for (const row of rows) {
     const node = record(row);
     if (vault !== 'all' && vault !== (node.scope === 'personal' ? 'personal' : 'project:' + node.projectId)) continue;
+    node.excerpt = bodyExcerpt(row.body,node.title);
+    node.anchorsCount = arrayLength(row.anchors_json);
     nodes.set(node.id,node);
     if (!groups.has(node.vaultDir)) groups.set(node.vaultDir,new Map());
     const group = groups.get(node.vaultDir);
@@ -104,7 +150,7 @@ export function buildGraph(db,{vault='all',focusId=null,depth='all',type='all',s
     for (const domain of new Set(node.domains.map(domainName).filter(Boolean))) {
       const key = node.vaultDir + '\n' + domain;
       const others = domains.get(key) || [];
-      for (const id of others) addEdge(id,node.id,'domain');
+      for (const id of others) addEdge(id,node.id,'domain',domain);
       others.push(node.id); domains.set(key,others);
     }
   }
@@ -117,7 +163,7 @@ export function buildGraph(db,{vault='all',focusId=null,depth='all',type='all',s
     if (!id) {
       const base = node.scope === 'personal' ? 'personal' : 'project:' + node.projectId;
       id = base + ':unresolved:' + (kind === 'evidence' ? clean : slugify(clean));
-      if (!nodes.has(id)) nodes.set(id,{id,slug:slugify(clean),title:clean,type:kind==='evidence'?'raw':'unresolved',scope:node.scope,projectId:node.projectId,status:'unresolved',unresolved:true,domains:[],triggers:[],tags:[],filePath:null});
+      if (!nodes.has(id)) nodes.set(id,{id,slug:slugify(clean),title:clean,type:kind==='evidence'?'raw':'unresolved',scope:node.scope,projectId:node.projectId,status:'unresolved',unresolved:true,domains:[],triggers:[],tags:[],filePath:null,excerpt:'',anchorsCount:0});
     }
     addEdge(node.id,id,kind);
   }
@@ -126,6 +172,7 @@ export function buildGraph(db,{vault='all',focusId=null,depth='all',type='all',s
     for (const link of refs.wikilinks) connect(node,link.target,'wikilink');
     for (const raw of refs.evidence) connect(node,raw,'evidence');
   }
+  for (const node of nodes.values()) node.projectName = projectNameFor(node.scope,node.projectId,projectNames);
   let keep = new Set([...nodes.values()].filter(n => (type === 'all' || n.type === type) && (status === 'all' || n.status === status)).map(n => n.id));
   let visible = [...edges.values()].filter(e => keep.has(e.source) && keep.has(e.target));
   const hops = Number(depth);
@@ -144,6 +191,8 @@ export function buildGraph(db,{vault='all',focusId=null,depth='all',type='all',s
     keep = seen;
     visible = visible.filter(e => keep.has(e.source) && keep.has(e.target));
   }
+  // Every annotation below is computed from (source node, target node, stored kind) only: nothing is invented.
+  visible = visible.map(e => ({...e,directed:e.kind !== 'domain',label:edgeLabel(e.kind,nodes.get(e.source),nodes.get(e.target)),detail:e.kind === 'domain' ? (e.domains || []).join(', ') : null}));
   const back = new Map([...keep].map(id=>[id,new Set()])), out = new Map([...keep].map(id=>[id,new Set()]));
   for (const {source,target} of visible) {back.get(target).add(source); out.get(source).add(target);}
   const selected = [...keep].map(id => ({...nodes.get(id), degree:new Set([...back.get(id),...out.get(id)]).size,backlinksCount:back.get(id).size,outlinksCount:out.get(id).size}));

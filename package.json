@@ -1,10 +1,11 @@
 {
   "name": "@wecre8agency/onecontext",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness",
   "type": "module",
   "bin": {
-    "onecontext": "bin/onecontext.mjs"
+    "onecontext": "bin/onecontext.mjs",
+    "oc": "bin/onecontext.mjs"
   },
   "files": [
     "bin/",

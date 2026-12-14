@@ -3,48 +3,52 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>OneContext — OneContext saves tokens. Best output. One shot.</title>
-<meta name="description" content="Local-first persistent memory, intelligent context optimization, and reusable playbooks for Claude Code, Codex, Cursor, and OpenCode. 100% local on 127.0.0.1." />
+<title>OneContext — Local memory so your AI stops burning tokens.</title>
+<meta name="description" content="A local memory layer for Claude Code, Codex, Cursor, and OpenCode. Remember project context, filter noisy tool logs, and explore your local knowledge graph on 127.0.0.1." />
 <link rel="canonical" href="https://onecontext.wecre8agency.com/" />
 <link rel="icon" type="image/svg+xml" href="favicon.svg" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://onecontext.wecre8agency.com/" />
-<meta property="og:title" content="OneContext — OneContext saves tokens. Best output. One shot." />
-<meta property="og:description" content="100% local persistent memory, context optimization, and reusable playbooks for Claude Code, Codex, Cursor, and OpenCode." />
-<meta name="twitter:card" content="summary" />
-<meta name="twitter:title" content="OneContext — Local-First Agent Memory" />
-<meta name="twitter:description" content="Install once. Every AI agent remembers your context and saves up to 99% tokens locally." />
+<meta property="og:title" content="OneContext — Local memory so your AI stops burning tokens." />
+<meta property="og:description" content="Persistent local memory, noisy log filtering, reusable playbooks, and an interactive local knowledge graph for Claude Code, Codex, Cursor, and OpenCode." />
+<meta property="og:image" content="https://onecontext.wecre8agency.com/hero-quiet.jpg" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="OneContext — Local Memory for AI Agents" />
+<meta name="twitter:description" content="Install once. Keep project memory locally, filter giant logs off your context window, and inspect your knowledge graph on 127.0.0.1." />
 <style>
   :root {
-    --bg: #050506;
-    --surface: #0a0a0d;
-    --surface-2: #111116;
-    --surface-3: #18181f;
-    --line: rgba(255, 255, 255, 0.09);
+    --bg: #0b0b0c;
+    --surface: #101012;
+    --surface-2: #161619;
+    --ink: #f3f3f4;
+    --ink-soft: #c9cacf;
+    --muted: #8e9098;
+    --faint: #676972;
+    --line: rgba(255, 255, 255, 0.08);
     --line-strong: rgba(255, 255, 255, 0.16);
-    --ink: #fafafa;
-    --ink-soft: #d4d4d8;
-    --muted: #a1a1aa;
-    --display-muted: #71717a;
-    --faint: #787886;
-    --saved: #34d399;
-    --saved-bright: #10b981;
-    --saved-bg: rgba(16, 185, 129, 0.10);
-    --saved-line: rgba(52, 211, 153, 0.30);
-    --raw: #fb7185;
-    --raw-bg: rgba(244, 63, 94, 0.10);
-    --raw-line: rgba(251, 113, 133, 0.30);
-    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-    --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "SF Pro Display", "Segoe UI", sans-serif;
-    --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --calm: #34d399;
+    --calm-bright: #10b981;
+    --calm-soft: rgba(52, 211, 153, 0.12);
+    --calm-line: rgba(52, 211, 153, 0.30);
+    --blue: #60a5fa;
+    --amber: #fbbf24;
+    --burn: #e38c61;
+    --burn-soft: rgba(227, 140, 97, 0.14);
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --font-sans: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
   }
 
   * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; color-scheme: dark; }
-  html, body {
+  html {
+    scroll-behavior: smooth;
+    color-scheme: dark;
+    background: var(--bg);
+  }
+  body {
     margin: 0;
     padding: 0;
     background: var(--bg);
@@ -52,8 +56,12 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
-    line-height: 1.5;
+    line-height: 1.55;
     overflow-x: hidden;
+  }
+  ::selection {
+    background: rgba(52, 211, 153, 0.22);
+    color: var(--ink);
   }
   a { color: inherit; text-decoration: none; }
   button {
@@ -61,747 +69,932 @@
     color: inherit;
     background: none;
     border: none;
-    cursor: pointer;
     padding: 0;
-    transition: transform 140ms var(--ease-out), background 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+    cursor: pointer;
+    transition: background 180ms var(--ease), border-color 180ms var(--ease), color 180ms var(--ease), transform 140ms var(--ease), opacity 180ms ease;
   }
-  button:active, .btn-light-cta:active, .btn-ghost-cta:active { transform: scale(0.97); }
+  button:active { transform: scale(0.98); }
   a:focus-visible, button:focus-visible {
-    outline: 2px solid var(--saved);
-    outline-offset: 2px;
-    border-radius: 4px;
+    outline: 2px solid var(--calm);
+    outline-offset: 3px;
+    border-radius: 6px;
   }
 
-  /* ================= DARK ARCHITECTURAL STUDIO FRAME ================= */
-  .page-shell {
-    position: relative;
-    min-height: 100%;
-    background: var(--bg);
-  }
-  .rail-wrap {
-    position: relative;
+  .wrap {
+    width: 100%;
     max-width: 1120px;
     margin: 0 auto;
-    border-left: 1px solid var(--line);
-    border-right: 1px solid var(--line);
-    background: var(--bg);
+    padding: 0 28px;
   }
-  @media (min-width: 1180px) {
-    .page-shell::before,
-    .page-shell::after {
-      content: "";
-      position: fixed;
-      top: 59px;
-      bottom: 0;
-      width: calc((100vw - 1120px) / 2 - 20px);
-      max-width: 92px;
-      pointer-events: none;
-      background-image: repeating-linear-gradient(
-        -45deg,
-        transparent 0 5px,
-        rgba(255, 255, 255, 0.045) 5px 6px
-      );
-      z-index: 0;
-      border-top: 1px solid var(--line);
-    }
-    .page-shell::before { left: 10px; border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
-    .page-shell::after { right: 10px; border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
+  .wrap-narrow {
+    width: 100%;
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 0 28px;
   }
 
-  /* Corner registration pins */
-  .pin {
-    position: absolute;
-    width: 7px;
-    height: 7px;
-    background: #0d0d11;
-    border: 1px solid rgba(255, 255, 255, 0.22);
-    z-index: 5;
-    pointer-events: none;
-  }
-  .pin.tl { top: -4px; left: -4px; }
-  .pin.tr { top: -4px; right: -4px; }
-  .pin.bl { bottom: -4px; left: -4px; }
-  .pin.br { bottom: -4px; right: -4px; }
-
-  /* Horizontal dark hatched architectural band */
-  .hatch-band {
-    position: relative;
-    height: 22px;
-    border-top: 1px solid var(--line);
-    border-bottom: 1px solid var(--line);
-    background-image: repeating-linear-gradient(
-      -45deg,
-      #050506 0 5px,
-      rgba(255, 255, 255, 0.055) 5px 6px
-    );
-  }
-
-  /* ================= STICKY TOP NAV ================= */
-  header {
+  /* ==================== NAV ==================== */
+  .nav {
     position: sticky;
     top: 0;
     z-index: 40;
-    background: rgba(5, 5, 6, 0.86);
+    background: rgba(11, 11, 12, 0.84);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
     border-bottom: 1px solid var(--line);
   }
   .nav-inner {
-    max-width: 1120px;
-    margin: 0 auto;
-    height: 58px;
-    padding: 0 28px;
-    border-left: 1px solid var(--line);
-    border-right: 1px solid var(--line);
-    display: flex;
+    height: 64px;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
     align-items: center;
-    justify-content: space-between;
     gap: 16px;
   }
-  .wordmark {
+  .brand {
     display: inline-flex;
     align-items: center;
-    gap: 9px;
+    gap: 10px;
     font-size: 15px;
-    font-weight: 600;
-    letter-spacing: -0.025em;
+    font-weight: 500;
+    letter-spacing: -0.02em;
     color: var(--ink);
+    justify-self: start;
   }
-  .mark-svg {
-    width: 20px;
-    height: 20px;
+  .brand-mark {
+    width: 22px;
+    height: 22px;
     display: block;
     flex-shrink: 0;
   }
-  .nav-mid {
+  .nav-links {
     display: flex;
     align-items: center;
     gap: 28px;
-    font-size: 13px;
-    font-weight: 500;
+    font-size: 13.5px;
     color: var(--muted);
   }
-  .nav-mid a:hover { color: var(--ink); }
-  .btn-nav {
-    font-size: 12.5px;
-    font-weight: 500;
-    color: var(--ink);
-    padding: 7px 16px;
-    background: var(--surface-2);
-    border: 1px solid var(--line-strong);
-    border-radius: 5px;
+  .nav-links a { transition: color 160ms ease; }
+  .nav-links a:hover,
+  .nav-links a.active { color: var(--ink); }
+  .nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    justify-self: end;
+    font-size: 13.5px;
   }
-  .btn-nav:hover { border-color: rgba(255, 255, 255, 0.45); background: var(--surface-3); }
+  .nav-text-link {
+    color: var(--ink-soft);
+    transition: color 160ms ease;
+  }
+  .nav-text-link:hover { color: var(--ink); }
+  .nav-btn {
+    padding: 7px 14px;
+    border-radius: 6px;
+    background: #1b1b1e;
+    border: 1px solid var(--line-strong);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 450;
+  }
+  .nav-btn:hover {
+    background: #242428;
+    border-color: rgba(255, 255, 255, 0.24);
+  }
 
-  /* ================= HERO (OBSIDIAN BLUEPRINT DOT GRID + STREAMLINE + EVOLUTION) ================= */
+  /* ==================== HERO ==================== */
   .hero {
     position: relative;
-    padding: 66px 28px 0;
+    padding: 52px 0 32px;
     text-align: center;
-    background:
-      radial-gradient(64% 48% at 50% 0%, rgba(16, 185, 129, 0.08) 0%, transparent 68%),
-      radial-gradient(rgba(255, 255, 255, 0.085) 1px, transparent 1px);
-    background-size: 100% 100%, 20px 20px;
     overflow: hidden;
   }
-  .hero-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 3px 11px 3px 4px;
-    background: var(--surface-2);
-    border: 1px solid var(--line-strong);
-    border-radius: 4px;
-    margin-bottom: 22px;
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--muted);
-  }
-  .hero-badge strong {
-    background: var(--ink);
-    color: #050506;
-    padding: 2px 6px;
-    border-radius: 3px;
-    font-size: 9.5px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
+  .hero-copy {
+    position: relative;
+    z-index: 6;
+    max-width: 840px;
+    margin: 0 auto;
+    padding: 0 24px;
   }
   .hero h1 {
-    margin: 0 auto 18px;
-    max-width: 780px;
-    font-size: clamp(36px, 5.8vw, 62px);
-    font-weight: 600;
-    line-height: 1.04;
-    letter-spacing: -0.045em;
+    margin: 0;
+    font-size: clamp(30px, 3.85vw, 48px);
+    font-weight: 400;
+    line-height: 1.15;
+    letter-spacing: -0.03em;
     color: var(--ink);
+    text-wrap: balance;
   }
-  .hero h1 span {
-    color: var(--display-muted);
-    font-weight: 500;
+  .hero h1 .soft {
+    color: var(--ink-soft);
+    font-weight: 300;
   }
   .hero-sub {
-    margin: 0 auto 28px;
+    margin: 16px auto 0;
     max-width: 520px;
-    font-size: 15.5px;
+    font-size: 15px;
+    font-weight: 350;
+    line-height: 1.58;
     color: var(--muted);
-    line-height: 1.55;
+    text-wrap: balance;
   }
-
-  .hero-ctas {
-    display: inline-flex;
+  .hero-actions {
+    margin-top: 22px;
+    display: flex;
     align-items: center;
     justify-content: center;
+    gap: 20px;
     flex-wrap: wrap;
+  }
+  .cmd-btn {
+    display: inline-flex;
+    align-items: center;
     gap: 10px;
-    margin-bottom: 18px;
-  }
-  .btn-light-cta {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    background: #fafafa;
-    color: #050506;
-    font-size: 13px;
-    font-weight: 600;
-    padding: 10px 20px;
-    border-radius: 5px;
-    border: 1px solid #fafafa;
-    white-space: nowrap;
-  }
-  .btn-light-cta:hover { background: #ffffff; box-shadow: 0 0 24px rgba(255, 255, 255, 0.14); }
-  .btn-ghost-cta {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    background: var(--surface-2);
-    color: var(--ink);
-    font-size: 13px;
-    font-weight: 500;
-    padding: 10px 20px;
-    border-radius: 5px;
-    border: 1px solid var(--line-strong);
-    white-space: nowrap;
-  }
-  .btn-ghost-cta:hover { border-color: rgba(255, 255, 255, 0.42); background: var(--surface-3); }
-
-  .cli-bar {
-    display: inline-flex;
-    align-items: center;
-    gap: 12px;
-    max-width: 100%;
-    padding: 6px 8px 6px 14px;
-    background: var(--surface);
-    border: 1px solid var(--line-strong);
+    padding: 10px 16px;
     border-radius: 6px;
-    margin-bottom: 10px;
-  }
-  .cli-bar code {
-    font-family: var(--font-mono);
-    font-size: 12px;
+    background: #2f3033;
+    border: 1px solid rgba(255, 255, 255, 0.11);
     color: var(--ink);
-    white-space: nowrap;
-    overflow-x: auto;
-  }
-  .cli-bar code i {
-    color: var(--saved);
-    font-style: normal;
-    margin-right: 7px;
-  }
-  .cli-copy {
     font-family: var(--font-mono);
-    font-size: 11px;
-    font-weight: 500;
-    color: var(--ink);
-    padding: 4px 10px;
-    background: var(--surface-2);
-    border: 1px solid var(--line-strong);
-    border-radius: 4px;
-    white-space: nowrap;
-  }
-  .cli-copy:hover { border-color: var(--ink); background: var(--surface-3); }
-
-  /* Hero Streamline Flow Stage (Obsidian Glass) */
-  .halftone-stage {
-    position: relative;
-    width: 100%;
-    max-width: 960px;
-    margin: 26px auto 0;
-    padding: 0;
-  }
-  .flow-frame {
-    position: relative;
-    width: 100%;
-    height: 224px;
-    background: rgba(10, 10, 13, 0.88);
-    border: 1px solid var(--line-strong);
-    border-radius: 8px;
-    overflow: hidden;
-  }
-  .flow-frame canvas {
-    display: block;
-    width: 100%;
-    height: 224px;
-  }
-  .hero-telemetry {
-    margin-top: 14px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 10px;
-  }
-  .ht-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 5px 10px;
-    background: var(--surface);
-    border: 1px solid var(--line-strong);
-    border-radius: 5px;
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-    color: var(--muted);
-  }
-  .ht-chip b { color: var(--ink); font-weight: 600; }
-  .ht-chip.saved { border-color: var(--saved-line); background: var(--saved-bg); color: var(--saved); }
-  .ht-chip.saved b { color: var(--saved); }
-  .ht-chip.raw { border-color: var(--raw-line); background: var(--raw-bg); color: var(--raw); }
-  .ht-chip.raw b { color: var(--raw); }
-  .ht-toggle {
-    display: inline-flex;
-    background: var(--surface);
-    border: 1px solid var(--line-strong);
-    border-radius: 5px;
-    padding: 2px;
-    gap: 2px;
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-  }
-  .ht-toggle button {
-    padding: 5px 11px;
-    border-radius: 3px;
-    color: var(--muted);
-  }
-  .ht-toggle button.on {
-    background: #fafafa;
-    color: #050506;
-    font-weight: 600;
-  }
-
-  /* Subtle White-on-Black Evolution Strip at Hero Base */
-  .hero-evo {
-    margin: 26px auto 0;
-    padding: 22px 0 26px;
-    max-width: 960px;
-    border-top: 1px dashed var(--line-strong);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 11px;
-  }
-  .hero-evo-img {
-    display: block;
-    width: 100%;
-    max-width: 360px;
-    height: auto;
-    mix-blend-mode: lighten;
-    opacity: 0.72;
-    transition: opacity 220ms ease;
-  }
-  .hero-evo:hover .hero-evo-img { opacity: 0.98; }
-  .hero-evo-cap {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 6px 10px;
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-    letter-spacing: 0.03em;
-    color: var(--faint);
-  }
-  .hero-evo-cap s {
-    color: #52525b;
-    text-decoration-color: rgba(251, 113, 133, 0.55);
-  }
-  .hero-evo-cap b { color: var(--ink); font-weight: 600; }
-  .hero-evo-cap em { font-style: normal; color: var(--saved); font-weight: 600; }
-
-  /* ================= COMPATIBILITY STRIP ================= */
-  .compat-sec {
-    background: var(--bg);
-    text-align: center;
-  }
-  .compat-title {
-    padding: 16px 20px;
-    border-bottom: 1px solid var(--line);
     font-size: 12.5px;
-    font-weight: 500;
-    color: var(--muted);
+    letter-spacing: -0.01em;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.36);
   }
-  .compat-row {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    padding: 22px 28px;
-    gap: 16px;
-    align-items: center;
+  .cmd-btn:hover {
+    background: #3a3b3f;
+    border-color: rgba(255, 255, 255, 0.22);
   }
-  .compat-item {
+  .cmd-btn .prompt { color: var(--muted); user-select: none; }
+  .cmd-btn .copy-state {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    gap: 7px;
-    font-size: 13.5px;
-    font-weight: 600;
-    letter-spacing: -0.02em;
+    gap: 5px;
+    padding-left: 10px;
+    border-left: 1px solid rgba(255, 255, 255, 0.12);
+    font-family: var(--font-sans);
+    font-size: 12px;
     color: var(--ink-soft);
   }
-  .compat-item svg { width: 16px; height: 16px; flex-shrink: 0; }
+  .cmd-btn.copied .copy-state { color: var(--calm); }
+  .hero-secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13.5px;
+    color: var(--ink-soft);
+    padding: 8px 4px;
+    transition: color 160ms ease;
+  }
+  .hero-secondary:hover { color: var(--ink); }
+  .hero-secondary svg {
+    width: 14px;
+    height: 14px;
+    transition: transform 180ms var(--ease);
+  }
+  .hero-secondary:hover svg { transform: translateX(2px); }
 
-  /* ================= SECTION HEADERS ================= */
-  .sec-pad { padding: 60px 36px 36px; }
-  .eyebrow-tag {
+  /* ==================== CINEMATIC VIEWFINDER STAGE ==================== */
+  .stage-outer {
+    max-width: 1120px;
+    margin: -34px auto 0;
+    padding: 0 12px;
+    position: relative;
+    z-index: 2;
+  }
+  .stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    min-height: 340px;
+    max-height: 540px;
+    overflow: hidden;
+    background: var(--bg);
+    isolation: isolate;
+  }
+  .stage-photo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 62%;
+    display: block;
+    transition: filter 650ms var(--ease), transform 700ms var(--ease);
+    filter: brightness(1.04) contrast(1.02);
+    pointer-events: none;
+    user-select: none;
+  }
+  .stage.is-raw .stage-photo {
+    filter: brightness(1.08) saturate(1.28) hue-rotate(-10deg);
+    transform: scale(1.015);
+  }
+  .stage-vignette {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(to bottom, #0b0b0c 0%, rgba(11,11,12,0.52) 14%, rgba(11,11,12,0) 32%, rgba(11,11,12,0) 80%, #0b0b0c 100%),
+      linear-gradient(to right, #0b0b0c 0%, rgba(11,11,12,0) 12%, rgba(11,11,12,0) 88%, #0b0b0c 100%);
+    z-index: 2;
+  }
+  .stage-mood {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 2;
+    opacity: 0;
+    background: radial-gradient(circle at 52% 58%, rgba(227, 140, 97, 0.20), transparent 62%);
+    transition: opacity 550ms var(--ease);
+  }
+  .stage.is-raw .stage-mood { opacity: 1; }
+  .stage-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 3;
+    pointer-events: none;
+  }
+  .viewfinder {
+    position: absolute;
+    inset: 19% 7.5% 8%;
+    z-index: 4;
+    pointer-events: none;
+  }
+  .vf-corner {
+    position: absolute;
+    width: 54px;
+    height: 54px;
+    border-color: rgba(255, 255, 255, 0.22);
+    border-style: solid;
+    border-width: 0;
+    transition: border-color 420ms var(--ease);
+  }
+  .stage.is-raw .vf-corner { border-color: rgba(227, 140, 97, 0.34); }
+  .vf-tl { top: 0; left: 0; border-top-width: 1px; border-left-width: 1px; }
+  .vf-tr { top: 0; right: 0; border-top-width: 1px; border-right-width: 1px; }
+  .vf-bl { bottom: 0; left: 0; border-bottom-width: 1px; border-left-width: 1px; }
+  .vf-br { bottom: 0; right: 0; border-bottom-width: 1px; border-right-width: 1px; }
+
+  .vf-readout {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.85);
+  }
+  .vf-readout-left { top: 16px; left: 18px; text-align: left; }
+  .vf-readout-right { top: 16px; right: 18px; text-align: right; }
+  .vf-label {
+    font-family: var(--font-sans);
+    font-size: 11px;
+    color: rgba(243, 243, 244, 0.62);
+  }
+  .vf-num {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--ink-soft);
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    padding: 3px 9px;
-    background: var(--surface-2);
-    border: 1px solid var(--line-strong);
-    border-radius: 4px;
-    font-family: var(--font-mono);
-    font-size: 10px;
-    font-weight: 500;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+  }
+  .vf-readout-right .vf-num { justify-content: flex-end; color: var(--ink); }
+  .vf-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--calm);
+    box-shadow: 0 0 10px rgba(52, 211, 153, 0.65);
+    transition: background 320ms ease, box-shadow 320ms ease;
+  }
+  .stage.is-raw .vf-dot {
+    background: var(--burn);
+    box-shadow: 0 0 10px rgba(227, 140, 97, 0.7);
+  }
+  .vf-delta {
+    font-size: 11px;
+    color: var(--calm);
+    transition: color 300ms ease;
+  }
+  .stage.is-raw .vf-delta { color: var(--burn); }
+
+  .vf-bar {
+    position: absolute;
+    left: 50%;
+    bottom: 14px;
+    transform: translateX(-50%);
+    z-index: 5;
+    display: inline-flex;
+    align-items: center;
+    padding: 3px;
+    border-radius: 999px;
+    background: rgba(14, 14, 16, 0.80);
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    pointer-events: auto;
+  }
+  .vf-toggle {
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 450;
     color: var(--muted);
-    margin-bottom: 16px;
+    white-space: nowrap;
   }
-  .eyebrow-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 1.5px;
-    background: var(--saved-bright);
-    display: inline-block;
-  }
-  .sec-h2 {
-    margin: 0;
-    max-width: 620px;
-    font-size: clamp(26px, 3.8vw, 38px);
-    font-weight: 600;
-    line-height: 1.12;
-    letter-spacing: -0.035em;
+  .vf-toggle:hover { color: var(--ink); }
+  .vf-toggle[aria-pressed="true"] {
+    background: rgba(255, 255, 255, 0.11);
     color: var(--ink);
   }
-  .sec-h2 span { color: var(--display-muted); font-weight: 500; }
-  .sec-lead {
-    margin: 12px 0 0;
-    max-width: 540px;
-    font-size: 14.5px;
-    color: var(--muted);
-    line-height: 1.55;
+  .stage.is-raw .vf-toggle[data-mode="raw"][aria-pressed="true"] {
+    background: rgba(227, 140, 97, 0.22);
+    color: #ffd7c2;
+  }
+  .stage-caption {
+    margin: 14px auto 0;
+    max-width: 640px;
+    font-size: 12.5px;
+    color: var(--faint);
+    text-align: center;
   }
 
-  /* ================= ONE SIMPLE UNIFIED SECTION (DARK STUDIO + CHALK 2D SKETCH) ================= */
+  /* ==================== SHARED SECTION ==================== */
+  .section { padding: 108px 0 0; }
+  .section-head {
+    max-width: 600px;
+    margin: 0 auto 50px;
+    text-align: center;
+  }
+  .section-head h2 {
+    margin: 0;
+    font-size: clamp(26px, 3.2vw, 36px);
+    font-weight: 400;
+    line-height: 1.18;
+    letter-spacing: -0.028em;
+    color: var(--ink);
+    text-wrap: balance;
+  }
+  .section-head p {
+    margin: 14px auto 0;
+    font-size: 15px;
+    font-weight: 350;
+    color: var(--muted);
+    max-width: 500px;
+  }
+
+  /* ==================== UNIFIED HOW IT WORKS ==================== */
   .unified-grid {
     display: grid;
-    grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
-    border-top: 1px solid var(--line);
-    background: var(--bg);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+    gap: 44px;
+    align-items: center;
   }
-  .layer-list {
+  .pillar-list {
     display: flex;
     flex-direction: column;
-    border-right: 1px solid var(--line);
+    border-top: 1px solid var(--line);
   }
-  .layer-row {
-    position: relative;
-    padding: 24px 28px;
+  .pillar-btn {
+    width: 100%;
+    text-align: left;
+    padding: 22px 14px 22px 0;
     border-bottom: 1px solid var(--line);
     display: flex;
-    flex-direction: column;
-    gap: 7px;
-    text-align: left;
-    background: var(--bg);
-    cursor: pointer;
-    transition: background 150ms ease;
+    align-items: flex-start;
+    gap: 14px;
+    opacity: 0.56;
+    transition: opacity 220ms var(--ease), border-color 220ms ease;
   }
-  .layer-row:last-child { border-bottom: none; }
-  .layer-row:hover { background: var(--surface); }
-  .layer-row:focus { outline: none; }
-  .layer-row:focus-visible { outline: none; box-shadow: inset 3px 0 0 var(--saved); }
-  .layer-row.is-active {
-    background: var(--surface);
-    box-shadow: inset 3px 0 0 var(--ink);
+  .pillar-btn:hover { opacity: 0.85; }
+  .pillar-btn[aria-selected="true"] {
+    opacity: 1;
+    border-bottom-color: rgba(255, 255, 255, 0.16);
   }
-  .layer-row.is-primary.is-active {
-    background: rgba(16, 185, 129, 0.045);
-    box-shadow: inset 3px 0 0 var(--saved-bright);
-  }
-  .layer-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-  }
-  .layer-num {
-    font-family: var(--font-mono);
-    font-size: 10px;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--faint);
-  }
-  .layer-row.is-primary .layer-num { color: var(--saved); }
-  .layer-save {
-    font-family: var(--font-mono);
-    font-size: 10px;
-    font-weight: 600;
-    color: var(--saved);
-    background: var(--saved-bg);
-    border: 1px solid var(--saved-line);
-    padding: 2px 7px;
-    border-radius: 4px;
-  }
-  .layer-row h3 {
-    margin: 0;
-    font-size: 17px;
-    font-weight: 600;
-    letter-spacing: -0.025em;
-    color: var(--ink);
-  }
-  .layer-row p {
-    margin: 0;
-    font-size: 13.5px;
-    color: var(--muted);
-    line-height: 1.5;
-  }
-
-  /* Right unified dark proof card + hand-drawn chalk/pencil 2D sketch */
-  .proof-stage {
-    padding: 26px 30px;
-    background-color: var(--surface);
-    background-image: radial-gradient(rgba(255, 255, 255, 0.065) 1px, transparent 1px);
-    background-size: 18px 18px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-  }
-  .proof-card {
-    background: #08080b;
-    border: 1px solid var(--line-strong);
-    border-radius: 8px;
-    padding: 22px 24px;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    flex: 1;
-  }
-  .proof-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-  }
-  .proof-head-text {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    min-width: 0;
-  }
-  .proof-badge {
-    align-self: flex-start;
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-    font-weight: 600;
-    color: var(--saved);
-    background: var(--saved-bg);
-    border: 1px solid var(--saved-line);
-    border-radius: 4px;
-    padding: 3px 9px;
-  }
-  .proof-title {
-    margin: 0;
-    font-size: 19.5px;
-    font-weight: 600;
-    letter-spacing: -0.03em;
-    line-height: 1.24;
-    color: var(--ink);
-  }
-  .proof-glyph {
-    width: 74px;
-    height: 74px;
+  .pillar-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    margin-top: 8px;
     flex-shrink: 0;
-    display: block;
+    background: var(--faint);
+    transition: background 220ms ease, box-shadow 220ms ease;
   }
-
-  /* Hand-drawn 2D dark-drafting chalk/pencil sketch canvas */
-  .diagram-box {
-    background-color: #0b0b0f;
-    background-image: radial-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px);
-    background-size: 16px 16px;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 8px 10px 6px;
+  .pillar-btn[aria-selected="true"] .pillar-dot {
+    background: var(--calm);
+    box-shadow: 0 0 12px rgba(52, 211, 153, 0.55);
   }
-  .diagram-svg {
-    display: block;
-    width: 100%;
-    height: auto;
-    aspect-ratio: 480 / 210;
-  }
-  .sk-hand {
-    font-family: "Caveat", "Bradley Hand", "Chalkboard SE", "Segoe Print", cursive;
-  }
-
-  .ba-stack {
-    background: var(--surface-2);
-    border: 1px solid var(--line);
-    border-radius: 7px;
-    padding: 12px 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .ba-row { display: flex; flex-direction: column; gap: 5px; }
-  .ba-top {
+  .pillar-title {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    gap: 10px;
-    font-family: var(--font-mono);
-    font-size: 11px;
+    gap: 12px;
+    font-size: 16.5px;
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--ink);
   }
-  .ba-lbl { color: var(--muted); }
-  .ba-val-raw { color: var(--raw); font-weight: 600; white-space: nowrap; flex-shrink: 0; }
-  .ba-val-oc { color: var(--saved); font-weight: 600; white-space: nowrap; flex-shrink: 0; }
-  .ba-track {
-    height: 7px;
-    background: rgba(255, 255, 255, 0.08);
-    border-radius: 999px;
-    overflow: hidden;
-  }
-  .ba-fill-raw { height: 100%; background: #f43f5e; border-radius: 999px; }
-  .ba-fill-oc { height: 100%; background: var(--saved-bright); border-radius: 999px; min-width: 8px; }
-
-  .proof-foot {
-    margin-top: auto;
-    padding-top: 12px;
-    border-top: 1px solid var(--line);
-    display: flex;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 6px 12px;
+  .pillar-stat {
     font-family: var(--font-mono);
-    font-size: 10.5px;
-    color: var(--faint);
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--calm);
+    opacity: 0;
+    white-space: nowrap;
+    transition: opacity 220ms ease;
+  }
+  .pillar-btn[aria-selected="true"] .pillar-stat { opacity: 1; }
+  .pillar-desc {
+    margin: 6px 0 0;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--muted);
+    max-width: 44ch;
   }
 
-  /* ================= PRICING ($0 / $9 / $20 — DARK ARCHITECTURAL CELLS) ================= */
-  .pricing-grid {
+  .proof-panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 30px 28px;
+  }
+  .proof-title {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 450;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+  .proof-sub {
+    margin: 8px 0 0;
+    font-size: 14px;
+    color: var(--muted);
+    line-height: 1.55;
+  }
+  .flow-strip {
+    margin-top: 24px;
+    padding: 18px 16px;
+    border-radius: 10px;
+    background: #0b0b0c;
+    border: 1px solid var(--line);
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    border-top: 1px solid var(--line);
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.05fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
   }
-  .p-card {
-    padding: 30px 28px 34px;
-    border-right: 1px solid var(--line);
+  .flow-node {
+    padding: 12px 11px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.015);
+    min-width: 0;
+  }
+  .flow-node.center {
+    border-color: var(--calm-line);
+    background: rgba(52, 211, 153, 0.05);
+  }
+  .flow-node-k { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  .flow-node.center .flow-node-k { color: var(--calm); }
+  .flow-node-v { font-size: 13px; font-weight: 500; color: var(--ink); line-height: 1.3; }
+  .flow-arrow { color: var(--faint); display: flex; align-items: center; justify-content: center; }
+  .flow-arrow svg { width: 15px; height: 15px; }
+
+  .meter-box {
+    margin-top: 22px;
     display: flex;
     flex-direction: column;
-    gap: 16px;
-    min-width: 0;
-    background: var(--bg);
+    gap: 14px;
   }
-  .p-card:last-child { border-right: none; }
-  .p-card.pro {
-    background: var(--surface);
-    box-shadow: inset 0 2px 0 var(--saved-bright);
+  .meter-row-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    font-size: 12.5px;
+    margin-bottom: 7px;
   }
-  .p-top {
+  .meter-label { color: var(--muted); }
+  .meter-val {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 12.5px;
+    color: var(--ink-soft);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .meter-val.calm { color: var(--calm); }
+  .meter-val.burn { color: var(--burn); }
+  .meter-track {
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    overflow: hidden;
+  }
+  .meter-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 460ms var(--ease);
+  }
+  .meter-fill.burn { background: rgba(227, 140, 97, 0.72); }
+  .meter-fill.calm { background: var(--calm); }
+  .proof-foot {
+    margin-top: 22px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 8px;
+    gap: 12px;
+    font-size: 12px;
+    color: var(--faint);
+    flex-wrap: wrap;
   }
-  .p-tier {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--muted);
+
+  /* ==================== INTERACTIVE KNOWLEDGE GRAPH DEMO ==================== */
+  .graph-shell {
+    background: #08080a;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
   }
-  .p-card.pro .p-tier { color: var(--ink); }
-  .p-pill {
-    font-family: var(--font-mono);
-    font-size: 9.5px;
-    font-weight: 700;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
-    color: #050506;
-    background: var(--saved);
-    padding: 2px 7px;
-    border-radius: 3px;
+  .graph-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--line);
+    background: #0d0d10;
+    flex-wrap: wrap;
   }
-  .p-price { display: flex; align-items: baseline; gap: 6px; }
-  .p-price strong {
-    font-size: 38px;
-    font-weight: 600;
-    letter-spacing: -0.04em;
-    line-height: 1;
-    color: var(--ink);
+  .graph-bar-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12.5px;
+    color: var(--ink-soft);
   }
-  .p-price span {
+  .graph-bar-left code {
     font-family: var(--font-mono);
     font-size: 11.5px;
-    color: var(--faint);
+    color: var(--calm);
+    background: rgba(52, 211, 153, 0.09);
+    border: 1px solid var(--calm-line);
+    padding: 2px 8px;
+    border-radius: 5px;
   }
-  .p-desc {
+  .graph-pills {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .g-pill {
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    color: var(--muted);
+    border: 1px solid transparent;
+  }
+  .g-pill:hover { color: var(--ink); }
+  .g-pill[aria-pressed="true"] {
+    color: var(--ink);
+    background: rgba(255, 255, 255, 0.07);
+    border-color: var(--line-strong);
+  }
+
+  .graph-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1.38fr) minmax(270px, 0.62fr);
+    min-height: 460px;
+  }
+  .graph-canvas-wrap {
+    position: relative;
+    height: 460px;
+    background-color: #070709;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+    background-size: 22px 22px;
+    border-right: 1px solid var(--line);
+    overflow: hidden;
+  }
+  #demoGraphCanvas {
+    display: block;
+    width: 100%;
+    height: 460px;
+    cursor: grab;
+  }
+  #demoGraphCanvas:active { cursor: grabbing; }
+  .graph-legend {
+    position: absolute;
+    left: 14px;
+    bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding: 6px 11px;
+    border-radius: 8px;
+    background: rgba(11, 11, 14, 0.86);
+    border: 1px solid var(--line);
+    font-size: 11px;
+    color: var(--muted);
+    pointer-events: none;
+  }
+  .gl-item { display: inline-flex; align-items: center; gap: 5px; }
+  .gl-dot { width: 7px; height: 7px; border-radius: 50%; }
+  .gl-sep { width: 1px; height: 10px; background: var(--line-strong); }
+
+  .graph-inspector {
+    padding: 20px 20px 18px;
+    background: #0d0d10;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+  .gi-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .gi-type {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-family: var(--font-mono);
+    padding: 2px 8px;
+    border-radius: 5px;
+    border: 1px solid var(--line-strong);
+    color: var(--ink-soft);
+  }
+  .gi-scope {
+    font-size: 11px;
+    color: var(--faint);
+    font-family: var(--font-mono);
+  }
+  .gi-title {
     margin: 0;
+    font-size: 16px;
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+  }
+  .gi-body {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--muted);
+    padding: 12px;
+    border-radius: 8px;
+    background: #09090b;
+    border: 1px solid var(--line);
+  }
+  .gi-rel-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .gi-rel-head {
+    font-size: 11px;
+    font-family: var(--font-mono);
+    color: var(--faint);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .gi-rel-head.out { color: var(--calm); }
+  .gi-rel-head.inc { color: var(--blue); }
+  .gi-rel-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .gi-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 9px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid var(--line);
+    font-size: 12.5px;
+    color: var(--ink-soft);
+    text-align: left;
+  }
+  .gi-link:hover {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: var(--line-strong);
+    color: var(--ink);
+  }
+  .gi-link-edge {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--faint);
+    flex-shrink: 0;
+  }
+  .gi-foot {
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+    font-size: 11.5px;
+    color: var(--faint);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .gi-foot code {
+    font-family: var(--font-mono);
+    color: var(--ink-soft);
+  }
+
+  /* ==================== QUIET METRICS STRIP ==================== */
+  .metrics-band {
+    margin-top: 104px;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .metric-cell {
+    padding: 40px 24px;
+    text-align: center;
+    border-right: 1px solid var(--line);
+  }
+  .metric-cell:last-child { border-right: none; }
+  .metric-num {
+    font-size: clamp(26px, 3.2vw, 36px);
+    font-weight: 400;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+  .metric-num.calm { color: var(--calm); }
+  .metric-desc {
+    margin: 8px auto 0;
+    max-width: 28ch;
     font-size: 13.5px;
     color: var(--muted);
-    line-height: 1.5;
+    line-height: 1.48;
   }
-  .p-list {
+  .metrics-note {
+    margin: 18px auto 0;
+    text-align: center;
+    font-size: 12.5px;
+    color: var(--faint);
+    max-width: 680px;
+  }
+  .metrics-note code {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-soft);
+    background: var(--surface);
+    padding: 2px 6px;
+    border-radius: 4px;
+    border: 1px solid var(--line);
+  }
+
+  /* ==================== REFINED EDITORIAL PRICING ==================== */
+  .pricing-matrix {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--surface);
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .tier {
+    padding: 34px 30px 30px;
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--line);
+    position: relative;
+  }
+  .tier:last-child { border-right: none; }
+  .tier.is-pro {
+    background: linear-gradient(180deg, rgba(52, 211, 153, 0.05) 0%, rgba(16, 16, 18, 0) 48%);
+  }
+  .tier.is-pro::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--calm), transparent);
+  }
+  .tier-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .tier-name {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .tier-tag {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--faint);
+  }
+  .tier.is-pro .tier-tag { color: var(--calm); }
+  .tier-price {
+    margin-top: 22px;
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .tier-price strong {
+    font-size: 40px;
+    font-weight: 400;
+    letter-spacing: -0.035em;
+    color: var(--ink);
+    line-height: 1;
+  }
+  .tier-price span {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .tier-note {
+    margin: 12px 0 0;
+    font-size: 13.5px;
+    color: var(--muted);
+    min-height: 40px;
+  }
+  .tier-list {
     list-style: none;
-    margin: 0;
-    padding: 16px 0 0;
+    margin: 24px 0 30px;
+    padding: 22px 0 0;
     border-top: 1px solid var(--line);
     display: flex;
     flex-direction: column;
-    gap: 9px;
-    font-size: 13px;
+    gap: 11px;
+    font-size: 13.5px;
     color: var(--ink-soft);
+    flex: 1;
   }
-  .p-list li { display: flex; align-items: baseline; gap: 8px; }
-  .p-list li::before {
+  .tier-list li {
+    display: grid;
+    grid-template-columns: 14px minmax(0, 1fr);
+    align-items: baseline;
+    gap: 8px;
+  }
+  .tier-list code {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink);
+  }
+  .tier-list li::before {
     content: "—";
-    color: var(--saved);
+    color: var(--faint);
     font-family: var(--font-mono);
     flex-shrink: 0;
   }
-  .p-cta { margin-top: auto; padding-top: 10px; }
-  .p-cta a { width: 100%; }
-  .pricing-foot {
-    padding: 16px 24px;
-    border-top: 1px solid var(--line);
+  .tier.is-pro .tier-list li::before { color: var(--calm); }
+  .tier-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    background: transparent;
+    border: 1px solid var(--line-strong);
+    color: var(--ink);
     text-align: center;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--faint);
-    background: var(--bg);
   }
+  .tier-cta:hover {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.28);
+  }
+  .tier.is-pro .tier-cta {
+    background: var(--ink);
+    color: #0b0b0c;
+    border-color: transparent;
+  }
+  .tier.is-pro .tier-cta:hover { background: #ffffff; }
 
-  /* ================= LUMINOUS DOTTED-MATRIX FOOTER (PURE BLACK) ================= */
-  .dot-footer { background: var(--bg); }
+  /* ==================== APPROVED LUMINOUS DOTTED-MATRIX FOOTER ==================== */
+  .dot-footer {
+    margin-top: 112px;
+    border-top: 1px solid var(--line);
+    background: #060607;
+  }
   .dot-stage {
     position: relative;
     width: 100%;
     height: 256px;
-    background-color: var(--bg);
+    background-color: #060607;
     background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
     background-size: 18px 18px;
     border-bottom: 1px solid var(--line);
@@ -831,19 +1024,19 @@
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    color: var(--saved);
-    font-weight: 600;
+    color: var(--calm);
+    font-weight: 500;
     background: rgba(10, 10, 13, 0.92);
     padding: 3px 9px;
-    border: 1px solid var(--saved-line);
+    border: 1px solid var(--calm-line);
     border-radius: 4px;
   }
   .dot-pulse {
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: var(--saved-bright);
-    box-shadow: 0 0 8px var(--saved-bright);
+    background: var(--calm-bright);
+    box-shadow: 0 0 8px var(--calm-bright);
   }
   .dot-coords-pill {
     background: rgba(10, 10, 13, 0.92);
@@ -854,6 +1047,8 @@
   }
   .foot-bar {
     padding: 22px 28px;
+    max-width: 1120px;
+    margin: 0 auto;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -871,1145 +1066,1158 @@
   }
   .foot-links a:hover { color: var(--ink); }
 
-  /* ================= RESPONSIVE ================= */
-  @media (max-width: 860px) {
-    .compat-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .unified-grid, .pricing-grid { grid-template-columns: minmax(0, 1fr); }
-    .layer-list, .p-card { border-right: none; border-bottom: 1px solid var(--line); }
-    .p-card:last-child { border-bottom: none; }
+  /* ==================== RESPONSIVE ==================== */
+  @media (max-width: 900px) {
+    .nav-inner { grid-template-columns: auto 1fr; }
+    .nav-links { display: none; }
+    .unified-grid { grid-template-columns: 1fr; gap: 28px; }
+    .graph-body { grid-template-columns: 1fr; }
+    .graph-canvas-wrap { border-right: none; border-bottom: 1px solid var(--line); height: 380px; }
+    #demoGraphCanvas { height: 380px; }
+    .metrics-grid { grid-template-columns: 1fr; }
+    .metric-cell { border-right: none; border-bottom: 1px solid var(--line); padding: 28px 16px; }
+    .metric-cell:last-child { border-bottom: none; }
+    .pricing-matrix { grid-template-columns: 1fr; }
+    .tier { border-right: none; border-bottom: 1px solid var(--line); }
+    .tier:last-child { border-bottom: none; }
+    .tier-note { min-height: 0; }
   }
-  @media (max-width: 680px) {
-    .nav-inner { padding: 0 16px; }
-    .nav-mid { display: none; }
-    .hero { padding: 48px 16px 0; }
-    .flow-frame, .flow-frame canvas { height: 210px; }
-    .hero-telemetry { justify-content: center; gap: 8px; }
-    .sec-pad { padding: 44px 18px 24px; }
-    .layer-row, .proof-stage, .p-card { padding: 20px 18px; }
-    .proof-card { padding: 18px; }
-    .proof-glyph { width: 58px; height: 58px; }
+
+  @media (max-width: 600px) {
+    .wrap, .wrap-narrow { padding: 0 18px; }
+    .hero { padding: 40px 0 24px; }
+    .stage-outer { padding: 0 10px; margin-top: 8px; }
+    .stage { aspect-ratio: 4 / 3; min-height: 290px; }
+    .viewfinder { inset: 8% 5% 8%; }
+    .vf-corner { width: 32px; height: 32px; }
+    .vf-readout-left { top: 10px; left: 10px; }
+    .vf-readout-right { top: 10px; right: 10px; }
+    .vf-num { font-size: 12.5px; }
+    .vf-label, .vf-delta { font-size: 10px; }
+    .vf-toggle { padding: 5px 10px; font-size: 11px; }
+    .cmd-btn { max-width: 100%; font-size: 10.5px; gap: 7px; padding: 9px 11px; white-space: nowrap; }
+    .cmd-btn .copy-state { padding-left: 7px; font-size: 11px; }
+    .flow-strip { grid-template-columns: 1fr; }
+    .flow-arrow { transform: rotate(90deg); }
+    .section { padding-top: 76px; }
     .dot-stage, .dot-stage canvas { height: 210px; }
     .dot-hud { left: 12px; right: 12px; }
     .foot-bar { padding: 18px; }
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { transition-duration: 0.01ms !important; }
+  }
 </style>
 </head>
 <body>
-<div class="page-shell">
 
-<header>
-  <div class="nav-inner">
-    <a class="wordmark" href="#">
-      <svg class="mark-svg" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#top" aria-label="OneContext home">
+      <svg class="brand-mark" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+        <path d="M 82 10 L 64 10 C 47 10, 38 15, 36 24 C 34 29, 28 31, 19 31 Q 16 31 16 34 L 16 42.5 Q 16 45.5 19 45.5 L 36 45.5 L 36 74 L 19 74 Q 16 74 16 77 L 16 87 Q 16 90 19 90 L 82 90 Q 85 90 85 87 L 85 77 Q 85 74 82 74 L 65 74 C 57 74, 53 69, 53 60 L 53 40 C 53 31, 57 26, 65 26 L 82 26 Q 85 26 85 23 L 85 13 Q 85 10 82 10 Z" fill="#FFFFFF"/>
+      </svg>
+      <span>OneContext</span>
+    </a>
+
+    <nav class="nav-links" aria-label="Primary">
+      <a href="#top" class="active">Overview</a>
+      <a href="#how">How it works</a>
+      <a href="#graph">Graph</a>
+      <a href="#pricing">Pricing</a>
+    </nav>
+
+    <div class="nav-actions">
+      <a class="nav-text-link" href="https://www.npmjs.com/package/@wecre8agency/onecontext" target="_blank" rel="noopener">npm</a>
+      <button class="nav-btn" type="button" data-copy-install>Install</button>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-copy">
+      <h1>
+        In the quiet of local memory,<br />
+        <span class="soft">your AI stops burning tokens.</span>
+      </h1>
+      <p class="hero-sub">
+        A local memory layer for Claude Code, Codex, Cursor, and OpenCode — keeping giant logs off your context window and project knowledge ready on the first shot.
+      </p>
+      <div class="hero-actions">
+        <button class="cmd-btn" type="button" id="heroCopyBtn" data-copy-install aria-label="Copy install command">
+          <span class="prompt">$</span>
+          <span>npx @wecre8agency/onecontext install</span>
+          <span class="copy-state" id="heroCopyLabel">Copy</span>
+        </button>
+        <a class="hero-secondary" href="#graph">
+          <span>Explore the memory graph</span>
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M6 3.5L10.5 8L6 12.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </a>
+      </div>
+    </div>
+
+    <!-- QUIETLAB-INSPIRED TWILIGHT WILDFLOWER VIEWFINDER STAGE -->
+    <div class="stage-outer">
+      <div class="stage" id="heroStage" aria-label="Live comparison of raw tool logs versus OneContext local filtering">
+        <img class="stage-photo" src="hero-quiet.jpg" alt="Developer seated in a twilight wildflower meadow facing a glowing retro computer monitor" width="1600" height="900" fetchpriority="high" />
+        <div class="stage-vignette" aria-hidden="true"></div>
+        <div class="stage-mood" aria-hidden="true"></div>
+        <canvas class="stage-canvas" id="tokenCanvas" aria-hidden="true"></canvas>
+
+        <div class="viewfinder">
+          <span class="vf-corner vf-tl" aria-hidden="true"></span>
+          <span class="vf-corner vf-tr" aria-hidden="true"></span>
+          <span class="vf-corner vf-bl" aria-hidden="true"></span>
+          <span class="vf-corner vf-br" aria-hidden="true"></span>
+
+          <div class="vf-readout vf-readout-left">
+            <span class="vf-label">Raw tool logs &amp; diffs</span>
+            <span class="vf-num" id="vfIn">46,938 tok</span>
+          </div>
+
+          <div class="vf-readout vf-readout-right">
+            <span class="vf-label" id="vfOutLabel">Filtered signal sent to AI</span>
+            <span class="vf-num">
+              <span class="vf-dot" aria-hidden="true"></span>
+              <span id="vfOut">371 tok</span>
+            </span>
+            <span class="vf-delta" id="vfDelta">Log noise kept locally on disk</span>
+          </div>
+
+          <div class="vf-bar" role="group" aria-label="Compare with and without OneContext">
+            <button class="vf-toggle" type="button" data-mode="calm" aria-pressed="true">With OneContext</button>
+            <button class="vf-toggle" type="button" data-mode="raw" aria-pressed="false">Without</button>
+          </div>
+        </div>
+      </div>
+      <p class="stage-caption">
+        Measured on failing test runs, large Git diffs, and verbose JSON outputs (estimated at 4 chars/token). Full raw logs remain on disk locally.
+      </p>
+    </div>
+  </section>
+
+  <!-- UNIFIED HOW IT WORKS -->
+  <section class="section" id="how">
+    <div class="wrap-narrow">
+      <div class="section-head">
+        <h2>Every new chat starts blank.<br />OneContext remembers.</h2>
+        <p>One quiet local layer saves what your project knows, trims noisy tool output, and reuses workflows you teach once.</p>
+      </div>
+
+      <div class="unified-grid">
+        <div class="pillar-list" role="tablist" aria-label="OneContext capabilities">
+          <button class="pillar-btn" type="button" role="tab" id="tab-memory" aria-selected="true" aria-controls="proofPanel" data-pillar="memory">
+            <span class="pillar-dot" aria-hidden="true"></span>
+            <span>
+              <span class="pillar-title">
+                <span>Persistent Memory</span>
+                <span class="pillar-stat">~76% less re-read</span>
+              </span>
+              <p class="pillar-desc">Remembers your project rules, decisions, and context locally. Teach once and reuse across every AI agent.</p>
+            </span>
+          </button>
+
+          <button class="pillar-btn" type="button" role="tab" id="tab-filter" aria-selected="false" aria-controls="proofPanel" data-pillar="filter">
+            <span class="pillar-dot" aria-hidden="true"></span>
+            <span>
+              <span class="pillar-title">
+                <span>Token Optimization</span>
+                <span class="pillar-stat">Noisy logs off bill</span>
+              </span>
+              <p class="pillar-desc">Huge test logs, JSON responses, and Git diffs stay on your computer. Only the relevant lines go to the AI.</p>
+            </span>
+          </button>
+
+          <button class="pillar-btn" type="button" role="tab" id="tab-playbooks" aria-selected="false" aria-controls="proofPanel" data-pillar="playbooks">
+            <span class="pillar-dot" aria-hidden="true"></span>
+            <span>
+              <span class="pillar-title">
+                <span>Reusable Playbooks</span>
+                <span class="pillar-stat">Teach once, reuse</span>
+              </span>
+              <p class="pillar-desc">Explain a workflow once, save it locally, and let any agent follow the exact steps automatically next time.</p>
+            </span>
+          </button>
+        </div>
+
+        <div class="proof-panel" id="proofPanel" role="tabpanel" aria-labelledby="tab-memory">
+          <h3 class="proof-title" id="pfTitle">Start every session already knowing your project</h3>
+          <p class="proof-sub" id="pfSub">Instead of re-reading files and re-explaining decisions in every chat, OneContext hands your agent only the saved memory it needs.</p>
+
+          <div class="flow-strip" aria-label="How this layer flows">
+            <div class="flow-node">
+              <div class="flow-node-k" id="pfStep1K">New session</div>
+              <div class="flow-node-v" id="pfStep1V">12 project files</div>
+            </div>
+            <div class="flow-arrow" aria-hidden="true">
+              <svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9.5 4.5L13 8l-3.5 3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <div class="flow-node center">
+              <div class="flow-node-k">OneContext</div>
+              <div class="flow-node-v" id="pfStep2V">Recalls saved decision</div>
+            </div>
+            <div class="flow-arrow" aria-hidden="true">
+              <svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9.5 4.5L13 8l-3.5 3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <div class="flow-node">
+              <div class="flow-node-k" id="pfStep3K">Sent to AI</div>
+              <div class="flow-node-v" id="pfStep3V">Ready on shot 1</div>
+            </div>
+          </div>
+
+          <div class="meter-box">
+            <div>
+              <div class="meter-row-top">
+                <span class="meter-label" id="pfBeforeLabel">Without OneContext · Re-reading files &amp; history (3 handoffs)</span>
+                <span class="meter-val burn" id="pfBeforeVal">12,252 tok</span>
+              </div>
+              <div class="meter-track"><div class="meter-fill burn" id="pfBeforeBar" style="width: 100%"></div></div>
+            </div>
+            <div>
+              <div class="meter-row-top">
+                <span class="meter-label" id="pfAfterLabel">With OneContext · Saved local memory recalled</span>
+                <span class="meter-val calm" id="pfAfterVal">2,872 tok</span>
+              </div>
+              <div class="meter-track"><div class="meter-fill calm" id="pfAfterBar" style="width: 23.4%"></div></div>
+            </div>
+          </div>
+
+          <div class="proof-foot">
+            <span id="pfFootLeft">Plain Markdown saved on your laptop</span>
+            <span>Secrets redacted · Zero cloud</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- INTERACTIVE KNOWLEDGE GRAPH -->
+  <section class="section" id="graph">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>See your agent’s memory as a living graph.</h2>
+        <p>Click any node to trace incoming and outgoing relationships — then run <code style="font-family:var(--font-mono);color:var(--ink-soft);font-size:13.5px;">onecontext graph</code> to open your own vault locally.</p>
+      </div>
+
+      <div class="graph-shell">
+        <div class="graph-bar">
+          <div class="graph-bar-left">
+            <svg class="brand-mark" style="width:16px;height:16px;" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+              <path d="M 82 10 L 64 10 C 47 10, 38 15, 36 24 C 34 29, 28 31, 19 31 Q 16 31 16 34 L 16 42.5 Q 16 45.5 19 45.5 L 36 45.5 L 36 74 L 19 74 Q 16 74 16 77 L 16 87 Q 16 90 19 90 L 82 90 Q 85 90 85 87 L 85 77 Q 85 74 82 74 L 65 74 C 57 74, 53 69, 53 60 L 53 40 C 53 31, 57 26, 65 26 L 82 26 Q 85 26 85 23 L 85 13 Q 85 10 82 10 Z" fill="#FFFFFF"/>
+            </svg>
+            <span>Local Memory Graph preview</span>
+            <code>onecontext graph</code>
+          </div>
+          <div class="graph-pills" role="group" aria-label="Graph depth filter">
+            <button class="g-pill" type="button" data-gdepth="all" aria-pressed="true">Global</button>
+            <button class="g-pill" type="button" data-gdepth="1" aria-pressed="false">1-Hop</button>
+          </div>
+        </div>
+
+        <div class="graph-body">
+          <div class="graph-canvas-wrap">
+            <canvas id="demoGraphCanvas" aria-label="Interactive knowledge graph with directional edges"></canvas>
+            <div class="graph-legend" aria-hidden="true">
+              <span class="gl-item"><span class="gl-dot" style="background:var(--amber)"></span>Index</span>
+              <span class="gl-item"><span class="gl-dot" style="background:var(--calm)"></span>Playbook</span>
+              <span class="gl-item"><span class="gl-dot" style="background:var(--blue)"></span>Knowledge</span>
+              <span class="gl-item"><span class="gl-dot" style="background:#94a3b8"></span>Raw log</span>
+              <span class="gl-sep"></span>
+              <span class="gl-item" style="color:var(--calm)">→ Outgoing</span>
+              <span class="gl-item" style="color:var(--blue)">← Incoming</span>
+            </div>
+          </div>
+
+          <aside class="graph-inspector" aria-label="Selected node details">
+            <div class="gi-top">
+              <span class="gi-type" id="giType">playbook</span>
+              <span class="gi-scope" id="giScope">Personal Vault</span>
+            </div>
+            <h3 class="gi-title" id="giTitle">Release &amp; Deploy Checklist</h3>
+            <p class="gi-body" id="giBody"></p>
+
+            <div class="gi-rel-group">
+              <div class="gi-rel-head out" id="giOutHead">→ Outgoing</div>
+              <div class="gi-rel-list" id="giOutList"></div>
+            </div>
+
+            <div class="gi-rel-group">
+              <div class="gi-rel-head inc" id="giIncHead">← Incoming</div>
+              <div class="gi-rel-list" id="giIncList"></div>
+            </div>
+
+            <div class="gi-foot">
+              <span>Illustrative vault sample</span>
+              <code>127.0.0.1:41973</code>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MEASURED BENCHMARKS (HONEST & JUSTIFIABLE) -->
+  <section id="proof" aria-label="Measured local benchmarks">
+    <div class="metrics-band">
+      <div class="wrap-narrow">
+        <div class="metrics-grid">
+          <div class="metric-cell">
+            <div class="metric-num calm">~76% less</div>
+            <p class="metric-desc">Context re-read across 3 fresh project sessions (12,252 → 2,872 tok)</p>
+          </div>
+          <div class="metric-cell">
+            <div class="metric-num">Up to 98%</div>
+            <p class="metric-desc">Of noisy terminal logs, diffs &amp; JSON kept on disk instead of sent raw</p>
+          </div>
+          <div class="metric-cell">
+            <div class="metric-num">0.4 ms</div>
+            <p class="metric-desc">Median local SQLite FTS5 lookup speed on 127.0.0.1</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="wrap-narrow">
+      <p class="metrics-note">
+        Real total savings depend on how log-heavy your workflow is. Works across Claude Code, Codex, Cursor, and OpenCode — run <code>onecontext graph</code> anytime to inspect your vault.
+      </p>
+    </div>
+  </section>
+
+  <!-- REFINED PRICING -->
+  <section class="section" id="pricing">
+    <div class="wrap-narrow">
+      <div class="section-head">
+        <h2>Start free. Stay local.</h2>
+        <p>Local memory, log filtering, and the knowledge graph are free forever. Pay only if you want sync or shared team vaults.</p>
+      </div>
+
+      <div class="pricing-matrix">
+        <div class="tier">
+          <div class="tier-head">
+            <span class="tier-name">Free</span>
+            <span class="tier-tag">Local forever</span>
+          </div>
+          <div class="tier-price"><strong>$0</strong><span>/ month</span></div>
+          <p class="tier-note">Everything runs on your laptop with zero cloud account required.</p>
+          <ul class="tier-list">
+            <li><span>Persistent local memory &amp; Token Filter</span></li>
+            <li><span>Interactive local graph (<code>onecontext graph</code>)</span></li>
+            <li><span>Reusable playbooks &amp; secret redaction</span></li>
+            <li><span>Claude Code, Codex, Cursor &amp; OpenCode</span></li>
+          </ul>
+          <button class="tier-cta" type="button" data-copy-install>Copy install command</button>
+        </div>
+
+        <div class="tier is-pro">
+          <div class="tier-head">
+            <span class="tier-name">Pro</span>
+            <span class="tier-tag">Recommended</span>
+          </div>
+          <div class="tier-price"><strong>$9</strong><span>/ month</span></div>
+          <p class="tier-note">For builders working across laptops, repos, and multiple AI tools.</p>
+          <ul class="tier-list">
+            <li>Everything in Free</li>
+            <li>Encrypted multi-device vault sync</li>
+            <li>Auto-skill discovery &amp; curated packs</li>
+            <li>Long-term token savings history</li>
+          </ul>
+          <a class="tier-cta" href="mailto:hello@wecre8agency.com?subject=OneContext%20Pro">Get Pro access</a>
+        </div>
+
+        <div class="tier">
+          <div class="tier-head">
+            <span class="tier-name">Team</span>
+            <span class="tier-tag">Shared memory</span>
+          </div>
+          <div class="tier-price"><strong>$20</strong><span>/ seat / mo</span></div>
+          <p class="tier-note">Shared architecture decisions and workflows across your engineering team.</p>
+          <ul class="tier-list">
+            <li>Everything in Pro</li>
+            <li>Git-synced repo knowledge vaults</li>
+            <li>Shared playbooks across every member</li>
+            <li>Strict secret-redaction guardrails</li>
+          </ul>
+          <a class="tier-cta" href="mailto:hello@wecre8agency.com?subject=OneContext%20Team">Contact team</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- APPROVED INTERACTIVE DOTTED-MATRIX FOOTER -->
+<footer class="dot-footer">
+  <div class="dot-stage" id="dotStage">
+    <canvas id="dotCanvas" aria-label="OneContext luminous dot-matrix visualization"></canvas>
+    <div class="dot-hud">
+      <span class="dot-hud-saved"><span class="dot-pulse" aria-hidden="true"></span><span id="dotSavedText">CREDITS SAVED · ONECONTEXT SAVES TOKENS</span></span>
+      <span class="dot-coords-pill" id="dotCoords">x: 412  y: 118 · LOCAL 127.0.0.1</span>
+    </div>
+  </div>
+  <div class="foot-bar">
+    <a class="brand" href="#top" aria-label="OneContext">
+      <svg class="brand-mark" viewBox="0 0 100 100" fill="none" aria-hidden="true">
         <path d="M 82 10 L 64 10 C 47 10, 38 15, 36 24 C 34 29, 28 31, 19 31 Q 16 31 16 34 L 16 42.5 Q 16 45.5 19 45.5 L 36 45.5 L 36 74 L 19 74 Q 16 74 16 77 L 16 87 Q 16 90 19 90 L 82 90 Q 85 90 85 87 L 85 77 Q 85 74 82 74 L 65 74 C 57 74, 53 69, 53 60 L 53 40 C 53 31, 57 26, 65 26 L 82 26 Q 85 26 85 23 L 85 13 Q 85 10 82 10 Z" fill="#FAFAFA"/>
       </svg>
       <span>OneContext</span>
     </a>
-    <nav class="nav-mid" aria-label="Primary">
-      <a href="#vault">How it works</a>
+    <div class="foot-links">
+      <a href="#how">How it works</a>
+      <a href="#graph">Graph</a>
       <a href="#pricing">Pricing</a>
-      <a href="https://www.npmjs.com/package/@wecre8agency/onecontext" target="_blank" rel="noreferrer">npm</a>
-      <a href="https://github.com/wecre8agency/onecontext" target="_blank" rel="noreferrer">GitHub</a>
-    </nav>
-    <a class="btn-nav" href="#install">Install CLI</a>
+      <a href="https://www.npmjs.com/package/@wecre8agency/onecontext" target="_blank" rel="noopener">npm</a>
+      <a href="https://github.com/wecre8agency/onecontext" target="_blank" rel="noopener">GitHub</a>
+      <a href="mailto:hello@wecre8agency.com">hello@wecre8agency.com</a>
+    </div>
   </div>
-</header>
-
-<main class="rail-wrap">
-
-  <!-- HERO: Obsidian Blueprint Grid + Streamline Flow + Subtle White-on-Black Evolution -->
-  <section class="hero" id="install">
-    <div class="hero-badge">
-      <strong>NEW</strong>
-      <span>OneContext Saves Tokens · Local 127.0.0.1</span>
-    </div>
-
-    <h1>OneContext saves tokens.<br><span>Best output. One shot.</span></h1>
-    <p class="hero-sub">Install once. Every AI agent you use remembers your workflows, compresses noisy tool logs, and keeps your credits intact — 100% locally on your machine.</p>
-
-    <div class="hero-ctas">
-      <button class="btn-light-cta" id="heroCopyBtn" type="button">Copy install command</button>
-      <a class="btn-ghost-cta" href="#vault">See how it works</a>
-    </div>
-
-    <div>
-      <div class="cli-bar">
-        <code><i>$</i>npx @wecre8agency/onecontext install</code>
-        <button class="cli-copy" id="copyBtn" type="button">Copy</button>
-      </div>
-    </div>
-
-    <div class="halftone-stage" id="heroStage">
-      <div class="flow-frame">
-        <canvas id="heroCanvas" aria-label="Minimal streamline animation showing 24,375 noisy input tokens compressed by OneContext into 371 clean tokens sent to your AI"></canvas>
-      </div>
-      <div class="hero-telemetry">
-        <span class="ht-chip">WITHOUT OC <b id="leftVal">24,375 tok</b></span>
-        <div class="ht-toggle" role="group" aria-label="Simulation mode">
-          <button id="tOn" class="on" type="button" aria-pressed="true">With OneContext</button>
-          <button id="tOff" type="button" aria-pressed="false">Raw AI</button>
-        </div>
-        <span class="ht-chip saved" id="rightChip"><b id="rightVal">371 tok</b> <span id="rightSub">−98.5% saved</span></span>
-      </div>
-    </div>
-
-    <!-- Subtle White-on-Black Evolution Strip -->
-    <div class="hero-evo">
-      <img class="hero-evo-img" src="evolution-dark.png" alt="White silhouette evolution on black background from hunched coder at a desk to an upright builder effortlessly directing an AI agent" width="1300" height="468" />
-      <div class="hero-evo-cap">
-        <s>something, somewhere went terribly wrong</s>
-        <span>→</span>
-        <span>then <em>OneContext</em> put your agents to work. <b>Ship upright.</b></span>
-      </div>
-    </div>
-  </section>
-
-  <!-- HATCHED ARCHITECTURAL DIVIDER -->
-  <div class="hatch-band" aria-hidden="true">
-    <span class="pin tl"></span><span class="pin tr"></span>
-    <span class="pin bl"></span><span class="pin br"></span>
-  </div>
-
-  <!-- COMPATIBILITY STRIP -->
-  <section class="compat-sec" aria-label="Supported AI harnesses and tools">
-    <div class="compat-title">One command auto-wires your local AI stack</div>
-    <div class="compat-row">
-      <div class="compat-item">
-        <svg viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="12" rx="3" stroke="#FAFAFA" stroke-width="1.5"/><circle cx="8" cy="8" r="2.2" fill="#FAFAFA"/></svg>
-        Claude Code
-      </div>
-      <div class="compat-item">
-        <svg viewBox="0 0 16 16" fill="none"><path d="M8 2L14 5.5V10.5L8 14L2 10.5V5.5L8 2Z" stroke="#FAFAFA" stroke-width="1.5"/></svg>
-        Codex
-      </div>
-      <div class="compat-item">
-        <svg viewBox="0 0 16 16" fill="none"><path d="M3 3L13 8L8.5 9.5L7 14L3 3Z" stroke="#FAFAFA" stroke-width="1.5" stroke-linejoin="round"/></svg>
-        Cursor
-      </div>
-      <div class="compat-item">
-        <svg viewBox="0 0 16 16" fill="none"><path d="M5.5 4.5L2 8L5.5 11.5M10.5 4.5L14 8L10.5 11.5" stroke="#FAFAFA" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        OpenCode
-      </div>
-      <div class="compat-item">
-        <svg viewBox="0 0 16 16" fill="none"><polygon points="8,1.8 13,5.6 11,13.8 5,13.8 3,5.6" stroke="#FAFAFA" stroke-width="1.5" stroke-linejoin="round"/></svg>
-        Obsidian MD
-      </div>
-      <div class="compat-item">
-        <svg viewBox="0 0 16 16" fill="none"><circle cx="4" cy="8" r="2" fill="#FAFAFA"/><circle cx="12" cy="4.5" r="2" fill="#FAFAFA"/><circle cx="12" cy="11.5" r="2" fill="#FAFAFA"/><path d="M6 7.3L10 5.2M6 8.7L10 10.8" stroke="#FAFAFA" stroke-width="1.3"/></svg>
-        Local MCP
-      </div>
-    </div>
-  </section>
-
-  <!-- HATCHED ARCHITECTURAL DIVIDER -->
-  <div class="hatch-band" aria-hidden="true">
-    <span class="pin tl"></span><span class="pin tr"></span>
-    <span class="pin bl"></span><span class="pin br"></span>
-  </div>
-
-  <!-- ONE SIMPLE UNIFIED SECTION: PROBLEM -> 3 CORE LAYERS -> 2D SKETCH + LIVE PROOF -->
-  <section id="vault">
-    <div class="sec-pad">
-      <div class="eyebrow-tag"><span class="eyebrow-dot" aria-hidden="true"></span>How OneContext Works</div>
-      <h2 class="sec-h2">AI forgets everything. <span>Every new chat starts from zero.</span></h2>
-      <p class="sec-lead">Every fresh session forces your AI to re-read your project, dig through giant logs, and re-learn your steps. <strong style="color:var(--ink);font-weight:600">OneContext remembers what matters locally and sends your AI only what it needs.</strong></p>
-    </div>
-
-    <div class="unified-grid">
-      <div class="layer-list" role="tablist" aria-label="OneContext core capabilities">
-        <button class="layer-row is-primary is-active" type="button" data-cap="memory" role="tab" aria-selected="true">
-          <div class="layer-top">
-            <span class="layer-num">01 · Primary Layer</span>
-            <span class="layer-save">−77% repeat tokens</span>
-          </div>
-          <h3>Persistent Memory Layer</h3>
-          <p>Remembers your project context, instructions, decisions, and workflows locally. Teach once and reuse across every AI agent.</p>
-        </button>
-
-        <button class="layer-row" type="button" data-cap="optimize" role="tab" aria-selected="false">
-          <div class="layer-top">
-            <span class="layer-num">02 · Save Tokens</span>
-            <span class="layer-save">−99% log noise</span>
-          </div>
-          <h3>Intelligent Context Optimization</h3>
-          <p>Huge logs, tool outputs, JSON responses, and Git diffs stay on your computer. Only the relevant lines go to the AI.</p>
-        </button>
-
-        <button class="layer-row" type="button" data-cap="playbooks" role="tab" aria-selected="false">
-          <div class="layer-top">
-            <span class="layer-num">03 · Automate Steps</span>
-            <span class="layer-save">−95% repeat typing</span>
-          </div>
-          <h3>Reusable Playbooks</h3>
-          <p>Teach an AI agent a workflow once, save it, and reuse it automatically whenever needed across sessions.</p>
-        </button>
-      </div>
-
-      <div class="proof-stage">
-        <div class="proof-card" id="proofCard" aria-live="polite"></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- HATCHED ARCHITECTURAL DIVIDER -->
-  <div class="hatch-band" aria-hidden="true">
-    <span class="pin tl"></span><span class="pin tr"></span>
-    <span class="pin bl"></span><span class="pin br"></span>
-  </div>
-
-  <!-- PRICING ($0 / $9 / $20) -->
-  <section id="pricing">
-    <div class="sec-pad">
-      <div class="eyebrow-tag"><span class="eyebrow-dot" aria-hidden="true"></span>Pricing</div>
-      <h2 class="sec-h2">Free locally. <span>Simple to scale.</span></h2>
-    </div>
-
-    <div class="pricing-grid">
-      <div class="p-card">
-        <div class="p-top">
-          <span class="p-tier">Free · Local</span>
-        </div>
-        <div class="p-price">
-          <strong>$0</strong>
-          <span>/ forever</span>
-        </div>
-        <p class="p-desc">Full local core on your machine across every AI harness. Zero cloud.</p>
-        <ul class="p-list">
-          <li>Claude Code, Codex, Cursor &amp; OpenCode</li>
-          <li>Cache-safe Token Firewall &amp; 0.4ms recall</li>
-          <li>Personal &amp; project playbooks + Graph UI</li>
-          <li>Built-in secret redaction before disk write</li>
-        </ul>
-        <div class="p-cta">
-          <a class="btn-ghost-cta" href="#install">Install Free</a>
-        </div>
-      </div>
-
-      <div class="p-card pro">
-        <div class="p-top">
-          <span class="p-tier">Pro · Solo</span>
-          <span class="p-pill">Popular</span>
-        </div>
-        <div class="p-price">
-          <strong>$9</strong>
-          <span>/ month</span>
-        </div>
-        <p class="p-desc">For builders running multiple AI tools across machines every day.</p>
-        <ul class="p-list">
-          <li>Everything in Free</li>
-          <li>End-to-end encrypted multi-device sync</li>
-          <li>Token Leak Radar (cache-miss &amp; $/session view)</li>
-          <li>Auto self-healing playbooks &amp; staleness alerts</li>
-        </ul>
-        <div class="p-cta">
-          <a class="btn-light-cta" href="mailto:hello@wecre8agency.com?subject=OneContext%20Pro%20(%249%2Fmo)">Get Pro</a>
-        </div>
-      </div>
-
-      <div class="p-card">
-        <div class="p-top">
-          <span class="p-tier">Team</span>
-        </div>
-        <div class="p-price">
-          <strong>$20</strong>
-          <span>/ seat / mo</span>
-        </div>
-        <p class="p-desc">For engineering teams handing work across people, repos, and agents.</p>
-        <ul class="p-list">
-          <li>Everything in Pro</li>
-          <li>Shared team vaults &amp; teach-once playbooks</li>
-          <li>Verified Git-linked handoffs &amp; PR freshness</li>
-          <li>Scoped project access &amp; BYO-Git sync</li>
-        </ul>
-        <div class="p-cta">
-          <a class="btn-ghost-cta" href="mailto:hello@wecre8agency.com?subject=OneContext%20Team%20(%2420%2Fseat%2Fmo)">Start Team Pilot</a>
-        </div>
-      </div>
-    </div>
-
-    <div class="pricing-foot">Zero plaintext stored on our servers on any plan · E2EE or BYO-Git · MIT local core · hello@wecre8agency.com</div>
-  </section>
-
-  <!-- HATCHED ARCHITECTURAL DIVIDER -->
-  <div class="hatch-band" aria-hidden="true">
-    <span class="pin tl"></span><span class="pin tr"></span>
-    <span class="pin bl"></span><span class="pin br"></span>
-  </div>
-
-  <!-- LUMINOUS DOTTED-MATRIX FOOTER -->
-  <footer class="dot-footer">
-    <div class="dot-stage" id="dotStage">
-      <canvas id="dotCanvas" aria-label="OneContext luminous dot-matrix visualization"></canvas>
-      <div class="dot-hud">
-        <span class="dot-hud-saved"><span class="dot-pulse" aria-hidden="true"></span><span id="dotSavedText">CREDITS SAVED · ONECONTEXT SAVES TOKENS</span></span>
-        <span class="dot-coords-pill" id="dotCoords">x: 412  y: 118 · LOCAL 127.0.0.1</span>
-      </div>
-    </div>
-    <div class="foot-bar">
-      <span class="wordmark">
-        <svg class="mark-svg" viewBox="0 0 100 100" fill="none" aria-hidden="true">
-          <path d="M 82 10 L 64 10 C 47 10, 38 15, 36 24 C 34 29, 28 31, 19 31 Q 16 31 16 34 L 16 42.5 Q 16 45.5 19 45.5 L 36 45.5 L 36 74 L 19 74 Q 16 74 16 77 L 16 87 Q 16 90 19 90 L 82 90 Q 85 90 85 87 L 85 77 Q 85 74 82 74 L 65 74 C 57 74, 53 69, 53 60 L 53 40 C 53 31, 57 26, 65 26 L 82 26 Q 85 26 85 23 L 85 13 Q 85 10 82 10 Z" fill="#FAFAFA"/>
-        </svg>
-        <span>OneContext</span>
-      </span>
-      <div class="foot-links">
-        <a href="#vault">How it works</a>
-        <a href="#pricing">Pricing</a>
-        <a href="https://www.npmjs.com/package/@wecre8agency/onecontext" target="_blank" rel="noreferrer">npm</a>
-        <a href="https://github.com/wecre8agency/onecontext" target="_blank" rel="noreferrer">GitHub</a>
-        <a href="mailto:hello@wecre8agency.com">hello@wecre8agency.com</a>
-      </div>
-    </div>
-  </footer>
-
-</main>
-</div>
+</footer>
 
 <script>
-const dpr = Math.min(window.devicePixelRatio || 1, 2);
-const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+(() => {
+  const INSTALL_CMD = 'npx @wecre8agency/onecontext install';
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/* ================= 1. HERO STREAMLINE FLOW (OBSIDIAN BLACK EDITION) ================= */
-(function initHeroStreamline() {
-  const stage = document.getElementById('heroStage');
-  const cv = document.getElementById('heroCanvas');
-  if (!stage || !cv) return;
-  const ctx = cv.getContext('2d');
-
-  let W = 960, H = 224;
-  let streamlined = true;
-  let tick = 0;
-  let rafId = null;
-  let visible = true;
-
-  const particles = [];
-  for (let i = 0; i < 96; i++) {
-    particles.push({
-      t: Math.random(),
-      lane: (Math.random() - 0.5) * 2,
-      speed: 0.0036 + Math.random() * 0.0052,
-      r: 1.4 + Math.random() * 1.4,
-      keep: i % 10 === 0
-    });
-  }
-
-  function resizeHero() {
-    const r = cv.getBoundingClientRect();
-    W = Math.max(300, Math.round(r.width));
-    H = Math.round(r.height || 224);
-    cv.width = W * dpr;
-    cv.height = H * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    drawHero(false);
-  }
-
-  function drawRoundedRect(x, y, w, h, r) {
-    ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(x, y, w, h, r);
-    else ctx.rect(x, y, w, h);
-  }
-
-  function drawHero(advance) {
-    if (advance) tick++;
-    ctx.clearRect(0, 0, W, H);
-
-    const compact = W < 620;
-    const cx = W * 0.5;
-    const cy = H * 0.5;
-    const leftYs = [cy - 42, cy + 8, cy + 58];
-    const streamCy = cy + 8;
-
-    const cardW = compact ? Math.min(106, W * 0.28) : 178;
-    const midW = compact ? 76 : 124;
-    const midH = compact ? 104 : 132;
-    const leftX = compact ? 10 : 26;
-    const rightX = W - cardW - (compact ? 10 : 26);
-    const streamStart = leftX + cardW + 4;
-    const streamEnd = rightX - 4;
-    const midL = cx - midW / 2;
-    const midR = cx + midW / 2;
-
-    // 1. Guide rails
-    ctx.save();
-    ctx.setLineDash([3, 4]);
-    ctx.lineWidth = 1;
-    leftYs.forEach((ly) => {
-      ctx.strokeStyle = 'rgba(251, 113, 133, 0.26)';
-      ctx.beginPath();
-      ctx.moveTo(streamStart, ly);
-      ctx.bezierCurveTo(streamStart + (midL - streamStart) * 0.55, ly, midL - 28, streamCy, midL, streamCy);
-      ctx.stroke();
-    });
-    if (streamlined) {
-      ctx.strokeStyle = 'rgba(52, 211, 153, 0.62)';
-      ctx.lineWidth = 1.6;
-      ctx.setLineDash([]);
-      ctx.beginPath();
-      ctx.moveTo(midR, streamCy);
-      ctx.lineTo(streamEnd, streamCy);
-      ctx.stroke();
+  /* ---- 1. HONEST CLIPBOARD COPY ---- */
+  async function copyInstall(btn) {
+    const label = btn.querySelector('.copy-state') || btn;
+    const orig = label.textContent;
+    let ok = false;
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(INSTALL_CMD);
+        ok = true;
+      }
+    } catch {}
+    if (!ok) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = INSTALL_CMD;
+        ta.style.cssText = 'position:fixed;opacity:0;pointer-events:none';
+        document.body.appendChild(ta);
+        ta.select();
+        ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch {}
+    }
+    if (ok) {
+      btn.classList.add('copied');
+      label.textContent = btn.id === 'heroCopyBtn' ? 'Copied' : 'Copied install command';
+      clearTimeout(btn._t);
+      btn._t = setTimeout(() => {
+        btn.classList.remove('copied');
+        label.textContent = orig;
+      }, 1800);
     } else {
-      leftYs.forEach((ry) => {
-        ctx.strokeStyle = 'rgba(251, 113, 133, 0.36)';
+      window.prompt('Copy install command:', INSTALL_CMD);
+    }
+  }
+  document.querySelectorAll('[data-copy-install]').forEach((btn) => {
+    btn.addEventListener('click', () => copyInstall(btn));
+  });
+
+  /* ---- 2. HERO VIEWFINDER PARTICLE CALM ---- */
+  (function initHeroViewfinder() {
+    const stage = document.getElementById('heroStage');
+    const canvas = document.getElementById('tokenCanvas');
+    const ctx = canvas.getContext('2d');
+    const vfOut = document.getElementById('vfOut');
+    const vfDelta = document.getElementById('vfDelta');
+    const vfOutLabel = document.getElementById('vfOutLabel');
+    const toggles = [...document.querySelectorAll('.vf-toggle')];
+
+    let mode = 'calm', w = 0, h = 0, visible = true, rafId = 0;
+    const particles = [];
+    function spawn(p, randomX) {
+      p.x = randomX ? Math.random() : -0.04 - Math.random() * 0.14;
+      p.y = 0.22 + Math.random() * 0.62;
+      p.vx = 0.00055 + Math.random() * 0.00085;
+      p.vy = (Math.random() - 0.5) * 0.00024;
+      p.r = 1.0 + Math.random() * 1.6;
+      p.alpha = 0.22 + Math.random() * 0.44;
+      p.survives = Math.random() < 0.12;
+      return p;
+    }
+    for (let i = 0; i < 72; i++) particles.push(spawn({}, true));
+
+    function resize() {
+      const rect = stage.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      w = rect.width; h = rect.height;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      draw(false);
+    }
+
+    function draw(advance) {
+      if (!w || !h) return;
+      ctx.clearRect(0, 0, w, h);
+      const isCalm = mode === 'calm';
+      const filterX = 0.56;
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        if (advance) {
+          p.x += p.vx * (isCalm ? 1 : 1.75);
+          p.y += p.vy;
+          if (isCalm && p.x > filterX - 0.12 && p.survives) p.y += (0.54 - p.y) * 0.025;
+          if (p.x > 1.04 || p.y < 0.10 || p.y > 0.92) spawn(p, false);
+        }
+        let a = p.alpha, color;
+        if (isCalm) {
+          if (p.x < filterX) {
+            const ef = Math.min(1, p.x / 0.12);
+            const ff = p.survives ? 1 : Math.max(0, 1 - Math.max(0, (p.x - 0.34) / 0.22));
+            a *= ef * ff * 0.65;
+            color = '227, 148, 104';
+          } else if (p.survives) {
+            a = 0.52 * Math.min(1, (1.0 - p.x) / 0.18);
+            color = '82, 224, 168';
+          } else { continue; }
+        } else {
+          a *= Math.min(1, p.x / 0.10) * Math.min(1, (1.0 - p.x) / 0.14) * 0.85;
+          color = '235, 134, 92';
+        }
+        if (a <= 0.015) continue;
         ctx.beginPath();
-        ctx.moveTo(midR, streamCy);
-        ctx.bezierCurveTo(midR + 28, streamCy, streamEnd - (streamEnd - midR) * 0.55, ry, streamEnd, ry);
-        ctx.stroke();
+        ctx.arc(p.x * w, p.y * h, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${color}, ${a.toFixed(3)})`;
+        ctx.fill();
+      }
+    }
+
+    function tick() {
+      if (!visible || reduceMotion) { rafId = 0; return; }
+      draw(true);
+      rafId = requestAnimationFrame(tick);
+    }
+
+    toggles.forEach((b) => b.addEventListener('click', () => {
+      mode = b.dataset.mode;
+      const isRaw = mode === 'raw';
+      stage.classList.toggle('is-raw', isRaw);
+      toggles.forEach((el) => el.setAttribute('aria-pressed', String(el.dataset.mode === mode)));
+      if (isRaw) {
+        vfOutLabel.textContent = 'Sent unfiltered to AI';
+        vfOut.textContent = '46,938 tok';
+        vfDelta.textContent = 'Full raw terminal & diff dump';
+      } else {
+        vfOutLabel.textContent = 'Filtered signal sent to AI';
+        vfOut.textContent = '371 tok';
+        vfDelta.textContent = 'Log noise kept locally on disk';
+      }
+      if (reduceMotion) draw(false);
+    }));
+
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver((e) => {
+        visible = e[0].isIntersecting;
+        if (visible && !reduceMotion && !rafId) rafId = requestAnimationFrame(tick);
+      }, { threshold: 0.05 }).observe(stage);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+    if (!reduceMotion) rafId = requestAnimationFrame(tick);
+  })();
+
+  /* ---- 3. UNIFIED HOW IT WORKS ---- */
+  (function initPillars() {
+    const PILLARS = {
+      memory: {
+        title: 'Start every session already knowing your project',
+        sub: 'Instead of re-reading files and re-explaining decisions in every chat, OneContext hands your agent only the saved memory it needs.',
+        s1k: 'New session', s1v: '12 project files',
+        s2v: 'Recalls saved decision',
+        s3k: 'Sent to AI', s3v: 'Ready on shot 1',
+        beforeLabel: 'Without OneContext · Re-reading files & history (3 handoffs)',
+        beforeVal: '12,252 tok', beforePct: 100,
+        afterLabel: 'With OneContext · Saved local memory recalled',
+        afterVal: '2,872 tok', afterPct: 23.4,
+        foot: 'Plain Markdown saved on your laptop'
+      },
+      filter: {
+        title: 'Keep noisy tool outputs off your token bill',
+        sub: 'Failing test stacks, giant Git diffs, and verbose JSON stay on disk locally. Your model gets the failure line and a pointer to the raw file.',
+        s1k: 'Tool output', s1v: '45–83 KB raw log',
+        s2v: 'Trims noise locally',
+        s3k: 'Sent to AI', s3v: 'Signal only (~0.5 KB)',
+        beforeLabel: 'Without OneContext · Raw test, diff & JSON outputs',
+        beforeVal: '46,938 tok', beforePct: 100,
+        afterLabel: 'With OneContext · Compact signal + local disk spill',
+        afterVal: '371 tok', afterPct: 2.5,
+        foot: 'Full raw output stays recoverable on disk'
+      },
+      playbooks: {
+        title: 'Teach a workflow once. Run it in one line.',
+        sub: 'Save multi-step routines as local playbooks. Next time you ask for the task in any agent, it recalls your exact steps without trial and error.',
+        s1k: 'Your prompt', s1v: '1 short request',
+        s2v: 'Loads saved playbook',
+        s3k: 'Agent run', s3v: 'Exact steps, 1 shot',
+        beforeLabel: 'Without OneContext · Re-typing 8 steps × 5 chats',
+        beforeVal: '842 tok typed', beforePct: 100,
+        afterLabel: 'With OneContext · 5 short prompts + saved steps',
+        afterVal: '42 tok typed', afterPct: 5,
+        foot: 'Auto-updates if a step ever drifts'
+      }
+    };
+    const btns = [...document.querySelectorAll('[data-pillar]')];
+    const panel = document.getElementById('proofPanel');
+    function select(key) {
+      const d = PILLARS[key];
+      if (!d) return;
+      btns.forEach((b) => {
+        const on = b.dataset.pillar === key;
+        b.setAttribute('aria-selected', String(on));
+        if (on) panel.setAttribute('aria-labelledby', b.id);
+      });
+      document.getElementById('pfTitle').textContent = d.title;
+      document.getElementById('pfSub').textContent = d.sub;
+      document.getElementById('pfStep1K').textContent = d.s1k;
+      document.getElementById('pfStep1V').textContent = d.s1v;
+      document.getElementById('pfStep2V').textContent = d.s2v;
+      document.getElementById('pfStep3K').textContent = d.s3k;
+      document.getElementById('pfStep3V').textContent = d.s3v;
+      document.getElementById('pfBeforeLabel').textContent = d.beforeLabel;
+      document.getElementById('pfBeforeVal').textContent = d.beforeVal;
+      document.getElementById('pfBeforeBar').style.width = d.beforePct + '%';
+      document.getElementById('pfAfterLabel').textContent = d.afterLabel;
+      document.getElementById('pfAfterVal').textContent = d.afterVal;
+      document.getElementById('pfAfterBar').style.width = d.afterPct + '%';
+      document.getElementById('pfFootLeft').textContent = d.foot;
+    }
+    btns.forEach((btn, i) => {
+      btn.addEventListener('click', () => select(btn.dataset.pillar));
+      btn.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+          e.preventDefault(); const n = btns[(i + 1) % btns.length]; n.focus(); select(n.dataset.pillar);
+        } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+          e.preventDefault(); const p = btns[(i - 1 + btns.length) % btns.length]; p.focus(); select(p.dataset.pillar);
+        }
+      });
+    });
+  })();
+
+  /* ---- 4. INTERACTIVE OBSIDIAN-INSPIRED KNOWLEDGE GRAPH PREVIEW ---- */
+  (function initDemoGraph() {
+    const cv = document.getElementById('demoGraphCanvas');
+    if (!cv) return;
+    const gctx = cv.getContext('2d');
+    const COLORS = { index: '#fbbf24', playbook: '#34d399', knowledge: '#60a5fa', raw: '#94a3b8' };
+
+    const NODES = [
+      { id: 'idx', title: 'Context Index', type: 'index', scope: 'Personal Vault', fx: 0.50, fy: 0.24, r: 22,
+        body: 'Master local index refreshed automatically whenever a memory or playbook is saved. Keeps agents oriented in < 1 ms.' },
+      { id: 'pb-rel', title: 'Release & Deploy Checklist', type: 'playbook', scope: 'Project · API', fx: 0.27, fy: 0.50, r: 18,
+        body: '1. Run npm test & plugin validation. 2. Verify zero leaked tokens. 3. Tag release and publish package. 4. Smoke-check live health endpoint.' },
+      { id: 'kn-auth', title: 'Auth & Redaction Rules', type: 'knowledge', scope: 'Project · API', fx: 0.72, fy: 0.46, r: 17,
+        body: 'Never commit raw credentials or OTPs. All tool outputs pass through the local redactor before hitting SQLite or disk logs.' },
+      { id: 'pb-fix', title: 'Debug Failing Tests', type: 'playbook', scope: 'Personal Vault', fx: 0.51, fy: 0.66, r: 18,
+        body: 'Read the compact assertion line first; inspect the spilled raw trace on disk only when stack context is actually needed.' },
+      { id: 'kn-arch', title: 'Loopback Daemon Design', type: 'knowledge', scope: 'Project · API', fx: 0.25, fy: 0.74, r: 16,
+        body: 'Binds strictly to 127.0.0.1 with strict CSP and host verification. No cloud telemetry or external asset requests.' },
+      { id: 'raw-run', title: 'raw/runs/test-trace.log', type: 'raw', scope: 'Local Disk Spill', fx: 0.77, fy: 0.73, r: 14,
+        body: '45 KB failing npm test output stored locally off the prompt window. Only the 516-byte failure summary reached the AI model.' }
+    ];
+
+    const EDGES = [
+      { source: 'idx', target: 'pb-rel', label: 'indexes' },
+      { source: 'idx', target: 'kn-auth', label: 'indexes' },
+      { source: 'idx', target: 'pb-fix', label: 'indexes' },
+      { source: 'pb-rel', target: 'kn-auth', label: 'uses' },
+      { source: 'pb-rel', target: 'kn-arch', label: 'uses' },
+      { source: 'pb-fix', target: 'raw-run', label: 'cites evidence' },
+      { source: 'pb-fix', target: 'kn-auth', label: 'uses' },
+      { source: 'kn-auth', target: 'kn-arch', label: 'references' }
+    ];
+
+    const byId = Object.fromEntries(NODES.map((n) => [n.id, n]));
+    let W = 680, H = 460;
+    let selected = 'pb-rel';
+    let hovered = null;
+    let depth = 'all';
+    let dragNode = null, dragMoved = false;
+
+    function layoutReset() {
+      NODES.forEach((n) => {
+        if (n.x === undefined) { n.x = n.fx * W; n.y = n.fy * H; }
       });
     }
-    ctx.restore();
 
-    // 2. Flowing token stream particles
-    for (let i = 0; i < particles.length; i++) {
-      const p = particles[i];
-      if (advance) p.t = (p.t + p.speed) % 1;
-      if (streamlined && p.t > 0.5 && !p.keep) continue;
+    function resizeGraph() {
+      const r = cv.parentElement.getBoundingClientRect();
+      const prevW = W || 680, prevH = H || 460;
+      W = Math.max(300, Math.round(r.width));
+      H = Math.round(r.height || 460);
+      cv.width = W * dpr;
+      cv.height = H * dpr;
+      gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      NODES.forEach((n) => {
+        n.x = n.x === undefined ? n.fx * W : (n.x / prevW) * W;
+        n.y = n.y === undefined ? n.fy * H : (n.y / prevH) * H;
+      });
+      drawGraph();
+    }
 
-      const x = streamStart + p.t * (streamEnd - streamStart);
-      let y;
-      if (p.t < 0.5) {
-        const u = p.t / 0.5;
-        const spread = 56 * (1 - u * 0.72);
-        y = streamCy + p.lane * spread + Math.sin(tick * 0.05 + i) * (compact ? 2 : 3.5);
+    function visibleSet() {
+      if (depth !== '1' || !selected) return new Set(NODES.map((n) => n.id));
+      const set = new Set([selected]);
+      EDGES.forEach((e) => {
+        if (e.source === selected) set.add(e.target);
+        if (e.target === selected) set.add(e.source);
+      });
+      return set;
+    }
+
+    function drawNodeGlyph(n) {
+      gctx.save();
+      gctx.strokeStyle = COLORS[n.type];
+      gctx.fillStyle = COLORS[n.type];
+      gctx.lineWidth = 1.6;
+      gctx.lineCap = 'round';
+      gctx.lineJoin = 'round';
+      const x = n.x, y = n.y;
+      if (n.type === 'index') {
+        gctx.beginPath(); gctx.arc(x, y, 5.5, 0, Math.PI * 2); gctx.stroke();
+        gctx.beginPath(); gctx.arc(x, y, 2, 0, Math.PI * 2); gctx.fill();
+      } else if (n.type === 'playbook') {
+        gctx.beginPath(); gctx.moveTo(x - 3, y - 4.5); gctx.lineTo(x + 4.5, y); gctx.lineTo(x - 3, y + 4.5); gctx.closePath(); gctx.fill();
+      } else if (n.type === 'knowledge') {
+        gctx.beginPath();
+        gctx.moveTo(x - 4.5, y - 3); gctx.lineTo(x + 4.5, y - 3);
+        gctx.moveTo(x - 4.5, y); gctx.lineTo(x + 4.5, y);
+        gctx.moveTo(x - 4.5, y + 3); gctx.lineTo(x + 2, y + 3);
+        gctx.stroke();
       } else {
-        const u = (p.t - 0.5) / 0.5;
-        const spread = streamlined ? (4 * (1 - u * 0.7)) : (56 * (0.28 + u * 0.72));
-        y = streamCy + p.lane * spread;
+        gctx.beginPath();
+        gctx.moveTo(x - 4, y - 3); gctx.lineTo(x - 1, y); gctx.lineTo(x - 4, y + 3);
+        gctx.moveTo(x + 0.5, y + 3); gctx.lineTo(x + 4.5, y + 3);
+        gctx.stroke();
       }
-      const alpha = Math.sin(p.t * Math.PI) * 0.92;
-      ctx.beginPath();
-      ctx.arc(x, y, streamlined && p.t > 0.5 ? 2.4 : p.r, 0, Math.PI * 2);
-      if (p.t > 0.5 && streamlined) {
-        ctx.fillStyle = `rgba(52, 211, 153, ${alpha.toFixed(2)})`;
-      } else {
-        ctx.fillStyle = `rgba(251, 113, 133, ${(alpha * 0.75).toFixed(2)})`;
-      }
-      ctx.fill();
+      gctx.restore();
     }
 
-    // 3. LEFT CARDS
-    const sources = compact
-      ? [{ t: '45KB log', tok: '11.2k' }, { t: '12 files', tok: '12.2k' }, { t: 'OTP steps', tok: '842' }]
-      : [{ t: '45 KB test log', tok: '11,281' }, { t: '12 files re-read', tok: '12,252' }, { t: 'Re-typed steps', tok: '842' }];
+    function drawGraph() {
+      gctx.clearRect(0, 0, W, H);
+      const vis = visibleSet();
+      const active = hovered || selected;
+      const connected = new Set(active ? [active] : []);
+      if (active) {
+        EDGES.forEach((e) => {
+          if (e.source === active) connected.add(e.target);
+          if (e.target === active) connected.add(e.source);
+        });
+      }
 
-    ctx.save();
-    ctx.font = `600 ${compact ? 9 : 10}px ui-monospace, SF Mono, Menlo, monospace`;
-    ctx.fillStyle = '#fb7185';
-    ctx.textAlign = 'left';
-    ctx.fillText(compact ? 'RAW INPUT' : 'NOISY SESSION INPUT', leftX, 24);
+      // Draw directional edges with arrowheads & pill labels
+      EDGES.forEach((e) => {
+        if (!vis.has(e.source) || !vis.has(e.target)) return;
+        const a = byId[e.source], b = byId[e.target];
+        const isOut = active && e.source === active;
+        const isInc = active && e.target === active;
+        const dimmed = active && !isOut && !isInc;
 
-    sources.forEach((s, idx) => {
-      const sy = leftYs[idx] - 20;
-      drawRoundedRect(leftX, sy, cardW, 40, 6);
-      ctx.fillStyle = streamlined ? '#111116' : 'rgba(244, 63, 94, 0.12)';
-      ctx.fill();
-      ctx.strokeStyle = streamlined ? 'rgba(255, 255, 255, 0.12)' : 'rgba(251, 113, 133, 0.42)';
-      ctx.lineWidth = 1;
-      ctx.stroke();
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const ux = dx / len, uy = dy / len;
+        const sx = a.x + ux * (a.r + 3), sy = a.y + uy * (a.r + 3);
+        const ex = b.x - ux * (b.r + 6), ey = b.y - uy * (b.r + 6);
 
-      ctx.font = `600 ${compact ? 10 : 11.5}px -apple-system, Inter, sans-serif`;
-      ctx.fillStyle = streamlined ? '#d4d4d8' : '#ffffff';
-      ctx.textAlign = 'left';
-      ctx.fillText(s.t, leftX + 10, sy + 17);
+        const stroke = isOut ? '#34d399' : isInc ? '#60a5fa' : 'rgba(255,255,255,0.22)';
+        gctx.save();
+        gctx.globalAlpha = dimmed ? 0.16 : 1;
+        gctx.beginPath();
+        gctx.moveTo(sx, sy);
+        gctx.lineTo(ex, ey);
+        gctx.strokeStyle = stroke;
+        gctx.lineWidth = (isOut || isInc) ? 2 : 1.15;
+        gctx.stroke();
 
-      ctx.font = `500 ${compact ? 9 : 10}px ui-monospace, SF Mono, Menlo, monospace`;
-      ctx.fillStyle = '#fb7185';
-      ctx.fillText(`${s.tok} tok`, leftX + 10, sy + 32);
+        // Crisp directional arrowhead
+        const ang = Math.atan2(ey - sy, ex - sx);
+        const hl = (isOut || isInc) ? 9 : 7;
+        gctx.beginPath();
+        gctx.moveTo(ex, ey);
+        gctx.lineTo(ex - hl * Math.cos(ang - 0.42), ey - hl * Math.sin(ang - 0.42));
+        gctx.lineTo(ex - hl * Math.cos(ang + 0.42), ey - hl * Math.sin(ang + 0.42));
+        gctx.closePath();
+        gctx.fillStyle = stroke;
+        gctx.fill();
+
+        // Readable pill label along edge
+        if (isOut || isInc || W >= 520) {
+          const mx = (sx + ex) / 2, my = (sy + ey) / 2;
+          gctx.font = '500 10px "Geist Mono", ui-monospace, monospace';
+          const tw = gctx.measureText(e.label).width + 12;
+          gctx.fillStyle = 'rgba(10, 10, 14, 0.90)';
+          gctx.strokeStyle = isOut ? 'rgba(52,211,153,0.42)' : isInc ? 'rgba(96,165,250,0.42)' : 'rgba(255,255,255,0.12)';
+          gctx.lineWidth = 1;
+          gctx.beginPath();
+          gctx.roundRect(mx - tw / 2, my - 9, tw, 18, 9);
+          gctx.fill();
+          gctx.stroke();
+          gctx.fillStyle = isOut ? '#6ee7b7' : isInc ? '#93c5fd' : '#9ca3af';
+          gctx.textAlign = 'center';
+          gctx.textBaseline = 'middle';
+          gctx.fillText(e.label, mx, my + 0.5);
+        }
+        gctx.restore();
+      });
+
+      // Draw distinct nodes with glow, ring, glyph & pill title
+      NODES.forEach((n) => {
+        if (!vis.has(n.id)) return;
+        const isSel = n.id === selected;
+        const isHov = n.id === hovered;
+        const dimmed = active && !connected.has(n.id);
+        const col = COLORS[n.type];
+
+        gctx.save();
+        gctx.globalAlpha = dimmed ? 0.22 : 1;
+
+        if (isSel || isHov) {
+          const glow = gctx.createRadialGradient(n.x, n.y, n.r * 0.4, n.x, n.y, n.r * 2.1);
+          glow.addColorStop(0, col + '44');
+          glow.addColorStop(1, col + '00');
+          gctx.fillStyle = glow;
+          gctx.beginPath();
+          gctx.arc(n.x, n.y, n.r * 2.1, 0, Math.PI * 2);
+          gctx.fill();
+        }
+
+        gctx.beginPath();
+        gctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+        gctx.fillStyle = '#0d0d11';
+        gctx.fill();
+        gctx.lineWidth = (isSel || isHov) ? 2.4 : 1.6;
+        gctx.strokeStyle = col;
+        gctx.stroke();
+
+        if (isSel) {
+          gctx.beginPath();
+          gctx.arc(n.x, n.y, n.r + 5, 0, Math.PI * 2);
+          gctx.lineWidth = 1;
+          gctx.strokeStyle = col + '77';
+          gctx.stroke();
+        }
+
+        drawNodeGlyph(n);
+
+        // Crisp pill-backed node label
+        gctx.font = (isSel || isHov ? '500' : '400') + ' 12px "Geist", -apple-system, sans-serif';
+        const tw = gctx.measureText(n.title).width + 14;
+        const ly = n.y + n.r + 14;
+        gctx.fillStyle = 'rgba(10, 10, 14, 0.88)';
+        gctx.strokeStyle = isSel ? col + '66' : 'rgba(255,255,255,0.10)';
+        gctx.lineWidth = 1;
+        gctx.beginPath();
+        gctx.roundRect(n.x - tw / 2, ly - 10, tw, 20, 6);
+        gctx.fill();
+        gctx.stroke();
+        gctx.fillStyle = (isSel || isHov) ? '#ffffff' : '#d4d4d8';
+        gctx.textAlign = 'center';
+        gctx.textBaseline = 'middle';
+        gctx.fillText(n.title, n.x, ly + 0.5);
+
+        gctx.restore();
+      });
+    }
+
+    function renderInspector() {
+      const n = byId[selected] || NODES[0];
+      const col = COLORS[n.type];
+      const typeEl = document.getElementById('giType');
+      typeEl.textContent = n.type;
+      typeEl.style.color = col;
+      typeEl.style.borderColor = col + '55';
+      document.getElementById('giScope').textContent = n.scope;
+      document.getElementById('giTitle').textContent = n.title;
+      document.getElementById('giBody').textContent = n.body;
+
+      const outEdges = EDGES.filter((e) => e.source === n.id);
+      const incEdges = EDGES.filter((e) => e.target === n.id);
+
+      const renderList = (elId, list, isOut) => {
+        const el = document.getElementById(elId);
+        el.innerHTML = '';
+        if (!list.length) {
+          const empty = document.createElement('div');
+          empty.style.cssText = 'font-size:12px;color:#676972;padding:4px 2px;';
+          empty.textContent = isOut ? 'No outgoing links' : 'No incoming links';
+          el.appendChild(empty);
+          return;
+        }
+        list.forEach((e) => {
+          const target = byId[isOut ? e.target : e.source];
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'gi-link';
+          b.innerHTML = `<span>${target.title}</span><span class="gi-link-edge">${e.label}</span>`;
+          b.addEventListener('click', () => { selected = target.id; renderInspector(); drawGraph(); });
+          el.appendChild(b);
+        });
+      };
+
+      document.getElementById('giOutHead').textContent = `→ Outgoing (${outEdges.length})`;
+      document.getElementById('giIncHead').textContent = `← Incoming (${incEdges.length})`;
+      renderList('giOutList', outEdges, true);
+      renderList('giIncList', incEdges, false);
+    }
+
+    function hitNode(x, y) {
+      const vis = visibleSet();
+      for (let i = NODES.length - 1; i >= 0; i--) {
+        const n = NODES[i];
+        if (!vis.has(n.id)) continue;
+        if (Math.hypot(x - n.x, y - n.y) <= n.r + 8) return n;
+      }
+      return null;
+    }
+
+    function coords(ev) {
+      const r = cv.getBoundingClientRect();
+      return { x: ev.clientX - r.left, y: ev.clientY - r.top };
+    }
+
+    cv.addEventListener('pointerdown', (ev) => {
+      const p = coords(ev);
+      const hit = hitNode(p.x, p.y);
+      if (hit) {
+        dragNode = hit;
+        dragMoved = false;
+        cv.setPointerCapture(ev.pointerId);
+      }
     });
 
-    // 4. CENTER MONOLITH (luminous dark carbon monolith w/ crisp emerald rim)
-    if (streamlined) {
-      const glow = ctx.createRadialGradient(cx, streamCy, 12, cx, streamCy, midW * 0.85);
-      glow.addColorStop(0, 'rgba(16, 185, 129, 0.18)');
-      glow.addColorStop(1, 'rgba(16, 185, 129, 0)');
-      ctx.fillStyle = glow;
-      ctx.fillRect(midL - 28, streamCy - midH / 2 - 24, midW + 56, midH + 48);
-    }
-    drawRoundedRect(midL, streamCy - midH / 2, midW, midH, 8);
-    ctx.fillStyle = streamlined ? '#121317' : 'rgba(244, 63, 94, 0.10)';
-    ctx.fill();
-    ctx.strokeStyle = streamlined ? 'rgba(255, 255, 255, 0.36)' : 'rgba(251, 113, 133, 0.55)';
-    ctx.lineWidth = 1.4;
-    ctx.stroke();
-
-    if (streamlined) {
-      for (let gx = midL + 10; gx < midR - 8; gx += 7) {
-        for (let gy = streamCy - midH / 2 + 10; gy < streamCy - midH / 2 + 26; gy += 7) {
-          ctx.fillStyle = 'rgba(255,255,255,0.16)';
-          ctx.beginPath();
-          ctx.arc(gx, gy, 1, 0, Math.PI * 2);
-          ctx.fill();
-        }
+    cv.addEventListener('pointermove', (ev) => {
+      const p = coords(ev);
+      if (dragNode) {
+        dragMoved = true;
+        dragNode.x = Math.max(44, Math.min(W - 44, p.x));
+        dragNode.y = Math.max(40, Math.min(H - 54, p.y));
+        drawGraph();
+        return;
       }
-    }
-
-    ctx.textAlign = 'center';
-    ctx.font = `700 ${compact ? 10 : 12.5}px -apple-system, Inter, sans-serif`;
-    ctx.fillStyle = streamlined ? '#fafafa' : '#fb7185';
-    ctx.fillText(streamlined ? 'OneContext' : 'Bypassed', cx, streamCy - 4);
-
-    ctx.font = `500 ${compact ? 8 : 9.5}px ui-monospace, SF Mono, Menlo, monospace`;
-    ctx.fillStyle = streamlined ? '#34d399' : '#fb7185';
-    ctx.fillText(streamlined ? 'LOCAL · 0.4ms' : 'NO FILTER', cx, streamCy + 14);
-
-    ctx.fillStyle = streamlined ? '#a1a1aa' : '#a1a1aa';
-    ctx.fillText(streamlined ? '−98.5% CUT' : 'FULL BILL', cx, streamCy + 32);
-
-    // 5. RIGHT CARD
-    ctx.font = `600 ${compact ? 9 : 10}px ui-monospace, SF Mono, Menlo, monospace`;
-    ctx.fillStyle = streamlined ? '#34d399' : '#fb7185';
-    ctx.textAlign = 'left';
-    ctx.fillText(compact ? 'SENT TO AI' : 'SENT TO CLAUDE / CODEX', rightX, 24);
-
-    const outH = streamlined ? 118 : 148;
-    const outY = streamCy - outH / 2;
-    drawRoundedRect(rightX, outY, cardW, outH, 7);
-    ctx.fillStyle = streamlined ? 'rgba(16, 185, 129, 0.11)' : 'rgba(244, 63, 94, 0.11)';
-    ctx.fill();
-    ctx.strokeStyle = streamlined ? 'rgba(52, 211, 153, 0.44)' : 'rgba(251, 113, 133, 0.45)';
-    ctx.lineWidth = 1.4;
-    ctx.stroke();
-
-    const lines = streamlined
-      ? (compact
-          ? ['✓ 1 error line', '✓ 1 saved card', '✓ 1 OTP recipe']
-          : ['✓ Only 1 failing line', '✓ 1 verified decision', '✓ Saved OTP recipe'])
-      : (compact
-          ? ['! Full 45KB log', '! 12 files again', '! Extra retries']
-          : ['! Full 45 KB test log', '! 12 files re-read', '! Slow + rate limits']);
-
-    ctx.font = `600 ${compact ? 11 : 14}px ui-monospace, SF Mono, Menlo, monospace`;
-    ctx.fillStyle = streamlined ? '#34d399' : '#fb7185';
-    ctx.fillText(streamlined ? '371 tok' : '24,375 tok', rightX + 12, outY + 26);
-
-    ctx.font = `500 ${compact ? 9.5 : 11}px -apple-system, Inter, sans-serif`;
-    ctx.fillStyle = '#e4e4e7';
-    lines.forEach((ln, idx) => {
-      ctx.fillText(ln, rightX + 12, outY + 52 + idx * 21);
-    });
-    ctx.restore();
-  }
-
-  function loopHero() {
-    rafId = null;
-    if (!visible || document.hidden) return;
-    drawHero(!reduceMotion);
-    if (!reduceMotion) rafId = requestAnimationFrame(loopHero);
-  }
-  function startHero() {
-    if (reduceMotion) { drawHero(false); return; }
-    if (visible && !document.hidden && rafId === null) rafId = requestAnimationFrame(loopHero);
-  }
-  function stopHero() {
-    if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
-  }
-
-  function setMode(on) {
-    streamlined = on;
-    const tOn = document.getElementById('tOn');
-    const tOff = document.getElementById('tOff');
-    tOn.classList.toggle('on', on);
-    tOff.classList.toggle('on', !on);
-    tOn.setAttribute('aria-pressed', String(on));
-    tOff.setAttribute('aria-pressed', String(!on));
-    document.getElementById('rightVal').textContent = on ? '371 tok' : '24,375 tok';
-    document.getElementById('rightSub').textContent = on ? '−98.5% saved' : '0% saved · full bill';
-    const chip = document.getElementById('rightChip');
-    chip.classList.toggle('saved', on);
-    chip.classList.toggle('raw', !on);
-    drawHero(false);
-  }
-
-  document.getElementById('tOn').onclick = () => setMode(true);
-  document.getElementById('tOff').onclick = () => setMode(false);
-  window.addEventListener('resize', resizeHero);
-  document.addEventListener('visibilitychange', () => document.hidden ? stopHero() : startHero());
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver((entries) => {
-      visible = entries[0]?.isIntersecting ?? true;
-      visible ? startHero() : stopHero();
-    }, { threshold: 0.01 }).observe(stage);
-  }
-  resizeHero();
-  startHero();
-})();
-
-/* ================= 2. UNIFIED SECTION: WHITE-CHALK 2D PENCIL SKETCH + LUMINOUS HALFTONE GLYPHS ================= */
-(function initUnifiedSection() {
-  const BAYER = [
-    [0, 8, 2, 10],
-    [12, 4, 14, 6],
-    [3, 11, 1, 9],
-    [15, 7, 13, 5]
-  ];
-
-  const GLYPHS = {
-    memory(x, y) {
-      const rx = x * 0.94 + y * 0.34;
-      const ry = -x * 0.34 + y * 0.94;
-      if (Math.abs(rx) > 0.62 || Math.abs(ry) > 0.62) return 0;
-      const hole = Math.hypot(rx + 0.16, ry - 0.16);
-      if (hole < 0.22) return hole < 0.14 ? 0.92 : 0.44;
-      if (ry < -0.14 && rx < 0.14) return 0.34 + Math.max(0, (rx + 0.62) * 0.16);
-      if (rx >= 0.06) return 0.94 - (ry + 0.6) * 0.14;
-      return 0.56 + (ry + 0.45) * 0.18;
-    },
-    optimize(x, y) {
-      const r = Math.hypot(x, y);
-      if (r > 0.72) return 0;
-      const z = Math.sqrt(Math.max(0, 0.72 * 0.72 - r * r)) / 0.72;
-      const ribPhase = Math.sin((x * 0.56 + y * 0.83) * 18.5);
-      const valley = ribPhase < 0 ? 0.96 : 0.24 + (1 - ribPhase) * 0.32;
-      const limbDark = 0.60 + (1 - z) * 0.44;
-      const keyLight = Math.max(0, x * -0.45 + y * -0.55 + z * 0.72);
-      return Math.max(0.10, Math.min(0.98, valley * limbDark * (1.12 - keyLight * 0.34)));
-    },
-    playbooks(x, y) {
-      const rx = x * 0.95 - y * 0.28;
-      const ry = x * 0.28 + y * 0.95;
-      const armH = Math.abs(rx) < 0.75 && Math.abs(ry) < 0.22;
-      const armV = Math.abs(ry) < 0.75 && Math.abs(rx) < 0.22;
-      if (!armH && !armV) return 0;
-      const center = Math.hypot(rx, ry);
-      if (center < 0.23) return center < 0.11 ? 0.86 : 0.34 + center * 0.8;
-      const cylH = armH ? (0.40 + Math.pow(Math.abs(ry) / 0.22, 1.4) * 0.58) : 0;
-      const cylV = armV ? (0.48 + Math.max(0, (rx + 0.22) / 0.44) * 0.50) : 0;
-      return Math.min(0.96, Math.max(cylH, cylV));
-    }
-  };
-
-  function drawGlyph(canvas, evalFn) {
-    if (!canvas || !evalFn) return;
-    const size = 74;
-    canvas.width = size * dpr;
-    canvas.height = size * dpr;
-    const g = canvas.getContext('2d');
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.clearRect(0, 0, size, size);
-    const step = 2.4;
-    for (let py = 5; py < size - 5; py += step) {
-      for (let px = 5; px < size - 5; px += step) {
-        const val = evalFn((px / size) * 2 - 1, (py / size) * 2 - 1);
-        if (val <= 0.04) continue;
-        const t = (BAYER[Math.floor(py / step) & 3][Math.floor(px / step) & 3] + 0.5) / 16;
-        if (val > t * 0.92) {
-          g.fillStyle = `rgba(244, 244, 245, ${Math.min(0.94, 0.22 + val * 0.76).toFixed(2)})`;
-          g.beginPath();
-          g.arc(px, py, 0.45 + val * 0.74, 0, Math.PI * 2);
-          g.fill();
-        }
+      const hit = hitNode(p.x, p.y);
+      const next = hit ? hit.id : null;
+      if (next !== hovered) {
+        hovered = next;
+        cv.style.cursor = hit ? 'pointer' : 'default';
+        drawGraph();
       }
-    }
-  }
-
-  const LAYERS = {
-    memory: {
-      badge: '−77% repeat tokens',
-      title: 'Start every chat already knowing your project',
-      skipLabel: 'no more re-reading 12 files!',
-      leftTitle: 'New chat starts',
-      leftSub: 'Claude / Codex / Cursor',
-      midTitle: 'OneContext',
-      midSub: 'saved memory',
-      rightTitle: 'Ready right away',
-      rightSub: '−77% fewer tokens',
-      beforeLbl: 'Without OneContext · AI re-reads 12 project files',
-      beforeVal: '12,252 tok',
-      beforePct: 100,
-      afterLbl: 'With OneContext · Loads only the saved decision',
-      afterVal: '2,872 tok',
-      afterPct: 23,
-      footLeft: 'Plain notes saved on your computer',
-      footRight: 'Shared across Claude, Codex, Cursor & OpenCode'
-    },
-    optimize: {
-      badge: '−99% log noise',
-      title: 'Giant logs stay local. Your AI gets only what matters.',
-      skipLabel: '45 KB junk stays off your bill!',
-      leftTitle: '45 KB messy log',
-      leftSub: 'errors + JSON + diffs',
-      midTitle: 'OneContext',
-      midSub: 'local filter',
-      rightTitle: 'Just the error',
-      rightSub: '−99% smaller!',
-      beforeLbl: 'Without OneContext · Full 45 KB test log floods chat',
-      beforeVal: '11,281 tok',
-      beforePct: 100,
-      afterLbl: 'With OneContext · Only the failing lines sent',
-      afterVal: '129 tok',
-      afterPct: 3,
-      footLeft: 'Full output stays 1 click away on disk',
-      footRight: 'Passwords, keys & OTPs scrubbed automatically'
-    },
-    playbooks: {
-      badge: '−95% repeat typing',
-      title: 'Say one short line instead of explaining 8 steps again',
-      skipLabel: 'stop re-typing 8 steps!',
-      leftTitle: '"Get my OTP"',
-      leftSub: 'just 1 short line',
-      midTitle: 'OneContext',
-      midSub: 'saved steps',
-      rightTitle: 'Done in 1 shot!',
-      rightSub: 'zero retries',
-      beforeLbl: 'Without OneContext · Re-explaining 8 steps × 5 chats',
-      beforeVal: '842 tok',
-      beforePct: 100,
-      afterLbl: 'With OneContext · Short line + saved playbook',
-      afterVal: '42 tok',
-      afterPct: 6,
-      footLeft: 'Teach a workflow once · Reuse forever',
-      footRight: 'Zero cloud · Secrets scrubbed'
-    }
-  };
-
-  function mkRand(seed) {
-    let s = seed >>> 0;
-    return () => { s = (s * 1664525 + 1013904223) >>> 0; return (s / 4294967296) - 0.5; };
-  }
-
-  function skLine(x1, y1, x2, y2, rnd, opts = {}) {
-    const col = opts.stroke || '#e4e4e7';
-    const w = opts.width || 1.5;
-    const bow = opts.bow || 2.4;
-    const mx = (x1 + x2) / 2 + rnd() * bow;
-    const my = (y1 + y2) / 2 + rnd() * bow;
-    const d1 = `M ${(x1 + rnd() * 1.1).toFixed(1)} ${(y1 + rnd() * 1.1).toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${(x2 + rnd() * 1.1).toFixed(1)} ${(y2 + rnd() * 1.1).toFixed(1)}`;
-    const mx2 = (x1 + x2) / 2 + rnd() * (bow * 1.3);
-    const my2 = (y1 + y2) / 2 + rnd() * (bow * 1.3);
-    const d2 = `M ${(x1 + rnd() * 1.5).toFixed(1)} ${(y1 + rnd() * 1.5).toFixed(1)} Q ${mx2.toFixed(1)} ${my2.toFixed(1)} ${(x2 + rnd() * 1.5).toFixed(1)} ${(y2 + rnd() * 1.5).toFixed(1)}`;
-    const dash = opts.dash ? ` stroke-dasharray="${opts.dash}"` : '';
-    return `<path d="${d1}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round"${dash}/>`
-         + `<path d="${d2}" fill="none" stroke="${col}" stroke-width="${(w * 0.55).toFixed(2)}" stroke-opacity="0.34" stroke-linecap="round"${dash}/>`;
-  }
-
-  function skBox(x, y, w, h, rnd, opts = {}) {
-    const ov = 2.6;
-    let out = '';
-    if (opts.fill) {
-      out += `<path d="M ${(x + 2).toFixed(1)} ${(y + 1).toFixed(1)} L ${(x + w - 1).toFixed(1)} ${(y + 2).toFixed(1)} L ${(x + w - 2).toFixed(1)} ${(y + h - 1).toFixed(1)} L ${(x + 1).toFixed(1)} ${(y + h - 2).toFixed(1)} Z" fill="${opts.fill}"/>`;
-    }
-    if (opts.hatch) {
-      const gap = opts.hatchGap || 11;
-      for (let d = -h; d < w + h; d += gap) {
-        const p1x = x + Math.max(3, d);
-        const p1y = y + Math.max(3, 3 - d);
-        const p2x = x + Math.min(w - 3, d + h - 6);
-        const p2y = y + Math.min(h - 3, h - 3 - Math.max(0, (d + h - 6) - (w - 3)));
-        if (p2x - p1x > 4 && p2y - p1y > 4) {
-          out += `<line x1="${(p1x + rnd() * 1.2).toFixed(1)}" y1="${(p1y + rnd() * 1.2).toFixed(1)}" x2="${(p2x + rnd() * 1.2).toFixed(1)}" y2="${(p2y + rnd() * 1.2).toFixed(1)}" stroke="${opts.hatch}" stroke-width="1.15" stroke-opacity="0.22" stroke-linecap="round"/>`;
-        }
-      }
-    }
-    const stroke = opts.stroke || '#e4e4e7';
-    const sw = opts.width || 1.55;
-    out += skLine(x - ov, y, x + w + ov, y, rnd, { stroke, width: sw, bow: 2.2 });
-    out += skLine(x + w, y - ov, x + w, y + h + ov, rnd, { stroke, width: sw, bow: 2.0 });
-    out += skLine(x + w + ov, y + h, x - ov, y + h, rnd, { stroke, width: sw, bow: 2.2 });
-    out += skLine(x, y + h + ov, x, y - ov, rnd, { stroke, width: sw, bow: 2.0 });
-    return out;
-  }
-
-  function skArrow(x1, y1, cx, cy, x2, y2, rnd, stroke = '#d4d4d8', dash = '') {
-    const dashAttr = dash ? ` stroke-dasharray="${dash}"` : '';
-    const d1 = `M ${x1} ${y1} Q ${(cx + rnd() * 3).toFixed(1)} ${(cy + rnd() * 3).toFixed(1)} ${x2} ${y2}`;
-    const d2 = `M ${(x1 + rnd() * 1.2).toFixed(1)} ${(y1 + rnd() * 1.2).toFixed(1)} Q ${(cx + rnd() * 4).toFixed(1)} ${(cy + rnd() * 4).toFixed(1)} ${(x2 + rnd()).toFixed(1)} ${(y2 + rnd()).toFixed(1)}`;
-    const ang = Math.atan2(y2 - cy, x2 - cx);
-    const len = 8.5;
-    const ax1 = x2 - len * Math.cos(ang - 0.48), ay1 = y2 - len * Math.sin(ang - 0.48);
-    const ax2 = x2 - len * Math.cos(ang + 0.48), ay2 = y2 - len * Math.sin(ang + 0.48);
-    return `<path d="${d1}" fill="none" stroke="${stroke}" stroke-width="1.6" stroke-linecap="round"${dashAttr}/>`
-         + `<path d="${d2}" fill="none" stroke="${stroke}" stroke-width="0.8" stroke-opacity="0.35" stroke-linecap="round"${dashAttr}/>`
-         + skLine(ax1, ay1, x2, y2, rnd, { stroke, width: 1.6, bow: 0.8 })
-         + skLine(ax2, ay2, x2, y2, rnd, { stroke, width: 1.6, bow: 0.8 });
-  }
-
-  function skDoodle(key, cx, cy, rnd) {
-    if (key === 'memory') {
-      return skBox(cx - 16, cy - 11, 15, 21, rnd, { stroke: '#fafafa', width: 1.35, fill: '#111116' })
-           + skBox(cx, cy - 11, 16, 21, rnd, { stroke: '#fafafa', width: 1.35, fill: '#111116' })
-           + skLine(cx - 12, cy - 5, cx - 4, cy - 5, rnd, { stroke: '#a1a1aa', width: 1.1, bow: 0.6 })
-           + skLine(cx - 12, cy, cx - 4, cy, rnd, { stroke: '#a1a1aa', width: 1.1, bow: 0.6 })
-           + skLine(cx - 12, cy + 5, cx - 5, cy + 5, rnd, { stroke: '#a1a1aa', width: 1.1, bow: 0.6 })
-           + skLine(cx + 4, cy - 5, cx + 12, cy - 5, rnd, { stroke: '#34d399', width: 1.25, bow: 0.6 })
-           + skLine(cx + 4, cy, cx + 12, cy, rnd, { stroke: '#34d399', width: 1.25, bow: 0.6 })
-           + `<path d="M ${cx + 9} ${cy - 11} L ${cx + 9} ${cy + 2} L ${cx + 12} ${cy - 1} L ${cx + 15} ${cy + 2} L ${cx + 15} ${cy - 11}" fill="#10b981" fill-opacity="0.65" stroke="#34d399" stroke-width="1.1"/>`;
-    }
-    if (key === 'optimize') {
-      return skLine(cx - 17, cy - 11, cx + 17, cy - 11, rnd, { stroke: '#fafafa', width: 1.4, bow: 1 })
-           + skLine(cx - 17, cy - 11, cx - 4, cy + 2, rnd, { stroke: '#fafafa', width: 1.4, bow: 1 })
-           + skLine(cx + 17, cy - 11, cx + 4, cy + 2, rnd, { stroke: '#fafafa', width: 1.4, bow: 1 })
-           + skLine(cx - 4, cy + 2, cx - 4, cy + 11, rnd, { stroke: '#34d399', width: 1.5, bow: 0.6 })
-           + skLine(cx + 4, cy + 2, cx + 4, cy + 11, rnd, { stroke: '#34d399', width: 1.5, bow: 0.6 })
-           + `<circle cx="${cx}" cy="${cy + 14.5}" r="2.2" fill="#34d399"/>`
-           + `<circle cx="${cx - 7}" cy="${cy - 15}" r="1.5" fill="#fb7185"/><circle cx="${cx + 1}" cy="${cy - 16}" r="1.6" fill="#d4d4d8"/><circle cx="${cx + 8}" cy="${cy - 14.5}" r="1.4" fill="#fb7185"/>`;
-    }
-    return skBox(cx - 14, cy - 12, 28, 24, rnd, { stroke: '#fafafa', width: 1.35, fill: '#111116' })
-         + `<path d="M ${cx - 10} ${cy - 5} L ${cx - 8} ${cy - 3} L ${cx - 4} ${cy - 8}" fill="none" stroke="#34d399" stroke-width="1.6" stroke-linecap="round"/>`
-         + skLine(cx - 1, cy - 5, cx + 10, cy - 5, rnd, { stroke: '#e4e4e7', width: 1.2, bow: 0.6 })
-         + `<path d="M ${cx - 10} ${cy + 1} L ${cx - 8} ${cy + 3} L ${cx - 4} ${cy - 2}" fill="none" stroke="#34d399" stroke-width="1.6" stroke-linecap="round"/>`
-         + skLine(cx - 1, cy + 1, cx + 10, cy + 1, rnd, { stroke: '#e4e4e7', width: 1.2, bow: 0.6 })
-         + `<path d="M ${cx - 10} ${cy + 7} L ${cx - 8} ${cy + 9} L ${cx - 4} ${cy + 4}" fill="none" stroke="#34d399" stroke-width="1.6" stroke-linecap="round"/>`
-         + skLine(cx - 1, cy + 7, cx + 8, cy + 7, rnd, { stroke: '#34d399', width: 1.2, bow: 0.6 });
-  }
-
-  function buildDiagramSvg(key, d) {
-    const seed = key === 'memory' ? 42 : key === 'optimize' ? 137 : 271;
-    const rnd = mkRand(seed);
-
-    const leftBox = skBox(18, 70, 120, 74, rnd, { fill: '#121217', stroke: '#a1a1aa', width: 1.45 });
-    const midBox = skBox(176, 58, 128, 96, rnd, { fill: '#101513', hatch: '#34d399', hatchGap: 11, stroke: '#fafafa', width: 1.8 });
-    const rightBox = skBox(342, 70, 120, 74, rnd, { fill: 'rgba(16, 185, 129, 0.10)', stroke: '#34d399', width: 1.65 });
-
-    const bypassArc = `<path d="M 78 65 Q 240 10 402 65" fill="none" stroke="#fb7185" stroke-width="1.2" stroke-opacity="0.55" stroke-dasharray="4 4" stroke-linecap="round"/>`;
-    const redSwipe = `<path d="M 148 28 Q 240 24 332 29" fill="none" stroke="#f43f5e" stroke-width="14" stroke-opacity="0.22" stroke-linecap="round"/>`;
-    const greenSwipe = `<path d="M 356 128 Q 402 125 448 129" fill="none" stroke="#10b981" stroke-width="12" stroke-opacity="0.24" stroke-linecap="round"/>`;
-
-    const arrow1 = skArrow(141, 108, 158, 100, 172, 107, rnd, '#a1a1aa');
-    const arrow2 = skArrow(307, 107, 324, 114, 338, 107, rnd, '#34d399');
-    const doodle = skDoodle(key, 240, 86, rnd);
-
-    const botLeft = skArrow(214, 157, 170, 178, 134, 184, rnd, '#71717a', '3 3');
-    const botRight = skArrow(266, 157, 310, 178, 346, 184, rnd, '#34d399', '3 3');
-
-    const leftLines = skLine(42, 86, 62, 86, rnd, { stroke: '#fb7185', width: 1.25, bow: 0.7 })
-                    + skLine(42, 91, 56, 91, rnd, { stroke: '#71717a', width: 1.1, bow: 0.7 });
-    const rightCheck = `<path d="M 392 84 L 398 90 L 410 78" fill="none" stroke="#34d399" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>`;
-
-    return `
-      <svg class="diagram-svg" viewBox="0 0 480 210" role="img" aria-label="Hand-drawn 2D sketch: ${d.leftTitle} through OneContext to ${d.rightTitle}">
-        ${bypassArc}
-        ${redSwipe}
-        <text x="240" y="32" class="sk-hand" fill="#fda4af" font-size="16" font-weight="700" text-anchor="middle">${d.skipLabel}</text>
-
-        ${leftBox}
-        ${leftLines}
-        <text x="78" y="112" class="sk-hand" fill="#fafafa" font-size="18.5" font-weight="700" text-anchor="middle">${d.leftTitle}</text>
-        <text x="78" y="130" class="sk-hand" fill="#a1a1aa" font-size="13.5" font-weight="600" text-anchor="middle">${d.leftSub}</text>
-
-        ${arrow1}
-
-        ${midBox}
-        ${doodle}
-        <text x="240" y="122" class="sk-hand" fill="#fafafa" font-size="20" font-weight="700" text-anchor="middle">${d.midTitle}</text>
-        <text x="240" y="140" class="sk-hand" fill="#34d399" font-size="14.5" font-weight="700" text-anchor="middle">${d.midSub}</text>
-
-        ${arrow2}
-
-        ${rightBox}
-        ${rightCheck}
-        ${greenSwipe}
-        <text x="402" y="112" class="sk-hand" fill="#fafafa" font-size="18.5" font-weight="700" text-anchor="middle">${d.rightTitle}</text>
-        <text x="402" y="131" class="sk-hand" fill="#34d399" font-size="15" font-weight="700" text-anchor="middle">${d.rightSub}</text>
-
-        ${botLeft}
-        ${botRight}
-        <text x="128" y="191" class="sk-hand" fill="#a1a1aa" font-size="14.5" font-weight="600" text-anchor="end">stays on your laptop</text>
-        <text x="352" y="191" class="sk-hand" fill="#34d399" font-size="14.5" font-weight="700" text-anchor="start">no cloud · no leaks</text>
-      </svg>`;
-  }
-
-  function selectLayer(key) {
-    const d = LAYERS[key] || LAYERS.memory;
-    document.querySelectorAll('.layer-row[data-cap]').forEach(row => {
-      const active = row.dataset.cap === key;
-      row.classList.toggle('is-active', active);
-      row.setAttribute('aria-selected', String(active));
     });
 
-    const card = document.getElementById('proofCard');
-    card.innerHTML = `
-      <div class="proof-head">
-        <div class="proof-head-text">
-          <span class="proof-badge">${d.badge}</span>
-          <h3 class="proof-title">${d.title}</h3>
-        </div>
-        <canvas class="proof-glyph" id="activeGlyph" width="74" height="74" aria-hidden="true"></canvas>
-      </div>
-
-      <div class="diagram-box">${buildDiagramSvg(key, d)}</div>
-
-      <div class="ba-stack">
-        <div class="ba-row">
-          <div class="ba-top">
-            <span class="ba-lbl">${d.beforeLbl}</span>
-            <span class="ba-val-raw">${d.beforeVal}</span>
-          </div>
-          <div class="ba-track"><div class="ba-fill-raw" style="width:${d.beforePct}%"></div></div>
-        </div>
-        <div class="ba-row">
-          <div class="ba-top">
-            <span class="ba-lbl">${d.afterLbl}</span>
-            <span class="ba-val-oc">${d.afterVal}</span>
-          </div>
-          <div class="ba-track"><div class="ba-fill-oc" style="width:${d.afterPct}%"></div></div>
-        </div>
-      </div>
-
-      <div class="proof-foot">
-        <span>${d.footLeft}</span>
-        <span>${d.footRight}</span>
-      </div>`;
-
-    drawGlyph(document.getElementById('activeGlyph'), GLYPHS[key] || GLYPHS.memory);
-  }
-
-  document.querySelectorAll('.layer-row[data-cap]').forEach(row => {
-    row.onclick = () => selectLayer(row.dataset.cap);
-  });
-  selectLayer('memory');
-})();
-
-/* ================= 3. LUMINOUS DARK DOTTED-MATRIX FOOTER ("ONECONTEXT") ================= */
-(function initDotFooter() {
-  const stage = document.getElementById('dotStage');
-  const canvas = document.getElementById('dotCanvas');
-  if (!stage || !canvas) return;
-  const fctx = canvas.getContext('2d');
-  const coordsEl = document.getElementById('dotCoords');
-  const savedEl = document.getElementById('dotSavedText');
-
-  let fW = 1080, fH = 256;
-  let fRaf = null;
-  let fVisible = true;
-  let fTick = 0;
-  let creditsSaved = 46567;
-  let pointer = { x: -999, y: -999, active: false };
-
-  let wordDots = [];
-  let flyers = [];
-
-  function buildDotMatrix() {
-    wordDots = [];
-    flyers = [];
-
-    const gap = fW < 540 ? 5 : 6;
-    const off = document.createElement('canvas');
-    off.width = fW;
-    off.height = fH;
-    const octx = off.getContext('2d', { willReadFrequently: true });
-
-    octx.fillStyle = '#ffffff';
-    octx.textAlign = 'center';
-    octx.textBaseline = 'middle';
-    const bigSize = Math.max(32, Math.min(118, Math.floor(fW * 0.118)));
-    octx.font = `800 ${bigSize}px -apple-system, BlinkMacSystemFont, "Inter", "SF Pro Display", sans-serif`;
-    octx.fillText('ONECONTEXT', fW * 0.5, fH * 0.45);
-
-    const img = octx.getImageData(0, 0, fW, fH).data;
-    for (let y = gap; y < fH - 40; y += gap) {
-      for (let x = gap; x < fW - gap; x += gap) {
-        if (img[(y * fW + x) * 4 + 3] > 95) {
-          wordDots.push({
-            x, y,
-            phase: (x * 0.014) + (y * 0.02),
-            r: fW < 540 ? 1.6 : 2.05
-          });
+    cv.addEventListener('pointerup', (ev) => {
+      if (dragNode) {
+        if (!dragMoved) {
+          selected = dragNode.id;
+          renderInspector();
+          drawGraph();
         }
+        try { cv.releasePointerCapture(ev.pointerId); } catch {}
+        dragNode = null;
       }
-    }
-
-    const flyCount = Math.min(16, Math.max(8, Math.floor(wordDots.length / 55)));
-    for (let i = 0; i < flyCount; i++) spawnFlyer(flyers, i / flyCount);
-  }
-
-  function spawnFlyer(arr, startT) {
-    if (!wordDots.length) return;
-    const target = wordDots[Math.floor(Math.random() * wordDots.length)];
-    const fromLeft = Math.random() < 0.7;
-    const sx = fromLeft ? (Math.random() * fW * 0.14) : (Math.random() * fW);
-    const sy = fromLeft ? (20 + Math.random() * (fH - 66)) : (8 + Math.random() * 24);
-    const cx = (sx + target.x) * 0.5 + (Math.random() - 0.5) * 90;
-    const cy = Math.min(sy, target.y) - (22 + Math.random() * 44);
-    arr.push({
-      sx, sy, cx, cy, tx: target.x, ty: target.y,
-      t: startT !== undefined ? startT : 0,
-      speed: 0.008 + Math.random() * 0.008
     });
-  }
 
-  function resizeDotFooter() {
-    const rect = stage.getBoundingClientRect();
-    fW = Math.max(300, Math.round(rect.width));
-    fH = Math.round(rect.height || 256);
-    canvas.width = fW * dpr;
-    canvas.height = fH * dpr;
-    fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    buildDotMatrix();
-    drawDotFrame(false);
-  }
+    cv.addEventListener('pointerleave', () => {
+      if (!dragNode && hovered) { hovered = null; drawGraph(); }
+    });
 
-  function drawDotFrame(advance) {
-    if (advance) fTick++;
-    fctx.clearRect(0, 0, fW, fH);
+    document.querySelectorAll('[data-gdepth]').forEach((b) => {
+      b.addEventListener('click', () => {
+        depth = b.dataset.gdepth;
+        document.querySelectorAll('[data-gdepth]').forEach((el) => el.setAttribute('aria-pressed', String(el === b)));
+        drawGraph();
+      });
+    });
 
-    // 1. Luminous white/emerald dots forming ONECONTEXT on pure black
-    const waveX = ((fTick * 4.5) % (fW + 240)) - 120;
-    for (let i = 0; i < wordDots.length; i++) {
-      const d = wordDots[i];
-      const distWave = Math.abs(d.x - waveX);
-      const waveBoost = distWave < 95 ? (1 - distWave / 95) * 0.38 : 0;
-      let hoverBoost = 0;
-      if (pointer.active) {
-        const dp = Math.hypot(d.x - pointer.x, d.y - pointer.y);
-        if (dp < 76) hoverBoost = (1 - dp / 76) * 0.6;
-      }
-      const shimmer = 0.08 * Math.sin(fTick * 0.045 + d.phase);
-      const alpha = Math.min(1, 0.72 + shimmer + waveBoost);
-      const rad = d.r + (hoverBoost * 0.75) + (waveBoost * 0.35);
+    layoutReset();
+    window.addEventListener('resize', resizeGraph);
+    resizeGraph();
+    renderInspector();
+  })();
 
-      fctx.beginPath();
-      fctx.arc(d.x, d.y, rad, 0, Math.PI * 2);
-      if (hoverBoost > 0.24 || waveBoost > 0.28) {
-        fctx.fillStyle = `rgba(52, 211, 153, ${alpha.toFixed(3)})`;
-      } else {
-        fctx.fillStyle = `rgba(244, 244, 245, ${alpha.toFixed(3)})`;
-      }
-      fctx.fill();
+  /* ---- 5. APPROVED LUMINOUS DOTTED-MATRIX FOOTER ("ONECONTEXT") ---- */
+  (function initDotFooter() {
+    const stage = document.getElementById('dotStage');
+    const canvas = document.getElementById('dotCanvas');
+    if (!stage || !canvas) return;
+    const fctx = canvas.getContext('2d');
+    const coordsEl = document.getElementById('dotCoords');
+    const savedEl = document.getElementById('dotSavedText');
+
+    let fW = 1080, fH = 256, fRaf = null, fVisible = true, fTick = 0;
+    let creditsSaved = 46567;
+    let pointer = { x: -999, y: -999, active: false };
+    let wordDots = [], flyers = [];
+
+    function spawnFlyer(arr, startT) {
+      if (!wordDots.length) return;
+      const target = wordDots[Math.floor(Math.random() * wordDots.length)];
+      const fromLeft = Math.random() < 0.7;
+      const sx = fromLeft ? (Math.random() * fW * 0.14) : (Math.random() * fW);
+      const sy = fromLeft ? (20 + Math.random() * (fH - 66)) : (8 + Math.random() * 24);
+      const cx = (sx + target.x) * 0.5 + (Math.random() - 0.5) * 90;
+      const cy = Math.min(sy, target.y) - (22 + Math.random() * 44);
+      arr.push({ sx, sy, cx, cy, tx: target.x, ty: target.y, t: startT !== undefined ? startT : 0, speed: 0.008 + Math.random() * 0.008 });
     }
 
-    // 2. Flying reclaimed-token dots
-    for (let i = 0; i < flyers.length; i++) {
-      const fl = flyers[i];
-      if (advance) {
-        fl.t += fl.speed;
-        if (fl.t >= 1) {
-          creditsSaved += 18 + Math.floor(Math.random() * 44);
-          flyers.splice(i, 1);
-          spawnFlyer(flyers, 0);
-          i--;
-          continue;
+    function buildDotMatrix() {
+      wordDots = [];
+      flyers = [];
+      const gap = fW < 540 ? 5 : 6;
+      const off = document.createElement('canvas');
+      off.width = fW;
+      off.height = fH;
+      const octx = off.getContext('2d', { willReadFrequently: true });
+      octx.fillStyle = '#ffffff';
+      octx.textAlign = 'center';
+      octx.textBaseline = 'middle';
+      const bigSize = Math.max(32, Math.min(118, Math.floor(fW * 0.118)));
+      octx.font = `800 ${bigSize}px "Geist", -apple-system, BlinkMacSystemFont, sans-serif`;
+      octx.fillText('ONECONTEXT', fW * 0.5, fH * 0.45);
+      const img = octx.getImageData(0, 0, fW, fH).data;
+      for (let y = gap; y < fH - 40; y += gap) {
+        for (let x = gap; x < fW - gap; x += gap) {
+          if (img[(y * fW + x) * 4 + 3] > 95) {
+            wordDots.push({ x, y, phase: (x * 0.014) + (y * 0.02), r: fW < 540 ? 1.6 : 2.05 });
+          }
         }
       }
-      const u = 1 - fl.t;
-      const x = u * u * fl.sx + 2 * u * fl.t * fl.cx + fl.t * fl.t * fl.tx;
-      const y = u * u * fl.sy + 2 * u * fl.t * fl.cy + fl.t * fl.t * fl.ty;
+      const flyCount = Math.min(16, Math.max(8, Math.floor(wordDots.length / 55)));
+      for (let i = 0; i < flyCount; i++) spawnFlyer(flyers, i / flyCount);
+    }
 
-      if (i < 4) {
-        fctx.save();
-        fctx.setLineDash([2, 4]);
-        fctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
-        fctx.lineWidth = 0.9;
+    function resizeDotFooter() {
+      const rect = stage.getBoundingClientRect();
+      fW = Math.max(300, Math.round(rect.width));
+      fH = Math.round(rect.height || 256);
+      canvas.width = fW * dpr;
+      canvas.height = fH * dpr;
+      fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      buildDotMatrix();
+      drawDotFrame(false);
+    }
+
+    function drawDotFrame(advance) {
+      if (advance) fTick++;
+      fctx.clearRect(0, 0, fW, fH);
+      const waveX = ((fTick * 4.5) % (fW + 240)) - 120;
+
+      for (let i = 0; i < wordDots.length; i++) {
+        const d = wordDots[i];
+        const distWave = Math.abs(d.x - waveX);
+        const waveBoost = distWave < 95 ? (1 - distWave / 95) * 0.38 : 0;
+        let hoverBoost = 0;
+        if (pointer.active) {
+          const dp = Math.hypot(d.x - pointer.x, d.y - pointer.y);
+          if (dp < 76) hoverBoost = (1 - dp / 76) * 0.6;
+        }
+        const shimmer = 0.08 * Math.sin(fTick * 0.045 + d.phase);
+        const alpha = Math.min(1, 0.72 + shimmer + waveBoost);
+        const rad = d.r + hoverBoost * 0.75 + waveBoost * 0.35;
         fctx.beginPath();
-        fctx.moveTo(fl.sx, fl.sy);
-        fctx.quadraticCurveTo(fl.cx, fl.cy, fl.tx, fl.ty);
-        fctx.stroke();
-        fctx.restore();
+        fctx.arc(d.x, d.y, rad, 0, Math.PI * 2);
+        fctx.fillStyle = (hoverBoost > 0.24 || waveBoost > 0.28)
+          ? `rgba(52, 211, 153, ${alpha.toFixed(3)})`
+          : `rgba(244, 244, 245, ${alpha.toFixed(3)})`;
+        fctx.fill();
       }
 
+      for (let i = 0; i < flyers.length; i++) {
+        const fl = flyers[i];
+        if (advance) {
+          fl.t += fl.speed;
+          if (fl.t >= 1) {
+            creditsSaved += 42;
+            const target = wordDots[Math.floor(Math.random() * wordDots.length)];
+            if (target) { fl.tx = target.x; fl.ty = target.y; }
+            fl.t = 0;
+          }
+        }
+        const u = 1 - fl.t;
+        const x = u * u * fl.sx + 2 * u * fl.t * fl.cx + fl.t * fl.t * fl.tx;
+        const y = u * u * fl.sy + 2 * u * fl.t * fl.cy + fl.t * fl.t * fl.ty;
+        if (i < 4) {
+          fctx.save();
+          fctx.strokeStyle = 'rgba(52, 211, 153, 0.16)';
+          fctx.setLineDash([3, 4]);
+          fctx.beginPath();
+          fctx.moveTo(fl.sx, fl.sy);
+          fctx.quadraticCurveTo(fl.cx, fl.cy, fl.tx, fl.ty);
+          fctx.stroke();
+          fctx.restore();
+        }
+        fctx.beginPath();
+        fctx.arc(x, y, 2.2, 0, Math.PI * 2);
+        fctx.fillStyle = fl.t > 0.55 ? '#34d399' : '#fafafa';
+        fctx.fill();
+      }
+
+      const lockX = pointer.active ? Math.round(pointer.x) : Math.round(fW * 0.72 + Math.sin(fTick * 0.018) * (fW * 0.14));
+      const lockY = pointer.active ? Math.round(pointer.y) : Math.round(fH * 0.34 + Math.cos(fTick * 0.022) * 10);
+      const boxW = 90, boxH = 54;
+      const bx = Math.max(12, Math.min(fW - boxW - 12, lockX - boxW / 2));
+      const by = Math.max(24, Math.min(fH - boxH - 38, lockY - boxH / 2));
+
+      fctx.save();
+      fctx.strokeStyle = pointer.active ? 'rgba(52, 211, 153, 0.72)' : 'rgba(227, 140, 97, 0.52)';
+      fctx.lineWidth = 1;
+      fctx.strokeRect(bx, by, boxW, boxH);
       fctx.beginPath();
-      fctx.arc(x, y, 2.3, 0, Math.PI * 2);
-      fctx.fillStyle = fl.t > 0.55 ? '#34d399' : '#fafafa';
-      fctx.fill();
-    }
-
-    // 3. Tracking reticle
-    const lockX = pointer.active ? Math.round(pointer.x) : Math.round(fW * 0.72 + Math.sin(fTick * 0.018) * (fW * 0.14));
-    const lockY = pointer.active ? Math.round(pointer.y) : Math.round(fH * 0.34 + Math.cos(fTick * 0.022) * 10);
-    const boxW = 90, boxH = 54;
-    const bx = Math.max(12, Math.min(fW - boxW - 12, lockX - boxW / 2));
-    const by = Math.max(24, Math.min(fH - boxH - 38, lockY - boxH / 2));
-
-    fctx.save();
-    fctx.strokeStyle = pointer.active ? 'rgba(52, 211, 153, 0.72)' : 'rgba(251, 113, 133, 0.55)';
-    fctx.lineWidth = 1;
-    fctx.strokeRect(bx, by, boxW, boxH);
-    fctx.beginPath();
-    fctx.arc(lockX, lockY, 2.8, 0, Math.PI * 2);
-    fctx.fillStyle = '#34d399';
-    fctx.fill();
-
-    const coordTxt = `x: ${String(lockX).padStart(3, '0')}  y: ${String(lockY).padStart(3, '0')}`;
-    fctx.font = '600 9.5px ui-monospace, SF Mono, Menlo, monospace';
-    const tw = fctx.measureText(coordTxt).width + 10;
-    fctx.fillStyle = 'rgba(10, 10, 13, 0.94)';
-    fctx.fillRect(bx, by - 17, tw, 14);
-    fctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
-    fctx.strokeRect(bx, by - 17, tw, 14);
-    fctx.fillStyle = pointer.active ? '#34d399' : '#fafafa';
-    fctx.textAlign = 'left';
-    fctx.fillText(coordTxt, bx + 5, by - 7);
-
-    if (flyers.length > 0 && fW >= 540) {
-      const fl0 = flyers[0];
-      const u0 = 1 - fl0.t;
-      const fx = Math.round(u0 * u0 * fl0.sx + 2 * u0 * fl0.t * fl0.cx + fl0.t * fl0.t * fl0.tx);
-      const fy = Math.round(u0 * u0 * fl0.sy + 2 * u0 * fl0.t * fl0.cy + fl0.t * fl0.t * fl0.ty);
-      fctx.strokeStyle = 'rgba(52, 211, 153, 0.55)';
-      fctx.strokeRect(fx - 12, fy - 12, 24, 24);
-      fctx.fillStyle = 'rgba(16, 185, 129, 0.16)';
-      fctx.fillRect(fx + 15, fy - 9, 76, 15);
-      fctx.strokeStyle = 'rgba(52, 211, 153, 0.45)';
-      fctx.strokeRect(fx + 15, fy - 9, 76, 15);
+      fctx.arc(lockX, lockY, 2.6, 0, Math.PI * 2);
       fctx.fillStyle = '#34d399';
-      fctx.fillText('SAVED +42t', fx + 19, fy + 2);
+      fctx.fill();
+
+      const coordTxt = `x: ${String(lockX).padStart(3, '0')}  y: ${String(lockY).padStart(3, '0')}`;
+      fctx.font = '500 9.5px "Geist Mono", ui-monospace, monospace';
+      const tw = fctx.measureText(coordTxt).width + 10;
+      fctx.fillStyle = 'rgba(10, 10, 13, 0.94)';
+      fctx.fillRect(bx, by - 17, tw, 14);
+      fctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+      fctx.strokeRect(bx, by - 17, tw, 14);
+      fctx.fillStyle = pointer.active ? '#34d399' : '#fafafa';
+      fctx.textAlign = 'left';
+      fctx.fillText(coordTxt, bx + 5, by - 7);
+      fctx.restore();
+
+      if (advance && fTick % 24 === 0) {
+        savedEl.textContent = `CREDITS SAVED · ${creditsSaved.toLocaleString()} TOKENS RECLAIMED`;
+        coordsEl.textContent = `x: ${String(lockX).padStart(3, '0')}  y: ${String(lockY).padStart(3, '0')} · LOCAL 127.0.0.1`;
+      }
     }
-    fctx.restore();
 
-    if (advance && fTick % 24 === 0) {
-      savedEl.textContent = `CREDITS SAVED · ${creditsSaved.toLocaleString()} TOKENS RECLAIMED`;
-      coordsEl.textContent = `x: ${String(lockX).padStart(3, '0')}  y: ${String(lockY).padStart(3, '0')} · LOCAL 127.0.0.1`;
+    function loopDot() {
+      fRaf = null;
+      if (!fVisible || document.hidden) return;
+      drawDotFrame(!reduceMotion);
+      if (!reduceMotion) fRaf = requestAnimationFrame(loopDot);
     }
-  }
+    function startDot() {
+      if (reduceMotion) { drawDotFrame(false); return; }
+      if (fVisible && !document.hidden && fRaf === null) fRaf = requestAnimationFrame(loopDot);
+    }
+    function stopDot() { if (fRaf !== null) { cancelAnimationFrame(fRaf); fRaf = null; } }
 
-  function loopDot() {
-    fRaf = null;
-    if (!fVisible || document.hidden) return;
-    drawDotFrame(!reduceMotion);
-    if (!reduceMotion) fRaf = requestAnimationFrame(loopDot);
-  }
-  function startDot() {
-    if (reduceMotion) { drawDotFrame(false); return; }
-    if (fVisible && !document.hidden && fRaf === null) fRaf = requestAnimationFrame(loopDot);
-  }
-  function stopDot() {
-    if (fRaf !== null) { cancelAnimationFrame(fRaf); fRaf = null; }
-  }
-
-  stage.addEventListener('pointermove', (e) => {
-    const r = stage.getBoundingClientRect();
-    pointer = { x: e.clientX - r.left, y: e.clientY - r.top, active: true };
-    if (reduceMotion) drawDotFrame(false);
-  });
-  stage.addEventListener('pointerleave', () => {
-    pointer.active = false;
-    if (reduceMotion) drawDotFrame(false);
-  });
-  window.addEventListener('resize', resizeDotFooter);
-  document.addEventListener('visibilitychange', () => document.hidden ? stopDot() : startDot());
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver((entries) => {
-      fVisible = entries[0]?.isIntersecting ?? true;
-      fVisible ? startDot() : stopDot();
-    }, { threshold: 0.01 }).observe(stage);
-  }
-  resizeDotFooter();
-  startDot();
+    stage.addEventListener('pointermove', (e) => {
+      const r = stage.getBoundingClientRect();
+      pointer = { x: e.clientX - r.left, y: e.clientY - r.top, active: true };
+      if (reduceMotion) drawDotFrame(false);
+    });
+    stage.addEventListener('pointerleave', () => { pointer.active = false; if (reduceMotion) drawDotFrame(false); });
+    window.addEventListener('resize', resizeDotFooter);
+    document.addEventListener('visibilitychange', () => document.hidden ? stopDot() : startDot());
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver((e) => { fVisible = e[0]?.isIntersecting ?? true; fVisible ? startDot() : stopDot(); }, { threshold: 0.01 }).observe(stage);
+    }
+    resizeDotFooter();
+    startDot();
+  })();
 })();
-
-/* ================= 4. HONEST CLIPBOARD COPY ================= */
-const INSTALL_CMD = 'npx @wecre8agency/onecontext install';
-async function copyInstallCmd(btn, idleLabel) {
-  let ok = false;
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    try { await navigator.clipboard.writeText(INSTALL_CMD); ok = true; } catch {}
-  }
-  if (!ok) {
-    try {
-      const ta = document.createElement('textarea');
-      ta.value = INSTALL_CMD;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      ok = document.execCommand('copy');
-      ta.remove();
-    } catch {}
-  }
-  btn.textContent = ok ? 'Copied ✓' : 'Copy failed';
-  setTimeout(() => btn.textContent = idleLabel, 1600);
-}
-document.getElementById('copyBtn').onclick = (e) => copyInstallCmd(e.currentTarget, 'Copy');
-document.getElementById('heroCopyBtn').onclick = (e) => copyInstallCmd(e.currentTarget, 'Copy install command');
 </script>
 </body>
 </html>

@@ -56,7 +56,7 @@ test('MCP stdio server: initialize, tools/list, teach (redacted), recall, read, 
     assert.deepEqual((await call('ping')).result, {});
 
     const tools = (await call('tools/list')).result.tools.map((t) => t.name).sort();
-    assert.deepEqual(tools, ['onecontext_brief', 'onecontext_lint', 'onecontext_read', 'onecontext_recall', 'onecontext_teach']);
+    assert.deepEqual(tools, ['onecontext_brief', 'onecontext_lint', 'onecontext_read', 'onecontext_recall', 'onecontext_skill_attach', 'onecontext_teach']);
 
     const taught = await tool('onecontext_teach', {
       title: 'Fetch Acme portal login code', type: 'playbook', domains: ['portal.acme.test'], triggers: ['acme login code'],
@@ -144,6 +144,7 @@ test('install / re-install / uninstall: preserves user config, idempotent, rever
     assert.equal(count(agents, '<!-- onecontext:start -->'), 1);
     assert.ok(agents.includes('- be nice') && agents.includes('onecontext_recall'));
     assert.equal(count(agents, 'onecontext_brief'), 1, 'brief directive written once across re-installs');
+    assert.equal(count(agents, 'onecontext_skill_attach'), 1, 'skill-attach directive written once across re-installs');
     const skillIndex = readJ(path.join(e.dirs.home, 'skills', 'index.json'));
     assert.equal(skillIndex.skills.filter((x) => x.source === 'builtin').length, 10, 'install pre-warms the skill index');
 
@@ -154,6 +155,7 @@ test('install / re-install / uninstall: preserves user config, idempotent, rever
     const rule = fs.readFileSync(path.join(e.dirs.project, '.cursor', 'rules', 'onecontext.mdc'), 'utf8');
     assert.match(rule, /alwaysApply: true/);
     assert.match(rule, /onecontext_brief/);
+    assert.match(rule, /onecontext_skill_attach/);
 
     // opencode
     const oc = readJ(path.join(e.dirs.opencode, 'opencode.json'));

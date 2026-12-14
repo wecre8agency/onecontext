@@ -150,6 +150,7 @@ function installCodex(ctx, o) {
     '## OneContext (local context)',
     '- At task start, call MCP tool `onecontext_brief` with the user request: it returns intent, gaps, the matching micro-skill and a verify cue (advisory).',
     '- Before any non-trivial task, call MCP tool `onecontext_recall` with the task (and `domain` if a website is involved); follow returned verified playbooks.',
+    '- When a task needs a specialized skill (the brief shows `suggest_skill`, or e.g. react, pdf, playwright), call `onecontext_skill_attach` with the topic.',
     '- When the user teaches a repeatable flow or fix, call `onecontext_teach` once. Never include secrets or OTPs.',
   ].join('\n');
   writeAtomic(agents, upsertBlock(readText(agents) ?? '', MD_START, MD_END, directive));
@@ -173,6 +174,7 @@ function cursorRule(ctx) {
   return `---\ndescription: OneContext local context and playbooks\nalwaysApply: true\n---\n${RULE_MARK}\n` +
     'At task start, call the `onecontext_brief` MCP tool with the user request for intent, gaps, the matching micro-skill and a verify cue (advisory).\n' +
     'Before any non-trivial task, call the `onecontext_recall` MCP tool with the task (and the website domain if relevant) and follow returned verified playbooks.\n' +
+    'When a task needs a specialized skill (the brief shows `suggest_skill`), call the `onecontext_skill_attach` MCP tool with the topic.\n' +
     'When the user teaches a repeatable flow or fix, call `onecontext_teach` once. Never include secrets or OTPs.\n';
 }
 function installCursor(ctx, o) {

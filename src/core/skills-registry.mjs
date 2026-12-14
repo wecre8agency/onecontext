@@ -1,7 +1,9 @@
-// OneContext skills registry: 10 built-in micro-skills plus explicitly imported GitHub SKILL.md files.
-// Zero dependencies. Skills live in <ONECONTEXT_HOME>/skills, apart from the vaults, so recall, lint
-// and export never see them. Network is used ONLY by importFromGithub (the explicit `skill add` command);
-// hooks and the MCP server only ever read the local index.
+// OneContext skills registry: 10 built-in micro-skills, a curated catalog of trusted public skill repos,
+// and explicitly imported GitHub SKILL.md files. Zero dependencies. Skills live in <ONECONTEXT_HOME>/skills,
+// apart from the vaults, so recall, lint and export never see them. Network is used ONLY by
+// importFromGithub / discoverSkills({ includeGithub }) / autoAttachSkill (explicit `skill add|find|auto`,
+// the onecontext_skill_attach MCP tool and the UI attach button). Hooks never touch the network:
+// the brief only ranks the in-memory CURATED_CATALOG via discoverCurated.
 import fs from 'node:fs';
 import path from 'node:path';
 import { getOneContextHome, atomicWrite } from './paths.mjs';
@@ -131,6 +133,7 @@ function scanImported() {
         id: slug, name: p.name || slug, description: p.description, source: 'imported',
         origin: typeof fm.origin === 'string' ? fm.origin : 'unknown', trust: 'untrusted', manualOnly: p.manualOnly,
         intents: [], keywords: keywordsOf(`${p.name} ${p.description}`), path: file,
+        ...(typeof fm.path === 'string' && fm.path ? { sourcePath: fm.path } : {}),
       });
     } catch { /* unreadable skill: skip */ }
   }
@@ -287,4 +290,259 @@ export async function importFromGithub(input, { fetchImpl = globalThis.fetch, re
   if (want && !imported.length && !skipped.length) skipped.push({ path: parsed.subpath || '.', reason: `no skill named ${skillName}` });
   const index = rebuildIndex();
   return { origin, imported, skipped, total: index.skills.length };
+}
+
+// ------------------------------------------------------------------ auto-discovery (curated + GitHub search)
+/**
+ * Curated, high-signal skill catalog: real public repos and the exact folder each SKILL.md lives in
+ * (verified against the GitHub tree). `trusted` means "curated source", not "pre-approved content":
+ * attached files still go through redaction, injection screening and path confinement, and are tagged untrusted.
+ */
+const C = (id, repo, dir, tags, summary) => Object.freeze({
+  id, name: dir.split('/').pop(), repo, path: dir, skillName: dir.split('/').pop(), tags: Object.freeze(tags), summary, trusted: true,
+});
+export const CURATED_CATALOG = Object.freeze([
+  C('superpowers-brainstorming', 'obra/superpowers', 'skills/brainstorming', ['brainstorming', 'brainstorm', 'ideation', 'ideas', 'idea', 'design-exploration'], 'Turn a rough idea into a validated design through structured questioning before any code.'),
+  C('superpowers-systematic-debugging', 'obra/superpowers', 'skills/systematic-debugging', ['debugging', 'debug', 'bug', 'root-cause', 'troubleshooting', 'troubleshoot'], 'Four-phase root-cause debugging: investigate, analyse patterns, test a hypothesis, then fix.'),
+  C('superpowers-test-driven-development', 'obra/superpowers', 'skills/test-driven-development', ['tdd', 'test-driven', 'red-green', 'unit-tests', 'test-first'], 'Red-green-refactor: write the failing test first, watch it fail, then make it pass.'),
+  C('superpowers-verification-before-completion', 'obra/superpowers', 'skills/verification-before-completion', ['verification', 'verify', 'completion', 'evidence', 'done'], 'Never claim done without running the real check and reading its output.'),
+  C('superpowers-writing-plans', 'obra/superpowers', 'skills/writing-plans', ['planning', 'plan', 'implementation-plan', 'roadmap', 'breakdown'], 'Write a bite-sized implementation plan with exact files, steps and verification.'),
+  C('superpowers-requesting-code-review', 'obra/superpowers', 'skills/requesting-code-review', ['code-review', 'review-request', 'pull-request'], 'Request a focused code review against the plan before merging.'),
+  C('mattpocock-grill-me', 'mattpocock/skills', 'skills/productivity/grill-me', ['grilling', 'grill', 'grill-me', 'interview', 'stress-test', 'clarification', 'clarify', 'questions'], 'Get relentlessly interviewed about a plan until every branch of the decision tree is resolved.'),
+  C('mattpocock-to-spec', 'mattpocock/skills', 'skills/engineering/to-spec', ['requirements', 'spec', 'specification', 'prd', 'clarification', 'scope'], 'Turn a conversation or idea into a crisp, implementable spec.'),
+  C('mattpocock-diagnosing-bugs', 'mattpocock/skills', 'skills/engineering/diagnosing-bugs', ['diagnosing', 'diagnose', 'bug', 'debugging', 'repro'], 'Diagnose a bug methodically from a minimal reproduction.'),
+  C('vercel-react-best-practices', 'vercel-labs/agent-skills', 'skills/react-best-practices', ['react', 'nextjs', 'next', 'rsc', 'hooks', 'performance', 'bundle', 'jsx'], 'Vercel React and Next.js performance rules: data fetching, re-renders, bundle size.'),
+  C('vercel-composition-patterns', 'vercel-labs/agent-skills', 'skills/composition-patterns', ['react', 'composition', 'components', 'compound-components', 'props', 'component-api'], 'React composition patterns that scale: compound components, context, no boolean-prop sprawl.'),
+  C('vercel-web-design-guidelines', 'vercel-labs/agent-skills', 'skills/web-design-guidelines', ['web-design', 'accessibility', 'a11y', 'ux', 'ui-review', 'guidelines', 'audit'], 'Review UI code against the Web Interface Guidelines (accessibility, forms, motion, copy).'),
+  C('vercel-react-native-skills', 'vercel-labs/agent-skills', 'skills/react-native-skills', ['react-native', 'expo', 'mobile', 'ios', 'android'], 'React Native and Expo performance and architecture rules.'),
+  C('anthropic-frontend-design', 'anthropics/skills', 'skills/frontend-design', ['frontend', 'frontend-design', 'ui', 'landing', 'website', 'css', 'design', 'web-ui'], 'Distinctive, production-grade frontend design that avoids generic templated looks.'),
+  C('anthropic-webapp-testing', 'anthropics/skills', 'skills/webapp-testing', ['playwright', 'e2e', 'browser-testing', 'webapp', 'screenshot', 'end-to-end'], 'Test local web apps with Playwright: drive the UI, capture screenshots and logs.'),
+  C('anthropic-pdf', 'anthropics/skills', 'skills/pdf', ['pdf', 'pdfs', 'forms', 'extract-text', 'merge-pdf'], 'Read, extract, fill, merge, split and create PDF files.'),
+  C('anthropic-docx', 'anthropics/skills', 'skills/docx', ['docx', 'word', 'word-document', 'tracked-changes'], 'Create and edit Word .docx documents, including tracked changes and comments.'),
+  C('anthropic-pptx', 'anthropics/skills', 'skills/pptx', ['pptx', 'powerpoint', 'slides', 'deck', 'presentation'], 'Create and edit PowerPoint .pptx decks and layouts.'),
+  C('anthropic-xlsx', 'anthropics/skills', 'skills/xlsx', ['xlsx', 'excel', 'spreadsheet', 'formulas', 'csv'], 'Create and edit Excel spreadsheets with formulas, formatting and charts.'),
+  C('anthropic-mcp-builder', 'anthropics/skills', 'skills/mcp-builder', ['mcp', 'mcp-server', 'model-context-protocol', 'tool-server'], 'Build high-quality MCP servers that expose tools to LLM agents.'),
+  C('anthropic-skill-creator', 'anthropics/skills', 'skills/skill-creator', ['skill-creator', 'authoring', 'create-skill', 'write-skill'], 'Create, test and improve agent skills (SKILL.md) with evals.'),
+  C('ecc-security-review', 'affaan-m/ECC', 'skills/security-review', ['security', 'security-review', 'vulnerabilities', 'owasp', 'secrets', 'auth', 'appsec'], 'Security review checklist: auth, input validation, secrets, injection and dependencies.'),
+  C('ecc-continuous-learning', 'affaan-m/ECC', 'skills/continuous-learning', ['continuous-learning', 'learning', 'instincts', 'patterns', 'self-improve'], 'Extract reusable patterns from sessions and turn them into learned skills.'),
+  C('ecc-nextjs-turbopack', 'affaan-m/ECC', 'skills/nextjs-turbopack', ['nextjs', 'next', 'turbopack', 'app-router'], 'Next.js with Turbopack: app router, builds and dev-server patterns.'),
+  C('ecc-api-design', 'affaan-m/ECC', 'skills/api-design', ['api', 'api-design', 'rest', 'endpoints', 'pagination'], 'REST API design: resources, status codes, pagination, errors and versioning.'),
+  C('gstack-office-hours', 'garrytan/gstack', 'office-hours', ['office-hours', 'startup', 'product', 'founder', 'idea', 'yc'], 'YC-style office hours: pressure-test a product idea before building it.'),
+  C('gstack-review', 'garrytan/gstack', 'review', ['code-review', 'review', 'pre-landing', 'diff', 'pr'], 'Pre-landing code review of the diff for bugs, safety and scope.'),
+  C('gstack-qa', 'garrytan/gstack', 'qa', ['qa', 'browser-qa', 'test-site', 'dogfood', 'bugs'], 'QA a running site in a real browser, find bugs and fix them with evidence.'),
+  C('bmad-agent-pm', 'bmad-code-org/BMAD-METHOD', 'skills/method/bmad-agent-pm', ['product-spec', 'prd', 'product', 'requirements', 'pm', 'product-manager'], 'BMAD product-manager agent: PRDs, epics and stories from a product brief.'),
+  C('bmad-agent-architect', 'bmad-code-org/BMAD-METHOD', 'skills/method/bmad-agent-architect', ['architecture', 'architect', 'system-design', 'tech-stack', 'design-doc'], 'BMAD architect agent: system architecture and technical decisions from a PRD.'),
+]);
+
+const DISCOVER_STOP = new Set('a an the and or for with to of in on my our your me i we you it this that please pls skill skills claude agent agents md need want use using find attach add install get some any best good help how what which can do make'.split(' '));
+const stem = (w) => (w.length > 4 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w);
+/** Lower-case query tokens; "next.js" -> "nextjs", hyphenated words also contribute their parts. */
+function discoverTokens(query) {
+  const s = String(query ?? '').normalize('NFKC').toLowerCase().replace(/([a-z0-9])\.([a-z0-9])/g, '$1$2');
+  const out = [];
+  for (const w of s.split(/[^a-z0-9+#-]+/)) {
+    const t = w.replace(/^-+|-+$/g, '');
+    if (t.length < 2 || DISCOVER_STOP.has(t)) continue;
+    if (!out.includes(t)) out.push(t);
+    if (t.includes('-')) for (const p of t.split('-')) if (p.length > 1 && !DISCOVER_STOP.has(p) && !out.includes(p)) out.push(p);
+  }
+  return out.slice(0, 16);
+}
+const CURATED_INDEX = CURATED_CATALOG.map((e) => ({
+  e,
+  tags: new Set(e.tags.map(stem)),
+  tagParts: new Set(e.tags.flatMap((t) => t.split('-')).filter((p) => p.length > 1).map(stem)),
+  nameParts: new Set(e.skillName.split('-').map(stem)),
+  summary: new Set(keywordsOf(e.summary).map(stem)),
+}));
+
+/** Which curated entries are already imported locally (origin repo + source folder or name). */
+function installedIdFor(e, imported) {
+  const [owner, repo] = e.repo.split('/');
+  const want = e.skillName.toLowerCase();
+  const slugGuess = slugify(`${owner}-${repo}-${e.skillName}`).replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
+  for (const s of imported) {
+    const sameRepo = typeof s.origin === 'string' && s.origin.toLowerCase().startsWith(`${e.repo.toLowerCase()}@`);
+    if (s.id === slugGuess && sameRepo) return s.id;
+    if (!sameRepo) continue;
+    const dir = typeof s.sourcePath === 'string' ? s.sourcePath.split('/').slice(-2, -1)[0] : null;
+    if ((dir && dir.toLowerCase() === want) || String(s.name || '').toLowerCase() === want) return s.id;
+  }
+  return null;
+}
+
+const MIN_CURATED_SCORE = 2;
+export const STRONG_MATCH_SCORE = 4;
+
+/**
+ * Pure, synchronous, in-memory ranking of CURATED_CATALOG (no network, no disk writes). Safe for hooks.
+ * Returns [{ id, name, repo, path, skillName, tags, summary, trusted, source: 'curated', score, installed, installedId }].
+ */
+export function discoverCurated(query, { limit = 6, skillIndex = null } = {}) {
+  const raw = String(query ?? '').trim().toLowerCase();
+  const toks = discoverTokens(raw);
+  if (!toks.length && !raw) return [];
+  const imported = (Array.isArray(skillIndex?.skills) ? skillIndex.skills : listSkills()).filter((s) => s && s.source === 'imported');
+  const stems = toks.map(stem);
+  const scored = [];
+  CURATED_INDEX.forEach(({ e, tags, tagParts, nameParts, summary }, order) => {
+    let score = 0;
+    if (raw === e.id || raw === e.skillName || raw === `${e.repo}/${e.path}`.toLowerCase()) score += 100;
+    for (const t of stems) {
+      if (tags.has(t)) score += 4;
+      else if (nameParts.has(t)) score += 3;
+      else if (tagParts.has(t)) score += 2;
+      else if (t.length >= 4 && [...tags].some((g) => g.length >= 4 && (g.startsWith(t) || t.startsWith(g)))) score += 2;
+      else if (summary.has(t)) score += 0.5;
+    }
+    for (let i = 0; i + 1 < stems.length; i++) if (tags.has(`${stems[i]}-${stems[i + 1]}`)) score += 3;
+    if (score >= MIN_CURATED_SCORE) scored.push({ e, score, order });
+  });
+  scored.sort((a, b) => b.score - a.score || a.order - b.order);
+  return scored.slice(0, Math.max(1, Number(limit) || 6)).map(({ e, score }) => {
+    const installedId = installedIdFor(e, imported);
+    return { ...e, tags: [...e.tags], source: 'curated', score, installed: !!installedId, installedId };
+  });
+}
+
+const REPO_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+const CURATED_REPOS = new Set(CURATED_CATALOG.map((e) => e.repo.toLowerCase()));
+const cleanText = (s, n) => {
+  const t = redactText(String(s ?? '')).text.replace(/[\u0000-\u001f\u007f<>`]/g, ' ').replace(/\s+/g, ' ').trim();
+  return INJECTION_RE.test(t) ? '' : t.slice(0, n);
+};
+
+/**
+ * Discover skills for a topic. Curated catalog first (instant, offline). With includeGithub, and only when the
+ * curated top score is weak or there are fewer than `limit` hits, GitHub repository search adds untrusted
+ * `owner/repo` candidates. Network failures degrade to curated results (github.ok === false).
+ */
+export async function discoverSkills(query, { fetchImpl = globalThis.fetch, includeGithub = false, limit = 6, skillIndex = null } = {}) {
+  const q = String(query ?? '').trim();
+  if (!q) throw new Error('query is required');
+  const max = Math.min(20, Math.max(1, Number(limit) || 6));
+  const curated = discoverCurated(q, { limit: max, skillIndex });
+  const skillsSh = { queried: false, ok: null };
+  const github = { queried: false, ok: null };
+  const out = [...curated];
+  const weak = !curated.length || curated[0].score < STRONG_MATCH_SCORE;
+  const knownKeys = new Set(out.map((c) => `${c.repo.toLowerCase()}::${(c.skillName || '').toLowerCase()}`));
+  const knownRepos = new Set(out.map((c) => c.repo.toLowerCase()));
+  const imported = (Array.isArray(skillIndex?.skills) ? skillIndex.skills : listSkills()).filter((s) => s.source === 'imported');
+
+  // 1) Primary live discovery: skills.sh Algolia search (returns verified owner/repo + exact skillId + installs)
+  if (includeGithub && (weak || out.length < max)) {
+    skillsSh.queried = true;
+    try {
+      if (typeof fetchImpl !== 'function') throw new Error('fetch is not available');
+      const sUrl = `https://skills.sh/api/search?q=${encodeURIComponent(q)}&limit=8`;
+      const sData = await getJson(fetchImpl, sUrl);
+      const list = Array.isArray(sData?.skills) ? sData.skills : [];
+      for (const item of list) {
+        const srcRepo = String(item?.source || '').trim();
+        const skillId = String(item?.skillId || item?.name || '').trim();
+        if (!REPO_RE.test(srcRepo) || srcRepo.split('/').some((x) => !safeSeg(x))) continue;
+        if (skillId && !safeSeg(skillId)) continue;
+        const key = `${srcRepo.toLowerCase()}::${skillId.toLowerCase()}`;
+        if (knownKeys.has(key)) continue;
+        knownKeys.add(key);
+        knownRepos.add(srcRepo.toLowerCase());
+        const want = skillId.toLowerCase();
+        const installedId = imported.find((s) => typeof s.origin === 'string' && s.origin.toLowerCase().startsWith(`${srcRepo.toLowerCase()}@`)
+          && (!want || String(s.name || '').toLowerCase() === want || String(s.sourcePath || '').toLowerCase().includes(`/${want}/`)))?.id || null;
+        const installs = Number(item?.installs) || 0;
+        const score = installs > 0 ? Math.min(3.5, Math.round(Math.log10(installs + 10) * 50) / 100) : 1;
+        out.push({
+          id: `sh-${slugify(`${srcRepo}-${skillId}`)}`.slice(0, 120),
+          name: skillId || srcRepo.split('/')[1],
+          repo: srcRepo,
+          path: '',
+          skillName: skillId || null,
+          tags: discoverTokens(`${skillId} ${srcRepo}`),
+          summary: cleanText(`${skillId || srcRepo} from ${srcRepo}${installs ? ` (${installs.toLocaleString()} installs on skills.sh)` : ' (skills.sh)'}`, 200),
+          trusted: CURATED_REPOS.has(srcRepo.toLowerCase()),
+          source: 'skills.sh',
+          installs,
+          score,
+          installed: !!installedId,
+          installedId,
+        });
+      }
+      skillsSh.ok = true;
+    } catch (e) {
+      skillsSh.ok = false;
+      skillsSh.error = cleanText(e?.message || e, 160) || 'skills.sh search failed';
+    }
+  }
+
+  // 2) Fallback live discovery: GitHub repository search when curated + skills.sh still need more matches
+  if (includeGithub && (weak || out.length < max)) {
+    github.queried = true;
+    try {
+      if (typeof fetchImpl !== 'function') throw new Error('fetch is not available');
+      const url = `https://api.github.com/search/repositories?q=${encodeURIComponent(q + ' claude skill SKILL.md')}&sort=stars&per_page=5`;
+      const data = await getJson(fetchImpl, url);
+      for (const item of Array.isArray(data?.items) ? data.items : []) {
+        const full = String(item?.full_name || '');
+        if (!REPO_RE.test(full) || full.split('/').some((x) => !safeSeg(x)) || knownRepos.has(full.toLowerCase()) || item?.archived || item?.disabled) continue;
+        knownRepos.add(full.toLowerCase());
+        const installedId = imported.find((s) => typeof s.origin === 'string' && s.origin.toLowerCase().startsWith(`${full.toLowerCase()}@`))?.id || null;
+        const topics = (Array.isArray(item?.topics) ? item.topics : []).map((t) => String(t).toLowerCase()).filter((t) => /^[a-z0-9-]{1,40}$/.test(t)).slice(0, 8);
+        out.push({
+          id: `gh-${slugify(full)}`.slice(0, 120), name: full.split('/')[1], repo: full, path: '', skillName: null, tags: topics,
+          summary: cleanText(item?.description, 200), trusted: CURATED_REPOS.has(full.toLowerCase()), source: 'github',
+          stars: Number(item?.stargazers_count) || 0, score: 0, installed: !!installedId, installedId,
+        });
+      }
+      github.ok = true;
+    } catch (e) {
+      github.ok = false;
+      github.error = cleanText(e?.message || e, 160) || 'GitHub search failed';
+    }
+  }
+  return { query: q, candidates: out.slice(0, max), skillsSh, github };
+}
+
+const isRefLike = (s) => /^(?:https?:\/\/)?(?:www\.)?github\.com\//i.test(s) || /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_./-]+)?$/.test(s);
+const summarizeImport = (r) => ({ added: r.imported.map(({ id, name, from }) => ({ id, name, from })), skipped: r.skipped, origin: r.origin });
+
+/**
+ * Discover and attach the best matching skill. A GitHub ref (owner/repo[/path] or URL) imports directly;
+ * a curated id attaches that entry; anything else ranks candidates and attaches the top one unless it is
+ * already installed. Content always goes through importFromGithub (redaction, injection screen, confinement).
+ */
+export async function autoAttachSkill(queryOrRef, { fetchImpl = globalThis.fetch, includeGithub = true, maxFiles = 12 } = {}) {
+  const q = String(queryOrRef ?? '').trim();
+  if (!q) throw new Error('query is required');
+  const exact = CURATED_CATALOG.find((e) => e.id === q.toLowerCase());
+  if (!exact && isRefLike(q) && !/\s/.test(q)) {
+    const isUrl = /^(?:https?:\/\/)?(?:www\.)?github\.com\//i.test(q);
+    let parsed = null;
+    if (isUrl) parsed = parseGithubRef(q); // an unsafe github.com URL is an error, never a topic
+    else { try { parsed = parseGithubRef(q); } catch { /* not a ref: discover instead */ } }
+    if (parsed) {
+      try {
+        const r = await importFromGithub(q, { fetchImpl, maxFiles });
+        const candidate = { id: `gh-${slugify(`${parsed.owner}/${parsed.repo}`)}`, name: parsed.repo, repo: `${parsed.owner}/${parsed.repo}`, path: parsed.subpath, skillName: null, trusted: CURATED_REPOS.has(`${parsed.owner}/${parsed.repo}`.toLowerCase()), source: 'github-ref' };
+        return { attached: r.imported.length > 0, candidate, ...summarizeImport(r), candidates: [candidate] };
+      } catch (e) {
+        // A slash-y topic such as "react/nextjs" is not a repo: fall back to discovery on a 404 only.
+        if (isUrl || !/\(404\)/.test(String(e?.message))) throw e;
+      }
+    }
+  }
+  let candidates;
+  if (exact) candidates = discoverCurated(exact.id, { limit: 1 });
+  else candidates = (await discoverSkills(q, { fetchImpl, includeGithub, limit: 5 })).candidates;
+  if (!candidates.length) return { attached: false, candidate: null, added: [], skipped: [], candidates: [], reason: 'no matching skill found' };
+  const top = candidates[0];
+  if (top.installed) {
+    return { attached: false, alreadyInstalled: true, skill: getSkill(top.installedId), candidate: top, added: [], skipped: [], candidates };
+  }
+  const ref = top.path ? `${top.repo}/${top.path}` : top.repo;
+  const r = await importFromGithub(ref, { fetchImpl, ...(top.skillName ? { skillName: top.skillName } : {}), maxFiles });
+  rebuildIndex();
+  const out = { attached: r.imported.length > 0, candidate: top, ...summarizeImport(r), candidates };
+  if (r.imported[0]) out.skill = getSkill(r.imported[0].id);
+  return out;
 }

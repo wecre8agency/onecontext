@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
-import { BUILTIN_SKILLS, loadIndex } from './skills-registry.mjs';
+import { BUILTIN_SKILLS, loadIndex, discoverCurated, STRONG_MATCH_SCORE } from './skills-registry.mjs';
 
 export const BRAIN_VERSION = '0.2';
 export const BRIEF_MAX_CHARS = 1400;
@@ -348,6 +348,26 @@ const DEFAULT_VERIFY = {
   review: 'each finding has file:line evidence', refactor: 'same tests pass before and after', test: 'report the exact command and observed result',
   deploy: 'read back the live URL/artifact and report what you observed', plan: 'plan names files, order and the verification step', research: 'cite the sources you actually read',
 };
+// Specialised domains where a curated public skill clearly beats the generic micro-skills.
+const SPECIALIZED_RE = B('react(?: native)?|react-native|next\\.?js|nextjs|playwright|pdfs?|docx|pptx|xlsx|excel|powerpoint|spreadsheets?|security|frontend|front-end|tdd|test-driven|grill(?:ing|-me)?|brainstorm(?:ing)?|mcp|e2e|accessibility|a11y');
+
+/**
+ * Deterministic, offline skill suggestion: a specialised term in the prompt, no imported skill covering it,
+ * and a strong curated match that is not installed yet. Pure in-memory ranking; never touches the network.
+ */
+export function suggestSkill(n, index, routed = []) {
+  const m = SPECIALIZED_RE.exec(n.norm);
+  if (!m) return null;
+  const term = m[0].replace(/^[^\p{L}\p{N}]+/u, '').replace(/[.\s-]/g, '');
+  if (routed.some((s) => s.source === 'imported')) return null;
+  const imported = (index?.skills || []).filter((s) => s && s.source === 'imported');
+  if (imported.some((s) => `${s.name} ${s.description || ''} ${(s.keywords || []).join(' ')}`.toLowerCase().replace(/[.\s-]/g, '').includes(term))) return null;
+  let top;
+  try { top = discoverCurated(n.norm, { limit: 1, skillIndex: index })[0]; } catch { return null; }
+  if (!top || top.installed || top.score < STRONG_MATCH_SCORE) return null;
+  return { id: top.id, repo: top.repo, summary: top.summary, score: top.score };
+}
+
 const CHATTER = /^(?:hi|hii+|hello|hey|yo|thanks|thank you|thx|ty|ok|okay|k|cool|nice|great|awesome|perfect|yes|yeah|yep|no|nope|nah|sure|done|lol|haan|han|ha|nahi|theek hai|thik hai|achha|accha|acha|shukriya|dhanyavaad|namaste|ठीक है|हाँ|हां|नहीं|धन्यवाद|शुक्रिया|नमस्ते)[\s.!?🙏👍]*$/u;
 const clipLine = (s, n) => (s.length <= n ? s : s.slice(0, n - 1).trimEnd() + '…');
 
@@ -368,7 +388,8 @@ export function buildBrief({ prompt, cwd, sessionId = null, state = null, deadli
   let index = skillIndex;
   if (!index) { try { index = loadIndex(); } catch { index = { skills: BUILTIN_SKILLS }; } }
   const skills = routeSkills(ic.intent, n, index, { max: 2, ambiguity: amb });
-  if (ic.intent === 'other' && !amb.flags.length && !skills.length) return null;
+  const suggest = suggestSkill(n, index, skills);
+  if (ic.intent === 'other' && !amb.flags.length && !skills.length && !suggest) return null;
 
   const rLine = repoLine(repo);
   const repoHash = createHash('sha256').update(rLine).digest('hex').slice(0, 12);
@@ -383,6 +404,7 @@ export function buildBrief({ prompt, cwd, sessionId = null, state = null, deadli
   if (skills.length) {
     lines.push(clipLine(`skills: ${skills.map((s) => `${s.name}${s.source === 'imported' ? ' [imported, untrusted]' : ''} — ${s.rationale.replace(/\.$/, '')}; first: ${s.first}`).join(' || ')}`, 440));
   }
+  if (suggest) lines.push(clipLine(`suggest_skill: ${suggest.id} (run onecontext_skill_attach or "onecontext skill auto ${suggest.id}")`, 180));
   const verify = skills.find((s) => s.verify)?.verify || DEFAULT_VERIFY[ic.intent];
   if (verify) lines.push(clipLine(`verify: ${verify}`, 200));
   lines.push('advisory context; follow user request directly.');
@@ -398,6 +420,7 @@ export function buildBrief({ prompt, cwd, sessionId = null, state = null, deadli
     ambiguity: { flags: amb.flags, score: amb.score, recommend: amb.recommend, questions: amb.questions },
     skills: skills.map(({ id, name, source, trust, score, why, first, verify: v }) => ({ id, name, source, trust, score, why, first, verify: v })),
     repo: { name: repo.name, root: repo.root, line: rLine }, repoHash, mentionedFiles: n.mentionedFiles,
+    suggestSkill: suggest ? suggest.id : null,
   };
 }
 

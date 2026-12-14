@@ -110,6 +110,60 @@ test('graph resolves case and aliases, evidence, domains, ghosts, filters and un
   assert.deepEqual(new Set(hop(1)),new Set([ghost.id,a.id]));assert.ok(hop(2).includes(b.id));assert.ok(!hop(2).includes(d.id));
   assert.deepEqual(buildGraph(db,{type:'playbook',status:'stale',vault:'project:'+getProjectId()}).nodes.map(n=>n.id),[projectPage.id]);
 });
+test('graph enrichment: truthful labels, direction, domains, project names, excerpts; nothing fabricated',()=>{
+  const a=add('alpha','# alpha\n\nSee [[Beta Page|B]] and [[No Such Page]] for **details**.',{domains:['a.test','shared.test']});
+  const raw=writeRawArtifact(personal,'runs','g.log','observed');
+  const b=add('beta','[[GAMMA]]',{title:'Beta Page',type:'playbook',domains:['shared.test','a.test'],evidence:[raw.relPath]});
+  const c=add('gamma','[[delta]]',{type:'playbook'}),d=add('delta','x'.repeat(400));
+  const pp=savePage(getProjectVaultDir(),{scope:'project',projectId:getProjectId(),title:'Proj note',body:'proj',anchors:['module.js:run','lib.js']});
+  syncAllVaults(db,project);
+  const g=buildGraph(db,{vault:'all'}),byId=new Map(g.nodes.map(n=>[n.id,n]));
+  const pageIds=new Set(db.prepare('SELECT id FROM pages').all().map(r=>r.id));
+  // No fabricated nodes: every node is a stored page or a ghost derived from a stored wikilink / evidence path.
+  for (const n of g.nodes) {
+    if (n.unresolved) {assert.match(n.id,/:unresolved:/);assert.ok(['unresolved','raw'].includes(n.type));assert.equal(n.excerpt,'');assert.equal(n.anchorsCount,0);}
+    else assert.ok(pageIds.has(n.id),n.id);
+    assert.ok(!['project','folder','tag'].includes(n.type),'no materialized project/tag nodes');
+    assert.equal(typeof n.projectName,'string');assert.ok(n.projectName.length>0);
+    assert.equal(typeof n.excerpt,'string');assert.ok(n.excerpt.length<=180);
+    assert.equal(typeof n.anchorsCount,'number');
+  }
+  assert.equal(byId.get(a.id).projectName,'Personal Vault');
+  assert.equal(byId.get(pp.id).projectName,getProjectId(),'unregistered project falls back to its id');assert.equal(byId.get(pp.id).anchorsCount,2);
+  const reg=registerProject(project),named=buildGraph(db,{vault:'all'}).nodes.find(n=>n.id===pp.id);
+  assert.equal(named.projectName,reg.name || path.basename(reg.rootPath),'registered project resolves to its name');
+  const ex=byId.get(a.id).excerpt;
+  assert.ok(ex.startsWith('See B and No Such Page'),ex);assert.ok(!/[\[\]*#]/.test(ex),'markdown syntax stripped');
+  assert.ok(byId.get(d.id).excerpt.endsWith('…'));assert.ok(byId.get(d.id).excerpt.length<=180);
+  // Every edge: both ends exist, has directed/label/detail, and is backed by stored data.
+  const LABELS=new Set(['indexes','unresolved link','uses','calls','references','cites evidence','same domain']);
+  const stored=new Map(db.prepare('SELECT id, wikilinks_json, evidence_json, domains_json FROM pages').all().map(r=>[r.id,{w:JSON.parse(r.wikilinks_json),e:JSON.parse(r.evidence_json),d:JSON.parse(r.domains_json)}]));
+  for (const e of g.edges) {
+    assert.ok(byId.has(e.source)&&byId.has(e.target),'edge ends are visible nodes');
+    assert.ok(LABELS.has(e.label),e.label);assert.equal(typeof e.directed,'boolean');
+    assert.equal(e.directed,e.kind!=='domain');
+    if (e.kind==='domain') {
+      assert.ok(Array.isArray(e.domains)&&e.domains.length);assert.equal(e.detail,e.domains.join(', '));
+      for (const dm of e.domains) {assert.ok(stored.get(e.source).d.includes(dm));assert.ok(stored.get(e.target).d.includes(dm));}
+    } else {
+      assert.equal(e.detail,null);const src=stored.get(e.source);assert.ok(src,'directed edges start at a stored page');
+      assert.ok(e.kind==='evidence' ? src.e.length>0 : src.w.length>0,'backed by stored wikilinks/evidence');
+    }
+  }
+  const find=(s,t,k)=>g.edges.find(e=>e.source===s&&e.target===t&&e.kind===k);
+  const dom=g.edges.find(e=>e.kind==='domain'&&[e.source,e.target].sort().join()===[a.id,b.id].sort().join());
+  assert.deepEqual([...dom.domains].sort(),['a.test','shared.test']);assert.equal(dom.label,'same domain');assert.equal(dom.directed,false);
+  assert.equal(find(a.id,b.id,'wikilink').label,'references');
+  assert.equal(find(b.id,c.id,'wikilink').label,'calls');
+  assert.equal(find(c.id,d.id,'wikilink').label,'uses');
+  const ghost=g.nodes.find(n=>n.type==='unresolved'&&n.title==='No Such Page');
+  assert.equal(find(a.id,ghost.id,'wikilink').label,'unresolved link');
+  assert.equal(g.edges.find(e=>e.kind==='evidence'&&e.source===b.id).label,'cites evidence');
+  // Total edge count equals stored relationships: no invented links.
+  const directedCount=g.edges.filter(e=>e.directed).length;
+  const storedCount=[...stored.values()].reduce((sum,r)=>sum+r.w.length+r.e.length,0);
+  assert.ok(directedCount<=storedCount,`directed edges ${directedCount} <= stored refs ${storedCount}`);
+});
 test('token firewall retains Bash and MCP schemas, diagnostics, spill contents and unchanged short output',()=>{
   const common={vaultDir:personal,thresholdBytes:500,toolInput:{}};
   assert.deepEqual(filterToolOutput({...common,toolName:'Bash',toolResponse:{stdout:'ok',stderr:''}}),{modified:false,bytesBefore:2,bytesAfter:2,estTokensSaved:0,redactedCount:0});
@@ -172,12 +226,29 @@ test('loopback daemon serves assets, page APIs, telemetry, async ingest, lint an
   };
   try {
     assert.equal(daemon.server.address().address,'127.0.0.1');
-    assert.deepEqual(await api('/api/health'),{ok:true,localOnly:true,host:'127.0.0.1',port:daemon.port,pid:process.pid,version:'0.2.0'});
+    assert.equal((await fetch(daemon.url+'/api/brain/discover?q=')).status,400,'discover needs a query');
+    assert.equal((await fetch(daemon.url+'/api/brain/discover?q=docx')).status,200);
+    assert.deepEqual(await api('/api/health'),{ok:true,localOnly:true,host:'127.0.0.1',port:daemon.port,pid:process.pid,version:'0.3.0'});
     assert.equal((await api('/api/projects')).activeProjectId,getProjectId());
     assert.match(await (await fetch(daemon.url)).text(),/Local wiki/);assert.equal(await (await fetch(daemon.url+'/assets/main.css')).text(),'main{}');
     const p=await api('/api/page','POST',{scope:'personal',title:'API testcase',type:'knowledge',body:'OTP 778899 [[gmail-otp-fetch]]'});
     assert.ok(!p.rawMarkdown.includes('778899'));const item='/api/page?id='+encodeURIComponent(p.id);
     const page=await api(item);assert.ok(page.wikilinks.length);assert.ok(page.outlinks.length);
+    assert.equal(page.projectName,'Personal Vault');
+    for (const k of ['incomingEdges','outgoingEdges','sharedDomainEdges']) assert.ok(Array.isArray(page[k]),k);
+    assert.ok(page.outgoingEdges.length>0 && page.outgoingEdges.every(e=>e.kind==='wikilink' && typeof e.label==='string' && e.id && e.projectName));
+    assert.deepEqual(page.outgoingEdges.map(e=>e.id).sort(),[...page.outlinks].sort(),'outgoingEdges mirror outlinks');
+    const peerId=page.outgoingEdges[0].id;
+    if (!page.outgoingEdges[0].unresolved) {
+      const peer=await api('/api/page?id='+encodeURIComponent(peerId));
+      assert.ok(peer.incomingEdges.some(e=>e.id===p.id && e.kind==='wikilink'),'reverse edge appears as incoming');
+    }
+    const dp1=await api('/api/page','POST',{scope:'personal',title:'Domain one',type:'knowledge',body:'one',domains:['shared.test']});
+    const dp2=await api('/api/page','POST',{scope:'personal',title:'Domain two',type:'playbook',body:'two',domains:['shared.test']});
+    const dpage=await api('/api/page?id='+encodeURIComponent(dp1.id));
+    assert.ok(dpage.incomingEdges.every(e=>e.type==='index' && e.label==='indexes'),'only the stored Context Index link points in');
+    assert.deepEqual(dpage.outgoingEdges,[]);
+    assert.deepEqual(dpage.sharedDomainEdges.map(e=>[e.id,e.kind,e.label,e.detail]),[[dp2.id,'domain','same domain','shared.test']]);
     assert.ok((await api('/api/pages?vault=personal&type=knowledge&q=testcase')).pages.some(n=>n.id===p.id));
     assert.ok((await api('/api/graph?vault=personal&focus='+encodeURIComponent(p.id)+'&depth=1')).nodes.some(n=>n.id===p.id));
     assert.ok((await api('/api/search','POST',{query:'testcase'})).results.some(n=>n.id===p.id));

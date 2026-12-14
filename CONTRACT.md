@@ -134,7 +134,7 @@ updated_at: 2026-12-13T00:00:00Z
 - `drainQueue(db)` -> reads & processes pending queue events via `processEvent`, truncates/checkpoints processed lines.
 - `startDaemonServer({ port, projectDir, uiDir })` -> starts `127.0.0.1`-only HTTP server returning `{ server, port, url, close }`.
   - Endpoints:
-    - `GET /api/health` -> `{ ok: true, localOnly: true, host: '127.0.0.1', port, version: '0.2.0' }`
+    - `GET /api/health` -> `{ ok: true, localOnly: true, host: '127.0.0.1', port, version: '0.3.0' }`
     - `GET /api/projects` -> `{ projects, activeProjectId }`
     - `GET /api/stats?projectId=` -> telemetry + vault counts
     - `GET /api/graph?vault=all&focus=&depth=all&type=all&status=all` -> graph JSON
@@ -146,7 +146,19 @@ updated_at: 2026-12-13T00:00:00Z
     - `POST /api/ingest/event` -> enqueues event & triggers async drain, responds `202 { queued: true }` in <10ms
     - `POST /api/lint` -> runs `runLint` & returns report
     - `POST /api/export-skills` -> exports verified playbooks to Claude Code skills
+    - `GET /api/brain` -> read-only brain state: `{ enabled, version, briefMaxChars, skills, intentRules }`
+    - `GET /api/brain/discover?q=<topic>[&github=1][&limit=n]` -> `{ query, candidates, github: { queried, ok, error? } }` (curated catalog offline by default; `github=1` adds live GitHub search when curated matches are weak). Empty `q` -> 400.
+    - `POST /api/brain/attach` (`application/json` only) `{ query, includeGithub? }` -> `{ ok, attached, alreadyInstalled, added, skipped, skill, candidate, candidates, reason }` via `autoAttachSkill`. Empty `query` -> 400, non-JSON content type -> 415, download failure -> 502.
     - `GET /` and `GET /assets/*` -> serves `src/ui/index.html` and any local UI assets with zero external CDN dependencies.
+
+### `src/core/skills-registry.mjs` (v0.3.0 Auto-Skill Discovery & Attach)
+- `CURATED_CATALOG` -> frozen `[{ id, name, repo, path, skillName, tags, summary, trusted: true }]` pointing at verified public skill folders (obra/superpowers, mattpocock/skills, vercel-labs/agent-skills, anthropics/skills, affaan-m/ECC, garrytan/gstack, bmad-code-org/BMAD-METHOD).
+- `discoverCurated(query, { limit = 6, skillIndex })` -> synchronous, pure in-memory ranking by tag/name/summary token overlap; each candidate carries `score`, `installed`, `installedId`. Used by the brief (no network, no writes).
+- `discoverSkills(query, { fetchImpl = fetch, includeGithub = false, limit = 6 })` -> `{ query, candidates, github }`. With `includeGithub` and a weak curated top score (< `STRONG_MATCH_SCORE` = 4) or fewer than `limit` hits, queries `https://api.github.com/search/repositories?q=<query claude skill SKILL.md>&sort=stars&per_page=5` and appends safe `owner/repo` candidates (`trusted: false`, `source: 'github'`). Offline / rate-limited -> curated results with `github.ok === false`.
+- `autoAttachSkill(queryOrRef, { fetchImpl = fetch, includeGithub = true, maxFiles = 12 })` -> GitHub refs import directly; curated ids attach that entry; otherwise the top discovered candidate is attached via `importFromGithub` (redaction, injection screen, path confinement, `trust: untrusted`) unless already installed. Returns `{ attached, alreadyInstalled?, skill?, candidate, added, skipped, candidates, origin?, reason? }`.
+- Brain: `buildBrief` adds one advisory `suggest_skill: <id> (run onecontext_skill_attach or "onecontext skill auto <id>")` line when the prompt names a specialised domain (react, nextjs, playwright, pdf, docx, security, frontend, tdd, grilling, ...), no imported skill covers it and a strong curated match is not installed. Deterministic, offline, within the 1400-char cap.
+- CLI: `onecontext skill find "<query>" [--attach] [--offline] [--json]`, `onecontext skill auto "<query>" [--offline] [--json]`.
+- MCP: 6th tool `onecontext_skill_attach` `{ query, mode?: 'search'|'attach' = 'attach', includeGithub?: boolean = true }`.
 
 ---
 

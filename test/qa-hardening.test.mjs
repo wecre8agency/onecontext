@@ -152,7 +152,7 @@ test('MCP stdio: Content-Length framed clients get framed replies (split across 
     const nd = (await run(msgs.map((m) => JSON.stringify(m)).join('\r\n') + '\r\n', false)).toString().split('\n').filter(Boolean).map((l) => JSON.parse(l));
     assert.deepEqual(nd.map((r) => r.id), [1, 2]);
     const tools = JSON.parse((await run(JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'tools/list' }), false)).toString().trim()).result.tools; // no trailing newline at EOF
-    assert.equal(tools.length, 5);
+    assert.equal(tools.length, 6);
   } finally { e.cleanup(); }
 });
 
@@ -217,6 +217,11 @@ test('CLI: unknown flags exit 2; install reports failures honestly; uninstall of
   try {
     const bad = cli(['search', '--nonsense', 'foo'], e.env);
     assert.equal(bad.status, 2); assert.match(bad.stderr, /unknown option: --nonsense/);
+    // v0.3.0 skill discovery flags are registered (no network with --offline).
+    const offline = cli(['skill', 'find', 'pdf', '--offline', '--json'], e.env);
+    assert.equal(offline.status, 0, offline.stderr);
+    assert.equal(JSON.parse(offline.stdout).candidates[0].id, 'anthropic-pdf');
+    assert.ok(!/unknown option/.test(cli(['skill', 'find', '--attach', '--offline'], e.env).stderr));
     fs.writeFileSync(path.join(e.dirs.claude, 'settings.json'), '{bad json');
     const inst = cli(['install', '--no-daemon', '--only', 'claude'], e.env);
     assert.equal(inst.status, 1);

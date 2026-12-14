@@ -7,7 +7,7 @@ import {getOneContextHome,getPersonalVaultDir,getProjectVaultDir,projectRoot,reg
 import {ensureVault,seedStarterExamples,savePage,deletePage,readPageByPath,exportPlaybooksToClaudeSkills,vaultPath} from '../core/wiki.mjs';
 import {parseMarkdownPage} from '../core/markdown.mjs';
 import {redactText} from '../core/redactor.mjs';
-import {openIndexDb,syncAllVaults,syncVaultToDb,searchPages,buildGraph,getTelemetrySummary} from '../core/index-db.mjs';
+import {openIndexDb,syncAllVaults,syncVaultToDb,searchPages,buildGraph,getTelemetrySummary,projectNameFor} from '../core/index-db.mjs';
 import {runLint} from '../core/compiler.mjs';
 import {enqueueEvent,drainQueue} from './queue.mjs';
 
@@ -25,7 +25,7 @@ async function readBody(req) {
     return data;
   } catch {throw error(400,'Expected a JSON object');}
 }
-export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT || 41973),projectDir=projectRoot(),uiDir=fileURLToPath(new URL('../ui/',import.meta.url))}={}) {
+export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT || 41973),projectDir=projectRoot(),uiDir=fileURLToPath(new URL('../ui/',import.meta.url)),fetchImpl=globalThis.fetch}={}) {
   const active=registerProject(projectDir);
   const personal={vaultDir:getPersonalVaultDir(),scope:'personal',projectId:null};
   function projectVault(root) {
@@ -79,15 +79,22 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
         res.writeHead(200,{'content-type':mime[path.extname(file)] || 'application/octet-stream','x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-frame-options':'DENY','content-security-policy':csp,'cache-control':'no-store'});
         res.end(fs.readFileSync(file));return;
       }
-      if (method==='GET' && route==='/api/health') return json(200,{ok:true,localOnly:true,host:'127.0.0.1',port:ownPort,pid:process.pid,version:'0.2.0'});
+      if (method==='GET' && route==='/api/health') return json(200,{ok:true,localOnly:true,host:'127.0.0.1',port:ownPort,pid:process.pid,version:'0.3.0'});
       if (method==='GET' && route==='/api/brain') {
-        // Read-only: the brain and skills are local; importing (network) is CLI-only, never via the daemon.
+        // Read-only view. Network is used only by the explicit discover (?github=1) and attach routes below.
         const [brain,reg]=await Promise.all([import('../core/brain.mjs'),import('../core/skills-registry.mjs')]);
         const skills=reg.listSkills().map(s=>{
           const full=reg.getSkill(s.id) || s;
           return {id:s.id,name:s.name,description:s.description || '',source:s.source,origin:s.origin || null,trust:s.trust || null,manualOnly:!!s.manualOnly,intents:s.intents || [],markdown:String(full.markdown || '').slice(0,20000)};
         });
         return json(200,{enabled:brain.isBrainEnabled(),version:brain.BRAIN_VERSION,briefMaxChars:brain.BRIEF_MAX_CHARS,skills,intentRules:brain.describeIntentRules()});
+      }
+      if (method==='GET' && route==='/api/brain/discover') {
+        const query=String(q.q || '').trim();
+        if (!query) throw error(400,'q is required');
+        if (query.length>200) throw error(400,'q is too long');
+        const reg=await import('../core/skills-registry.mjs');
+        return json(200,await reg.discoverSkills(query,{fetchImpl,includeGithub:q.github==='1',limit:Number(q.limit) || 6}));
       }
       if (method==='GET' && route==='/api/projects') return json(200,{projects:listProjects(),activeProjectId:active.id});
       if (method==='GET' && route==='/api/stats') {
@@ -116,7 +123,18 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
         }
         const page=readPageByPath(row.file_path,meta);
         const graph=buildGraph(db,{focusId:page.id,depth:1});
-        return json(200,{...page,backlinks:graph.backlinks[page.id] || [],outlinks:graph.outlinks[page.id] || []});
+        // Relationship arrays are projections of the same truthful 1-hop graph: stored kinds + endpoint types only.
+        const byId=new Map(graph.nodes.map(n=>[n.id,n]));
+        const peer=(id,e)=>{
+          const n=byId.get(id) || {id};
+          return {id:n.id,title:n.title,type:n.type,status:n.status,scope:n.scope,projectName:n.projectName,unresolved:!!n.unresolved,kind:e.kind,label:e.label,detail:e.detail};
+        };
+        const directed=graph.edges.filter(e=>e.directed);
+        return json(200,{...page,backlinks:graph.backlinks[page.id] || [],outlinks:graph.outlinks[page.id] || [],
+          projectName:byId.get(page.id)?.projectName || projectNameFor(row.scope,row.project_id),
+          incomingEdges:directed.filter(e=>e.target===page.id).map(e=>peer(e.source,e)),
+          outgoingEdges:directed.filter(e=>e.source===page.id).map(e=>peer(e.target,e)),
+          sharedDomainEdges:graph.edges.filter(e=>e.kind==='domain' && (e.source===page.id || e.target===page.id)).map(e=>peer(e.source===page.id ? e.target : e.source,e))});
       }
       if (method==='POST') {
         const data=await readBody(req);
@@ -124,6 +142,19 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
           enqueueEvent(data);json(202,{queued:true});scheduleDrain();return;
         }
         if (route==='/api/search') return json(200,{results:searchPages(db,data)});
+        if (route==='/api/brain/attach') {
+          // Downloads only from GitHub, only on this explicit local request; JSON content-type forces a CORS preflight.
+          if (!/^application\/json\b/i.test(String(req.headers['content-type'] || ''))) throw error(415,'Expected application/json');
+          const query=typeof data.query==='string' ? data.query.trim() : '';
+          if (!query) throw error(400,'query is required');
+          if (query.length>300) throw error(400,'query is too long');
+          const reg=await import('../core/skills-registry.mjs');
+          let r;
+          try {r=await reg.autoAttachSkill(query,{fetchImpl,includeGithub:data.includeGithub!==false});}
+          catch(e) {throw error(502,'Attach failed: '+(e?.message || e));}
+          const skill=r.skill ? {id:r.skill.id,name:r.skill.name,description:r.skill.description || '',origin:r.skill.origin || null,trust:r.skill.trust || null} : null;
+          return json(200,{ok:true,attached:r.attached,alreadyInstalled:!!r.alreadyInstalled,added:r.added || [],skipped:r.skipped || [],skill,candidate:r.candidate || null,candidates:r.candidates || [],reason:r.reason || null});
+        }
         if (route==='/api/lint') return json(200,runLint(db,{projectDir:data.projectDir || projectDir}));
         if (route==='/api/page') {
           const parsed=typeof data.rawMarkdown==='string' ? parseMarkdownPage(data.rawMarkdown) : {};

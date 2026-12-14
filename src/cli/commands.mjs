@@ -1,5 +1,5 @@
 // OneContext CLI. Core modules are imported lazily so `help` and `install-plugin`
-// work even before the vault exists. Zero dependencies, zero network.
+// work even before the vault exists. Zero dependencies. Network only for `skill add|find|auto`.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -12,7 +12,7 @@ import { cmdInstall as runInstall, cmdUninstall as runUninstall } from './instal
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(HERE, '..', '..');
 const DEFAULT_PORT = 41973;
-const VERSION = '0.2.0';
+const VERSION = '0.3.0';
 
 const home = () => path.resolve(process.env.ONECONTEXT_HOME || path.join(os.homedir(), '.onecontext'));
 const personalDir = () => path.join(home(), 'personal');
@@ -74,6 +74,7 @@ function makeIo(io = {}) {
   return {
     out: io.out || ((s) => process.stdout.write(s + '\n')),
     err: io.err || ((s) => process.stderr.write(s + '\n')),
+    fetchImpl: typeof io.fetchImpl === 'function' ? io.fetchImpl : globalThis.fetch,
   };
 }
 
@@ -87,7 +88,7 @@ Usage: onecontext <command> [options]
   mcp                              Run the local stdio MCP server (recall/read/teach/lint tools)
   init [dir]                       Create personal + project vaults with starter pages
   daemon start|stop|status         Run the 127.0.0.1-only server (UI + API)
-  open                             Print the local UI URL
+  graph|ui|open [--no-browser]     Start daemon if needed and open the local Knowledge Graph UI
   install-plugin [--apply]         Claude-only: load the Claude Code plugin (like install --only claude, via plugin marketplace)
   teach --title T --steps "a; b"   Save a playbook/knowledge page
         [--domains d1,d2] [--triggers t1,t2] [--tools x,y] [--tags a,b] [--gotchas "g1; g2"]
@@ -101,6 +102,10 @@ Usage: onecontext <command> [options]
   skill list [--json]              Built-in + imported micro-skills
   skill add <owner/repo[/path]|url> [--ref main] [--skill name]
                                    Import SKILL.md files from GitHub (redacted, screened, tagged untrusted)
+  skill find "<query>" [--attach] [--offline] [--limit n] [--json]
+                                   Find skills in the curated catalog (+ GitHub search unless --offline); --attach installs the best match
+  skill auto "<query>|<id>|owner/repo" [--offline] [--json]
+                                   Auto-discover and attach the best matching skill (same safety screen as skill add)
   skill remove <id> | skill reindex
   brain status [--json] | brain enable | brain disable
 
@@ -219,10 +224,29 @@ async function cmdDaemon(args, { out, err }) {
   return 2;
 }
 
-async function cmdOpen(_args, { out }) {
-  const h = await daemonHealth();
-  out(h ? `http://127.0.0.1:${h.port}` : 'daemon is not running. Start it with: onecontext daemon start');
-  return h ? 0 : 1;
+function openBrowser(url) {
+  if (process.env.ONECONTEXT_NO_BROWSER === '1') return false;
+  const cmd = process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'cmd' : 'xdg-open';
+  const args = process.platform === 'win32' ? ['/c', 'start', '', url] : [url];
+  try {
+    const child = spawn(cmd, args, { detached: true, stdio: 'ignore' });
+    child.unref();
+    return true;
+  } catch { return false; }
+}
+
+async function cmdOpen(args, { out, err }) {
+  let h = await daemonHealth();
+  if (!h) {
+    const rc = await cmdDaemon({ positionals: ['start'], values: {} }, { out: () => {}, err });
+    if (rc !== 0) return rc;
+    h = await daemonHealth();
+  }
+  if (!h) { err('daemon did not start'); return 1; }
+  const url = `http://127.0.0.1:${h.port}`;
+  if (!args?.values?.['no-browser']) openBrowser(url);
+  out(url);
+  return 0;
 }
 
 async function cmdInstallPlugin(args, { out, err }) {
@@ -437,7 +461,22 @@ async function cmdBrief(args, { out, err }) {
   return 0;
 }
 
-async function cmdSkill(args, { out, err }) {
+function printCandidates(out, candidates) {
+  for (const c of candidates) {
+    const tag = c.installed ? 'installed' : c.trusted ? 'curated' : 'github, untrusted';
+    out(`${c.id.padEnd(42)} ${`${c.repo}${c.path ? '/' + c.path : ''}`}  [${tag}]${c.stars ? `  ★${c.stars}` : ''}`);
+    if (c.summary) out(`${''.padEnd(42)} ${c.summary}`);
+  }
+}
+function printAttach(out, r) {
+  if (r.alreadyInstalled) out(`already attached: ${r.skill?.id || r.candidate?.installedId}  (${r.candidate?.repo})`);
+  else if (r.attached) out(`attached ${r.added.length} skill(s) from ${r.origin} (tagged untrusted)`);
+  else out(r.reason ? `nothing attached: ${r.reason}` : `nothing attached from ${r.origin || r.candidate?.repo || 'GitHub'}`);
+  (r.added || []).forEach((s) => out(`  + ${s.id}  ${s.from}`));
+  (r.skipped || []).forEach((s) => out(`  - skipped ${s.path}: ${s.reason}`));
+}
+
+async function cmdSkill(args, { out, err, fetchImpl }) {
   const [sub = 'list', ...rest] = args.positionals;
   const reg = await core('core/skills-registry.mjs');
   if (sub === 'list') {
@@ -457,11 +496,39 @@ async function cmdSkill(args, { out, err }) {
     r.skipped.forEach((s) => out(`  - skipped ${s.path}: ${s.reason}`));
     return r.imported.length ? 0 : 1;
   }
+  if (sub === 'find' || sub === 'auto') {
+    const query = rest.join(' ').trim();
+    if (!query) { err(`skill ${sub} needs a query, e.g. onecontext skill ${sub} "react"`); return 2; }
+    const includeGithub = !args.values.offline;
+    if (sub === 'auto' || args.values.attach) {
+      const r = await reg.autoAttachSkill(query, { fetchImpl, includeGithub });
+      const code = r.attached || r.alreadyInstalled ? 0 : 1;
+      if (args.values.json) { out(JSON.stringify({ ...r, skill: r.skill ? { id: r.skill.id, name: r.skill.name, origin: r.skill.origin, description: r.skill.description } : undefined }, null, 2)); return code; }
+      printAttach(out, r);
+      return code;
+    }
+    const r = await reg.discoverSkills(query, { fetchImpl, includeGithub, limit: Number(args.values.limit) || 6 });
+    if (args.values.json) { out(JSON.stringify(r, null, 2)); return 0; }
+    if (!r.candidates.length) out('no matching skills');
+    printCandidates(out, r.candidates);
+    if (r.github.queried && !r.github.ok) out(`(GitHub search unavailable: ${r.github.error}; showing curated results)`);
+    if (r.candidates.some((c) => !c.installed)) out(`attach with: onecontext skill auto ${r.candidates.find((c) => !c.installed).id}`);
+    return 0;
+  }
   if (sub === 'remove') {
     if (!rest[0]) { err('skill remove needs an id (see: onecontext skill list)'); return 2; }
     try { out(`removed ${reg.removeSkill(rest[0]).removed}`); return 0; } catch (e) { err(e.message); return 1; }
   }
   if (sub === 'reindex') { const idx = reg.rebuildIndex(); out(`indexed ${idx.skills.length} skill(s) · ${path.join(reg.skillsHome(), 'index.json')}`); return 0; }
+  // Shorthand: `onecontext skill "react"` auto-discovers and attaches directly
+  if (sub && !sub.startsWith('-')) {
+    const query = [sub, ...rest].join(' ').trim();
+    const r = await reg.autoAttachSkill(query, { fetchImpl, includeGithub: !args.values.offline });
+    const code = r.attached || r.alreadyInstalled ? 0 : 1;
+    if (args.values.json) { out(JSON.stringify({ ...r, skill: r.skill ? { id: r.skill.id, name: r.skill.name, origin: r.skill.origin, description: r.skill.description } : undefined }, null, 2)); return code; }
+    printAttach(out, r);
+    return code;
+  }
   err(`unknown skill command: ${sub}`);
   return 2;
 }
@@ -510,7 +577,8 @@ const OPTIONS = {
   domain: { type: 'string' }, limit: { type: 'string' }, to: { type: 'string' }, port: { type: 'string' },
   user: { type: 'boolean' }, json: { type: 'boolean' }, apply: { type: 'boolean' }, 'dry-run': { type: 'boolean' },
   only: { type: 'string' }, project: { type: 'string' }, 'no-daemon': { type: 'boolean' }, ref: { type: 'string' }, skill: { type: 'string' },
-  'no-seed': { type: 'boolean' }, quiet: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
+  'no-seed': { type: 'boolean' }, quiet: { type: 'boolean' }, attach: { type: 'boolean' }, offline: { type: 'boolean' }, 'no-browser': { type: 'boolean' },
+  help: { type: 'boolean', short: 'h' },
 };
 
 export async function main(argv = process.argv.slice(2), ioOverride) {
@@ -523,7 +591,9 @@ export async function main(argv = process.argv.slice(2), ioOverride) {
   args = { ...args, positionals: rest };
   if (!cmd || cmd === 'help' || args.values.help) { io.out(HELP); return 0; }
   const table = {
-    init: cmdInit, install: cmdInstall, uninstall: cmdUninstall, mcp: cmdMcp, daemon: cmdDaemon, open: cmdOpen, 'install-plugin': cmdInstallPlugin, teach: cmdTeach,
+    init: cmdInit, install: cmdInstall, uninstall: cmdUninstall, mcp: cmdMcp, daemon: cmdDaemon,
+    open: cmdOpen, graph: cmdOpen, ui: cmdOpen,
+    'install-plugin': cmdInstallPlugin, teach: cmdTeach,
     search: cmdSearch, lint: cmdLint, status: cmdStatus, 'export-skills': cmdExportSkills,
     brief: cmdBrief, skill: cmdSkill, skills: cmdSkill, brain: cmdBrain,
   };
