@@ -333,7 +333,7 @@
     width: 100%;
     max-width: 960px;
     margin: 26px auto 0;
-    padding: 0 0 36px;
+    padding: 0;
   }
   .flow-frame {
     position: relative;
@@ -393,6 +393,52 @@
     background: var(--ink);
     color: #ffffff;
     font-weight: 500;
+  }
+
+  /* Subtle Home-Page Evolution Strip (grounded cleanly at the base of the hero) */
+  .hero-evo {
+    margin: 26px auto 0;
+    padding: 20px 0 22px;
+    max-width: 960px;
+    border-top: 1px dashed var(--line-strong);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .hero-evo-img {
+    display: block;
+    width: 100%;
+    max-width: 340px;
+    height: auto;
+    mix-blend-mode: multiply;
+    opacity: 0.62;
+    transition: opacity 220ms ease;
+  }
+  .hero-evo:hover .hero-evo-img { opacity: 0.94; }
+  .hero-evo-cap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.03em;
+    color: var(--faint);
+  }
+  .hero-evo-cap s {
+    color: var(--display-muted);
+    text-decoration-color: rgba(190, 18, 60, 0.45);
+  }
+  .hero-evo-cap b {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .hero-evo-cap em {
+    font-style: normal;
+    color: var(--saved);
+    font-weight: 600;
   }
 
   /* ================= WORKS WITH STRIP (EXACT SELECTA LOGO BAR GEOMETRY) ================= */
@@ -829,48 +875,6 @@
     background: #ffffff;
   }
 
-  /* ================= EVOLUTION OF BUILDERS FOOTER PIECE ================= */
-  .evo-stage {
-    padding: 54px 28px 44px;
-    background: #ffffff;
-    border-bottom: 1px solid var(--line);
-    text-align: center;
-  }
-  .evo-img {
-    display: block;
-    width: 100%;
-    max-width: 720px;
-    height: auto;
-    margin: 0 auto 24px;
-    mix-blend-mode: multiply;
-  }
-  .evo-strike {
-    display: block;
-    font-family: Georgia, "Times New Roman", serif;
-    font-size: 14.5px;
-    color: var(--display-muted);
-    text-decoration: line-through;
-    text-decoration-color: rgba(190, 18, 60, 0.55);
-    margin-bottom: 6px;
-  }
-  .evo-punch {
-    margin: 0 auto 8px;
-    max-width: 560px;
-    font-size: clamp(18px, 2.4vw, 24px);
-    font-weight: 600;
-    letter-spacing: -0.03em;
-    color: var(--ink);
-  }
-  .evo-punch span { color: var(--saved); }
-  .evo-sub {
-    margin: 0;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--faint);
-  }
-
   /* ================= HALFTONE DOTTED-MATRIX FOOTER (ONECONTEXT SAVES TOKENS) ================= */
   .dot-footer {
     background: #ffffff;
@@ -1026,6 +1030,16 @@
           <button id="tOff" type="button" aria-pressed="false">Raw AI</button>
         </div>
         <span class="ht-chip saved" id="rightChip"><b id="rightVal">371 tok</b> <span id="rightSub">−98.5% saved</span></span>
+      </div>
+    </div>
+
+    <!-- Subtle Home-Page Evolution Strip (Ape -> Hunched Coder -> Upright Agent Builder) -->
+    <div class="hero-evo">
+      <img class="hero-evo-img" src="evolution.png" alt="Subtle silhouette evolution from hunched coder at a desk to an upright builder effortlessly directing an AI agent" width="1300" height="468" />
+      <div class="hero-evo-cap">
+        <s>something, somewhere went terribly wrong</s>
+        <span>→</span>
+        <span>then <em>OneContext</em> put your agents to work. <b>Ship upright.</b></span>
       </div>
     </div>
   </section>
@@ -1222,14 +1236,8 @@
     <span class="pin bl"></span><span class="pin br"></span>
   </div>
 
-  <!-- EVOLUTION + DOTTED-MATRIX HALFTONE FOOTER ("ONECONTEXT SAVES TOKENS") -->
+  <!-- DOTTED-MATRIX HALFTONE FOOTER ("ONECONTEXT SAVES TOKENS") -->
   <footer class="dot-footer">
-    <div class="evo-stage">
-      <img class="evo-img" src="evolution.png" alt="Evolution silhouette from hunched coder at a desk to an upright confident builder effortlessly directing an AI agent" width="1300" height="468" />
-      <span class="evo-strike">Something, somewhere went terribly wrong.</span>
-      <p class="evo-punch">Then <span>OneContext</span> put your AI agents to work.</p>
-      <p class="evo-sub">Teach once · Save up to 99% tokens · Ship upright</p>
-    </div>
     <div class="dot-stage" id="dotStage">
       <canvas id="dotCanvas" aria-label="OneContext saves tokens dot-matrix visualization"></canvas>
       <div class="dot-hud">
