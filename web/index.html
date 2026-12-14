@@ -327,52 +327,56 @@
   }
   .cli-copy:hover { border-color: var(--ink); background: #ffffff; }
 
-  /* Hero Halftone 3D Ring + Token Compression Stage */
+  /* Hero Streamline Flow Stage (Clean Left Chaos -> Center OneContext -> Right Saved Output) */
   .halftone-stage {
     position: relative;
     width: 100%;
-    height: 310px;
-    margin-top: 8px;
+    max-width: 960px;
+    margin: 26px auto 0;
+    padding: 0 0 36px;
   }
-  .halftone-stage canvas {
+  .flow-frame {
+    position: relative;
+    width: 100%;
+    height: 224px;
+    background: rgba(255, 255, 255, 0.78);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .flow-frame canvas {
     display: block;
     width: 100%;
-    height: 310px;
+    height: 224px;
   }
   .hero-telemetry {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 14px;
+    margin-top: 14px;
     display: flex;
     justify-content: space-between;
     align-items: center;
     flex-wrap: wrap;
     gap: 10px;
-    padding: 0 12px;
-    pointer-events: none;
   }
   .ht-chip {
-    pointer-events: auto;
     display: inline-flex;
     align-items: center;
     gap: 8px;
     padding: 5px 10px;
-    background: rgba(255, 255, 255, 0.92);
-    backdrop-filter: blur(8px);
+    background: #ffffff;
     border: 1px solid var(--line);
-    border-radius: 4px;
+    border-radius: 5px;
     font-family: var(--font-mono);
     font-size: 10.5px;
     color: var(--muted);
   }
   .ht-chip b { color: var(--ink); font-weight: 600; }
-  .ht-chip.saved { border-color: var(--saved-line); background: rgba(236, 253, 245, 0.94); color: var(--saved); }
+  .ht-chip.saved { border-color: var(--saved-line); background: var(--saved-bg); color: var(--saved); }
   .ht-chip.saved b { color: var(--saved); }
+  .ht-chip.raw { border-color: var(--raw-line); background: var(--raw-bg); color: var(--raw); }
+  .ht-chip.raw b { color: var(--raw); }
   .ht-toggle {
-    pointer-events: auto;
     display: inline-flex;
-    background: rgba(255, 255, 255, 0.94);
+    background: #ffffff;
     border: 1px solid var(--line-strong);
     border-radius: 5px;
     padding: 2px;
@@ -381,7 +385,7 @@
     font-size: 10.5px;
   }
   .ht-toggle button {
-    padding: 4px 10px;
+    padding: 5px 11px;
     border-radius: 3px;
     color: var(--muted);
   }
@@ -809,6 +813,48 @@
     background: #ffffff;
   }
 
+  /* ================= EVOLUTION OF BUILDERS FOOTER PIECE ================= */
+  .evo-stage {
+    padding: 54px 28px 44px;
+    background: #ffffff;
+    border-bottom: 1px solid var(--line);
+    text-align: center;
+  }
+  .evo-img {
+    display: block;
+    width: 100%;
+    max-width: 720px;
+    height: auto;
+    margin: 0 auto 24px;
+    mix-blend-mode: multiply;
+  }
+  .evo-strike {
+    display: block;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 14.5px;
+    color: var(--display-muted);
+    text-decoration: line-through;
+    text-decoration-color: rgba(190, 18, 60, 0.55);
+    margin-bottom: 6px;
+  }
+  .evo-punch {
+    margin: 0 auto 8px;
+    max-width: 560px;
+    font-size: clamp(18px, 2.4vw, 24px);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    color: var(--ink);
+  }
+  .evo-punch span { color: var(--saved); }
+  .evo-sub {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+
   /* ================= HALFTONE DOTTED-MATRIX FOOTER (ONECONTEXT SAVES TOKENS) ================= */
   .dot-footer {
     background: #ffffff;
@@ -896,14 +942,9 @@
     .nav-inner { padding: 0 16px; }
     .nav-mid { display: none; }
     .hero { padding: 48px 16px 0; }
-    .halftone-stage { height: auto; }
-    .halftone-stage canvas { height: 196px; }
-    .hero-telemetry {
-      position: static;
-      padding: 10px 0 16px;
-      justify-content: center;
-      gap: 8px;
-    }
+    .halftone-stage { padding-bottom: 24px; }
+    .flow-frame, .flow-frame canvas { height: 210px; }
+    .hero-telemetry { justify-content: center; gap: 8px; }
     .sec-pad, .how-head { padding: 44px 18px 24px; }
     .b-card, .map-pane, .detail-pane, .p-card { padding: 22px 18px; }
     .dot-stage, .dot-stage canvas { height: 210px; }
@@ -958,16 +999,18 @@
       </div>
     </div>
 
-    <!-- Monumental Dithered Halftone 3D Ring + Token Savings Telemetry -->
+    <!-- Crystal-Clear Minimal Streamline Flow (Noisy Input -> OneContext -> Clean AI Signal) -->
     <div class="halftone-stage" id="heroStage">
-      <canvas id="heroCanvas" aria-label="Halftone dithered ring showing OneContext compressing chaotic tokens into clean output"></canvas>
+      <div class="flow-frame">
+        <canvas id="heroCanvas" aria-label="Minimal streamline animation showing 24,375 noisy input tokens compressed by OneContext into 371 clean tokens sent to your AI"></canvas>
+      </div>
       <div class="hero-telemetry">
-        <span class="ht-chip">RAW IN <b id="leftVal">46,938 tok</b></span>
+        <span class="ht-chip">WITHOUT OC <b id="leftVal">24,375 tok</b></span>
         <div class="ht-toggle" role="group" aria-label="Simulation mode">
           <button id="tOn" class="on" type="button" aria-pressed="true">With OneContext</button>
           <button id="tOff" type="button" aria-pressed="false">Raw AI</button>
         </div>
-        <span class="ht-chip saved" id="rightChip"><b id="rightVal">371 tok</b> <span id="rightSub">−99.1% saved</span></span>
+        <span class="ht-chip saved" id="rightChip"><b id="rightVal">371 tok</b> <span id="rightSub">−98.5% saved</span></span>
       </div>
     </div>
   </section>
@@ -1170,8 +1213,14 @@
     <span class="pin bl"></span><span class="pin br"></span>
   </div>
 
-  <!-- DOTTED-MATRIX HALFTONE FOOTER ("ONECONTEXT SAVES TOKENS") -->
+  <!-- EVOLUTION + DOTTED-MATRIX HALFTONE FOOTER ("ONECONTEXT SAVES TOKENS") -->
   <footer class="dot-footer">
+    <div class="evo-stage">
+      <img class="evo-img" src="evolution.png" alt="Evolution silhouette from hunched coder at a desk to an upright confident builder effortlessly directing an AI agent" width="1300" height="468" />
+      <span class="evo-strike">Something, somewhere went terribly wrong.</span>
+      <p class="evo-punch">Then <span>OneContext</span> put your AI agents to work.</p>
+      <p class="evo-sub">Teach once · Save up to 99% tokens · Ship upright</p>
+    </div>
     <div class="dot-stage" id="dotStage">
       <canvas id="dotCanvas" aria-label="OneContext saves tokens dot-matrix visualization"></canvas>
       <div class="dot-hud">
@@ -1204,178 +1253,225 @@
 const dpr = Math.min(window.devicePixelRatio || 1, 2);
 const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/* ================= 1. HERO HALFTONE 3D SCULPTURAL RING + TOKEN TELEMETRY ================= */
-(function initHeroHalftone() {
+/* ================= 1. CRYSTAL-CLEAR HORIZONTAL STREAMLINE (CHAOS -> ONECONTEXT -> CLEAN SIGNAL) ================= */
+(function initHeroStreamline() {
   const stage = document.getElementById('heroStage');
   const cv = document.getElementById('heroCanvas');
   if (!stage || !cv) return;
   const ctx = cv.getContext('2d');
 
-  let W = 1040, H = 310;
+  let W = 960, H = 224;
   let streamlined = true;
   let tick = 0;
   let rafId = null;
   let visible = true;
 
-  // Deterministic Bayer-like 4x4 threshold matrix for authentic print halftone dithering
-  const BAYER = [
-    [0, 8, 2, 10],
-    [12, 4, 14, 6],
-    [3, 11, 1, 9],
-    [15, 7, 13, 5]
-  ];
-
-  // Scattered raw-token particles flowing into the halftone arch
-  const rawDots = [];
-  for (let i = 0; i < 64; i++) {
-    rawDots.push({
+  // Chaotic input tokens rushing from left cards -> filtered at center OneContext -> clean thin beam right
+  const particles = [];
+  for (let i = 0; i < 96; i++) {
+    particles.push({
       t: Math.random(),
       lane: (Math.random() - 0.5) * 2,
-      speed: 0.0038 + Math.random() * 0.0055,
-      r: 1.2 + Math.random() * 1.4
+      speed: 0.0036 + Math.random() * 0.0052,
+      r: 1.4 + Math.random() * 1.4,
+      keep: i % 10 === 0
     });
   }
 
   function resizeHero() {
     const r = cv.getBoundingClientRect();
     W = Math.max(300, Math.round(r.width));
-    H = Math.round(r.height || 310);
+    H = Math.round(r.height || 224);
     cv.width = W * dpr;
     cv.height = H * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     drawHero(false);
   }
 
+  function drawRoundedRect(x, y, w, h, r) {
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(x, y, w, h, r);
+    else ctx.rect(x, y, w, h);
+  }
+
   function drawHero(advance) {
     if (advance) tick++;
     ctx.clearRect(0, 0, W, H);
 
-    // Rising monumental halftone 3D torus arch (Selecta chrome-matte halftone shading)
+    const compact = W < 620;
     const cx = W * 0.5;
-    const cy = H * (W < 540 ? 1.14 : 1.18);
-    const majorR = Math.min(W * (W < 540 ? 0.37 : 0.35), H * 0.92);
-    const tubeR = Math.max(34, Math.min(78, majorR * 0.245));
-    const step = W < 540 ? 4.4 : 4.2;
-    const phase = tick * 0.014;
+    const cy = H * 0.5;
 
-    for (let y = 14; y < H; y += step) {
-      for (let x = Math.max(10, cx - majorR - tubeR - 46); x < Math.min(W - 10, cx + majorR + tubeR + 46); x += step) {
-        const dx = x - cx;
-        const dy = (y - cy) * 1.16; // perspective tilt like Selecta's arch
-        const dist = Math.hypot(dx, dy);
-        const signed = dist - majorR; // negative = inner face, positive = outer face
-        const tubeDist = Math.abs(signed);
+    // Layout geometry: Left noisy source cards | Center OneContext monolith | Right clean AI output card
+    const cardW = compact ? Math.min(106, W * 0.28) : 178;
+    const midW = compact ? 76 : 124;
+    const midH = compact ? 104 : 132;
+    const leftX = compact ? 10 : 26;
+    const rightX = W - cardW - (compact ? 10 : 26);
+    const streamStart = leftX + cardW + 4;
+    const streamEnd = rightX - 4;
+    const midL = cx - midW / 2;
+    const midR = cx + midW / 2;
 
-        const haloLimit = streamlined ? tubeR * 1.62 : tubeR * 2.05;
-        if (tubeDist > haloLimit) continue;
+    // 1. Subtle horizontal guide rails connecting left -> center -> right
+    ctx.save();
+    ctx.setLineDash([3, 4]);
+    ctx.lineWidth = 1;
+    // Left 3 noisy input feeds converging to center monolith
+    const leftYs = [cy - 42, cy + 8, cy + 58];
+    const streamCy = cy + 8;
+    leftYs.forEach((ly) => {
+      ctx.strokeStyle = 'rgba(190, 18, 60, 0.22)';
+      ctx.beginPath();
+      ctx.moveTo(streamStart, ly);
+      ctx.bezierCurveTo(streamStart + (midL - streamStart) * 0.55, ly, midL - 28, streamCy, midL, streamCy);
+      ctx.stroke();
+    });
+    // Right output channel (single laser emerald line when OneContext ON, 3 red noisy lanes when Raw AI)
+    if (streamlined) {
+      ctx.strokeStyle = 'rgba(4, 120, 87, 0.45)';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(midR, streamCy);
+      ctx.lineTo(streamEnd, streamCy);
+      ctx.stroke();
+    } else {
+      leftYs.forEach((ry) => {
+        ctx.strokeStyle = 'rgba(190, 18, 60, 0.30)';
+        ctx.beginPath();
+        ctx.moveTo(midR, streamCy);
+        ctx.bezierCurveTo(midR + 28, streamCy, streamEnd - (streamEnd - midR) * 0.55, ry, streamEnd, ry);
+        ctx.stroke();
+      });
+    }
+    ctx.restore();
 
-        const angle = Math.atan2(dy, dx);
-        const u = signed / tubeR; // [-1, 1] across tube cross-section
+    // 2. Flowing token stream particles (chaos on left -> absorbed at center -> razor-thin calm stream on right)
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      if (advance) p.t = (p.t + p.speed) % 1;
+      if (streamlined && p.t > 0.5 && !p.keep) continue;
 
-        let ink = 0;
-        if (tubeDist <= tubeR) {
-          // 3D normal of torus cross-section + brushed specular highlight band
-          const nz = Math.sqrt(Math.max(0, 1 - u * u));
-          const nr = u;
-          const nx = nr * Math.cos(angle);
-          const ny = nr * Math.sin(angle);
-          // Key light from upper-left-front; high ink = dark shadow, low ink = bright specular highlight
-          const diffuse = nx * -0.35 + ny * -0.62 + nz * 0.70;
-          // Brushed specular streak curving along the upper-inner crest (leaves crisp white halftone gleam!)
-          const specCrest = Math.exp(-Math.pow((u + 0.24) * 3.1, 2)) * Math.max(0, -Math.sin(angle));
-          // Subtle diagonal groove ribs around ring
-          const rib = Math.sin(angle * 10 + u * 4.5 + phase) * 0.09;
-          // Deep dark upper-outer rim and lower-inner shadow, bright silver crest
-          const darkCore = 0.88 - diffuse * 0.42 - specCrest * 0.56 + (u > 0.15 ? 0.16 : 0) + rib;
-          ink = Math.max(0.06, Math.min(0.98, streamlined ? darkCore : darkCore * 0.74));
-        } else {
-          // Fine print-spray halftone mist fading around the ring
-          const fade = 1 - (tubeDist - tubeR) / (haloLimit - tubeR);
-          const spray = Math.sin(x * 0.43 + y * 0.61 + phase * 0.7) * 0.5 + 0.5;
-          const outerBoost = signed > 0 ? 1.15 : 0.65;
-          ink = fade * fade * spray * outerBoost * (streamlined ? 0.34 : 0.56);
-        }
+      const x = streamStart + p.t * (streamEnd - streamStart);
+      let y;
+      if (p.t < 0.5) {
+        const u = p.t / 0.5;
+        const spread = 56 * (1 - u * 0.72);
+        y = streamCy + p.lane * spread + Math.sin(tick * 0.05 + i) * (compact ? 2 : 3.5);
+      } else {
+        const u = (p.t - 0.5) / 0.5;
+        const spread = streamlined ? (4 * (1 - u * 0.7)) : (56 * (0.28 + u * 0.72));
+        y = streamCy + p.lane * spread;
+      }
+      const alpha = Math.sin(p.t * Math.PI) * 0.88;
+      ctx.beginPath();
+      ctx.arc(x, y, streamlined && p.t > 0.5 ? 2.4 : p.r, 0, Math.PI * 2);
+      if (p.t > 0.5 && streamlined) {
+        ctx.fillStyle = `rgba(5, 150, 105, ${alpha.toFixed(2)})`;
+      } else if (!streamlined && p.t > 0.45) {
+        ctx.fillStyle = `rgba(190, 18, 60, ${(alpha * 0.75).toFixed(2)})`;
+      } else {
+        ctx.fillStyle = `rgba(190, 18, 60, ${(alpha * 0.55).toFixed(2)})`;
+      }
+      ctx.fill();
+    }
 
-        const bx = Math.floor(x / step) & 3;
-        const by = Math.floor(y / step) & 3;
-        const threshold = (BAYER[by][bx] + 0.5) / 16;
+    // 3. LEFT CARDS: 3 plain-English noisy sources
+    const sources = compact
+      ? [{ t: '45KB log', tok: '11.2k' }, { t: '12 files', tok: '12.2k' }, { t: 'OTP steps', tok: '842' }]
+      : [{ t: '45 KB test log', tok: '11,281' }, { t: '12 files re-read', tok: '12,252' }, { t: 'Re-typed steps', tok: '842' }];
 
-        if (ink > threshold * 0.94) {
-          const dotR = 0.52 + ink * (W < 540 ? 1.12 : 1.32);
-          const alpha = Math.min(0.94, 0.24 + ink * 0.72);
-          ctx.fillStyle = streamlined
-            ? `rgba(10, 10, 11, ${alpha.toFixed(2)})`
-            : `rgba(190, 18, 60, ${(alpha * 0.54).toFixed(2)})`;
+    ctx.save();
+    ctx.font = `600 ${compact ? 9 : 10}px ui-monospace, SF Mono, Menlo, monospace`;
+    ctx.fillStyle = '#be123c';
+    ctx.textAlign = 'left';
+    ctx.fillText(compact ? 'RAW INPUT' : 'NOISY SESSION INPUT', leftX, 24);
+
+    sources.forEach((s, idx) => {
+      const sy = leftYs[idx] - 20;
+      drawRoundedRect(leftX, sy, cardW, 40, 6);
+      ctx.fillStyle = streamlined ? '#fafafa' : '#fff1f2';
+      ctx.fill();
+      ctx.strokeStyle = streamlined ? '#e4e4e7' : '#fecdd3';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.font = `600 ${compact ? 10 : 11.5}px -apple-system, Inter, sans-serif`;
+      ctx.fillStyle = streamlined ? '#52525b' : '#0a0a0b';
+      ctx.textAlign = 'left';
+      ctx.fillText(s.t, leftX + 10, sy + 17);
+
+      ctx.font = `500 ${compact ? 9 : 10}px ui-monospace, SF Mono, Menlo, monospace`;
+      ctx.fillStyle = '#be123c';
+      ctx.fillText(`${s.tok} tok`, leftX + 10, sy + 32);
+    });
+
+    // 4. CENTER MONOLITH: ONECONTEXT LOCAL FILTER
+    drawRoundedRect(midL, streamCy - midH / 2, midW, midH, 8);
+    ctx.fillStyle = streamlined ? '#0a0a0b' : '#ffffff';
+    ctx.fill();
+    ctx.strokeStyle = streamlined ? '#0a0a0b' : '#fecdd3';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    // Subtle crisp halftone corner stipples inside center dark monolith
+    if (streamlined) {
+      for (let gx = midL + 10; gx < midR - 8; gx += 7) {
+        for (let gy = streamCy - midH / 2 + 10; gy < streamCy - midH / 2 + 26; gy += 7) {
+          ctx.fillStyle = 'rgba(255,255,255,0.14)';
           ctx.beginPath();
-          ctx.arc(x, y, dotR, 0, Math.PI * 2);
+          ctx.arc(gx, gy, 1, 0, Math.PI * 2);
           ctx.fill();
         }
       }
     }
 
-    // Reclaimed token dots curving cleanly into the halftone arch
-    for (let i = 0; i < rawDots.length; i++) {
-      const p = rawDots[i];
-      if (advance) p.t = (p.t + p.speed) % 1;
-      const startX = W * 0.04 + (i % 5) * 14;
-      const startY = H * 0.20 + (p.lane * 0.5 + 0.5) * (H * 0.56);
-      const endX = streamlined ? (cx - majorR * 0.62) : (W * 0.96);
-      const endY = streamlined ? (H * 0.44 + p.lane * 16) : startY;
-      const u = 1 - p.t;
-      const px = u * startX + p.t * endX;
-      const py = u * startY + p.t * endY - Math.sin(p.t * Math.PI) * 16;
-      const a = Math.sin(p.t * Math.PI) * 0.68;
-      ctx.beginPath();
-      ctx.arc(px, py, p.r, 0, Math.PI * 2);
-      ctx.fillStyle = streamlined ? `rgba(4, 120, 87, ${a.toFixed(2)})` : `rgba(190, 18, 60, ${(a * 0.65).toFixed(2)})`;
-      ctx.fill();
-    }
+    ctx.textAlign = 'center';
+    ctx.font = `700 ${compact ? 10 : 12}px -apple-system, Inter, sans-serif`;
+    ctx.fillStyle = streamlined ? '#ffffff' : '#be123c';
+    ctx.fillText(streamlined ? 'OneContext' : 'Bypassed', cx, streamCy - 4);
 
-    // Crisp Pinterest-style tracking reticles positioned cleanly in the shoulder air (desktop only)
-    if (W >= 680) {
-      ctx.save();
-      ctx.font = '600 9.5px ui-monospace, SF Mono, Menlo, monospace';
-      ctx.textAlign = 'left';
+    ctx.font = `500 ${compact ? 8 : 9.5}px ui-monospace, SF Mono, Menlo, monospace`;
+    ctx.fillStyle = streamlined ? '#34d399' : '#be123c';
+    ctx.fillText(streamlined ? 'LOCAL · 0.4ms' : 'NO FILTER', cx, streamCy + 14);
 
-      const lx = Math.max(16, Math.round(cx - majorR - tubeR - 46));
-      const ly = Math.round(H * 0.24);
-      ctx.strokeStyle = 'rgba(190, 18, 60, 0.38)';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(lx, ly, 86, 44);
-      const lTxt = `x: ${lx}  RAW`;
-      const lTw = ctx.measureText(lTxt).width + 10;
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
-      ctx.fillRect(lx, ly - 17, lTw, 14);
-      ctx.strokeStyle = 'rgba(190, 18, 60, 0.26)';
-      ctx.strokeRect(lx, ly - 17, lTw, 14);
-      ctx.fillStyle = '#be123c';
-      ctx.fillText(lTxt, lx + 5, ly - 7);
+    ctx.fillStyle = streamlined ? '#a1a1aa' : '#71717a';
+    ctx.fillText(streamlined ? '−98.5% CUT' : 'FULL BILL', cx, streamCy + 32);
 
-      const rx = Math.min(W - 134, Math.round(cx + majorR + tubeR - 44));
-      const ry = Math.round(H * 0.20);
-      ctx.strokeStyle = streamlined ? 'rgba(4, 120, 87, 0.52)' : 'rgba(190, 18, 60, 0.45)';
-      ctx.strokeRect(rx, ry, 114, 42);
-      ctx.beginPath();
-      ctx.arc(rx, ry + 21, 3, 0, Math.PI * 2);
-      ctx.fillStyle = streamlined ? '#059669' : '#be123c';
-      ctx.fill();
-      const rTxt = streamlined ? 'LOCKED · -99.1%' : 'UNFILTERED BILL';
-      const rTw = ctx.measureText(rTxt).width + 10;
-      ctx.fillStyle = streamlined ? 'rgba(236, 253, 245, 0.96)' : 'rgba(255, 241, 242, 0.96)';
-      ctx.fillRect(rx, ry - 17, rTw, 14);
-      ctx.strokeStyle = streamlined ? '#a7f3d0' : '#fecdd3';
-      ctx.strokeRect(rx, ry - 17, rTw, 14);
-      ctx.fillStyle = streamlined ? '#047857' : '#be123c';
-      ctx.fillText(rTxt, rx + 5, ry - 7);
+    // 5. RIGHT CARD: CLEAN AI PAYLOAD (OR BLOATED RAW BILL)
+    ctx.font = `600 ${compact ? 9 : 10}px ui-monospace, SF Mono, Menlo, monospace`;
+    ctx.fillStyle = streamlined ? '#047857' : '#be123c';
+    ctx.textAlign = 'left';
+    ctx.fillText(compact ? 'SENT TO AI' : 'SENT TO CLAUDE / CODEX', rightX, 24);
 
-      ctx.setLineDash([3, 4]);
-      ctx.strokeStyle = 'rgba(10, 10, 11, 0.20)';
-      ctx.beginPath();
-      ctx.moveTo(lx + 86, ly + 18);
-      ctx.quadraticCurveTo(cx, H * 0.04, rx, ry + 21);
-      ctx.stroke();
-      ctx.restore();
-    }
+    const outH = streamlined ? 118 : 148;
+    const outY = streamCy - outH / 2;
+    drawRoundedRect(rightX, outY, cardW, outH, 7);
+    ctx.fillStyle = streamlined ? '#ecfdf5' : '#fff1f2';
+    ctx.fill();
+    ctx.strokeStyle = streamlined ? '#a7f3d0' : '#fecdd3';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    const lines = streamlined
+      ? (compact
+          ? ['✓ 1 error line', '✓ 1 saved card', '✓ 1 OTP recipe']
+          : ['✓ Only 1 failing line', '✓ 1 verified decision', '✓ Saved OTP recipe'])
+      : (compact
+          ? ['! Full 45KB log', '! 12 files again', '! Extra retries']
+          : ['! Full 45 KB test log', '! 12 files re-read', '! Slow + rate limits']);
+
+    ctx.font = `600 ${compact ? 11 : 14}px ui-monospace, SF Mono, Menlo, monospace`;
+    ctx.fillStyle = streamlined ? '#047857' : '#be123c';
+    ctx.fillText(streamlined ? '371 tok' : '24,375 tok', rightX + 12, outY + 26);
+
+    ctx.font = `500 ${compact ? 9.5 : 11}px -apple-system, Inter, sans-serif`;
+    ctx.fillStyle = '#18181b';
+    lines.forEach((ln, idx) => {
+      ctx.fillText(ln, rightX + 12, outY + 52 + idx * 21);
+    });
+    ctx.restore();
   }
 
   function loopHero() {
@@ -1400,10 +1496,11 @@ const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-mo
     tOff.classList.toggle('on', !on);
     tOn.setAttribute('aria-pressed', String(on));
     tOff.setAttribute('aria-pressed', String(!on));
-    document.getElementById('rightVal').textContent = on ? '371 tok' : '46,938 tok';
-    document.getElementById('rightSub').textContent = on ? '−99.1% saved' : '0% saved · full bill';
+    document.getElementById('rightVal').textContent = on ? '371 tok' : '24,375 tok';
+    document.getElementById('rightSub').textContent = on ? '−98.5% saved' : '0% saved · full bill';
     const chip = document.getElementById('rightChip');
     chip.classList.toggle('saved', on);
+    chip.classList.toggle('raw', !on);
     drawHero(false);
   }
 
