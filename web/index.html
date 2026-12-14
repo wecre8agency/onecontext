@@ -584,7 +584,7 @@
       </div>
 
       <div class="install-row">
-        <code><i>$</i>gh repo clone wecre8agency/onecontext &amp;&amp; node onecontext/bin/onecontext.mjs install</code>
+        <code><i>$</i>npx @wecre8agency/onecontext install</code>
         <button class="btn-white" id="copyBtn" type="button">Copy</button>
       </div>
       <div class="hero-quiet">Auto-wires Claude Code · Codex · Cursor · OpenCode · 100% local on 127.0.0.1</div>
@@ -1085,7 +1085,7 @@ document.querySelectorAll('.vault-tabs button').forEach(b => b.onclick = () => {
 });
 drawVault();
 
-const INSTALL_CMD = 'gh repo clone wecre8agency/onecontext && node onecontext/bin/onecontext.mjs install';
+const INSTALL_CMD = 'npx @wecre8agency/onecontext install';
 document.getElementById('copyBtn').onclick = async () => {
   const b = document.getElementById('copyBtn');
   let ok = false;
