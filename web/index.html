@@ -454,6 +454,116 @@
     line-height: 1.55;
   }
 
+  /* Section 5: Minimal Pricing ($0 / $9 / $20) */
+  .pricing-sec {
+    padding-top: 64px;
+    padding-bottom: 84px;
+  }
+  .pricing-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .p-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 24px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+  }
+  .p-card.pro {
+    background: #000000;
+    border-color: rgba(255, 255, 255, 0.34);
+  }
+  .p-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 22px;
+  }
+  .p-tier {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .p-card.pro .p-tier { color: var(--ink); }
+  .p-pill {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--ink);
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    padding: 2px 8px;
+  }
+  .p-price {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .p-price strong {
+    font-size: 36px;
+    font-weight: 500;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    color: var(--ink);
+  }
+  .p-price span {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--faint);
+  }
+  .p-desc {
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  .p-list {
+    list-style: none;
+    margin: 0;
+    padding: 14px 0 0;
+    border-top: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    font-size: 12.5px;
+    color: rgba(247, 247, 248, 0.86);
+  }
+  .p-list li {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .p-list li::before {
+    content: "—";
+    color: var(--faint);
+    font-family: var(--font-mono);
+    flex-shrink: 0;
+  }
+  .p-cta {
+    margin-top: auto;
+    padding-top: 10px;
+  }
+  .p-cta a {
+    display: block;
+    text-align: center;
+    width: 100%;
+    padding: 9px 14px;
+  }
+  .pricing-foot {
+    margin-top: 20px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--faint);
+    text-align: center;
+  }
+
   /* Final Minimal CTA */
   .end-cta {
     padding-top: 72px;
@@ -524,7 +634,7 @@
     .hero { padding: 48px 0 40px; }
     .prism-stage, .prism-stage canvas { height: 220px; }
     .prism-meta { flex-direction: column; align-items: center; gap: 10px; }
-    .vault-grid, .principles { grid-template-columns: minmax(0, 1fr); }
+    .vault-grid, .principles, .pricing-grid { grid-template-columns: minmax(0, 1fr); }
     .g-pane { border-right: none; border-bottom: 1px solid var(--line); }
     .m-pane { padding: 18px 16px; }
     .nav-r a:not(.nav-cta) { display: none; }
@@ -548,8 +658,9 @@
     <div class="nav-r">
       <a href="#evolution">Manifesto</a>
       <a href="#vault">Graph</a>
+      <a href="#pricing">Pricing</a>
       <a href="https://github.com/wecre8agency/onecontext" target="_blank" rel="noreferrer">GitHub</a>
-      <a class="nav-cta" href="#access">Install</a>
+      <a class="nav-cta" href="#install">Install</a>
     </div>
   </div>
 </header>
@@ -583,7 +694,7 @@
         </div>
       </div>
 
-      <div class="install-row">
+      <div class="install-row" id="install">
         <code><i>$</i>npx @wecre8agency/onecontext install</code>
         <button class="btn-white" id="copyBtn" type="button">Copy</button>
       </div>
@@ -724,6 +835,83 @@
         <p>Zero cloud database. OTP digits, tokens, and cookies are scrubbed before disk write. Open your vault in our UI or Obsidian anytime.</p>
       </div>
     </div>
+  </section>
+
+  <div class="wrap"><div class="rule"></div></div>
+
+  <!-- PRICING ($0 / $9 / $20) -->
+  <section class="pricing-sec wrap" id="pricing">
+    <div class="sec-head">
+      <div>
+        <div class="sec-kicker">Pricing</div>
+        <h2 class="sec-title">Free locally. Simple to scale.</h2>
+      </div>
+    </div>
+
+    <div class="pricing-grid">
+      <div class="p-card">
+        <div class="p-top">
+          <span class="p-tier">Free · Local</span>
+        </div>
+        <div class="p-price">
+          <strong>$0</strong>
+          <span>/ forever</span>
+        </div>
+        <p class="p-desc">Full local core on your machine across every harness. Zero cloud.</p>
+        <ul class="p-list">
+          <li>Claude Code, Codex, Cursor &amp; OpenCode</li>
+          <li>Cache-safe Token Firewall &amp; local FTS5 recall</li>
+          <li>Personal &amp; project playbooks + Graph UI</li>
+          <li>Built-in secret redaction before disk write</li>
+        </ul>
+        <div class="p-cta">
+          <a class="btn-ghost" href="#install">Install Free</a>
+        </div>
+      </div>
+
+      <div class="p-card pro">
+        <div class="p-top">
+          <span class="p-tier">Pro · Solo</span>
+          <span class="p-pill">Popular</span>
+        </div>
+        <div class="p-price">
+          <strong>$9</strong>
+          <span>/ month</span>
+        </div>
+        <p class="p-desc">For builders running multiple AI tools across machines every day.</p>
+        <ul class="p-list">
+          <li>Everything in Free</li>
+          <li>End-to-end encrypted multi-device sync</li>
+          <li>Token Leak Radar (cache-miss &amp; $/session view)</li>
+          <li>Auto self-healing playbooks &amp; staleness alerts</li>
+        </ul>
+        <div class="p-cta">
+          <a class="btn-white" href="mailto:hello@wecre8agency.com?subject=OneContext%20Pro%20(%249%2Fmo)">Get Pro</a>
+        </div>
+      </div>
+
+      <div class="p-card">
+        <div class="p-top">
+          <span class="p-tier">Team</span>
+        </div>
+        <div class="p-price">
+          <strong>$20</strong>
+          <span>/ seat / mo</span>
+        </div>
+        <p class="p-desc">For engineering teams handing work across people, repos, and agents.</p>
+        <ul class="p-list">
+          <li>Everything in Pro</li>
+          <li>Shared team vaults &amp; teach-once playbooks</li>
+          <li>Verified Git-linked handoffs &amp; PR freshness</li>
+          <li>Scoped project access &amp; BYO-Git sync</li>
+        </ul>
+        <div class="p-cta">
+          <a class="btn-ghost" href="mailto:hello@wecre8agency.com?subject=OneContext%20Team%20(%2420%2Fseat%2Fmo)">Start Team Pilot</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="pricing-foot">Zero plaintext stored on our servers on any plan · E2EE or BYO-Git · MIT local core</div>
   </section>
 
   <div class="wrap"><div class="rule"></div></div>
