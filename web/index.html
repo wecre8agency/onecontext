@@ -478,49 +478,76 @@
     line-height: 1.55;
   }
 
-  /* ================= 3-COLUMN HALFTONE BENEFITS (EXACT SELECTA CARDS) ================= */
+  /* ================= UNIFIED SECTION: PROBLEM -> 3 CAPABILITIES -> COMPACT FLOW ================= */
   .benefits-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     border-top: 1px solid var(--line);
   }
   .b-card {
-    padding: 28px 30px 34px;
+    position: relative;
+    padding: 24px 26px 26px;
     border-right: 1px solid var(--line);
     display: flex;
     flex-direction: column;
     min-width: 0;
     background: #ffffff;
+    text-align: left;
+    cursor: pointer;
+    transition: background 150ms ease, box-shadow 150ms ease;
   }
   .b-card:last-child { border-right: none; }
+  .b-card:hover { background: var(--surface); }
+  .b-card.is-primary {
+    background: #fafcfb;
+  }
+  .b-card.is-active {
+    background: var(--surface);
+    box-shadow: inset 0 2px 0 var(--ink);
+  }
+  .b-card.is-primary.is-active {
+    box-shadow: inset 0 2px 0 var(--saved);
+  }
+  .b-top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
   .b-tag {
     align-self: flex-start;
     font-family: var(--font-mono);
     font-size: 9.5px;
     font-weight: 500;
-    letter-spacing: 0.09em;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--muted);
     padding: 3px 8px;
     border: 1px solid var(--line);
     border-radius: 3px;
-    background: var(--surface);
+    background: #ffffff;
+  }
+  .b-card.is-primary .b-tag {
+    color: var(--saved);
+    background: var(--saved-bg);
+    border-color: var(--saved-line);
+    font-weight: 600;
   }
   .b-canvas-wrap {
-    height: 196px;
+    height: 132px;
     display: flex;
     align-items: center;
     justify-content: center;
-    margin: 18px 0 20px;
+    margin: 14px 0 16px;
   }
   .b-canvas-wrap canvas {
-    width: 176px;
-    height: 176px;
+    width: 124px;
+    height: 124px;
     display: block;
   }
   .b-card h3 {
-    margin: 0 0 8px;
-    font-size: 18px;
+    margin: 0 0 7px;
+    font-size: 17px;
     font-weight: 600;
     letter-spacing: -0.025em;
     line-height: 1.25;
@@ -530,27 +557,36 @@
     margin: 0;
     font-size: 13.5px;
     color: var(--muted);
-    line-height: 1.55;
+    line-height: 1.52;
   }
 
-  /* ================= CRYSTAL-CLEAR HOW IT WORKS (NORMAL-USER FRIENDLY) ================= */
-  .how-head {
+  /* Compact interactive bar directly attached under the 3 cards (same unified section) */
+  .demo-bar {
     display: flex;
     justify-content: space-between;
-    align-items: flex-end;
+    align-items: center;
     flex-wrap: wrap;
-    gap: 20px;
-    padding: 56px 36px 28px;
+    gap: 12px 16px;
+    padding: 14px 28px;
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .demo-bar-label {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--faint);
   }
   .scenario-tabs {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 7px;
     font-family: var(--font-mono);
     font-size: 11px;
   }
   .scenario-tabs button {
-    padding: 7px 12px;
+    padding: 6px 12px;
     border: 1px solid var(--line-strong);
     border-radius: 5px;
     background: #ffffff;
@@ -566,24 +602,24 @@
 
   .how-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
     border-top: 1px solid var(--line);
   }
   .map-pane {
     min-width: 0;
     border-right: 1px solid var(--line);
-    padding: 24px 28px 20px;
+    padding: 20px 26px 18px;
     background-color: var(--surface);
     background-image: radial-gradient(#e4e4e7 1px, transparent 1px);
     background-size: 18px 18px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 12px;
+    gap: 10px;
   }
   .g-svg {
     width: 100%;
-    height: 286px;
+    height: 232px;
     display: block;
     user-select: none;
   }
@@ -593,7 +629,7 @@
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 6px 12px;
-    padding-top: 12px;
+    padding-top: 10px;
     border-top: 1px solid var(--line);
     font-family: var(--font-mono);
     font-size: 10.5px;
@@ -602,11 +638,11 @@
 
   .detail-pane {
     min-width: 0;
-    padding: 28px 32px;
+    padding: 24px 28px;
     background: #ffffff;
     display: flex;
     flex-direction: column;
-    gap: 15px;
+    gap: 13px;
   }
   .d-head {
     display: flex;
@@ -634,26 +670,26 @@
   }
   .detail-pane h3 {
     margin: 0;
-    font-size: 21px;
+    font-size: 19px;
     font-weight: 600;
     letter-spacing: -0.025em;
-    line-height: 1.22;
+    line-height: 1.25;
     color: var(--ink);
   }
   .d-lead {
     margin: 0;
     font-size: 13.5px;
     color: var(--muted);
-    line-height: 1.55;
+    line-height: 1.52;
   }
   .cmp-box {
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: 7px;
-    padding: 13px 14px;
+    padding: 12px 14px;
     display: flex;
     flex-direction: column;
-    gap: 11px;
+    gap: 10px;
   }
   .cmp-row { display: flex; flex-direction: column; gap: 5px; }
   .cmp-top {
@@ -675,37 +711,17 @@
   }
   .cmp-fill-raw { height: 100%; background: #f43f5e; border-radius: 999px; }
   .cmp-fill-oc { height: 100%; background: var(--saved-bright); border-radius: 999px; min-width: 7px; }
-  .detail-pane ol {
+  .detail-pane ul {
     margin: 0;
-    padding-left: 18px;
-    font-size: 13.5px;
+    padding-left: 16px;
+    font-size: 13px;
     color: var(--ink-soft);
+    line-height: 1.55;
   }
-  .detail-pane li { margin-bottom: 6px; }
-  .step-pills {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 7px;
-    font-family: var(--font-mono);
-    font-size: 11px;
-  }
-  .step-pill {
-    padding: 5px 10px;
-    border: 1px solid var(--line-strong);
-    border-radius: 4px;
-    background: #ffffff;
-    color: var(--muted);
-  }
-  .step-pill:hover { border-color: var(--ink); color: var(--ink); }
-  .step-pill.act {
-    background: var(--saved-bg);
-    border-color: var(--saved-line);
-    color: var(--saved);
-    font-weight: 600;
-  }
+  .detail-pane li + li { margin-top: 4px; }
   .d-foot {
     margin-top: auto;
-    padding-top: 12px;
+    padding-top: 10px;
     border-top: 1px solid var(--line);
     display: flex;
     justify-content: space-between;
@@ -965,7 +981,6 @@
       <span>OneContext</span>
     </a>
     <nav class="nav-mid" aria-label="Primary">
-      <a href="#benefits">Benefits</a>
       <a href="#vault">How it works</a>
       <a href="#pricing">Pricing</a>
       <a href="https://www.npmjs.com/package/@wecre8agency/onecontext" target="_blank" rel="noreferrer">npm</a>
@@ -1058,73 +1073,67 @@
     <span class="pin bl"></span><span class="pin br"></span>
   </div>
 
-  <!-- BENEFITS SECTION: 3 PROCEDURAL HALFTONE 3D SCULPTURE CARDS (EXACT SELECTA STYLE) -->
-  <section id="benefits">
-    <div class="sec-pad">
-      <div class="eyebrow-tag"><span class="eyebrow-dot" aria-hidden="true"></span>Benefits</div>
-      <h2 class="sec-h2">Built for builders <span>saving AI tokens with total control</span></h2>
-    </div>
-
-    <div class="benefits-grid">
-      <div class="b-card">
-        <span class="b-tag">Teach Once · Playbooks</span>
-        <div class="b-canvas-wrap">
-          <canvas id="glyphCube" width="176" height="176" aria-hidden="true"></canvas>
-        </div>
-        <h3>Teach a flow once. Never explain it again.</h3>
-        <p>Show your AI how to grab an OTP from Gmail or navigate a portal once. It saves a clean recipe and recalls it automatically across every chat.</p>
-      </div>
-
-      <div class="b-card">
-        <span class="b-tag">Token Firewall · −99%</span>
-        <div class="b-canvas-wrap">
-          <canvas id="glyphSphere" width="176" height="176" aria-hidden="true"></canvas>
-        </div>
-        <h3>99% smaller tool logs, warm prompt cache.</h3>
-        <p>Giant test dumps, git diffs, and JSON payloads spill silently to local disk while your AI gets only the exact error lines — saving massive credits.</p>
-      </div>
-
-      <div class="b-card">
-        <span class="b-tag">100% Local · 0 Leaks</span>
-        <div class="b-canvas-wrap">
-          <canvas id="glyphCross" width="176" height="176" aria-hidden="true"></canvas>
-        </div>
-        <h3>Plain Markdown on your machine, zero cloud.</h3>
-        <p>API keys, passwords, and OTP digits are scrubbed before touching disk (0/42 leaks). Browse your memory anytime on 127.0.0.1 or in Obsidian.</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- HATCHED BLUEPRINT DIVIDER -->
-  <div class="hatch-band" aria-hidden="true">
-    <span class="pin tl"></span><span class="pin tr"></span>
-    <span class="pin bl"></span><span class="pin br"></span>
-  </div>
-
-  <!-- HOW IT WORKS: CRYSTAL-CLEAR 3-SCENARIO TOKEN-SAVING MAP -->
+  <!-- UNIFIED SECTION: PROBLEM -> 3 CORE CAPABILITIES -> COMPACT LIVE FLOW -->
   <section id="vault">
-    <div class="how-head">
-      <div>
-        <div class="eyebrow-tag"><span class="eyebrow-dot" aria-hidden="true"></span>How OneContext Saves Tokens</div>
-        <h2 class="sec-h2">See where every saved token <span>comes from</span></h2>
-        <p class="sec-lead">Pick an everyday scenario below. Click any tracked box to see what stays local and what actually reaches your AI.</p>
-      </div>
-      <div class="scenario-tabs" role="group" aria-label="Token-saving scenario">
-        <button class="on" data-s="otp" type="button" aria-pressed="true">1. Teach a flow once</button>
-        <button data-s="handoff" type="button" aria-pressed="false">2. New chat tomorrow</button>
-        <button data-s="logs" type="button" aria-pressed="false">3. Huge test / build log</button>
+    <div class="sec-pad">
+      <div class="eyebrow-tag"><span class="eyebrow-dot" aria-hidden="true"></span>How OneContext Works</div>
+      <h2 class="sec-h2">AI forgets everything. <span>Every new chat starts from zero.</span></h2>
+      <p class="sec-lead">Every fresh session makes your AI re-read your project, dig through giant logs, and re-learn your steps — burning tokens fast. <strong style="color:var(--ink);font-weight:600">OneContext sits on your computer, remembers what matters, and sends your AI only what it needs.</strong></p>
+    </div>
+
+    <div class="benefits-grid" role="tablist" aria-label="OneContext core capabilities">
+      <button class="b-card is-primary is-active" type="button" data-cap="memory" role="tab" aria-selected="true">
+        <div class="b-top-row">
+          <span class="b-tag">01 · Primary · Memory Layer</span>
+        </div>
+        <div class="b-canvas-wrap">
+          <canvas id="glyphCube" width="124" height="124" aria-hidden="true"></canvas>
+        </div>
+        <h3>Persistent Memory Layer</h3>
+        <p>Remembers your project context, instructions, decisions, and workflows locally. Teach once and reuse across every new chat and AI agent.</p>
+      </button>
+
+      <button class="b-card" type="button" data-cap="optimize" role="tab" aria-selected="false">
+        <div class="b-top-row">
+          <span class="b-tag">02 · Context Optimization</span>
+        </div>
+        <div class="b-canvas-wrap">
+          <canvas id="glyphSphere" width="124" height="124" aria-hidden="true"></canvas>
+        </div>
+        <h3>Intelligent Context Optimization</h3>
+        <p>Huge logs, tool outputs, JSON responses, and Git diffs stay on your computer. Only the relevant lines go to the AI — saving tokens without losing context.</p>
+      </button>
+
+      <button class="b-card" type="button" data-cap="playbooks" role="tab" aria-selected="false">
+        <div class="b-top-row">
+          <span class="b-tag">03 · Reusable Playbooks</span>
+        </div>
+        <div class="b-canvas-wrap">
+          <canvas id="glyphCross" width="124" height="124" aria-hidden="true"></canvas>
+        </div>
+        <h3>Reusable Playbooks</h3>
+        <p>Teach an AI agent a workflow once, save it, and reuse it automatically whenever needed — across every session.</p>
+      </button>
+    </div>
+
+    <div class="demo-bar">
+      <span class="demo-bar-label">See how each layer works</span>
+      <div class="scenario-tabs" role="group" aria-label="Switch capability walkthrough">
+        <button class="on" data-s="memory" type="button" aria-pressed="true">1. Memory Layer</button>
+        <button data-s="optimize" type="button" aria-pressed="false">2. Context Optimization</button>
+        <button data-s="playbooks" type="button" aria-pressed="false">3. Reusable Playbooks</button>
       </div>
     </div>
 
     <div class="how-grid">
       <div class="map-pane">
-        <svg class="g-svg" id="gSvg" viewBox="0 0 460 286" role="img" aria-label="Interactive 3-step token compression map"></svg>
+        <svg class="g-svg" id="gSvg" viewBox="0 0 460 232" role="img" aria-label="Simple 3-step flow showing how OneContext remembers context and filters noise locally"></svg>
         <div class="map-foot">
-          <span>Click any step box to inspect</span>
-          <span id="gCoords" style="color:var(--saved);font-weight:600">LOCKED · SAVING TOKENS</span>
+          <span>Stays 100% on your computer</span>
+          <span id="gCoords" style="color:var(--saved);font-weight:600">MEMORY READY · −77% TOKENS</span>
         </div>
       </div>
-      <div class="detail-pane" id="mPane"></div>
+      <div class="detail-pane" id="mPane" aria-live="polite"></div>
     </div>
   </section>
 
@@ -1236,7 +1245,6 @@
         <span>OneContext</span>
       </span>
       <div class="foot-links">
-        <a href="#benefits">Benefits</a>
         <a href="#vault">How it works</a>
         <a href="#pricing">Pricing</a>
         <a href="https://www.npmjs.com/package/@wecre8agency/onecontext" target="_blank" rel="noreferrer">npm</a>
@@ -1530,16 +1538,16 @@ const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-mo
   function drawDithered(canvasId, evalFn) {
     const c = document.getElementById(canvasId);
     if (!c) return;
-    const size = 176;
+    const size = 124;
     c.width = size * dpr;
     c.height = size * dpr;
     const g = c.getContext('2d');
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, size, size);
 
-    const step = 3.2;
-    for (let py = 12; py < size - 12; py += step) {
-      for (let px = 12; px < size - 12; px += step) {
+    const step = 2.8;
+    for (let py = 8; py < size - 8; py += step) {
+      for (let px = 8; px < size - 8; px += step) {
         const nx = (px / size) * 2 - 1;
         const ny = (py / size) * 2 - 1;
         const val = evalFn(nx, ny);
@@ -1550,7 +1558,7 @@ const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-mo
         if (val > t * 0.92) {
           g.fillStyle = `rgba(10, 10, 11, ${Math.min(0.95, 0.25 + val * 0.78).toFixed(2)})`;
           g.beginPath();
-          g.arc(px, py, 0.55 + val * 1.0, 0, Math.PI * 2);
+          g.arc(px, py, 0.5 + val * 0.88, 0, Math.PI * 2);
           g.fill();
         }
       }
@@ -1596,186 +1604,122 @@ const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-mo
   });
 })();
 
-/* ================= 3. CRYSTAL-CLEAR 3-SCENARIO TOKEN-SAVING MAP ================= */
-const SCENARIOS = {
-  otp: {
-    name: 'Teach a flow once',
-    badge: '−95% prompt tokens',
-    rawLabel: 'Without OneContext · Re-explaining 8 steps × 5 chats',
-    rawVal: '842 tok',
-    rawPct: 100,
-    ocLabel: 'With OneContext · Short ask + saved recipe',
-    ocVal: '42 user tok',
-    ocPct: 6,
-    coords: 'x: 230  y: 144 · PLAYBOOK LOCKED',
-    nodes: [
-      {
-        id: 'ask', step: 'STEP 01 · YOU ASK', x: 74, y: 144, w: 120, h: 66,
-        short: 'You say 1 line', sub: '"Get Gmail OTP"',
-        title: 'You stop typing long instructions',
-        lead: 'Instead of explaining how to open Gmail, search the inbox, and copy a 6-digit code every time, you just ask in one short sentence.',
-        bullets: [
-          'Old way: re-type all 8 navigation steps whenever a fresh chat starts.',
-          'OneContext way: say "grab my login OTP" — your saved recipe triggers automatically.',
-          'Works identically across Claude Code, Codex, Cursor, and OpenCode.'
-        ],
-        file: 'User prompt · 9 words instead of 180 words'
-      },
-      {
-        id: 'mem', step: 'STEP 02 · ONECONTEXT MEMORY', x: 230, y: 144, w: 136, h: 78,
-        short: 'Saved Recipe', sub: 'gmail-otp-fetch',
-        title: 'Local playbook recalls the exact 3 steps',
-        lead: 'OneContext matches your prompt locally in 0.4ms using SQLite FTS5 — zero cloud lookup, zero secrets saved on disk.',
-        bullets: [
-          'Open mail.google.com and search in:anywhere subject:code.',
-          'Open the latest thread and extract the 6-digit login code.',
-          'OTP digits, passwords, and cookies are automatically scrubbed before disk write.'
-        ],
-        file: '~/.onecontext/personal/wiki/playbooks/gmail-otp-fetch.md'
-      },
-      {
-        id: 'out', step: 'STEP 03 · SENT TO AI', x: 386, y: 144, w: 120, h: 66,
-        short: 'One-Shot Run', sub: '−95% saved',
-        title: 'Your AI nails it on the first try',
-        lead: 'No wrong clicks, no guessing selectors, and no burning 3 retry turns figuring out your workflow again.',
-        bullets: [
-          '5/5 verified recoveries in live benchmarks with zero secret leaks across 40 files.',
-          'If a website changes layout, OneContext flags drift and self-heals the saved step.',
-          'Stored as plain Markdown you can read or edit anytime.'
-        ],
-        file: 'Verified outcome · 0 secrets leaked'
-      }
-    ]
-  },
-  handoff: {
-    name: 'New chat tomorrow',
-    badge: '−77% handoff tokens',
-    rawLabel: 'Without OneContext · AI re-reads 12 files + git log',
+/* ================= 3. UNIFIED INTERACTIVE FLOW (MEMORY -> OPTIMIZATION -> PLAYBOOKS) ================= */
+const CAPABILITIES = {
+  memory: {
+    stepLabel: '01 · PERSISTENT MEMORY LAYER',
+    badge: '−77% repeat tokens',
+    footStatus: 'MEMORY READY · −77% TOKENS',
+    title: 'Never explain your project from scratch again',
+    problem: 'Normally, opening a new chat or switching from Claude to Codex wipes everything clean — forcing your AI to re-read files and history every single time.',
+    rawLabel: 'Without OneContext · AI re-reads 12 project files',
     rawVal: '12,252 tok',
     rawPct: 100,
-    ocLabel: 'With OneContext · Linked decision card recalled',
+    ocLabel: 'With OneContext · Loads only the saved decision',
     ocVal: '2,872 tok',
     ocPct: 23,
-    coords: 'x: 230  y: 144 · GIT-ANCHORED',
+    skipLabel: 're-reading 12 files skipped',
     nodes: [
-      {
-        id: 'ask', step: 'STEP 01 · FRESH SESSION', x: 74, y: 144, w: 120, h: 66,
-        short: 'New Chat Starts', sub: 'Next day / tool',
-        title: 'Switch from Claude to Codex without losing context',
-        lead: 'Normally, opening a fresh chat wipes the slate clean and forces your AI to burn thousands of tokens re-scanning the repo.',
-        bullets: [
-          'Raw AI re-reads architecture files, READMEs, and git history from scratch.',
-          'On a 25-file repo benchmark, raw handoffs burned 12,252 tokens across 3 sessions.',
-          'With OneContext, every harness shares one local memory folder.'
-        ],
-        file: 'Fresh session · Claude Code / Codex / Cursor'
-      },
-      {
-        id: 'mem', step: 'STEP 02 · ONECONTEXT MEMORY', x: 230, y: 144, w: 136, h: 78,
-        short: 'Decision Card', sub: 'auth-architecture',
-        title: 'Only the relevant verified note gets loaded',
-        lead: 'Instead of dumping your whole project into the prompt, OneContext pulls only the exact linked decision card and checks its Git SHA.',
-        bullets: [
-          'Recalled the right decision #1 on 3/3 cross-session handoffs (7.6ms MCP latency).',
-          'Git commit anchors automatically warn if code changed since the note was written.',
-          'Static prompt prefix stays untouched so provider prompt caching stays warm.'
-        ],
-        file: '.onecontext/wiki/knowledge/auth-architecture.md'
-      },
-      {
-        id: 'out', step: 'STEP 03 · SENT TO AI', x: 386, y: 144, w: 120, h: 66,
-        short: '77% Less Input', sub: '2,872 tok total',
-        title: 'Instant continuity at a quarter of the token bill',
-        lead: 'Your next model picks up right where the last one stopped — with the exact decision, why it was made, and the source file link.',
-        bullets: [
-          'Measured reduction: 12,252 tokens down to 2,872 tokens (−76.6%).',
-          'Original raw evidence stays 1 hop away on disk whenever the AI needs to verify.',
-          'No cloud account, no vendor lock-in.'
-        ],
-        file: 'Verified benchmark · 3/3 top-1 recall'
-      }
-    ]
+      { tag: 'BEFORE', short: 'New Chat Starts', sub: 'Different day or AI' },
+      { tag: 'ONECONTEXT', short: 'Loads Memory', sub: 'Exact saved context' },
+      { tag: 'SENT TO AI', short: 'Ready Instantly', sub: '77% fewer tokens' }
+    ],
+    points: [
+      'Saves your project context, rules, and past decisions as plain notes on your computer.',
+      'Shared automatically across Claude Code, Codex, Cursor, and OpenCode.'
+    ],
+    note: 'Stored locally · Readable anytime'
   },
-  logs: {
-    name: 'Huge test / build log',
-    badge: '−99% log tokens',
-    rawLabel: 'Without OneContext · 45 KB test log floods chat',
+  optimize: {
+    stepLabel: '02 · INTELLIGENT CONTEXT OPTIMIZATION',
+    badge: '−99% log noise',
+    footStatus: 'NOISE KEPT LOCAL · −99% TOKENS',
+    title: 'Keep giant logs local. Send only what matters.',
+    problem: 'One failing test run, large JSON response, or Git diff can dump tens of thousands of noisy tokens straight into your AI chat and drain your credits.',
+    rawLabel: 'Without OneContext · Full 45 KB test log sent',
     rawVal: '11,281 tok',
     rawPct: 100,
     ocLabel: 'With OneContext · Only the failing lines sent',
     ocVal: '129 tok',
     ocPct: 2,
-    coords: 'x: 230  y: 144 · FIREWALL ACTIVE',
+    skipLabel: '45 KB of noise kept on your computer',
     nodes: [
-      {
-        id: 'ask', step: 'STEP 01 · NOISY COMMAND', x: 74, y: 144, w: 120, h: 66,
-        short: 'npm test / diff', sub: '45–83 KB dump',
-        title: 'One noisy terminal run can wreck your context window',
-        lead: 'Stack traces, test runners, git diffs, and giant JSON API responses silently burn tens of thousands of tokens on every turn.',
-        bullets: [
-          'Benchmark: failing npm test = 45 KB (11,281 tok); git diff + build = 83 KB (20,772 tok).',
-          'Every follow-up turn re-sends that bloated output until compaction hits.',
-          'Raw secrets inside logs can also leak into session history.'
-        ],
-        file: 'Raw Bash / MCP tool output · 45,124 bytes'
-      },
-      {
-        id: 'mem', step: 'STEP 02 · TOKEN FIREWALL', x: 230, y: 144, w: 136, h: 78,
-        short: 'Local Firewall', sub: 'Spills to disk',
-        title: 'Full log saved locally; noise stripped in 82ms',
-        lead: 'OneContext intercepts oversized tool output before it hits the LLM, saves the redacted full log to local disk, and extracts only the signal.',
-        bullets: [
-          'Strips ANSI colors, progress bars, and repetitive passing lines automatically.',
-          'Scrubs AWS keys, Bearer tokens, DB URLs, and OTPs (0/42 secret leaks).',
-          'Preserves screenshots and MCP image blocks untouched.'
-        ],
-        file: '.onecontext/raw/runs/test-run-01.log (1-hop pointer)'
-      },
-      {
-        id: 'out', step: 'STEP 03 · SENT TO AI', x: 386, y: 144, w: 120, h: 66,
-        short: '99% Smaller', sub: '129 tok sent',
-        title: 'Your AI sees the exact error — not 45 KB of noise',
-        lead: 'The model receives a 5-line diagnostic summary plus the local file path if it ever wants to inspect deeper.',
-        bullets: [
-          'Measured savings: 98.9% on npm test, 99.5% on git diff + build, 99.1% on JSON API.',
-          'Keeps your conversation fast, focused, and far away from rate limits.',
-          'Zero cloud proxies — runs locally in Node.'
-        ],
-        file: 'Filtered summary · 516 bytes (−98.86%)'
-      }
-    ]
+      { tag: 'BEFORE', short: 'Huge Tool Output', sub: 'Logs, JSON, Git diffs' },
+      { tag: 'ONECONTEXT', short: 'Filters Locally', sub: 'Keeps full copy on disk' },
+      { tag: 'SENT TO AI', short: 'Only The Signal', sub: '99% fewer tokens' }
+    ],
+    points: [
+      'Full logs stay saved on your machine if your AI ever needs to look up details.',
+      'Passwords, API keys, and login codes are automatically scrubbed before saving.'
+    ],
+    note: 'Full data stays reachable · Zero cloud'
+  },
+  playbooks: {
+    stepLabel: '03 · REUSABLE PLAYBOOKS',
+    badge: '−95% repeat typing',
+    footStatus: 'PLAYBOOK REUSED · ONE SHOT',
+    title: 'Teach a workflow once. Reuse it in every chat.',
+    problem: 'Explaining the exact steps to fetch a Gmail OTP, check a dashboard, or run a routine flow over and over wastes both your time and AI retries.',
+    rawLabel: 'Without OneContext · Re-explaining 8 steps × 5 chats',
+    rawVal: '842 tok',
+    rawPct: 100,
+    ocLabel: 'With OneContext · One short line + saved playbook',
+    ocVal: '42 tok',
+    ocPct: 6,
+    skipLabel: 'repeating instructions skipped',
+    nodes: [
+      { tag: 'BEFORE', short: 'You Say 1 Line', sub: '"Get my Gmail OTP"' },
+      { tag: 'ONECONTEXT', short: 'Saved Playbook', sub: 'Exact steps recalled' },
+      { tag: 'SENT TO AI', short: 'One-Shot Result', sub: 'No trial and error' }
+    ],
+    points: [
+      'Explain how you want a task done once — OneContext saves it as a clean reusable workflow.',
+      'Next time, any AI agent follows your exact steps automatically on the first try.'
+    ],
+    note: 'Teach once · Reuse across sessions'
   }
 };
 
-let curScenario = 'otp';
-let curStep = 'mem';
+let curCap = 'memory';
 
-function drawVault() {
-  const sc = SCENARIOS[curScenario];
-  const activeNode = sc.nodes.find(n => n.id === curStep) || sc.nodes[1];
-  document.getElementById('gCoords').textContent = sc.coords;
+function renderCapability(key) {
+  curCap = key;
+  const c = CAPABILITIES[key] || CAPABILITIES.memory;
+  document.getElementById('gCoords').textContent = c.footStatus;
 
-  const [n0, n1, n2] = sc.nodes;
+  // Sync top 3 capability cards + switcher tabs
+  document.querySelectorAll('.b-card[data-cap]').forEach(card => {
+    const active = card.dataset.cap === key;
+    card.classList.toggle('is-active', active);
+    card.setAttribute('aria-selected', String(active));
+  });
+  document.querySelectorAll('.scenario-tabs button').forEach(btn => {
+    const active = btn.dataset.s === key;
+    btn.classList.toggle('on', active);
+    btn.setAttribute('aria-pressed', String(active));
+  });
+
+  // Render super-clean 3-step visual diagram (no cryptic coordinates)
+  const xs = [74, 230, 386];
+  const cy = 122;
   const svg = document.getElementById('gSvg');
-  const stepBoxes = sc.nodes.map((n, idx) => {
-    const isAct = n.id === activeNode.id;
+  const boxes = c.nodes.map((n, idx) => {
+    const w = idx === 1 ? 136 : 120;
+    const h = idx === 1 ? 76 : 66;
+    const bx = xs[idx] - w / 2;
+    const by = cy - h / 2;
     const isMid = idx === 1;
     const isOut = idx === 2;
-    const bx = n.x - n.w / 2;
-    const by = n.y - n.h / 2;
-    const stroke = isAct
-      ? (isOut ? '#047857' : '#0A0A0B')
-      : (isMid ? '#be123c' : '#d4d4d8');
-    const fill = isAct ? '#ffffff' : 'rgba(255,255,255,0.88)';
-    const dotColor = isOut ? '#059669' : (isMid ? '#059669' : '#e11d48');
+    const stroke = isOut ? '#047857' : (isMid ? '#0a0a0b' : '#d4d4d8');
+    const dot = isOut ? '#059669' : (isMid ? '#0a0a0b' : '#e11d48');
     return `
-      <g class="g-node" data-id="${n.id}" role="button" tabindex="0" aria-label="${n.step}: ${n.short}" aria-pressed="${isAct}">
-        <rect x="${bx}" y="${by}" width="${n.w}" height="${n.h}" rx="6" fill="${fill}" stroke="${stroke}" stroke-width="${isAct ? 1.6 : 1}"/>
-        ${isMid ? `<rect x="${bx - 7}" y="${by - 7}" width="${n.w + 14}" height="${n.h + 14}" rx="8" fill="none" stroke="rgba(190,18,60,0.42)" stroke-width="0.9" stroke-dasharray="3 3"/>` : ''}
-        <circle cx="${bx + 10}" cy="${by + 12}" r="2.6" fill="${dotColor}"/>
-        <text x="${bx + 18}" y="${by + 15}" fill="#71717a" font-family="ui-monospace, monospace" font-size="8.5">${idx === 0 ? '01 IN' : idx === 1 ? '02 LOCK' : '03 SAVED'}</text>
-        <text x="${n.x}" y="${n.y + 4}" fill="#0a0a0b" font-family="-apple-system, Inter, sans-serif" font-size="12" font-weight="600" text-anchor="middle">${n.short}</text>
-        <text x="${n.x}" y="${n.y + 21}" fill="${isOut ? '#047857' : '#52525b'}" font-family="ui-monospace, monospace" font-size="9.5" text-anchor="middle">${n.sub}</text>
+      <g>
+        <rect x="${bx}" y="${by}" width="${w}" height="${h}" rx="7" fill="${isOut ? '#ecfdf5' : '#ffffff'}" stroke="${stroke}" stroke-width="${isMid || isOut ? 1.5 : 1}"/>
+        ${isMid ? `<rect x="${bx - 6}" y="${by - 6}" width="${w + 12}" height="${h + 12}" rx="9" fill="none" stroke="rgba(4,120,87,0.34)" stroke-width="1" stroke-dasharray="3 3"/>` : ''}
+        <circle cx="${bx + 11}" cy="${by + 13}" r="2.6" fill="${dot}"/>
+        <text x="${bx + 19}" y="${by + 16}" fill="${isOut ? '#047857' : '#71717a'}" font-family="ui-monospace, monospace" font-size="8.5" font-weight="600">${n.tag}</text>
+        <text x="${xs[idx]}" y="${cy + 3}" fill="#0a0a0b" font-family="-apple-system, Inter, sans-serif" font-size="12" font-weight="600" text-anchor="middle">${n.short}</text>
+        <text x="${xs[idx]}" y="${cy + 19}" fill="${isOut ? '#047857' : '#52525b'}" font-family="ui-monospace, monospace" font-size="9.5" text-anchor="middle">${n.sub}</text>
       </g>`;
   }).join('');
 
@@ -1788,83 +1732,57 @@ function drawVault() {
         <path d="M 1 1 L 7 4 L 1 7" fill="none" stroke="#047857" stroke-width="1.3"/>
       </marker>
     </defs>
-    <text x="14" y="24" fill="#71717a" font-family="ui-monospace, monospace" font-size="9">x: 074  y: 144 · INPUT</text>
-    <text x="230" y="24" fill="#27272a" font-family="ui-monospace, monospace" font-size="9" text-anchor="middle">x: 230  y: 100 · ONECONTEXT</text>
-    <text x="446" y="24" fill="#047857" font-family="ui-monospace, monospace" font-size="9" font-weight="600" text-anchor="end">${sc.badge.toUpperCase()}</text>
 
-    <path d="M ${n0.x} ${n0.y - n0.h/2 - 6} Q 230 34 ${n2.x} ${n2.y - n2.h/2 - 6}" fill="none" stroke="rgba(190,18,60,0.34)" stroke-width="1" stroke-dasharray="3 4"/>
-    <text x="230" y="54" fill="#be123c" font-family="ui-monospace, monospace" font-size="9" text-anchor="middle">raw noise skipped (${sc.rawVal})</text>
+    <path d="M 74 84 Q 230 22 386 84" fill="none" stroke="rgba(190,18,60,0.30)" stroke-width="1" stroke-dasharray="3 4"/>
+    <text x="230" y="42" fill="#be123c" font-family="ui-monospace, monospace" font-size="9.5" text-anchor="middle">${c.skipLabel}</text>
 
-    <path d="M ${n0.x + n0.w/2 + 2} ${n0.y} C 148 ${n0.y - 16}, 152 ${n1.y - 16}, ${n1.x - n1.w/2 - 10} ${n1.y}" fill="none" stroke="#52525b" stroke-width="1.2" stroke-dasharray="3 3" marker-end="url(#arrK)"/>
-    <path d="M ${n1.x + n1.w/2 + 10} ${n1.y} C 310 ${n1.y + 16}, 314 ${n2.y + 16}, ${n2.x - n2.w/2 - 4} ${n2.y}" fill="none" stroke="#047857" stroke-width="1.4" stroke-dasharray="3 3" marker-end="url(#arrG)"/>
+    <path d="M 136 ${cy} L 154 ${cy}" fill="none" stroke="#52525b" stroke-width="1.2" marker-end="url(#arrK)"/>
+    <path d="M 306 ${cy} L 322 ${cy}" fill="none" stroke="#047857" stroke-width="1.4" marker-end="url(#arrG)"/>
 
-    <path d="M ${n1.x - 24} ${n1.y + n1.h/2 + 8} Q ${n1.x - 85} 246 24 246" fill="none" stroke="#d4d4d8" stroke-width="1" stroke-dasharray="2 3"/>
-    <path d="M ${n1.x + 24} ${n1.y + n1.h/2 + 8} Q ${n1.x + 85} 246 436 246" fill="none" stroke="rgba(4,120,87,0.35)" stroke-width="1" stroke-dasharray="2 3"/>
-    <circle cx="24" cy="246" r="3" fill="#71717a"/>
-    <text x="34" y="249" fill="#52525b" font-family="ui-monospace, monospace" font-size="9">plain .md on your laptop</text>
-    <circle cx="436" cy="246" r="3" fill="#059669"/>
-    <text x="426" y="249" fill="#047857" font-family="ui-monospace, monospace" font-size="9" text-anchor="end">0 secrets · 0 cloud</text>
+    <path d="M 206 168 Q 145 204 28 204" fill="none" stroke="#d4d4d8" stroke-width="1" stroke-dasharray="2 3"/>
+    <path d="M 254 168 Q 315 204 432 204" fill="none" stroke="rgba(4,120,87,0.35)" stroke-width="1" stroke-dasharray="2 3"/>
+    <circle cx="28" cy="204" r="2.8" fill="#71717a"/>
+    <text x="38" y="207" fill="#52525b" font-family="ui-monospace, monospace" font-size="9.5">Saved locally on your laptop</text>
+    <circle cx="432" cy="204" r="2.8" fill="#059669"/>
+    <text x="422" y="207" fill="#047857" font-family="ui-monospace, monospace" font-size="9.5" text-anchor="end">Zero cloud · Secrets scrubbed</text>
 
-    ${stepBoxes}
+    ${boxes}
   `;
 
-  const selectStep = (id) => { curStep = id; drawVault(); };
-  svg.querySelectorAll('.g-node').forEach(el => {
-    el.onclick = () => selectStep(el.dataset.id);
-    el.onkeydown = (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        selectStep(el.dataset.id);
-      }
-    };
-  });
-
-  const pane = document.getElementById('mPane');
-  pane.innerHTML = `
+  document.getElementById('mPane').innerHTML = `
     <div class="d-head">
-      <span class="d-step">${activeNode.step}</span>
-      <span class="save-pill">${sc.badge}</span>
+      <span class="d-step">${c.stepLabel}</span>
+      <span class="save-pill">${c.badge}</span>
     </div>
-    <h3>${activeNode.title}</h3>
-    <p class="d-lead">${activeNode.lead}</p>
+    <h3>${c.title}</h3>
+    <p class="d-lead">${c.problem}</p>
     <div class="cmp-box">
       <div class="cmp-row">
         <div class="cmp-top">
-          <span class="cmp-lbl">${sc.rawLabel}</span>
-          <span class="cmp-val-raw">${sc.rawVal}</span>
+          <span class="cmp-lbl">${c.rawLabel}</span>
+          <span class="cmp-val-raw">${c.rawVal}</span>
         </div>
-        <div class="cmp-track"><div class="cmp-fill-raw" style="width:${sc.rawPct}%"></div></div>
+        <div class="cmp-track"><div class="cmp-fill-raw" style="width:${c.rawPct}%"></div></div>
       </div>
       <div class="cmp-row">
         <div class="cmp-top">
-          <span class="cmp-lbl">${sc.ocLabel}</span>
-          <span class="cmp-val-oc">${sc.ocVal}</span>
+          <span class="cmp-lbl">${c.ocLabel}</span>
+          <span class="cmp-val-oc">${c.ocVal}</span>
         </div>
-        <div class="cmp-track"><div class="cmp-fill-oc" style="width:${sc.ocPct}%"></div></div>
+        <div class="cmp-track"><div class="cmp-fill-oc" style="width:${c.ocPct}%"></div></div>
       </div>
     </div>
-    <ol>${activeNode.bullets.map(s => `<li>${s}</li>`).join('')}</ol>
-    <div class="step-pills">
-      ${sc.nodes.map((n, idx) => `<button type="button" class="step-pill ${n.id === activeNode.id ? 'act' : ''}" data-go="${n.id}">${idx + 1}. ${n.short}</button>`).join('')}
-    </div>
-    <div class="d-foot"><span>${activeNode.file}</span><span>Verified Benchmark</span></div>`;
-
-  pane.querySelectorAll('[data-go]').forEach(el => {
-    el.onclick = () => selectStep(el.dataset.go);
-  });
+    <ul>${c.points.map(s => `<li>${s}</li>`).join('')}</ul>
+    <div class="d-foot"><span>${c.note}</span><span>Measured locally</span></div>`;
 }
 
-document.querySelectorAll('.scenario-tabs button').forEach(b => b.onclick = () => {
-  curScenario = b.dataset.s;
-  curStep = 'mem';
-  document.querySelectorAll('.scenario-tabs button').forEach(x => {
-    const isThis = x === b;
-    x.classList.toggle('on', isThis);
-    x.setAttribute('aria-pressed', String(isThis));
-  });
-  drawVault();
+document.querySelectorAll('.b-card[data-cap]').forEach(card => {
+  card.onclick = () => renderCapability(card.dataset.cap);
 });
-drawVault();
+document.querySelectorAll('.scenario-tabs button').forEach(btn => {
+  btn.onclick = () => renderCapability(btn.dataset.s);
+});
+renderCapability('memory');
 
 /* ================= 4. DAYLIGHT HALFTONE DOTTED-MATRIX FOOTER ("ONECONTEXT SAVES TOKENS") ================= */
 (function initDotFooter() {
