@@ -612,12 +612,12 @@
     flex-wrap: wrap;
   }
 
-  /* ==================== RAW FULL-BLEED COMPLEX MEMORY CONSTELLATION ==================== */
+  /* ==================== RAW FULL-BLEED CONSTELLATION GRAPH ==================== */
   .raw-graph-wrap {
     position: relative;
     width: 100%;
-    max-width: 1360px;
-    height: 760px;
+    max-width: 1280px;
+    height: 620px;
     margin: 0 auto;
     background: var(--bg);
     overflow: hidden;
@@ -628,14 +628,14 @@
     inset: 0;
     pointer-events: none;
     background:
-      linear-gradient(to bottom, #0b0b0c 0%, rgba(11,11,12,0) 8%, rgba(11,11,12,0) 90%, #0b0b0c 100%),
-      linear-gradient(to right, #0b0b0c 0%, rgba(11,11,12,0) 7%, rgba(11,11,12,0) 93%, #0b0b0c 100%);
+      linear-gradient(to bottom, #0b0b0c 0%, rgba(11,11,12,0) 12%, rgba(11,11,12,0) 86%, #0b0b0c 100%),
+      linear-gradient(to right, #0b0b0c 0%, rgba(11,11,12,0) 9%, rgba(11,11,12,0) 91%, #0b0b0c 100%);
     z-index: 2;
   }
   #demoGraphCanvas {
     display: block;
     width: 100%;
-    height: 760px;
+    height: 620px;
     cursor: crosshair;
   }
   #demoGraphCanvas.mode-pan { cursor: grab; }
@@ -1572,263 +1572,120 @@
     });
   })();
 
-  /* ---- 4. INTRICATE CURSOR-REACTIVE NEURAL MEMORY CONSTELLATION ---- */
+  /* ---- 4. INTERACTIVE MAGNETIC CONSTELLATION MEMORY GRAPH ---- */
   (function initDemoGraph() {
     const cv = document.getElementById('demoGraphCanvas');
     if (!cv) return;
     const gctx = cv.getContext('2d');
+    const COLORS = { index: '#fbbf24', playbook: '#34d399', memory: '#60a5fa', disk: '#94a3b8' };
+    const TYPE_LABEL = { index: 'Project Index', playbook: 'Saved Playbook', memory: 'Saved Memory', disk: 'Kept on Disk' };
+    const CHIP_COLORS = ['#ef4444', '#3b82f6', '#34d399', '#a855f7', '#f59e0b', '#e2e8f0'];
 
-    let seed = 4207;
+    const HUBS = [
+      { id: 'index', title: 'Project Memory', type: 'index', status: 'Loaded in 0.4 ms', fx: 0.50, fy: 0.23, r: 19, rings: [32, 48],
+        body: 'A compact local map of your project rules, past decisions, and workflows. Every new AI chat reads this first instead of scanning your whole repo.',
+        payoff: '<strong>~76% less re-reading</strong> — new chats start oriented without scanning 12 project files.' },
+      { id: 'deploy', title: 'Deploy Steps', type: 'playbook', status: 'Sent to AI', fx: 0.24, fy: 0.49, r: 15, rings: [26, 39],
+        body: 'Your exact release routine saved once: run tests, check secrets, publish, and verify health. One short prompt runs all 4 steps.',
+        payoff: '<strong>Teach once, run in 1 line</strong> — no re-explaining your checklist in every chat.' },
+      { id: 'rules', title: 'Project Rules', type: 'memory', status: 'Sent to AI', fx: 0.77, fy: 0.46, r: 15, rings: [26, 38],
+        body: 'Your standing preferences: never leak API keys or OTPs, keep changes minimal, and match your repo conventions automatically.',
+        payoff: '<strong>Shared across tools</strong> — Claude Code, Codex, Cursor, and OpenCode all follow the same rules.' },
+      { id: 'fixes', title: 'Past Fix Notes', type: 'memory', status: 'Sent to AI', fx: 0.36, fy: 0.75, r: 15, rings: [25],
+        body: 'Remembers why tests broke before and how you solved them — so your AI skips dead ends and fixes issues on the first try.',
+        payoff: '<strong>Fewer retries</strong> — past bugs and decisions carry into every new session.' },
+      { id: 'rawlog', title: '45 KB Test Log', type: 'disk', status: 'Stayed on disk', fx: 0.72, fy: 0.75, r: 13, rings: [22],
+        body: 'Giant raw terminal output stays safely on your laptop. Only the 516-byte failure summary goes to the AI — full log is 1 click away if needed.',
+        payoff: '<strong>45 KB kept off your bill</strong> — only the failure line reached the model.' }
+    ];
+
+    const HUB_EDGES = [
+      { source: 'index', target: 'deploy', label: 'finds', curve: -24 },
+      { source: 'index', target: 'rules', label: 'finds', curve: 26 },
+      { source: 'deploy', target: 'rules', label: 'follows', curve: -18 },
+      { source: 'index', target: 'fixes', label: 'recalls', curve: -14 },
+      { source: 'fixes', target: 'rawlog', label: 'summarizes', curve: 18 }
+    ];
+
+    const SCENES = { deploy: 'deploy', fix: 'fixes', chat: 'index' };
+    const byId = Object.fromEntries(HUBS.map((n) => [n.id, n]));
+
+    // Deterministic cosmic constellation micro-nodes + gossamer links + tiny memory chips
+    let seed = 1337;
     const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 
-    // Palette matching the dark intricate architectural map
-    const THREAD_COLS = ['#e6a94e', '#d9534f', '#5c7cfa', '#a855f7', '#34d399', '#94a3b8', '#f59e0b', '#e2e8f0'];
-    const CARD_THEMES = [
-      { bg: '#8f2424', bd: '#ef4444', fg: '#fee2e2', kind: 'Rule' },
-      { bg: '#2c3e9e', bd: '#60a5fa', fg: '#dbeafe', kind: 'Memory' },
-      { bg: '#166534', bd: '#34d399', fg: '#dcfce7', kind: 'Playbook' },
-      { bg: '#5b2187', bd: '#c084fc', fg: '#f3e8ff', kind: 'Skill' },
-      { bg: '#7c5319', bd: '#fbbf24', fg: '#fef3c7', kind: 'Index' },
-      { bg: '#1b1d24', bd: '#52525b', fg: '#e4e4e7', kind: 'Context' },
-      { bg: '#f4f4f5', bd: '#ffffff', fg: '#09090b', kind: 'Snapshot' }
-    ];
-
-    const CARD_SPECS = [
-      // Dense core & vertical lower spine of colorful micro memory cards (legible on zoom/hover!)
-      { title: 'TOKEN FIREWALL', lines: ['45 KB test log', 'trimmed to 516 B', 'stored locally'], fx: 0.54, fy: 0.44, t: 0, w: 48, h: 20 },
-      { title: 'SESSION START', lines: ['Load index.md', 'Keep cache warm', '0.4 ms FTS5'], fx: 0.54, fy: 0.48, t: 5, w: 46, h: 22 },
-      { title: 'PROJECT RULES', lines: ['Never leak keys', 'Match repo style', 'Minimal diffs'], fx: 0.59, fy: 0.49, t: 4, w: 28, h: 28 },
-      { title: 'REDACTOR', lines: ['Scrub OTPs', 'Scrub AWS/API', 'Zero cloud'], fx: 0.54, fy: 0.525, t: 5, w: 50, h: 26 },
-      { title: 'MCP BRIDGE', lines: ['stdio JSON-RPC', '6 local tools'], fx: 0.58, fy: 0.555, t: 6, w: 30, h: 22 },
-      { title: 'CLAUDE HOOKS', lines: ['PreToolUse', 'PostToolUse', 'Auto-recall'], fx: 0.48, fy: 0.57, t: 6, w: 28, h: 24 },
-      { title: 'SKILL ROUTER', lines: ['skills.sh live', '30 curated packs', 'Auto-attach'], fx: 0.54, fy: 0.575, t: 5, w: 48, h: 26 },
-      { title: 'DEPLOY FLOW', lines: ['1. npm test', '2. plugin check', '3. publish', '4. verify live'], fx: 0.49, fy: 0.65, t: 1, w: 26, h: 42 },
-      { title: 'GMAIL OTP', lines: ['Open inbox', 'Match sender', 'Verify tab'], fx: 0.522, fy: 0.655, t: 2, w: 26, h: 46 },
-      { title: 'DEBUG TESTS', lines: ['Read assertion', 'Inspect spill', 'Fix once'], fx: 0.552, fy: 0.652, t: 0, w: 26, h: 44 },
-      { title: 'UI DESIGN', lines: ['Dark obsidian', 'No clutter', 'Fast motion'], fx: 0.582, fy: 0.65, t: 3, w: 26, h: 42 },
-      { title: 'GIT ANCHORS', lines: ['Detect drift', 'Mark stale', 'Auto-lint'], fx: 0.455, fy: 0.675, t: 4, w: 26, h: 24 },
-      { title: 'CODEX SYNC', lines: ['config.toml', 'AGENTS.md'], fx: 0.60, fy: 0.69, t: 2, w: 24, h: 32 },
-      { title: 'CURSOR RULE', lines: ['onecontext.mdc', 'alwaysApply'], fx: 0.615, fy: 0.72, t: 0, w: 26, h: 24 },
-      { title: 'RAW DIFFS', lines: ['83 KB on disk', '406 B to AI'], fx: 0.60, fy: 0.75, t: 0, w: 26, h: 18 },
-      { title: 'MEMORY SNAP', lines: ['12.2k -> 2.8k', '3 handoffs'], fx: 0.495, fy: 0.745, t: 2, w: 26, h: 20 },
-      { title: 'LOCAL GRAPH', lines: ['127.0.0.1', 'SQLite WAL'], fx: 0.54, fy: 0.76, t: 6, w: 50, h: 16 },
-      { title: 'PLAYBOOK V3', lines: ['Teach once', 'Reuse forever'], fx: 0.49, fy: 0.80, t: 6, w: 34, h: 22 },
-      { title: 'HANDOFF', lines: ['Zero repeat', 'First shot'], fx: 0.515, fy: 0.83, t: 6, w: 28, h: 18 },
-      { title: 'VAULT LOG', lines: ['Append only', 'Auditable'], fx: 0.525, fy: 0.855, t: 3, w: 28, h: 16 },
-      // Perimeter & branch mini cards
-      { title: 'CONTEXT INDEX', lines: ['Master hub', 'All vaults'], fx: 0.43, fy: 0.11, t: 5, w: 46, h: 20 },
-      { title: 'PERSONAL VAULT', lines: ['~/.onecontext', 'Private notes'], fx: 0.21, fy: 0.25, t: 5, w: 34, h: 18 },
-      { title: 'PROJECT VAULT', lines: ['.onecontext/', 'Git shared'], fx: 0.64, fy: 0.25, t: 5, w: 34, h: 18 },
-      { title: 'RAW TRACES', lines: ['Spilled logs', 'On disk only'], fx: 0.14, fy: 0.53, t: 0, w: 24, h: 16 },
-      { title: 'OPENCODE', lines: ['Local MCP', 'Zero cloud'], fx: 0.21, fy: 0.69, t: 5, w: 34, h: 18 },
-      { title: 'AUTO-SKILLS', lines: ['Curated repos', 'Screened'], fx: 0.69, fy: 0.69, t: 5, w: 34, h: 18 },
-      { title: 'DRIFT HEAL', lines: ['Self-repair', 'Verified'], fx: 0.39, fy: 0.88, t: 0, w: 26, h: 16 },
-      { title: 'ONE SHOT', lines: ['Best output', 'Low tokens'], fx: 0.385, fy: 0.925, t: 6, w: 28, h: 14 }
-    ];
-
-    // Perimeter sacred-geometry structural anchors (creates the grand hexagonal/diamond scaffold!)
-    const SCAFFOLD = [
-      { id: 'top', fx: 0.43, fy: 0.08, r: 0, kind: 'emblem', title: 'OneContext Core', desc: 'Master local memory brain orchestrating every connected AI agent.' },
-      { id: 'ul', fx: 0.21, fy: 0.25, r: 4, kind: 'anchor', title: 'Personal Vault', desc: 'Cross-project preferences, skills, and playbooks saved privately on disk.' },
-      { id: 'ur', fx: 0.64, fy: 0.25, r: 4, kind: 'anchor', title: 'Project Vault', desc: 'Repo-specific architecture, decisions, and runbooks linked to Git commits.' },
-      { id: 'fl', fx: 0.165, fy: 0.53, r: 9.5, kind: 'orb', title: 'Input Stream', desc: 'Captures prompts, corrections, and noisy tool outputs locally.' },
-      { id: 'fr', fx: 0.885, fy: 0.59, r: 10, kind: 'orb', title: 'Filtered Signal', desc: 'Sends only crisp high-signal context to Claude, Codex, Cursor, and OpenCode.' },
-      { id: 'll', fx: 0.21, fy: 0.69, r: 4, kind: 'anchor', title: 'Local Hooks', desc: 'Zero-latency lifecycle hooks keeping prompt cache prefixes warm.' },
-      { id: 'lr', fx: 0.69, fy: 0.69, r: 4, kind: 'anchor', title: 'Skill Discovery', desc: 'Finds and attaches verified SKILL.md workflows when needed.' },
-      { id: 'bot', fx: 0.365, fy: 0.955, r: 10.5, kind: 'orb', title: 'Verified Output', desc: 'Best output on the first shot without burning context on retries.' },
-      // Key glowing white orbs & concentric orbital reticle hubs inside the web
-      { id: 'orb1', fx: 0.435, fy: 0.18, r: 9.5, kind: 'orb', title: 'Context Index', desc: 'Sub-millisecond FTS5 lookup index across all stored memories.' },
-      { id: 'sun', fx: 0.545, fy: 0.34, r: 10, kind: 'sun', title: 'Brain Router', desc: 'Matches intent, gaps, and micro-skills locally in 0.06 ms.' },
-      { id: 'orb2', fx: 0.705, fy: 0.57, r: 6.5, kind: 'orb', title: 'Playbook Engine', desc: 'Recalls saved multi-step workflows automatically.' },
-      { id: 'sat1', fx: 0.79, fy: 0.64, r: 8, kind: 'reticle', title: 'MCP Server', desc: 'Zero-dep local stdio MCP bridge serving 6 memory tools.' },
-      { id: 'em2', fx: 0.315, fy: 0.635, r: 0, kind: 'emblem', title: 'Agent Recall', desc: 'Auto-injects the exact memory node before your agent takes its first step.' },
-      { id: 'em3', fx: 0.36, fy: 0.88, r: 0, kind: 'emblem', title: 'Self-Heal Loop', desc: 'Updates drifted steps automatically after recovery.' },
-      { id: 'orb3', fx: 0.49, fy: 0.755, r: 11.5, kind: 'orb', title: 'Token Firewall', desc: 'Keeps giant logs, diffs, and JSON on disk while passing only the signal.' },
-      { id: 'orb4', fx: 0.415, fy: 0.835, r: 8.5, kind: 'orb', title: 'Redaction Shield', desc: 'Scrubs API keys, tokens, and OTPs before anything touches disk.' },
-      { id: 'core', fx: 0.49, fy: 0.535, r: 6, kind: 'core', title: 'Neural Memory Core', desc: 'Dense local graph linking decisions, playbooks, raw evidence, and skills.' }
-    ];
-
-    const NODES = [];
-    const EDGES = [];
-    const RINGS = [];
+    const STARS = [];
+    const WEB_LINKS = [];
     const PULSES = [];
 
-    // 1. Add scaffold hubs & orbs
-    SCAFFOLD.forEach((s) => {
-      NODES.push({
-        ...s,
-        layer: 'hub',
-        depth: s.kind === 'orb' || s.kind === 'emblem' ? 1.05 : 0.7,
-        x: 0, y: 0, hx: 0, hy: 0, vx: 0, vy: 0,
+    for (let i = 0; i < 96; i++) {
+      const hub = HUBS[i % HUBS.length];
+      const ang = rand() * Math.PI * 2;
+      const dist = i < 62 ? (0.05 + rand() * 0.21) : (0.14 + rand() * 0.34);
+      const bx = Math.max(0.05, Math.min(0.95, hub.fx + Math.cos(ang) * dist * 1.25));
+      const by = Math.max(0.06, Math.min(0.88, hub.fy + Math.sin(ang) * dist * 0.92));
+      const isChip = i % 5 === 0;
+      const isBright = i % 8 === 0;
+      STARS.push({
+        hubId: hub.id,
+        fx: bx, fy: by,
+        x: 0, y: 0, ox: 0, oy: 0, vx: 0, vy: 0,
+        r: isBright ? (4.8 + rand() * 4.2) : (1.5 + rand() * 2.3),
+        depth: 0.35 + rand() * 0.95,
         phase: rand() * Math.PI * 2,
-        col: s.kind === 'sun' ? '#fb923c' : '#ffffff'
-      });
-    });
-
-    const idxById = Object.fromEntries(NODES.map((n, i) => [n.id, i]));
-
-    // 2. Add colorful miniature memory cards
-    const cardStart = NODES.length;
-    CARD_SPECS.forEach((c) => {
-      const th = CARD_THEMES[c.t];
-      NODES.push({
-        id: 'card-' + c.title.toLowerCase().replace(/\W+/g, '-'),
-        title: c.title,
-        lines: c.lines,
-        desc: c.lines.join(' · '),
-        kind: 'card',
-        layer: 'card',
-        theme: th,
-        fx: c.fx, fy: c.fy,
-        w: c.w, h: c.h, r: Math.max(c.w, c.h) * 0.5,
-        depth: 0.92,
-        x: 0, y: 0, hx: 0, hy: 0, vx: 0, vy: 0,
-        phase: rand() * Math.PI * 2,
-        col: th.bd
-      });
-    });
-
-    // 3. Add ~145 intricate geometric micro-nodes (dense cluster around core + orbital satellites + outer constellations)
-    const microStart = NODES.length;
-    const SHAPES = ['dot', 'dot', 'dot', 'ring', 'tri', 'diamond', 'hex', 'pill'];
-    for (let i = 0; i < 148; i++) {
-      let fx, fy;
-      if (i < 82) {
-        // Dense organic neural core around (0.49, 0.53)
-        const a = rand() * Math.PI * 2;
-        const rad = Math.pow(rand(), 1.35) * 0.22;
-        fx = 0.49 + Math.cos(a) * rad * 1.08;
-        fy = 0.53 + Math.sin(a) * rad * 1.25;
-      } else if (i < 118) {
-        // Lower spine cluster connecting core to bottom verified orb
-        const t = rand();
-        fx = 0.49 - t * 0.12 + (rand() - 0.5) * 0.16;
-        fy = 0.55 + t * 0.39 + (rand() - 0.5) * 0.06;
-      } else {
-        // Outer satellite constellations around the scaffold hubs
-        const parent = SCAFFOLD[i % SCAFFOLD.length];
-        const a = rand() * Math.PI * 2;
-        const rad = 0.03 + rand() * 0.11;
-        fx = parent.fx + Math.cos(a) * rad;
-        fy = parent.fy + Math.sin(a) * rad;
-      }
-      fx = Math.max(0.06, Math.min(0.94, fx));
-      fy = Math.max(0.05, Math.min(0.96, fy));
-      NODES.push({
-        id: 'm-' + i,
-        kind: 'micro',
-        shape: SHAPES[i % SHAPES.length],
-        layer: 'micro',
-        fx, fy,
-        r: 1.4 + rand() * 3.2,
-        depth: 0.35 + rand() * 0.85,
-        x: 0, y: 0, hx: 0, hy: 0, vx: 0, vy: 0,
-        phase: rand() * Math.PI * 2,
-        col: THREAD_COLS[i % THREAD_COLS.length]
+        isChip,
+        isBright,
+        chipW: 14 + Math.floor(rand() * 18),
+        chipH: 7 + Math.floor(rand() * 8),
+        color: isBright ? '#ffffff' : CHIP_COLORS[i % CHIP_COLORS.length]
       });
     }
 
-    // 4. Concentric orbital/reticle rings at focal hubs & dense core intersections
-    [
-      { nodeIdx: idxById.sun, radii: [18, 28, 42, 58], col: '#fb923c', alpha: 0.34, spokes: 10 },
-      { nodeIdx: idxById.core, radii: [22, 46, 78, 122], col: '#94a3b8', alpha: 0.20, spokes: 8 },
-      { nodeIdx: idxById.sat1, radii: [16, 28, 44], col: '#c084fc', alpha: 0.30, spokes: 7 },
-      { nodeIdx: idxById.em2, radii: [20, 34], col: '#a855f7', alpha: 0.26, spokes: 6 },
-      { nodeIdx: idxById.orb1, radii: [18, 30], col: '#60a5fa', alpha: 0.22, spokes: 0 }
-    ].forEach((r) => RINGS.push(r));
-    for (let i = 0; i < 12; i++) {
-      RINGS.push({ nodeIdx: microStart + i * 5, radii: [10 + rand() * 16, 24 + rand() * 20], col: THREAD_COLS[i % THREAD_COLS.length], alpha: 0.16, spokes: 0 });
-    }
-
-    // 5. Build ~340 intricate threads (outer geometric scaffold + sweeping grand arcs + dense core mesh + card links)
-    const addEdge = (a, b, col, bend, alpha = 0.28, w = 0.75) => EDGES.push({ a, b, col, bend, alpha, w });
-
-    // Outer architectural wireframe scaffold
-    [
-      ['top', 'ul', '#d4d4d8', 0, 0.42, 0.95], ['top', 'ur', '#d4d4d8', 22, 0.38, 0.9],
-      ['ul', 'ur', '#e6a94e', 0, 0.34, 0.85], ['ul', 'll', '#d9534f', 0, 0.34, 0.85],
-      ['ul', 'fl', '#94a3b8', 0, 0.32, 0.85], ['fl', 'll', '#d9534f', 0, 0.32, 0.85],
-      ['ur', 'lr', '#34d399', 0, 0.32, 0.85], ['ur', 'fr', '#e6a94e', -75, 0.36, 0.9],
-      ['lr', 'fr', '#d9534f', 24, 0.34, 0.85], ['ll', 'lr', '#e6a94e', 0, 0.32, 0.85],
-      ['top', 'orb1', '#ffffff', 0, 0.50, 1.05], ['orb1', 'core', '#e2e8f0', 0, 0.45, 0.95],
-      ['core', 'orb3', '#e2e8f0', 0, 0.40, 0.9], ['orb3', 'bot', '#d4d4d8', 18, 0.38, 0.9],
-      ['top', 'sun', '#e6a94e', -18, 0.38, 0.85], ['sun', 'fr', '#e6a94e', -95, 0.42, 0.95],
-      ['sun', 'sat1', '#f59e0b', -65, 0.36, 0.85], ['sat1', 'fr', '#c084fc', 12, 0.40, 0.9],
-      ['sat1', 'bot', '#a855f7', 110, 0.30, 0.8], ['fl', 'core', '#ef4444', 0, 0.36, 0.9],
-      ['fl', 'fr', '#94a3b8', -20, 0.22, 0.75], ['top', 'em2', '#60a5fa', -24, 0.34, 0.85],
-      ['em2', 'bot', '#a855f7', -32, 0.34, 0.85], ['em2', 'sat1', '#34d399', 62, 0.28, 0.8],
-      ['ul', 'core', '#5c7cfa', -16, 0.28, 0.8], ['ur', 'core', '#e6a94e', 18, 0.30, 0.8],
-      ['ll', 'core', '#a855f7', 14, 0.28, 0.8], ['lr', 'core', '#34d399', -18, 0.28, 0.8],
-      ['top', 'orb3', '#e2e8f0', -10, 0.28, 0.8], ['orb1', 'em2', '#5c7cfa', -12, 0.32, 0.8]
-    ].forEach(([a, b, col, bend, alpha, w]) => addEdge(idxById[a], idxById[b], col, bend, alpha, w));
-
-    // Connect cards into core, orbs & neighboring cards
-    for (let i = cardStart; i < microStart; i++) {
-      const c = NODES[i];
-      addEdge(i, idxById.core, c.col, (rand() - 0.5) * 45, 0.26, 0.75);
-      // Connect to 2 nearest hubs/cards
-      const near = NODES.slice(0, microStart)
-        .map((n, idx) => ({ idx, d: Math.hypot(n.fx - c.fx, n.fy - c.fy) }))
-        .filter((o) => o.idx !== i && o.d < 0.24)
-        .sort((a, b) => a.d - b.d)
-        .slice(0, 3);
-      near.forEach((o) => addEdge(i, o.idx, c.col, (rand() - 0.5) * 38, 0.24, 0.7));
-    }
-
-    // Dense intricate neural web between micro-nodes and hubs
-    for (let i = microStart; i < NODES.length; i++) {
-      const m = NODES[i];
-      // Connect each micro-node to 1–2 closest other micro-nodes + 1 nearby hub
-      let nearestHub = idxById.core, bestD = 99;
-      for (let h = 0; h < cardStart; h++) {
-        const d = Math.hypot(NODES[h].fx - m.fx, NODES[h].fy - m.fy);
-        if (d < bestD) { bestD = d; nearestHub = h; }
-      }
-      addEdge(i, nearestHub, m.col, (rand() - 0.5) * 52, 0.20, 0.65);
-
-      for (let j = i + 1; j < NODES.length; j++) {
-        const d = Math.hypot(NODES[j].fx - m.fx, NODES[j].fy - m.fy);
-        if (d < 0.088 && rand() < 0.34) {
-          addEdge(i, j, m.col, (rand() - 0.5) * 34, 0.22, 0.62);
+    // Build delicate constellation threads: star->hub + star->nearby star + long orbital arcs
+    for (let i = 0; i < STARS.length; i++) {
+      WEB_LINKS.push({ aType: 'star', a: i, bType: 'hub', b: STARS[i].hubId, curve: (rand() - 0.5) * 44, col: STARS[i].color });
+      for (let j = i + 1; j < STARS.length; j++) {
+        const d = Math.hypot(STARS[i].fx - STARS[j].fx, STARS[i].fy - STARS[j].fy);
+        if (d < 0.145 && rand() < 0.38) {
+          WEB_LINKS.push({ aType: 'star', a: i, bType: 'star', b: j, curve: (rand() - 0.5) * 32, col: STARS[i].color });
         }
       }
-      // Occasional sweeping long-range orbital threads across the whole map
-      if (i % 9 === 0) {
-        const target = Math.floor(rand() * cardStart);
-        addEdge(i, target, m.col, (rand() - 0.5) * 140, 0.18, 0.65);
+      if (i % 7 === 0) {
+        const otherHub = HUBS[(i + 2) % HUBS.length];
+        WEB_LINKS.push({ aType: 'star', a: i, bType: 'hub', b: otherHub.id, curve: (rand() - 0.5) * 70, col: COLORS[otherHub.type] });
       }
     }
 
-    // Signal pulses riding along threads
-    for (let i = 0; i < 24; i++) {
-      PULSES.push({ edgeIdx: Math.floor(rand() * EDGES.length), t: rand(), speed: 0.0035 + rand() * 0.005 });
+    for (let i = 0; i < 14; i++) {
+      PULSES.push({ edgeIdx: i % WEB_LINKS.length, t: rand(), speed: 0.004 + rand() * 0.005 });
     }
 
-    let W = 1200, H = 760;
-    let tool = 'select';
+    let W = 720, H = 520;
+    let selected = 'deploy';
+    let hovered = null;
+    let tool = 'select'; // 'select' | 'pan'
     let cam = { x: 0, y: 0, k: 1 };
     let ptr = { x: -999, y: -999, active: false };
-    let hoveredIdx = -1, selectedIdx = idxById.core;
-    let dragIdx = -1, dragMoved = false, panning = false, panStart = null;
+    let dragHub = null, dragMoved = false, panning = false, panStart = null;
     let rafId = 0, visible = true, tick = 0;
 
     function resetPositions() {
-      const span = Math.min(W * 0.94, H * 1.12);
-      const ox = (W - span) / 2;
-      const oy = 18;
-      const hSpan = H - 96;
-      NODES.forEach((n) => {
-        n.hx = ox + n.fx * span;
-        n.hy = oy + n.fy * hSpan;
-        n.x = n.hx; n.y = n.hy;
-        n.vx = 0; n.vy = 0;
+      HUBS.forEach((h) => {
+        h.hx = h.fx * W; h.hy = h.fy * H;
+        h.x = h.hx; h.y = h.hy;
+        h.vx = 0; h.vy = 0;
+      });
+      STARS.forEach((s) => {
+        s.hx = s.fx * W; s.hy = s.fy * H;
+        s.x = s.hx; s.y = s.hy;
+        s.vx = 0; s.vy = 0;
       });
     }
 
     function resizeGraph() {
       const r = cv.parentElement.getBoundingClientRect();
-      W = Math.max(320, Math.round(r.width));
-      H = Math.round(r.height || 760);
+      W = Math.max(300, Math.round(r.width));
+      H = Math.round(r.height || 520);
       cv.width = W * dpr;
       cv.height = H * dpr;
       gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1840,11 +1697,63 @@
       return { x: (sx - W / 2 - cam.x) / cam.k + W / 2, y: (sy - H / 2 - cam.y) / cam.k + H / 2 };
     }
 
-    function curveControl(ax, ay, bx, by, bend) {
-      const mx = (ax + bx) / 2, my = (ay + by) / 2;
-      if (!bend) return { cx: mx, cy: my };
-      const dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy) || 1;
-      return { cx: mx - (dy / len) * bend, cy: my + (dx / len) * bend };
+    function stepPhysics() {
+      tick++;
+      const wPtr = ptr.active ? toWorld(ptr.x, ptr.y) : null;
+      const parX = ptr.active ? ((ptr.x / W) - 0.5) * 18 : Math.sin(tick * 0.008) * 5;
+      const parY = ptr.active ? ((ptr.y / H) - 0.5) * 14 : Math.cos(tick * 0.007) * 4;
+
+      // Elastic hub physics: gently spring to home + subtly react to cursor proximity
+      for (const h of HUBS) {
+        if (dragHub === h) continue;
+        let tx = h.hx - parX * 0.55;
+        let ty = h.hy - parY * 0.55;
+        if (wPtr) {
+          const dx = h.x - wPtr.x, dy = h.y - wPtr.y;
+          const d = Math.hypot(dx, dy);
+          if (d > 1 && d < 140) {
+            const pull = (1 - d / 140) * 10;
+            tx -= (dx / d) * pull;
+            ty -= (dy / d) * pull;
+          }
+        }
+        h.vx = (h.vx + (tx - h.x) * 0.08) * 0.78;
+        h.vy = (h.vy + (ty - h.y) * 0.08) * 0.78;
+        h.x += h.vx;
+        h.y += h.vy;
+      }
+
+      // Constellation stars follow their parent hub + breathe + bend elastically around the cursor!
+      for (const s of STARS) {
+        const parent = byId[s.hubId];
+        const offX = (parent.x - parent.hx) * 0.58;
+        const offY = (parent.y - parent.hy) * 0.58;
+        const driftX = Math.sin(tick * 0.012 + s.phase) * 3.5;
+        const driftY = Math.cos(tick * 0.011 + s.phase) * 3.5;
+        let tx = s.hx + offX - parX * s.depth + driftX;
+        let ty = s.hy + offY - parY * s.depth + driftY;
+
+        if (wPtr) {
+          const dx = s.x - wPtr.x, dy = s.y - wPtr.y;
+          const d = Math.hypot(dx, dy);
+          if (d > 1 && d < 165) {
+            // Smooth magnetic ripple — stars part gently right under cursor and tighten around the aura ring
+            const f = (1 - d / 165);
+            const push = d < 68 ? (1 - d / 68) * 28 : -f * 10;
+            tx += (dx / d) * push;
+            ty += (dy / d) * push;
+          }
+        }
+        s.vx = (s.vx + (tx - s.x) * 0.09) * 0.76;
+        s.vy = (s.vy + (ty - s.y) * 0.09) * 0.76;
+        s.x += s.vx;
+        s.y += s.vy;
+      }
+
+      for (const p of PULSES) {
+        p.t += p.speed;
+        if (p.t >= 1) { p.t = 0; p.edgeIdx = (p.edgeIdx + 7) % WEB_LINKS.length; }
+      }
     }
 
     function quadPt(ax, ay, cx, cy, bx, by, t) {
@@ -1852,69 +1761,37 @@
       return { x: u * u * ax + 2 * u * t * cx + t * t * bx, y: u * u * ay + 2 * u * t * cy + t * t * by };
     }
 
-    function stepPhysics() {
-      tick++;
-      const wPtr = ptr.active ? toWorld(ptr.x, ptr.y) : null;
-      const parX = ptr.active ? ((ptr.x / W) - 0.5) * 26 : Math.sin(tick * 0.007) * 6;
-      const parY = ptr.active ? ((ptr.y / H) - 0.5) * 20 : Math.cos(tick * 0.006) * 5;
-
-      for (let i = 0; i < NODES.length; i++) {
-        if (i === dragIdx) continue;
-        const n = NODES[i];
-        const drift = n.layer === 'micro' ? 2.6 : 1.0;
-        let tx = n.hx - parX * n.depth + Math.sin(tick * 0.011 + n.phase) * drift;
-        let ty = n.hy - parY * n.depth + Math.cos(tick * 0.010 + n.phase) * drift;
-
-        if (wPtr) {
-          const dx = n.x - wPtr.x, dy = n.y - wPtr.y;
-          const d = Math.hypot(dx, dy);
-          if (d > 1 && d < 175) {
-            const f = 1 - d / 175;
-            if (n.layer === 'micro') {
-              // Fluid magnetic constellation displacement around cursor
-              const force = d < 72 ? (1 - d / 72) * 32 : -f * 12;
-              tx += (dx / d) * force;
-              ty += (dy / d) * force;
-            } else {
-              // Subtle tactile lean toward cursor on hubs & cards
-              tx -= (dx / d) * f * 8;
-              ty -= (dy / d) * f * 8;
-            }
-          }
-        }
-        n.vx = (n.vx + (tx - n.x) * 0.09) * 0.76;
-        n.vy = (n.vy + (ty - n.y) * 0.09) * 0.76;
-        n.x += n.vx;
-        n.y += n.vy;
-      }
-
-      for (const p of PULSES) {
-        p.t += p.speed;
-        if (p.t >= 1) { p.t = 0; p.edgeIdx = (p.edgeIdx + 13) % EDGES.length; }
-      }
+    function curveControl(ax, ay, bx, by, bend) {
+      const mx = (ax + bx) / 2, my = (ay + by) / 2;
+      const dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy) || 1;
+      return { cx: mx - (dy / len) * bend, cy: my + (dx / len) * bend };
     }
 
-    function drawEmblem(x, y, scale) {
+    function drawNodeGlyph(n) {
       gctx.save();
-      gctx.translate(x, y);
-      gctx.scale(scale, scale);
-      // Soft halo behind crisp 1C brand node
-      const g = gctx.createRadialGradient(0, 0, 2, 0, 0, 20);
-      g.addColorStop(0, 'rgba(255,255,255,0.45)');
-      g.addColorStop(1, 'rgba(255,255,255,0)');
-      gctx.fillStyle = g;
-      gctx.beginPath(); gctx.arc(0, 0, 20, 0, Math.PI * 2); gctx.fill();
-
-      gctx.beginPath(); gctx.arc(0, 0, 10.5, 0, Math.PI * 2);
-      gctx.fillStyle = '#0b0b0d'; gctx.fill();
-      gctx.lineWidth = 1.4; gctx.strokeStyle = '#ffffff'; gctx.stroke();
-
-      // Exact OneContext 1C geometric emblem path scaled cleanly to 12px
-      gctx.translate(-6, -6);
-      gctx.scale(0.12, 0.12);
-      gctx.fillStyle = '#ffffff';
-      const p = new Path2D('M 82 10 L 64 10 C 47 10, 38 15, 36 24 C 34 29, 28 31, 19 31 Q 16 31 16 34 L 16 42.5 Q 16 45.5 19 45.5 L 36 45.5 L 36 74 L 19 74 Q 16 74 16 77 L 16 87 Q 16 90 19 90 L 82 90 Q 85 90 85 87 L 85 77 Q 85 74 82 74 L 65 74 C 57 74, 53 69, 53 60 L 53 40 C 53 31, 57 26, 65 26 L 82 26 Q 85 26 85 23 L 85 13 Q 85 10 82 10 Z');
-      gctx.fill(p);
+      gctx.strokeStyle = COLORS[n.type];
+      gctx.fillStyle = COLORS[n.type];
+      gctx.lineWidth = 1.6;
+      gctx.lineCap = 'round';
+      gctx.lineJoin = 'round';
+      const x = n.x, y = n.y;
+      if (n.type === 'index') {
+        gctx.beginPath(); gctx.arc(x, y, 5, 0, Math.PI * 2); gctx.stroke();
+        gctx.beginPath(); gctx.arc(x, y, 2, 0, Math.PI * 2); gctx.fill();
+      } else if (n.type === 'playbook') {
+        gctx.beginPath(); gctx.moveTo(x - 2.6, y - 4.2); gctx.lineTo(x + 4.4, y); gctx.lineTo(x - 2.6, y + 4.2); gctx.closePath(); gctx.fill();
+      } else if (n.type === 'memory') {
+        gctx.beginPath();
+        gctx.moveTo(x - 4.2, y - 2.6); gctx.lineTo(x + 4.2, y - 2.6);
+        gctx.moveTo(x - 4.2, y); gctx.lineTo(x + 4.2, y);
+        gctx.moveTo(x - 4.2, y + 2.6); gctx.lineTo(x + 1.8, y + 2.6);
+        gctx.stroke();
+      } else {
+        gctx.beginPath();
+        gctx.moveTo(x - 3.8, y - 2.6); gctx.lineTo(x - 0.8, y); gctx.lineTo(x - 3.8, y + 2.6);
+        gctx.moveTo(x + 0.5, y + 2.6); gctx.lineTo(x + 4.2, y + 2.6);
+        gctx.stroke();
+      }
       gctx.restore();
     }
 
@@ -1923,214 +1800,227 @@
       gctx.clearRect(0, 0, W, H);
 
       const wPtr = ptr.active ? toWorld(ptr.x, ptr.y) : null;
-      const focus = hoveredIdx >= 0 ? hoveredIdx : -1;
+      const active = hovered || selected;
+      const connected = new Set([active]);
+      HUB_EDGES.forEach((e) => {
+        if (e.source === active) connected.add(e.target);
+        if (e.target === active) connected.add(e.source);
+      });
 
       gctx.save();
       gctx.translate(W / 2 + cam.x, H / 2 + cam.y);
       gctx.scale(cam.k, cam.k);
       gctx.translate(-W / 2, -H / 2);
 
-      // Subtle atmospheric cursor spotlight
+      // Soft flashlight aura under cursor
       if (wPtr) {
-        const spot = gctx.createRadialGradient(wPtr.x, wPtr.y, 4, wPtr.x, wPtr.y, 200);
-        spot.addColorStop(0, 'rgba(255, 255, 255, 0.06)');
-        spot.addColorStop(0.45, 'rgba(52, 211, 153, 0.035)');
-        spot.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        gctx.fillStyle = spot;
-        gctx.beginPath(); gctx.arc(wPtr.x, wPtr.y, 200, 0, Math.PI * 2); gctx.fill();
+        const aura = gctx.createRadialGradient(wPtr.x, wPtr.y, 4, wPtr.x, wPtr.y, 175);
+        aura.addColorStop(0, 'rgba(52, 211, 153, 0.10)');
+        aura.addColorStop(0.5, 'rgba(96, 165, 250, 0.04)');
+        aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        gctx.fillStyle = aura;
+        gctx.beginPath();
+        gctx.arc(wPtr.x, wPtr.y, 175, 0, Math.PI * 2);
+        gctx.fill();
       }
 
-      // 1. Concentric orbital reticle rings & radial spokes
-      for (const r of RINGS) {
-        const n = NODES[r.nodeIdx];
-        gctx.save();
-        gctx.strokeStyle = r.col;
-        r.radii.forEach((rad, idx) => {
-          gctx.globalAlpha = Math.max(0.06, r.alpha - idx * 0.055);
-          gctx.lineWidth = idx === 0 ? 0.9 : 0.65;
-          gctx.beginPath();
-          gctx.arc(n.x, n.y, rad, 0, Math.PI * 2);
-          gctx.stroke();
-        });
-        if (r.spokes) {
-          gctx.globalAlpha = r.alpha * 0.55;
-          gctx.lineWidth = 0.55;
-          const maxR = r.radii[r.radii.length - 1] + 14;
-          for (let s = 0; s < r.spokes; s++) {
-            const ang = (s / r.spokes) * Math.PI * 2 + tick * 0.0008;
-            gctx.beginPath();
-            gctx.moveTo(n.x + Math.cos(ang) * (r.radii[0] * 0.6), n.y + Math.sin(ang) * (r.radii[0] * 0.6));
-            gctx.lineTo(n.x + Math.cos(ang) * maxR, n.y + Math.sin(ang) * maxR);
-            gctx.stroke();
-          }
+      // 1. Delicate cosmic gossamer web threads (brighten smoothly under cursor!)
+      for (let i = 0; i < WEB_LINKS.length; i++) {
+        const l = WEB_LINKS[i];
+        const a = l.aType === 'star' ? STARS[l.a] : byId[l.a];
+        const b = l.bType === 'star' ? STARS[l.b] : byId[l.b];
+        const { cx, cy } = curveControl(a.x, a.y, b.x, b.y, l.curve);
+        let alpha = 0.13;
+        if (wPtr) {
+          const midD = Math.hypot((a.x + b.x) / 2 - wPtr.x, (a.y + b.y) / 2 - wPtr.y);
+          if (midD < 180) alpha += (1 - midD / 180) * 0.34;
         }
-        gctx.restore();
-      }
-
-      // 2. Intricate hairline threads & sweeping bezier arcs
-      for (let i = 0; i < EDGES.length; i++) {
-        const e = EDGES[i];
-        const a = NODES[e.a], b = NODES[e.b];
-        const { cx, cy } = curveControl(a.x, a.y, b.x, b.y, e.bend);
-        const isHot = focus >= 0 && (e.a === focus || e.b === focus);
-        let alpha = isHot ? 0.85 : e.alpha;
-        if (!isHot && wPtr) {
-          const md = Math.hypot((a.x + b.x) / 2 - wPtr.x, (a.y + b.y) / 2 - wPtr.y);
-          if (md < 180) alpha += (1 - md / 180) * 0.32;
-        }
+        if ((l.aType === 'star' && a.hubId === active) || (l.bType === 'hub' && l.b === active)) alpha += 0.10;
         gctx.beginPath();
         gctx.moveTo(a.x, a.y);
-        if (e.bend) gctx.quadraticCurveTo(cx, cy, b.x, b.y);
-        else gctx.lineTo(b.x, b.y);
-        gctx.strokeStyle = isHot ? '#34d399' : e.col;
-        gctx.globalAlpha = Math.min(0.92, alpha);
-        gctx.lineWidth = isHot ? 1.45 : e.w;
+        gctx.quadraticCurveTo(cx, cy, b.x, b.y);
+        gctx.strokeStyle = l.col;
+        gctx.globalAlpha = Math.min(0.62, alpha);
+        gctx.lineWidth = 0.85;
         gctx.stroke();
       }
       gctx.globalAlpha = 1;
 
-      // 3. Traveling light pulses
+      // 2. Traveling constellation signal pulses
       for (const p of PULSES) {
-        const e = EDGES[p.edgeIdx];
-        const a = NODES[e.a], b = NODES[e.b];
-        const { cx, cy } = curveControl(a.x, a.y, b.x, b.y, e.bend);
+        const l = WEB_LINKS[p.edgeIdx];
+        const a = l.aType === 'star' ? STARS[l.a] : byId[l.a];
+        const b = l.bType === 'star' ? STARS[l.b] : byId[l.b];
+        const { cx, cy } = curveControl(a.x, a.y, b.x, b.y, l.curve);
         const pt = quadPt(a.x, a.y, cx, cy, b.x, b.y, p.t);
         gctx.beginPath();
-        gctx.arc(pt.x, pt.y, 1.5, 0, Math.PI * 2);
+        gctx.arc(pt.x, pt.y, 1.8, 0, Math.PI * 2);
         gctx.fillStyle = '#ffffff';
-        gctx.globalAlpha = 0.72;
+        gctx.globalAlpha = 0.65;
         gctx.fill();
       }
       gctx.globalAlpha = 1;
 
-      // 4. Cursor magnetic tethers to closest nodes
-      if (wPtr) {
-        let count = 0;
-        for (let i = 0; i < NODES.length && count < 7; i++) {
-          const n = NODES[i];
-          const d = Math.hypot(n.x - wPtr.x, n.y - wPtr.y);
-          if (d < 110) {
-            gctx.beginPath();
-            gctx.moveTo(wPtr.x, wPtr.y);
-            gctx.lineTo(n.x, n.y);
-            gctx.strokeStyle = `rgba(255, 255, 255, ${((1 - d / 110) * 0.34).toFixed(3)})`;
-            gctx.lineWidth = 0.75;
-            gctx.stroke();
-            count++;
-          }
-        }
-      }
-
-      // 5. Geometric micro-nodes (dots, rings, triangles, diamonds, hexagons)
-      for (let i = microStart; i < NODES.length; i++) {
-        const n = NODES[i];
+      // 3. Micro-stars & tiny colored memory card chips (no text clutter, pure rich constellation depth!)
+      for (const s of STARS) {
         let boost = 0;
         if (wPtr) {
-          const d = Math.hypot(n.x - wPtr.x, n.y - wPtr.y);
-          if (d < 150) boost = 1 - d / 150;
+          const d = Math.hypot(s.x - wPtr.x, s.y - wPtr.y);
+          if (d < 160) boost = 1 - d / 160;
         }
+        const nearActive = s.hubId === active;
         gctx.save();
-        gctx.globalAlpha = Math.min(1, 0.58 + boost * 0.42);
-        gctx.fillStyle = n.col;
-        gctx.strokeStyle = n.col;
-        const r = n.r + boost * 1.1;
-        if (n.shape === 'ring') {
-          gctx.lineWidth = 1;
-          gctx.beginPath(); gctx.arc(n.x, n.y, r + 1.5, 0, Math.PI * 2); gctx.stroke();
-        } else if (n.shape === 'tri') {
+        gctx.globalAlpha = Math.min(1, (nearActive ? 0.68 : 0.42) + boost * 0.5);
+        if (s.isChip) {
+          gctx.fillStyle = s.color;
           gctx.beginPath();
-          gctx.moveTo(n.x, n.y - r * 1.4);
-          gctx.lineTo(n.x + r * 1.2, n.y + r);
-          gctx.lineTo(n.x - r * 1.2, n.y + r);
-          gctx.closePath(); gctx.fill();
-        } else if (n.shape === 'diamond') {
-          gctx.beginPath();
-          gctx.moveTo(n.x, n.y - r * 1.4); gctx.lineTo(n.x + r * 1.3, n.y);
-          gctx.lineTo(n.x, n.y + r * 1.4); gctx.lineTo(n.x - r * 1.3, n.y);
-          gctx.closePath(); gctx.fill();
-        } else if (n.shape === 'pill') {
-          gctx.beginPath(); gctx.roundRect(n.x - r * 2.1, n.y - r * 0.9, r * 4.2, r * 1.8, 2); gctx.fill();
+          gctx.roundRect(s.x - s.chipW / 2, s.y - s.chipH / 2, s.chipW, s.chipH, 2);
+          gctx.fill();
         } else {
-          gctx.beginPath(); gctx.arc(n.x, n.y, r, 0, Math.PI * 2); gctx.fill();
+          if (s.isBright || boost > 0.35) {
+            const g = gctx.createRadialGradient(s.x, s.y, 0.5, s.x, s.y, s.r * 2.8);
+            g.addColorStop(0, s.color);
+            g.addColorStop(1, 'rgba(0,0,0,0)');
+            gctx.fillStyle = g;
+            gctx.beginPath();
+            gctx.arc(s.x, s.y, s.r * 2.8, 0, Math.PI * 2);
+            gctx.fill();
+          }
+          gctx.beginPath();
+          gctx.arc(s.x, s.y, s.r + boost * 1.4, 0, Math.PI * 2);
+          gctx.fillStyle = s.color;
+          gctx.fill();
         }
         gctx.restore();
       }
 
-      // 6. Colorful miniature memory note cards (zoom in to read!)
-      for (let i = cardStart; i < microStart; i++) {
-        const c = NODES[i];
-        const isHov = i === hoveredIdx;
-        const x = c.x - c.w / 2, y = c.y - c.h / 2;
+      // 4. Cursor magnetic tether lines to closest stars (makes cursor feel directly connected!)
+      if (wPtr) {
+        let drawn = 0;
+        for (const s of STARS) {
+          const d = Math.hypot(s.x - wPtr.x, s.y - wPtr.y);
+          if (d < 115 && drawn < 6) {
+            gctx.beginPath();
+            gctx.moveTo(wPtr.x, wPtr.y);
+            gctx.lineTo(s.x, s.y);
+            gctx.strokeStyle = `rgba(52, 211, 153, ${((1 - d / 115) * 0.42).toFixed(3)})`;
+            gctx.lineWidth = 0.9;
+            gctx.stroke();
+            drawn++;
+          }
+        }
+      }
+
+      // 5. Main directional hub connections (clean curves, crisp arrowheads, labels only on active!)
+      HUB_EDGES.forEach((e) => {
+        const a = byId[e.source], b = byId[e.target];
+        const isHot = e.source === active || e.target === active;
+        const isDisk = b.type === 'disk';
+        const { cx, cy } = curveControl(a.x, a.y, b.x, b.y, e.curve);
+        const pStart = quadPt(a.x, a.y, cx, cy, b.x, b.y, 0.08);
+        const pEnd = quadPt(a.x, a.y, cx, cy, b.x, b.y, 0.90);
+        const pBefore = quadPt(a.x, a.y, cx, cy, b.x, b.y, 0.85);
+        const stroke = isHot ? (isDisk ? '#94a3b8' : '#34d399') : 'rgba(255,255,255,0.22)';
+
         gctx.save();
-        gctx.fillStyle = c.theme.bg;
-        gctx.strokeStyle = isHov ? '#ffffff' : c.theme.bd;
-        gctx.lineWidth = isHov ? 1.4 : 0.7;
-        gctx.globalAlpha = isHov ? 1 : 0.90;
         gctx.beginPath();
-        gctx.roundRect(x, y, c.w, c.h, 2.5);
+        if (isDisk) gctx.setLineDash([5, 4]);
+        gctx.moveTo(pStart.x, pStart.y);
+        gctx.quadraticCurveTo(cx, cy, pEnd.x, pEnd.y);
+        gctx.strokeStyle = stroke;
+        gctx.lineWidth = isHot ? 2 : 1.1;
+        gctx.stroke();
+        gctx.setLineDash([]);
+
+        const ang = Math.atan2(pEnd.y - pBefore.y, pEnd.x - pBefore.x);
+        const hl = isHot ? 8.5 : 6;
+        gctx.beginPath();
+        gctx.moveTo(pEnd.x, pEnd.y);
+        gctx.lineTo(pEnd.x - hl * Math.cos(ang - 0.42), pEnd.y - hl * Math.sin(ang - 0.42));
+        gctx.lineTo(pEnd.x - hl * Math.cos(ang + 0.42), pEnd.y - hl * Math.sin(ang + 0.42));
+        gctx.closePath();
+        gctx.fillStyle = stroke;
+        gctx.fill();
+
+        if (isHot) {
+          const mid = quadPt(a.x, a.y, cx, cy, b.x, b.y, 0.5);
+          gctx.font = '500 10.5px "Geist", -apple-system, sans-serif';
+          const tw = gctx.measureText(e.label).width + 14;
+          gctx.fillStyle = 'rgba(10, 10, 14, 0.92)';
+          gctx.strokeStyle = isDisk ? 'rgba(148,163,184,0.45)' : 'rgba(52,211,153,0.48)';
+          gctx.lineWidth = 1;
+          gctx.beginPath();
+          gctx.roundRect(mid.x - tw / 2, mid.y - 9.5, tw, 19, 9.5);
+          gctx.fill();
+          gctx.stroke();
+          gctx.fillStyle = isDisk ? '#cbd5e1' : '#6ee7b7';
+          gctx.textAlign = 'center';
+          gctx.textBaseline = 'middle';
+          gctx.fillText(e.label, mid.x, mid.y + 0.5);
+        }
+        gctx.restore();
+      });
+
+      // 6. Luminous major memory hubs with celestial concentric orbital rings
+      HUBS.forEach((n) => {
+        const isSel = n.id === selected;
+        const isHov = n.id === hovered;
+        const isNear = connected.has(n.id);
+        const col = COLORS[n.type];
+
+        gctx.save();
+        gctx.globalAlpha = isNear ? 1 : 0.62;
+
+        // Concentric orbital hairlines (inspired by constellation map)
+        (n.rings || []).forEach((rr, idx) => {
+          gctx.beginPath();
+          gctx.arc(n.x, n.y, rr, 0, Math.PI * 2);
+          gctx.strokeStyle = col;
+          gctx.globalAlpha = (isSel || isHov) ? (0.30 - idx * 0.1) : (0.14 - idx * 0.04);
+          gctx.lineWidth = 0.85;
+          gctx.stroke();
+        });
+        gctx.globalAlpha = isNear ? 1 : 0.62;
+
+        if (isSel || isHov) {
+          const glow = gctx.createRadialGradient(n.x, n.y, n.r * 0.3, n.x, n.y, n.r * 2.6);
+          glow.addColorStop(0, col + '55');
+          glow.addColorStop(1, col + '00');
+          gctx.fillStyle = glow;
+          gctx.beginPath();
+          gctx.arc(n.x, n.y, n.r * 2.6, 0, Math.PI * 2);
+          gctx.fill();
+        }
+
+        gctx.beginPath();
+        gctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+        gctx.fillStyle = '#0d0d12';
+        gctx.fill();
+        gctx.lineWidth = (isSel || isHov) ? 2.3 : 1.6;
+        gctx.strokeStyle = col;
+        if (n.type === 'disk') gctx.setLineDash([4, 3]);
+        gctx.stroke();
+        gctx.setLineDash([]);
+
+        drawNodeGlyph(n);
+
+        // Clean pill title below hub
+        gctx.font = (isSel || isHov ? '500' : '400') + ' 12px "Geist", -apple-system, sans-serif';
+        const tw = gctx.measureText(n.title).width + 14;
+        const ly = n.y + n.r + 15;
+        gctx.fillStyle = 'rgba(9, 9, 13, 0.90)';
+        gctx.strokeStyle = isSel ? col + '75' : 'rgba(255,255,255,0.12)';
+        gctx.lineWidth = 1;
+        gctx.beginPath();
+        gctx.roundRect(n.x - tw / 2, ly - 10, tw, 20, 6);
         gctx.fill();
         gctx.stroke();
-
-        // Crisp micro-typography inside each card (sharp when zoomed!)
-        gctx.fillStyle = c.theme.fg;
-        gctx.font = '600 4.3px "Geist Mono", monospace';
-        gctx.textAlign = 'left';
-        gctx.textBaseline = 'top';
-        gctx.fillText(c.title.slice(0, 12), x + 3, y + 3);
-        gctx.globalAlpha = 0.72;
-        gctx.font = '400 3.7px "Geist", sans-serif';
-        const maxLines = Math.max(1, Math.floor((c.h - 10) / 5));
-        for (let ln = 0; ln < Math.min(c.lines.length, maxLines); ln++) {
-          gctx.fillText(c.lines[ln].slice(0, 14), x + 3, y + 9 + ln * 4.8);
-        }
+        gctx.fillStyle = (isSel || isHov) ? '#ffffff' : '#e4e4e7';
+        gctx.textAlign = 'center';
+        gctx.textBaseline = 'middle';
+        gctx.fillText(n.title, n.x, ly + 0.5);
         gctx.restore();
-      }
-
-      // 7. Luminous pure-white spheres, glowing sun node, & OneContext 1C emblems
-      for (let i = 0; i < cardStart; i++) {
-        const n = NODES[i];
-        const isHov = i === hoveredIdx;
-        if (n.kind === 'emblem') {
-          drawEmblem(n.x, n.y, isHov ? 1.22 : 1.0);
-          continue;
-        }
-        if (n.kind === 'orb' || n.kind === 'sun' || n.kind === 'reticle') {
-          gctx.save();
-          const glowCol = n.kind === 'sun' ? 'rgba(251, 146, 60, 0.55)' : 'rgba(255, 255, 255, 0.45)';
-          const g = gctx.createRadialGradient(n.x, n.y, n.r * 0.3, n.x, n.y, n.r * 2.8);
-          g.addColorStop(0, glowCol);
-          g.addColorStop(1, 'rgba(0,0,0,0)');
-          gctx.fillStyle = g;
-          gctx.beginPath(); gctx.arc(n.x, n.y, n.r * 2.8, 0, Math.PI * 2); gctx.fill();
-
-          gctx.beginPath();
-          gctx.arc(n.x, n.y, isHov ? n.r * 1.2 : n.r, 0, Math.PI * 2);
-          gctx.fillStyle = '#ffffff';
-          gctx.fill();
-          if (n.kind === 'sun') {
-            gctx.lineWidth = 1.6;
-            gctx.strokeStyle = '#fb923c';
-            gctx.stroke();
-          } else if (n.kind === 'reticle') {
-            gctx.beginPath(); gctx.arc(n.x, n.y, 2.2, 0, Math.PI * 2);
-            gctx.fillStyle = '#a855f7'; gctx.fill();
-          }
-          gctx.restore();
-        } else {
-          // Dark rectangular anchor node on the outer frame
-          gctx.save();
-          gctx.fillStyle = '#121318';
-          gctx.strokeStyle = isHov ? '#34d399' : 'rgba(255,255,255,0.45)';
-          gctx.lineWidth = 1;
-          gctx.beginPath(); gctx.roundRect(n.x - 14, n.y - 8, 28, 16, 2.5);
-          gctx.fill(); gctx.stroke();
-          gctx.fillStyle = '#e4e4e7';
-          gctx.font = '500 4px "Geist Mono", monospace';
-          gctx.textAlign = 'center'; gctx.textBaseline = 'middle';
-          gctx.fillText(n.title.slice(0, 10), n.x, n.y);
-          gctx.restore();
-        }
-      }
+      });
 
       gctx.restore();
     }
@@ -2151,30 +2041,26 @@
     const tipTitle = document.getElementById('tipTitle');
     const tipDesc = document.getElementById('tipDesc');
 
-    function updateTip(idx, sx, sy) {
+    function updateTip(hit, sx, sy) {
       if (!tipEl) return;
-      if (idx < 0) { tipEl.classList.remove('on'); return; }
-      const n = NODES[idx];
-      tipKind.textContent = n.kind === 'card' ? n.theme.kind : 'Memory Hub';
-      tipKind.style.color = n.kind === 'card' ? n.theme.bd : '#34d399';
-      tipTitle.textContent = n.title;
-      tipDesc.textContent = n.desc || '';
-      tipEl.style.left = Math.min(W - 256, Math.max(14, sx + 18)) + 'px';
-      tipEl.style.top = Math.min(H - 120, Math.max(14, sy - 18)) + 'px';
+      if (!hit) { tipEl.classList.remove('on'); return; }
+      tipKind.textContent = `${TYPE_LABEL[hit.type]} · ${hit.status}`;
+      tipKind.style.color = COLORS[hit.type];
+      tipTitle.textContent = hit.title;
+      tipDesc.textContent = hit.body;
+      const left = Math.min(W - 256, Math.max(14, sx + 18));
+      const top = Math.min(H - 130, Math.max(14, sy - 18));
+      tipEl.style.left = left + 'px';
+      tipEl.style.top = top + 'px';
       tipEl.classList.add('on');
     }
 
-    function hitInteractive(wx, wy) {
-      // Check hubs and memory cards first
-      for (let i = microStart - 1; i >= 0; i--) {
-        const n = NODES[i];
-        if (n.kind === 'card') {
-          if (Math.abs(wx - n.x) <= n.w / 2 + 5 && Math.abs(wy - n.y) <= n.h / 2 + 5) return i;
-        } else if (Math.hypot(wx - n.x, wy - n.y) <= Math.max(14, n.r + 7)) {
-          return i;
-        }
+    function hitHub(wx, wy) {
+      for (let i = HUBS.length - 1; i >= 0; i--) {
+        const n = HUBS[i];
+        if (Math.hypot(wx - n.x, wy - n.y) <= n.r + 12) return n;
       }
-      return -1;
+      return null;
     }
 
     function setTool(next) {
@@ -2186,14 +2072,14 @@
 
     document.getElementById('dockSelect').addEventListener('click', () => setTool('select'));
     document.getElementById('dockPan').addEventListener('click', () => setTool('pan'));
-    document.getElementById('dockZoomIn').addEventListener('click', () => { cam.k = Math.min(3.4, cam.k * 1.24); drawGraph(false); });
-    document.getElementById('dockZoomOut').addEventListener('click', () => { cam.k = Math.max(0.6, cam.k / 1.24); drawGraph(false); });
+    document.getElementById('dockZoomIn').addEventListener('click', () => { cam.k = Math.min(2.2, cam.k * 1.18); drawGraph(false); });
+    document.getElementById('dockZoomOut').addEventListener('click', () => { cam.k = Math.max(0.65, cam.k / 1.18); drawGraph(false); });
     document.getElementById('dockReset').addEventListener('click', () => { cam = { x: 0, y: 0, k: 1 }; resetPositions(); drawGraph(false); });
 
     cv.addEventListener('wheel', (ev) => {
       ev.preventDefault();
-      const factor = ev.deltaY < 0 ? 1.12 : 0.89;
-      cam.k = Math.max(0.6, Math.min(3.4, cam.k * factor));
+      const factor = ev.deltaY < 0 ? 1.1 : 0.91;
+      cam.k = Math.max(0.65, Math.min(2.2, cam.k * factor));
       if (reduceMotion) drawGraph(false);
     }, { passive: false });
 
@@ -2201,15 +2087,15 @@
       const r = cv.getBoundingClientRect();
       const sx = ev.clientX - r.left, sy = ev.clientY - r.top;
       const wp = toWorld(sx, sy);
-      const hit = tool === 'select' ? hitInteractive(wp.x, wp.y) : -1;
-      if (hit >= 0) {
-        dragIdx = hit;
+      const hit = tool === 'select' ? hitHub(wp.x, wp.y) : null;
+      if (hit) {
+        dragHub = hit;
         dragMoved = false;
-        updateTip(-1);
+        updateTip(null);
       } else {
         panning = true;
         panStart = { sx, sy, cx: cam.x, cy: cam.y };
-        updateTip(-1);
+        updateTip(null);
       }
       cv.setPointerCapture(ev.pointerId);
     });
@@ -2218,11 +2104,11 @@
       const r = cv.getBoundingClientRect();
       const sx = ev.clientX - r.left, sy = ev.clientY - r.top;
       ptr = { x: sx, y: sy, active: true };
-      if (dragIdx >= 0) {
+      if (dragHub) {
         const wp = toWorld(sx, sy);
-        const n = NODES[dragIdx];
-        if (Math.hypot(wp.x - n.x, wp.y - n.y) > 3) dragMoved = true;
-        n.x = wp.x; n.y = wp.y; n.hx = wp.x; n.hy = wp.y;
+        if (Math.hypot(wp.x - dragHub.x, wp.y - dragHub.y) > 3) dragMoved = true;
+        dragHub.x = wp.x; dragHub.y = wp.y;
+        dragHub.hx = wp.x; dragHub.hy = wp.y;
         if (reduceMotion) drawGraph(false);
         return;
       }
@@ -2233,15 +2119,15 @@
         return;
       }
       const wp = toWorld(sx, sy);
-      const hit = hitInteractive(wp.x, wp.y);
-      hoveredIdx = hit;
-      cv.style.cursor = tool === 'pan' ? 'grab' : (hit >= 0 ? 'pointer' : 'crosshair');
+      const hit = hitHub(wp.x, wp.y);
+      hovered = hit ? hit.id : null;
+      cv.style.cursor = tool === 'pan' ? 'grab' : (hit ? 'pointer' : 'crosshair');
       updateTip(hit, sx, sy);
     });
 
     cv.addEventListener('pointerup', (ev) => {
-      if (dragIdx >= 0 && !dragMoved) selectedIdx = dragIdx;
-      dragIdx = -1;
+      if (dragHub && !dragMoved) selected = dragHub.id;
+      dragHub = null;
       panning = false;
       panStart = null;
       try { cv.releasePointerCapture(ev.pointerId); } catch {}
@@ -2250,8 +2136,8 @@
 
     cv.addEventListener('pointerleave', () => {
       ptr.active = false;
-      if (dragIdx < 0) hoveredIdx = -1;
-      updateTip(-1);
+      if (!dragHub) hovered = null;
+      updateTip(null);
       if (reduceMotion) drawGraph(false);
     });
 
