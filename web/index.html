@@ -3,38 +3,43 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>OneContext — Best output. One shot. Fewer tokens.</title>
-<meta name="description" content="Local-first Markdown memory and procedural playbooks for Claude Code, Codex, Cursor, and OpenCode. Streamline chaotic agent runs into one-shot precision." />
+<title>OneContext — OneContext saves tokens. Best output. One shot.</title>
+<meta name="description" content="Local-first Markdown memory, self-healing playbooks, and cache-safe token firewall for Claude Code, Codex, Cursor, and OpenCode. OneContext saves tokens locally on 127.0.0.1." />
 <link rel="canonical" href="https://onecontext.wecre8agency.com/" />
-<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="icon" type="image/svg+xml" href="favicon.svg" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://onecontext.wecre8agency.com/" />
-<meta property="og:title" content="OneContext — Best output. One shot. Fewer tokens." />
+<meta property="og:title" content="OneContext — OneContext saves tokens. Best output. One shot." />
 <meta property="og:description" content="100% local Markdown memory, procedural playbooks, and cache-safe token firewall for Claude Code, Codex, Cursor, and OpenCode." />
 <meta name="twitter:card" content="summary" />
 <meta name="twitter:title" content="OneContext — Local-First Agent Memory" />
-<meta name="twitter:description" content="Install once. Every LLM you use picks up your context automatically on 127.0.0.1." />
+<meta name="twitter:description" content="Install once. Every AI harness remembers your flows and saves tokens on 127.0.0.1." />
 <style>
   :root {
-    --bg: #000000;
-    --surface: #070709;
-    --surface-2: #0e0e12;
-    --line: rgba(255, 255, 255, 0.09);
-    --line-strong: rgba(255, 255, 255, 0.22);
-    --ink: #f7f7f8;
-    --muted: #9d9da8;
-    --faint: #848492;
-    --saved: #34d399;
-    --saved-bg: rgba(52, 211, 153, 0.10);
-    --saved-line: rgba(52, 211, 153, 0.34);
-    --track-red: rgba(244, 63, 94, 0.52);
+    --bg: #ffffff;
+    --surface: #fafafa;
+    --surface-2: #f4f4f5;
+    --line: #e4e4e7;
+    --line-strong: #d4d4d8;
+    --ink: #0a0a0b;
+    --ink-soft: #27272a;
+    --muted: #52525b;
+    --display-muted: #a1a1aa;
+    --faint: #63636e;
+    --saved: #047857;
+    --saved-bright: #059669;
+    --saved-bg: #ecfdf5;
+    --saved-line: #a7f3d0;
+    --raw: #be123c;
+    --raw-bg: #fff1f2;
+    --raw-line: #fecdd3;
     --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "SF Pro Display", "Segoe UI", sans-serif;
-    --font-serif: Georgia, "Times New Roman", serif;
     --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   }
 
   * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
   html, body {
     margin: 0;
     padding: 0;
@@ -47,357 +52,566 @@
     overflow-x: hidden;
   }
   a { color: inherit; text-decoration: none; }
-  button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; padding: 0; transition: transform 140ms var(--ease-out), color 150ms ease, border-color 150ms ease, background 150ms ease; }
-  button:active, .btn-white:active, .btn-ghost:active { transform: scale(0.97); }
+  button {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    transition: transform 140ms var(--ease-out), background 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+  }
+  button:active, .btn-dark:active, .btn-light:active { transform: scale(0.97); }
   a:focus-visible, button:focus-visible, .g-node:focus-visible {
-    outline: 2px solid #ffffff;
-    outline-offset: 3px;
-    border-radius: 4px;
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+    border-radius: 3px;
   }
 
-  .wrap {
-    max-width: 1040px;
+  /* ================= SWISS BLUEPRINT PAGE FRAME ================= */
+  .page-shell {
+    position: relative;
+    min-height: 100%;
+    background: var(--bg);
+  }
+  .rail-wrap {
+    position: relative;
+    max-width: 1120px;
     margin: 0 auto;
-    padding-left: 28px;
-    padding-right: 28px;
+    border-left: 1px solid var(--line);
+    border-right: 1px solid var(--line);
+    background: var(--bg);
+  }
+  /* Subtle hatched outer side gutters on wide screens (Selecta blueprint style) */
+  @media (min-width: 1180px) {
+    .page-shell::before,
+    .page-shell::after {
+      content: "";
+      position: fixed;
+      top: 59px;
+      bottom: 0;
+      width: calc((100vw - 1120px) / 2 - 20px);
+      max-width: 92px;
+      pointer-events: none;
+      background-image: repeating-linear-gradient(
+        -45deg,
+        transparent 0 5px,
+        #ededf0 5px 6px
+      );
+      opacity: 0.78;
+      z-index: 0;
+      border-top: 1px solid var(--line);
+    }
+    .page-shell::before { left: 10px; border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
+    .page-shell::after { right: 10px; border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
   }
 
-  /* Quiet Top Nav */
+  /* Corner registration pins (tiny 7x7 white squares at structural grid intersections) */
+  .pin {
+    position: absolute;
+    width: 7px;
+    height: 7px;
+    background: #ffffff;
+    border: 1px solid #d4d4d8;
+    z-index: 5;
+    pointer-events: none;
+  }
+  .pin.tl { top: -4px; left: -4px; }
+  .pin.tr { top: -4px; right: -4px; }
+  .pin.bl { bottom: -4px; left: -4px; }
+  .pin.br { bottom: -4px; right: -4px; }
+
+  /* Horizontal hatched architectural band between sections */
+  .hatch-band {
+    position: relative;
+    height: 22px;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    background-image: repeating-linear-gradient(
+      -45deg,
+      #ffffff 0 5px,
+      #ececef 5px 6px
+    );
+  }
+
+  /* ================= STICKY TOP NAV ================= */
   header {
     position: sticky;
     top: 0;
-    z-index: 30;
-    background: rgba(0, 0, 0, 0.72);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    z-index: 40;
+    background: rgba(255, 255, 255, 0.90);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line);
   }
-  .nav {
-    height: 56px;
+  .nav-inner {
+    max-width: 1120px;
+    margin: 0 auto;
+    height: 58px;
+    padding: 0 28px;
+    border-left: 1px solid var(--line);
+    border-right: 1px solid var(--line);
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 16px;
   }
   .wordmark {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
-    font-size: 13.5px;
-    font-weight: 500;
-    letter-spacing: -0.015em;
+    gap: 9px;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    color: var(--ink);
   }
   .mark-svg {
-    width: 18px;
-    height: 18px;
+    width: 20px;
+    height: 20px;
     display: block;
     flex-shrink: 0;
   }
-  .nav-r {
+  .nav-mid {
     display: flex;
     align-items: center;
-    gap: 24px;
-    font-size: 12.5px;
+    gap: 28px;
+    font-size: 13px;
+    font-weight: 500;
     color: var(--muted);
   }
-  .nav-r a:hover { color: var(--ink); }
-  .nav-cta {
+  .nav-mid a:hover { color: var(--ink); }
+  .btn-nav {
+    font-size: 12.5px;
+    font-weight: 500;
     color: var(--ink);
-    padding: 5px 12px;
+    padding: 7px 16px;
+    background: #ffffff;
     border: 1px solid var(--line-strong);
-    border-radius: 999px;
-    font-size: 12px;
-    transition: border-color .15s, background .15s;
+    border-radius: 5px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    transition: border-color 150ms ease, background 150ms ease;
   }
-  .nav-cta:hover {
-    border-color: #fff;
-    background: rgba(255, 255, 255, 0.06);
-  }
+  .btn-nav:hover { border-color: var(--ink); background: var(--surface); }
 
-  /* Hero: Pure Void + Seamless Minimal Streamline Visual at the Very Start */
+  /* ================= HERO (BLUEPRINT DOT-GRID + HALFTONE RING) ================= */
   .hero {
-    padding: 72px 0 64px;
+    position: relative;
+    padding: 68px 28px 0;
     text-align: center;
+    background-image: radial-gradient(#e4e4e7 1px, transparent 1px);
+    background-size: 20px 20px;
+    background-position: 0 0;
+    overflow: hidden;
   }
-  .hero-kicker {
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 3px 10px 3px 4px;
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    margin-bottom: 22px;
     font-family: var(--font-mono);
-    font-size: 11px;
-    letter-spacing: 0.14em;
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--faint);
-    margin-bottom: 18px;
+    color: var(--muted);
+  }
+  .hero-badge strong {
+    background: var(--ink);
+    color: #ffffff;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
   }
   .hero h1 {
-    margin: 0 auto 14px;
-    max-width: 760px;
-    font-size: clamp(38px, 6.2vw, 68px);
-    font-weight: 500;
-    line-height: 1.02;
+    margin: 0 auto 18px;
+    max-width: 780px;
+    font-size: clamp(36px, 5.8vw, 62px);
+    font-weight: 600;
+    line-height: 1.04;
     letter-spacing: -0.045em;
     color: var(--ink);
   }
   .hero h1 span {
-    color: var(--muted);
-    font-weight: 400;
+    color: var(--display-muted);
+    font-weight: 500;
   }
   .hero-sub {
-    margin: 0 auto 44px;
-    max-width: 480px;
+    margin: 0 auto 28px;
+    max-width: 520px;
     font-size: 15.5px;
     color: var(--muted);
-    font-weight: 400;
     line-height: 1.55;
   }
 
-  /* Full-bleed Seamless Prism Canvas — NO widget frame, NO clutter */
-  .prism-stage {
-    position: relative;
-    width: 100%;
-    max-width: 1080px;
-    margin: 0 auto;
-    height: 290px;
-  }
-  .prism-stage canvas {
-    display: block;
-    width: 100%;
-    height: 290px;
-  }
-
-  /* Whisper-quiet telemetry hairline below the prism */
-  .prism-meta {
-    max-width: 820px;
-    margin: 4px auto 40px;
-    display: flex;
+  /* Crisp Selecta-style dual rectangular CTA row */
+  .hero-ctas {
+    display: inline-flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 12px 4px 0;
-    border-top: 1px solid rgba(255, 255, 255, 0.06);
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--faint);
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 18px;
   }
-  .pm-side {
-    display: flex;
-    align-items: baseline;
+  .btn-dark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     gap: 8px;
-  }
-  .pm-side b {
+    background: var(--ink);
+    color: #ffffff;
+    font-size: 13px;
     font-weight: 500;
-    color: var(--muted);
-    font-size: 12px;
+    padding: 10px 20px;
+    border-radius: 5px;
+    border: 1px solid var(--ink);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+    white-space: nowrap;
   }
-  .pm-side.right b {
+  .btn-dark:hover { background: #1f1f23; }
+  .btn-light {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: #ffffff;
     color: var(--ink);
+    font-size: 13px;
+    font-weight: 500;
+    padding: 10px 20px;
+    border-radius: 5px;
+    border: 1px solid var(--line-strong);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    white-space: nowrap;
   }
-  .pm-toggle {
+  .btn-light:hover { border-color: var(--ink); background: var(--surface); }
+
+  /* Compact CLI command pill right under buttons */
+  .cli-bar {
     display: inline-flex;
     align-items: center;
     gap: 12px;
-  }
-  .pm-toggle button {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--faint);
-    padding-bottom: 2px;
-    border-bottom: 1px solid transparent;
-    transition: color .15s, border-color .15s;
-  }
-  .pm-toggle button.on {
-    color: var(--ink);
-    border-bottom-color: var(--ink);
-  }
-
-  /* Minimal Install Command */
-  .install-row {
-    display: inline-flex;
-    align-items: center;
-    gap: 14px;
     max-width: 100%;
-    padding: 10px 10px 10px 18px;
-    border: 1px solid var(--line-strong);
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.02);
+    padding: 6px 8px 6px 14px;
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    margin-bottom: 10px;
   }
-  .install-row code {
+  .cli-bar code {
     font-family: var(--font-mono);
-    font-size: 12.5px;
+    font-size: 12px;
     color: var(--ink);
     white-space: nowrap;
     overflow-x: auto;
   }
-  .install-row code i {
-    color: var(--faint);
+  .cli-bar code i {
+    color: var(--display-muted);
     font-style: normal;
-    margin-right: 8px;
+    margin-right: 7px;
   }
-  .btn-white {
-    background: #ffffff;
-    color: #000000;
-    font-size: 12px;
-    font-weight: 500;
-    padding: 7px 16px;
-    border-radius: 999px;
-    white-space: nowrap;
-    transition: opacity .15s;
-  }
-  .btn-white:hover { opacity: 0.85; }
-  .hero-quiet {
-    margin-top: 18px;
+  .cli-copy {
     font-family: var(--font-mono);
     font-size: 11px;
-    color: var(--faint);
-    letter-spacing: 0.02em;
+    font-weight: 500;
+    color: var(--ink);
+    padding: 4px 10px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+  .cli-copy:hover { border-color: var(--ink); background: #ffffff; }
+
+  /* Hero Halftone 3D Ring + Token Compression Stage */
+  .halftone-stage {
+    position: relative;
+    width: 100%;
+    height: 310px;
+    margin-top: 8px;
+  }
+  .halftone-stage canvas {
+    display: block;
+    width: 100%;
+    height: 310px;
+  }
+  .hero-telemetry {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 0 12px;
+    pointer-events: none;
+  }
+  .ht-chip {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 10px;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--muted);
+  }
+  .ht-chip b { color: var(--ink); font-weight: 600; }
+  .ht-chip.saved { border-color: var(--saved-line); background: rgba(236, 253, 245, 0.94); color: var(--saved); }
+  .ht-chip.saved b { color: var(--saved); }
+  .ht-toggle {
+    pointer-events: auto;
+    display: inline-flex;
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid var(--line-strong);
+    border-radius: 5px;
+    padding: 2px;
+    gap: 2px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+  }
+  .ht-toggle button {
+    padding: 4px 10px;
+    border-radius: 3px;
+    color: var(--muted);
+  }
+  .ht-toggle button.on {
+    background: var(--ink);
+    color: #ffffff;
+    font-weight: 500;
   }
 
-  /* Divider */
-  .rule {
-    height: 1px;
-    background: linear-gradient(90deg, transparent, var(--line), transparent);
-    margin: 32px 0;
-  }
-
-  /* Section 2: Stark Pitch-Black Evolution Manifesto */
-  .evo-sec {
-    padding-top: 84px;
-    padding-bottom: 88px;
+  /* ================= WORKS WITH STRIP (EXACT SELECTA LOGO BAR GEOMETRY) ================= */
+  .compat-sec {
+    background: #ffffff;
     text-align: center;
   }
-  .evo-svg {
-    width: 100%;
-    max-width: 760px;
-    height: auto;
-    margin: 0 auto 24px;
-    display: block;
-  }
-  .evo-quote {
-    font-family: var(--font-serif);
-    font-size: clamp(18px, 2.6vw, 24px);
-    font-weight: 400;
+  .compat-title {
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--line);
+    font-size: 12.5px;
+    font-weight: 500;
     color: var(--muted);
-    margin: 0 auto 10px;
-    letter-spacing: -0.01em;
   }
-  .evo-quote em {
+  .compat-row {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    padding: 22px 28px;
+    gap: 16px;
+    align-items: center;
+  }
+  .compat-item {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
     color: var(--ink);
-    font-style: normal;
   }
-  .evo-sub {
-    font-size: 13.5px;
-    color: var(--faint);
-    max-width: 440px;
-    margin: 0 auto;
+  .compat-item svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
   }
 
-  /* Section 3: Crystal-Clear Interactive Token-Saving Flow (Tracked Memory Map + Plain-English Savings) */
-  .vault-sec {
-    padding-top: 64px;
-    padding-bottom: 84px;
+  /* ================= SECTION HEADERS (SELECTA TWO-TONE STYLE) ================= */
+  .sec-pad {
+    padding: 64px 36px 40px;
   }
-  .sec-head {
+  .eyebrow-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 3px 9px;
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+  .eyebrow-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 1.5px;
+    background: var(--ink);
+    display: inline-block;
+  }
+  .sec-h2 {
+    margin: 0;
+    max-width: 600px;
+    font-size: clamp(26px, 3.8vw, 38px);
+    font-weight: 600;
+    line-height: 1.12;
+    letter-spacing: -0.035em;
+    color: var(--ink);
+  }
+  .sec-h2 span {
+    color: var(--display-muted);
+    font-weight: 500;
+  }
+  .sec-lead {
+    margin: 12px 0 0;
+    max-width: 520px;
+    font-size: 14.5px;
+    color: var(--muted);
+    line-height: 1.55;
+  }
+
+  /* ================= 3-COLUMN HALFTONE BENEFITS (EXACT SELECTA CARDS) ================= */
+  .benefits-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid var(--line);
+  }
+  .b-card {
+    padding: 28px 30px 34px;
+    border-right: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    background: #ffffff;
+  }
+  .b-card:last-child { border-right: none; }
+  .b-tag {
+    align-self: flex-start;
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    font-weight: 500;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 3px 8px;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    background: var(--surface);
+  }
+  .b-canvas-wrap {
+    height: 196px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 18px 0 20px;
+  }
+  .b-canvas-wrap canvas {
+    width: 176px;
+    height: 176px;
+    display: block;
+  }
+  .b-card h3 {
+    margin: 0 0 8px;
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    line-height: 1.25;
+    color: var(--ink);
+  }
+  .b-card p {
+    margin: 0;
+    font-size: 13.5px;
+    color: var(--muted);
+    line-height: 1.55;
+  }
+
+  /* ================= CRYSTAL-CLEAR HOW IT WORKS (NORMAL-USER FRIENDLY) ================= */
+  .how-head {
     display: flex;
     justify-content: space-between;
     align-items: flex-end;
     flex-wrap: wrap;
-    gap: 16px;
-    margin-bottom: 24px;
+    gap: 20px;
+    padding: 56px 36px 28px;
   }
-  .sec-kicker {
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--faint);
-    margin-bottom: 8px;
-  }
-  .sec-title {
-    margin: 0;
-    font-size: clamp(24px, 3.5vw, 34px);
-    font-weight: 500;
-    letter-spacing: -0.03em;
-    line-height: 1.1;
-  }
-  .sec-sub {
-    margin: 10px 0 0;
-    max-width: 540px;
-    font-size: 14px;
-    color: var(--muted);
-    line-height: 1.5;
-  }
-  .vault-tabs {
+  .scenario-tabs {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
     font-family: var(--font-mono);
-    font-size: 11.5px;
+    font-size: 11px;
   }
-  .vault-tabs button {
-    color: var(--muted);
-    padding: 7px 13px;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.02);
-  }
-  .vault-tabs button:hover {
-    border-color: var(--line-strong);
-    color: var(--ink);
-  }
-  .vault-tabs button.on {
-    color: #000000;
+  .scenario-tabs button {
+    padding: 7px 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: 5px;
     background: #ffffff;
-    border-color: #ffffff;
+    color: var(--muted);
+  }
+  .scenario-tabs button:hover { border-color: var(--ink); color: var(--ink); }
+  .scenario-tabs button.on {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #ffffff;
     font-weight: 500;
   }
 
-  .vault-grid {
+  .how-grid {
     display: grid;
     grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    overflow: hidden;
-    background: var(--surface);
+    border-top: 1px solid var(--line);
   }
-  .g-pane {
+  .map-pane {
     min-width: 0;
     border-right: 1px solid var(--line);
-    padding: 20px;
+    padding: 24px 28px 20px;
+    background-color: var(--surface);
+    background-image: radial-gradient(#e4e4e7 1px, transparent 1px);
+    background-size: 18px 18px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     gap: 12px;
-    min-height: 360px;
-    background:
-      radial-gradient(circle at 50% 48%, rgba(52, 211, 153, 0.06), transparent 62%),
-      #040406;
   }
-  .g-svg { width: 100%; height: 292px; display: block; user-select: none; }
+  .g-svg {
+    width: 100%;
+    height: 286px;
+    display: block;
+    user-select: none;
+  }
   .g-node { cursor: pointer; }
-  .g-foot {
+  .map-foot {
     display: flex;
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 6px 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
     font-family: var(--font-mono);
     font-size: 10.5px;
     color: var(--faint);
-    padding-top: 10px;
-    border-top: 1px solid rgba(255, 255, 255, 0.06);
   }
 
-  .m-pane {
+  .detail-pane {
     min-width: 0;
-    padding: 24px 26px;
+    padding: 28px 32px;
+    background: #ffffff;
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 15px;
   }
-  .m-head-row {
+  .d-head {
     display: flex;
-    align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    align-items: center;
     flex-wrap: wrap;
+    gap: 8px;
   }
-  .m-step-tag {
+  .d-step {
     font-family: var(--font-mono);
     font-size: 10.5px;
     letter-spacing: 0.08em;
@@ -411,154 +625,113 @@
     color: var(--saved);
     background: var(--saved-bg);
     border: 1px solid var(--saved-line);
-    border-radius: 999px;
-    padding: 3px 10px;
+    border-radius: 4px;
+    padding: 3px 9px;
   }
-  .m-pane h3 {
+  .detail-pane h3 {
     margin: 0;
-    font-size: 20px;
-    font-weight: 500;
+    font-size: 21px;
+    font-weight: 600;
     letter-spacing: -0.025em;
-    line-height: 1.2;
-  }
-  .m-lead {
-    margin: 0;
-    font-size: 13.5px;
-    color: var(--muted);
-    line-height: 1.5;
-  }
-  .cmp-box {
-    background: #000000;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    padding: 13px 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .cmp-row {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-  }
-  .cmp-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 8px;
-    font-family: var(--font-mono);
-    font-size: 11px;
-  }
-  .cmp-lbl { color: var(--muted); }
-  .cmp-val-raw { color: #f87171; white-space: nowrap; flex-shrink: 0; }
-  .cmp-val-oc { color: var(--saved); font-weight: 600; white-space: nowrap; flex-shrink: 0; }
-  .cmp-track {
-    height: 7px;
-    background: rgba(255, 255, 255, 0.06);
-    border-radius: 999px;
-    overflow: hidden;
-  }
-  .cmp-fill-raw {
-    height: 100%;
-    background: rgba(248, 113, 113, 0.48);
-    border-radius: 999px;
-  }
-  .cmp-fill-oc {
-    height: 100%;
-    background: var(--saved);
-    border-radius: 999px;
-    min-width: 6px;
-  }
-  .m-pane ol {
-    margin: 0;
-    padding-left: 18px;
-    font-size: 13px;
-    color: var(--muted);
-  }
-  .m-pane li { margin-bottom: 6px; color: rgba(247, 247, 248, 0.88); }
-  .wlinks {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    font-family: var(--font-mono);
-    font-size: 11px;
-  }
-  .wlink {
+    line-height: 1.22;
     color: var(--ink);
-    padding: 4px 10px;
-    border: 1px solid var(--line-strong);
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.03);
-    cursor: pointer;
   }
-  .wlink:hover { border-color: #ffffff; background: rgba(255, 255, 255, 0.09); }
-  .wlink.act { border-color: var(--saved-line); color: var(--saved); background: var(--saved-bg); }
-  .m-foot {
-    margin-top: auto;
-    padding-top: 12px;
-    border-top: 1px solid var(--line);
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-    color: var(--faint);
-    display: flex;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 6px 12px;
-  }
-  .m-foot span:first-child {
-    overflow-wrap: anywhere;
-    min-width: 0;
-  }
-
-  /* Section 4: 3 Hairline Principles (No boxed card bloat) */
-  .principles {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 32px;
-    padding: 64px 0 80px;
-  }
-  .pr-num {
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-    color: var(--faint);
-    margin-bottom: 12px;
-  }
-  .principles h3 {
-    margin: 0 0 8px;
-    font-size: 15.5px;
-    font-weight: 500;
-    letter-spacing: -0.015em;
-  }
-  .principles p {
+  .d-lead {
     margin: 0;
     font-size: 13.5px;
     color: var(--muted);
     line-height: 1.55;
   }
-
-  /* Section 5: Minimal Pricing ($0 / $9 / $20) */
-  .pricing-sec {
-    padding-top: 64px;
-    padding-bottom: 84px;
+  .cmp-box {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    padding: 13px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
   }
+  .cmp-row { display: flex; flex-direction: column; gap: 5px; }
+  .cmp-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+  }
+  .cmp-lbl { color: var(--muted); }
+  .cmp-val-raw { color: var(--raw); font-weight: 600; white-space: nowrap; flex-shrink: 0; }
+  .cmp-val-oc { color: var(--saved); font-weight: 600; white-space: nowrap; flex-shrink: 0; }
+  .cmp-track {
+    height: 7px;
+    background: #e4e4e7;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .cmp-fill-raw { height: 100%; background: #f43f5e; border-radius: 999px; }
+  .cmp-fill-oc { height: 100%; background: var(--saved-bright); border-radius: 999px; min-width: 7px; }
+  .detail-pane ol {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 13.5px;
+    color: var(--ink-soft);
+  }
+  .detail-pane li { margin-bottom: 6px; }
+  .step-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+  }
+  .step-pill {
+    padding: 5px 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    background: #ffffff;
+    color: var(--muted);
+  }
+  .step-pill:hover { border-color: var(--ink); color: var(--ink); }
+  .step-pill.act {
+    background: var(--saved-bg);
+    border-color: var(--saved-line);
+    color: var(--saved);
+    font-weight: 600;
+  }
+  .d-foot {
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--faint);
+  }
+  .d-foot span:first-child { overflow-wrap: anywhere; min-width: 0; }
+
+  /* ================= PRICING ($0 / $9 / $20 — BLUEPRINT CELLS) ================= */
   .pricing-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
+    border-top: 1px solid var(--line);
   }
   .p-card {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    padding: 24px 22px;
+    padding: 30px 28px 34px;
+    border-right: 1px solid var(--line);
     display: flex;
     flex-direction: column;
     gap: 16px;
     min-width: 0;
+    background: #ffffff;
   }
+  .p-card:last-child { border-right: none; }
   .p-card.pro {
-    background: #000000;
-    border-color: rgba(255, 255, 255, 0.34);
+    background: var(--surface);
+    box-shadow: inset 0 2px 0 var(--ink);
   }
   .p-top {
     display: flex;
@@ -569,28 +742,28 @@
   }
   .p-tier {
     font-family: var(--font-mono);
-    font-size: 11px;
-    letter-spacing: 0.1em;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.09em;
     text-transform: uppercase;
     color: var(--muted);
   }
   .p-card.pro .p-tier { color: var(--ink); }
   .p-pill {
     font-family: var(--font-mono);
-    font-size: 10px;
-    color: var(--ink);
-    border: 1px solid var(--line-strong);
-    border-radius: 999px;
-    padding: 2px 8px;
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: #ffffff;
+    background: var(--ink);
+    padding: 2px 7px;
+    border-radius: 3px;
   }
-  .p-price {
-    display: flex;
-    align-items: baseline;
-    gap: 6px;
-  }
+  .p-price { display: flex; align-items: baseline; gap: 6px; }
   .p-price strong {
-    font-size: 36px;
-    font-weight: 500;
+    font-size: 38px;
+    font-weight: 600;
     letter-spacing: -0.04em;
     line-height: 1;
     color: var(--ink);
@@ -602,125 +775,64 @@
   }
   .p-desc {
     margin: 0;
-    font-size: 13px;
+    font-size: 13.5px;
     color: var(--muted);
     line-height: 1.5;
   }
   .p-list {
     list-style: none;
     margin: 0;
-    padding: 14px 0 0;
+    padding: 16px 0 0;
     border-top: 1px solid var(--line);
     display: flex;
     flex-direction: column;
     gap: 9px;
-    font-size: 12.5px;
-    color: rgba(247, 247, 248, 0.86);
+    font-size: 13px;
+    color: var(--ink-soft);
   }
-  .p-list li {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-  }
+  .p-list li { display: flex; align-items: baseline; gap: 8px; }
   .p-list li::before {
     content: "—";
-    color: var(--faint);
+    color: var(--display-muted);
     font-family: var(--font-mono);
     flex-shrink: 0;
   }
-  .p-cta {
-    margin-top: auto;
-    padding-top: 10px;
-  }
-  .p-cta a {
-    display: block;
-    text-align: center;
-    width: 100%;
-    padding: 9px 14px;
-  }
+  .p-cta { margin-top: auto; padding-top: 10px; }
+  .p-cta a { width: 100%; }
   .pricing-foot {
-    margin-top: 20px;
+    padding: 16px 24px;
+    border-top: 1px solid var(--line);
+    text-align: center;
     font-family: var(--font-mono);
     font-size: 11px;
     color: var(--faint);
-    text-align: center;
+    background: #ffffff;
   }
 
-  /* Final Minimal CTA */
-  .end-cta {
-    padding-top: 72px;
-    padding-bottom: 88px;
-    text-align: center;
-  }
-  .end-cta h2 {
-    margin: 0 0 10px;
-    font-size: clamp(26px, 4vw, 38px);
-    font-weight: 500;
-    letter-spacing: -0.035em;
-  }
-  .end-cta p {
-    margin: 0 auto 26px;
-    max-width: 460px;
-    font-size: 14px;
-    color: var(--muted);
-  }
-  .cta-actions {
-    display: inline-flex;
-    align-items: center;
-    gap: 12px;
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-  .btn-ghost {
-    color: var(--ink);
-    font-size: 12px;
-    font-weight: 500;
-    padding: 7px 16px;
-    border: 1px solid var(--line-strong);
-    border-radius: 999px;
-    white-space: nowrap;
-    transition: border-color .15s, background .15s;
-  }
-  .btn-ghost:hover {
-    border-color: #ffffff;
-    background: rgba(255, 255, 255, 0.06);
-  }
-  .waitlist-msg {
-    margin-top: 14px;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--faint);
-  }
-
-  /* Signature Dotted-Matrix Token-Saving Footer */
+  /* ================= HALFTONE DOTTED-MATRIX FOOTER (ONECONTEXT SAVES TOKENS) ================= */
   .dot-footer {
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
-    background: #000000;
-    padding-top: 32px;
-    padding-bottom: 34px;
+    background: #ffffff;
   }
   .dot-stage {
     position: relative;
     width: 100%;
-    height: 256px;
-    border: 1px solid rgba(255, 255, 255, 0.07);
-    border-radius: 14px;
+    height: 270px;
+    background-color: #ffffff;
+    background-image: radial-gradient(#e4e4e7 1px, transparent 1px);
+    background-size: 18px 18px;
+    border-bottom: 1px solid var(--line);
     overflow: hidden;
-    background:
-      radial-gradient(circle at 50% 54%, rgba(52, 211, 153, 0.055), transparent 62%),
-      #000000;
-    margin-bottom: 22px;
   }
   .dot-stage canvas {
     display: block;
     width: 100%;
-    height: 256px;
+    height: 270px;
   }
   .dot-hud {
     position: absolute;
-    left: 16px;
-    right: 16px;
-    bottom: 12px;
+    left: 24px;
+    right: 24px;
+    bottom: 14px;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -736,256 +848,254 @@
     align-items: center;
     gap: 7px;
     color: var(--saved);
+    font-weight: 600;
+    background: rgba(255, 255, 255, 0.92);
+    padding: 3px 9px;
+    border: 1px solid var(--saved-line);
+    border-radius: 4px;
   }
   .dot-pulse {
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: var(--saved);
-    box-shadow: 0 0 8px rgba(52, 211, 153, 0.8);
+    background: var(--saved-bright);
+  }
+  .dot-coords-pill {
+    background: rgba(255, 255, 255, 0.92);
+    padding: 3px 9px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
   }
   .foot-bar {
+    padding: 22px 28px;
     display: flex;
     justify-content: space-between;
     align-items: center;
     flex-wrap: wrap;
-    gap: 12px;
+    gap: 14px;
     font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--faint);
-  }
-  .foot-brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--ink);
+    font-size: 11.5px;
+    color: var(--muted);
   }
   .foot-links {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 16px;
+    gap: 18px;
   }
   .foot-links a:hover { color: var(--ink); }
 
-  @media (max-width: 760px) {
-    .hero { padding: 48px 0 40px; }
-    .prism-stage, .prism-stage canvas { height: 220px; }
-    .prism-meta { flex-direction: column; align-items: center; gap: 10px; }
-    .vault-grid, .principles, .pricing-grid { grid-template-columns: minmax(0, 1fr); }
-    .g-pane { border-right: none; border-bottom: 1px solid var(--line); }
-    .m-pane { padding: 18px 16px; }
-    .dot-stage, .dot-stage canvas { height: 200px; }
-    .nav-r a:not(.nav-cta) { display: none; }
+  /* ================= RESPONSIVE ================= */
+  @media (max-width: 860px) {
+    .compat-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .benefits-grid, .how-grid, .pricing-grid { grid-template-columns: minmax(0, 1fr); }
+    .b-card, .map-pane, .p-card { border-right: none; border-bottom: 1px solid var(--line); }
+    .b-card:last-child, .p-card:last-child { border-bottom: none; }
   }
-  @media (max-width: 480px) {
-    .wrap { padding-left: 16px; padding-right: 16px; }
-    .install-row { padding: 8px 8px 8px 14px; gap: 10px; }
-    .install-row code { font-size: 11.5px; }
+  @media (max-width: 680px) {
+    .nav-inner { padding: 0 16px; }
+    .nav-mid { display: none; }
+    .hero { padding: 48px 16px 0; }
+    .halftone-stage { height: auto; }
+    .halftone-stage canvas { height: 196px; }
+    .hero-telemetry {
+      position: static;
+      padding: 10px 0 16px;
+      justify-content: center;
+      gap: 8px;
+    }
+    .sec-pad, .how-head { padding: 44px 18px 24px; }
+    .b-card, .map-pane, .detail-pane, .p-card { padding: 22px 18px; }
+    .dot-stage, .dot-stage canvas { height: 210px; }
+    .dot-hud { left: 12px; right: 12px; }
+    .foot-bar { padding: 18px; }
   }
 </style>
 </head>
 <body>
+<div class="page-shell">
+
 <header>
-  <div class="wrap nav">
+  <div class="nav-inner">
     <a class="wordmark" href="#">
       <svg class="mark-svg" viewBox="0 0 100 100" fill="none" aria-hidden="true">
-        <path d="M 82 10 L 64 10 C 47 10, 38 15, 36 24 C 34 29, 28 31, 19 31 Q 16 31 16 34 L 16 42.5 Q 16 45.5 19 45.5 L 36 45.5 L 36 74 L 19 74 Q 16 74 16 77 L 16 87 Q 16 90 19 90 L 82 90 Q 85 90 85 87 L 85 77 Q 85 74 82 74 L 65 74 C 57 74, 53 69, 53 60 L 53 40 C 53 31, 57 26, 65 26 L 82 26 Q 85 26 85 23 L 85 13 Q 85 10 82 10 Z" fill="#FFFFFF"/>
+        <path d="M 82 10 L 64 10 C 47 10, 38 15, 36 24 C 34 29, 28 31, 19 31 Q 16 31 16 34 L 16 42.5 Q 16 45.5 19 45.5 L 36 45.5 L 36 74 L 19 74 Q 16 74 16 77 L 16 87 Q 16 90 19 90 L 82 90 Q 85 90 85 87 L 85 77 Q 85 74 82 74 L 65 74 C 57 74, 53 69, 53 60 L 53 40 C 53 31, 57 26, 65 26 L 82 26 Q 85 26 85 23 L 85 13 Q 85 10 82 10 Z" fill="#0A0A0B"/>
       </svg>
       <span>OneContext</span>
     </a>
-    <div class="nav-r">
-      <a href="#evolution">Manifesto</a>
+    <nav class="nav-mid" aria-label="Primary">
+      <a href="#benefits">Benefits</a>
       <a href="#vault">How it works</a>
       <a href="#pricing">Pricing</a>
+      <a href="https://www.npmjs.com/package/@wecre8agency/onecontext" target="_blank" rel="noreferrer">npm</a>
       <a href="https://github.com/wecre8agency/onecontext" target="_blank" rel="noreferrer">GitHub</a>
-      <a class="nav-cta" href="#install">Install</a>
-    </div>
+    </nav>
+    <a class="btn-nav" href="#install">Install CLI</a>
   </div>
 </header>
 
-<main>
-  <!-- HERO: Minimal Streamline Prism right at the very start -->
-  <section class="hero">
-    <div class="wrap">
-      <div class="hero-kicker">OneContext Saves Tokens · Local on 127.0.0.1</div>
-      <h1>OneContext saves tokens.<br><span>Best output. One shot.</span></h1>
-      <p class="hero-sub">Install once. Every AI you use remembers your flows and cuts wasted tokens automatically — 100% locally on your machine.</p>
+<main class="rail-wrap">
+
+  <!-- HERO: Blueprint Dot Grid + Two-Tone Display + Halftone 3D Ring -->
+  <section class="hero" id="install">
+    <div class="hero-badge">
+      <strong>NEW</strong>
+      <span>OneContext Saves Tokens · Local 127.0.0.1</span>
     </div>
 
-    <div class="prism-stage">
-      <canvas id="prismCanvas"></canvas>
+    <h1>OneContext saves tokens.<br><span>Best output. One shot.</span></h1>
+    <p class="hero-sub">Install once. Every AI agent you use remembers your workflows, compresses noisy tool logs, and keeps your credits intact — 100% locally on your machine.</p>
+
+    <div class="hero-ctas">
+      <button class="btn-dark" id="heroCopyBtn" type="button">Copy install command</button>
+      <a class="btn-light" href="#vault">See how it works</a>
     </div>
 
-    <div class="wrap">
-      <div class="prism-meta">
-        <div class="pm-side">
-          <b id="leftVal">~47k tok</b>
-          <span>noisy tool logs in (bench)</span>
-        </div>
-        <div class="pm-toggle" role="group" aria-label="Simulation mode">
-          <button id="tOn" class="on" type="button" aria-pressed="true">Streamlined</button>
+    <div>
+      <div class="cli-bar">
+        <code><i>$</i>npx @wecre8agency/onecontext install</code>
+        <button class="cli-copy" id="copyBtn" type="button">Copy</button>
+      </div>
+    </div>
+
+    <!-- Monumental Dithered Halftone 3D Ring + Token Savings Telemetry -->
+    <div class="halftone-stage" id="heroStage">
+      <canvas id="heroCanvas" aria-label="Halftone dithered ring showing OneContext compressing chaotic tokens into clean output"></canvas>
+      <div class="hero-telemetry">
+        <span class="ht-chip">RAW IN <b id="leftVal">46,938 tok</b></span>
+        <div class="ht-toggle" role="group" aria-label="Simulation mode">
+          <button id="tOn" class="on" type="button" aria-pressed="true">With OneContext</button>
           <button id="tOff" type="button" aria-pressed="false">Raw AI</button>
         </div>
-        <div class="pm-side right">
-          <b id="rightVal">371 tok</b>
-          <span id="rightSub">99% tool cut · 77% handoff cut</span>
-        </div>
+        <span class="ht-chip saved" id="rightChip"><b id="rightVal">371 tok</b> <span id="rightSub">−99.1% saved</span></span>
       </div>
-
-      <div class="install-row" id="install">
-        <code><i>$</i>npx @wecre8agency/onecontext install</code>
-        <button class="btn-white" id="copyBtn" type="button">Copy</button>
-      </div>
-      <div class="hero-quiet">Auto-wires Claude Code · Codex · Cursor · OpenCode · 100% local on 127.0.0.1</div>
     </div>
   </section>
 
-  <div class="wrap"><div class="rule"></div></div>
+  <!-- HATCHED BLUEPRINT DIVIDER -->
+  <div class="hatch-band" aria-hidden="true">
+    <span class="pin tl"></span><span class="pin tr"></span>
+    <span class="pin bl"></span><span class="pin br"></span>
+  </div>
 
-  <!-- EVOLUTION MANIFESTO -->
-  <section class="evo-sec wrap" id="evolution">
-    <svg class="evo-svg" viewBox="0 0 760 156" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Evolution from hunched over computers and burning AI tokens to standing tall commanding agents">
-      <!-- Baseline -->
-      <line x1="20" y1="138" x2="740" y2="138" stroke="rgba(255,255,255,0.10)" stroke-width="1"/>
-
-      <!-- 1. Ape (dim) -->
-      <g opacity="0.28" fill="#FFFFFF">
-        <circle cx="82" cy="96" r="7"/>
-        <path d="M76 104 C66 106 60 116 58 136 L65 136 L69 118 L80 120 L77 136 L84 136 L88 113 L95 135 L101 135 L91 107 Z"/>
-      </g>
-
-      <!-- 2. Upright Hunter (dim) -->
-      <g opacity="0.36" fill="#FFFFFF">
-        <circle cx="190" cy="64" r="7.5"/>
-        <path d="M185 74 L195 74 L199 102 L206 136 L199 136 L191 107 L184 136 L177 136 L183 100 Z"/>
-        <line x1="168" y1="54" x2="215" y2="96" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
-      </g>
-
-      <!-- 3. Hunched Coder at Desk (dim) -->
-      <g opacity="0.45" fill="#FFFFFF">
-        <circle cx="316" cy="86" r="7"/>
-        <path d="M304 95 C296 102 296 116 306 119 L322 119 L325 136 L331 136 L328 113 L313 111 L317 97 L334 103 L336 98 Z"/>
-        <!-- Chair & Desk -->
-        <rect x="292" y="106" width="3" height="30"/>
-        <rect x="292" y="120" width="22" height="3"/>
-        <rect x="336" y="106" width="26" height="3"/>
-        <rect x="357" y="109" width="3" height="27"/>
-        <rect x="345" y="90" width="14" height="13" rx="1.5"/>
-      </g>
-
-      <!-- 4. Buried in AI Prompt Retries (dim + scattered noise sparks) -->
-      <g opacity="0.52" fill="#FFFFFF">
-        <circle cx="456" cy="92" r="7"/>
-        <path d="M444 101 C436 108 438 120 448 122 L463 122 L466 136 L472 136 L469 116 L454 114 L457 103 L474 108 L476 103 Z"/>
-        <rect x="476" y="108" width="24" height="3"/>
-        <rect x="495" y="111" width="3" height="25"/>
-        <rect x="484" y="92" width="13" height="13" rx="1.5"/>
-        <!-- Frantic token clutter dots above head -->
-        <circle cx="445" cy="70" r="1.8" opacity="0.65"/>
-        <circle cx="460" cy="62" r="2.2" opacity="0.8"/>
-        <circle cx="476" cy="68" r="1.6" opacity="0.55"/>
-        <circle cx="452" cy="52" r="1.4" opacity="0.45"/>
-        <circle cx="469" cy="54" r="1.8" opacity="0.6"/>
-        <text x="466" y="42" fill="#FFFFFF" opacity="0.72" font-family="ui-monospace, monospace" font-size="9.5" text-anchor="middle">retry ×3 · 184k tok</text>
-      </g>
-
-      <!-- Subtle transition arrow -->
-      <line x1="538" y1="88" x2="588" y2="88" stroke="rgba(255,255,255,0.28)" stroke-width="1" stroke-dasharray="3 4"/>
-      <polygon points="590,88 584,84.5 584,91.5" fill="rgba(255,255,255,0.45)"/>
-
-      <!-- 5. Upright Human Commanding Clean 3-Node Constellation (CRISP PURE WHITE) -->
-      <g>
-        <!-- Subtle vertical aura -->
-        <circle cx="646" cy="78" r="46" fill="url(#uprightGlow)"/>
-        <!-- Tall upright silhouette -->
-        <circle cx="634" cy="48" r="8" fill="#FFFFFF"/>
-        <path d="M627 59 L641 59 L645 95 L649 136 L641 136 L634 102 L627 136 L619 136 L623 95 Z" fill="#FFFFFF"/>
-        <line x1="641" y1="68" x2="665" y2="62" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round"/>
-
-        <!-- Clean 3-node local graph hovering calmly at fingertip -->
-        <line x1="674" y1="58" x2="704" y2="42" stroke="rgba(255,255,255,0.55)" stroke-width="1"/>
-        <line x1="674" y1="58" x2="708" y2="72" stroke="rgba(255,255,255,0.55)" stroke-width="1"/>
-        <line x1="704" y1="42" x2="708" y2="72" stroke="rgba(255,255,255,0.25)" stroke-width="1"/>
-        <circle cx="674" cy="58" r="3.5" fill="#FFFFFF"/>
-        <circle cx="704" cy="42" r="2.8" fill="#FFFFFF"/>
-        <circle cx="708" cy="72" r="2.8" fill="#FFFFFF"/>
-        <text x="691" y="95" fill="rgba(255,255,255,0.75)" font-family="ui-monospace, monospace" font-size="9" text-anchor="middle">one shot</text>
-      </g>
-
-      <defs>
-        <radialGradient id="uprightGlow" cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.12"/>
-          <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
-        </radialGradient>
-      </defs>
-    </svg>
-
-    <p class="evo-quote">Something went wrong — <em>until we gave AI a memory.</em></p>
-    <p class="evo-sub">AI arrived. You shouldn't spend half your credits babysitting it. Teach once, stay in command.</p>
+  <!-- COMPATIBILITY STRIP (EXACT SELECTA LOGO BAR LAYOUT) -->
+  <section class="compat-sec" aria-label="Supported AI harnesses and tools">
+    <div class="compat-title">One command auto-wires your local AI stack</div>
+    <div class="compat-row">
+      <div class="compat-item">
+        <svg viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="12" rx="3" stroke="#0A0A0B" stroke-width="1.5"/><circle cx="8" cy="8" r="2.2" fill="#0A0A0B"/></svg>
+        Claude Code
+      </div>
+      <div class="compat-item">
+        <svg viewBox="0 0 16 16" fill="none"><path d="M8 2L14 5.5V10.5L8 14L2 10.5V5.5L8 2Z" stroke="#0A0A0B" stroke-width="1.5"/></svg>
+        Codex
+      </div>
+      <div class="compat-item">
+        <svg viewBox="0 0 16 16" fill="none"><path d="M3 3L13 8L8.5 9.5L7 14L3 3Z" stroke="#0A0A0B" stroke-width="1.5" stroke-linejoin="round"/></svg>
+        Cursor
+      </div>
+      <div class="compat-item">
+        <svg viewBox="0 0 16 16" fill="none"><path d="M5.5 4.5L2 8L5.5 11.5M10.5 4.5L14 8L10.5 11.5" stroke="#0A0A0B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        OpenCode
+      </div>
+      <div class="compat-item">
+        <svg viewBox="0 0 16 16" fill="none"><polygon points="8,1.8 13,5.6 11,13.8 5,13.8 3,5.6" stroke="#0A0A0B" stroke-width="1.5" stroke-linejoin="round"/></svg>
+        Obsidian MD
+      </div>
+      <div class="compat-item">
+        <svg viewBox="0 0 16 16" fill="none"><circle cx="4" cy="8" r="2" fill="#0A0A0B"/><circle cx="12" cy="4.5" r="2" fill="#0A0A0B"/><circle cx="12" cy="11.5" r="2" fill="#0A0A0B"/><path d="M6 7.3L10 5.2M6 8.7L10 10.8" stroke="#0A0A0B" stroke-width="1.3"/></svg>
+        Local MCP
+      </div>
+    </div>
   </section>
 
-  <div class="wrap"><div class="rule"></div></div>
+  <!-- HATCHED BLUEPRINT DIVIDER -->
+  <div class="hatch-band" aria-hidden="true">
+    <span class="pin tl"></span><span class="pin tr"></span>
+    <span class="pin bl"></span><span class="pin br"></span>
+  </div>
 
-  <!-- HOW IT WORKS: Crystal-Clear Visual Token-Saving Map (Normal-User Friendly) -->
-  <section class="vault-sec wrap" id="vault">
-    <div class="sec-head">
-      <div>
-        <div class="sec-kicker">How OneContext Saves Tokens</div>
-        <h2 class="sec-title">Teach once. Stop paying to repeat yourself.</h2>
-        <p class="sec-sub">Pick an everyday scenario below to see what OneContext locks in locally and how many tokens it saves your AI on every turn.</p>
+  <!-- BENEFITS SECTION: 3 PROCEDURAL HALFTONE 3D SCULPTURE CARDS (EXACT SELECTA STYLE) -->
+  <section id="benefits">
+    <div class="sec-pad">
+      <div class="eyebrow-tag"><span class="eyebrow-dot" aria-hidden="true"></span>Benefits</div>
+      <h2 class="sec-h2">Built for builders <span>saving AI tokens with total control</span></h2>
+    </div>
+
+    <div class="benefits-grid">
+      <div class="b-card">
+        <span class="b-tag">Teach Once · Playbooks</span>
+        <div class="b-canvas-wrap">
+          <canvas id="glyphCube" width="176" height="176" aria-hidden="true"></canvas>
+        </div>
+        <h3>Teach a flow once. Never explain it again.</h3>
+        <p>Show your AI how to grab an OTP from Gmail or navigate a portal once. It saves a clean recipe and recalls it automatically across every chat.</p>
       </div>
-      <div class="vault-tabs" role="group" aria-label="Token-saving scenario">
+
+      <div class="b-card">
+        <span class="b-tag">Token Firewall · −99%</span>
+        <div class="b-canvas-wrap">
+          <canvas id="glyphSphere" width="176" height="176" aria-hidden="true"></canvas>
+        </div>
+        <h3>99% smaller tool logs, warm prompt cache.</h3>
+        <p>Giant test dumps, git diffs, and JSON payloads spill silently to local disk while your AI gets only the exact error lines — saving massive credits.</p>
+      </div>
+
+      <div class="b-card">
+        <span class="b-tag">100% Local · 0 Leaks</span>
+        <div class="b-canvas-wrap">
+          <canvas id="glyphCross" width="176" height="176" aria-hidden="true"></canvas>
+        </div>
+        <h3>Plain Markdown on your machine, zero cloud.</h3>
+        <p>API keys, passwords, and OTP digits are scrubbed before touching disk (0/42 leaks). Browse your memory anytime on 127.0.0.1 or in Obsidian.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- HATCHED BLUEPRINT DIVIDER -->
+  <div class="hatch-band" aria-hidden="true">
+    <span class="pin tl"></span><span class="pin tr"></span>
+    <span class="pin bl"></span><span class="pin br"></span>
+  </div>
+
+  <!-- HOW IT WORKS: CRYSTAL-CLEAR 3-SCENARIO TOKEN-SAVING MAP -->
+  <section id="vault">
+    <div class="how-head">
+      <div>
+        <div class="eyebrow-tag"><span class="eyebrow-dot" aria-hidden="true"></span>How OneContext Saves Tokens</div>
+        <h2 class="sec-h2">See where every saved token <span>comes from</span></h2>
+        <p class="sec-lead">Pick an everyday scenario below. Click any tracked box to see what stays local and what actually reaches your AI.</p>
+      </div>
+      <div class="scenario-tabs" role="group" aria-label="Token-saving scenario">
         <button class="on" data-s="otp" type="button" aria-pressed="true">1. Teach a flow once</button>
         <button data-s="handoff" type="button" aria-pressed="false">2. New chat tomorrow</button>
         <button data-s="logs" type="button" aria-pressed="false">3. Huge test / build log</button>
       </div>
     </div>
 
-    <div class="vault-grid">
-      <div class="g-pane">
-        <svg class="g-svg" id="gSvg" viewBox="0 0 460 292" role="img" aria-label="Interactive 3-step token compression map"></svg>
-        <div class="g-foot">
-          <span>Click any tracked box to inspect that step</span>
-          <span id="gCoords" style="color:var(--saved)">LOCKED · SAVING TOKENS</span>
+    <div class="how-grid">
+      <div class="map-pane">
+        <svg class="g-svg" id="gSvg" viewBox="0 0 460 286" role="img" aria-label="Interactive 3-step token compression map"></svg>
+        <div class="map-foot">
+          <span>Click any step box to inspect</span>
+          <span id="gCoords" style="color:var(--saved);font-weight:600">LOCKED · SAVING TOKENS</span>
         </div>
       </div>
-      <div class="m-pane" id="mPane"></div>
+      <div class="detail-pane" id="mPane"></div>
     </div>
   </section>
 
-  <div class="wrap"><div class="rule"></div></div>
+  <!-- HATCHED BLUEPRINT DIVIDER -->
+  <div class="hatch-band" aria-hidden="true">
+    <span class="pin tl"></span><span class="pin tr"></span>
+    <span class="pin bl"></span><span class="pin br"></span>
+  </div>
 
-  <!-- 3 QUIET PRINCIPLES -->
-  <section class="wrap">
-    <div class="principles">
-      <div>
-        <div class="pr-num">01</div>
-        <h3>Teach once. Never repeat.</h3>
-        <p>Show Claude how to grab an OTP from Gmail or navigate a portal once. It compiles into a verified playbook and replays in 3 steps forever.</p>
-      </div>
-      <div>
-        <div class="pr-num">02</div>
-        <h3>Cache-safe token firewall.</h3>
-        <p>Noisy build, test, and JSON outputs spill silently to local disk while your static prompt prefix stays untouched for cheaper cached reads.</p>
-      </div>
-      <div>
-        <div class="pr-num">03</div>
-        <h3>100% on your machine.</h3>
-        <p>Zero cloud database. OTP digits, tokens, and cookies are scrubbed before disk write. Open your vault in our UI or Obsidian anytime.</p>
-      </div>
-    </div>
-  </section>
-
-  <div class="wrap"><div class="rule"></div></div>
-
-  <!-- PRICING ($0 / $9 / $20) -->
-  <section class="pricing-sec wrap" id="pricing">
-    <div class="sec-head">
-      <div>
-        <div class="sec-kicker">Pricing</div>
-        <h2 class="sec-title">Free locally. Simple to scale.</h2>
-      </div>
+  <!-- PRICING ($0 / $9 / $20 — BLUEPRINT ARCHITECTURAL CELLS) -->
+  <section id="pricing">
+    <div class="sec-pad">
+      <div class="eyebrow-tag"><span class="eyebrow-dot" aria-hidden="true"></span>Pricing</div>
+      <h2 class="sec-h2">Free locally. <span>Simple to scale.</span></h2>
     </div>
 
     <div class="pricing-grid">
@@ -997,15 +1107,15 @@
           <strong>$0</strong>
           <span>/ forever</span>
         </div>
-        <p class="p-desc">Full local core on your machine across every harness. Zero cloud.</p>
+        <p class="p-desc">Full local core on your machine across every AI harness. Zero cloud.</p>
         <ul class="p-list">
           <li>Claude Code, Codex, Cursor &amp; OpenCode</li>
-          <li>Cache-safe Token Firewall &amp; local FTS5 recall</li>
+          <li>Cache-safe Token Firewall &amp; 0.4ms FTS5 recall</li>
           <li>Personal &amp; project playbooks + Graph UI</li>
           <li>Built-in secret redaction before disk write</li>
         </ul>
         <div class="p-cta">
-          <a class="btn-ghost" href="#install">Install Free</a>
+          <a class="btn-light" href="#install">Install Free</a>
         </div>
       </div>
 
@@ -1026,7 +1136,7 @@
           <li>Auto self-healing playbooks &amp; staleness alerts</li>
         </ul>
         <div class="p-cta">
-          <a class="btn-white" href="mailto:hello@wecre8agency.com?subject=OneContext%20Pro%20(%249%2Fmo)">Get Pro</a>
+          <a class="btn-dark" href="mailto:hello@wecre8agency.com?subject=OneContext%20Pro%20(%249%2Fmo)">Get Pro</a>
         </div>
       </div>
 
@@ -1046,46 +1156,38 @@
           <li>Scoped project access &amp; BYO-Git sync</li>
         </ul>
         <div class="p-cta">
-          <a class="btn-ghost" href="mailto:hello@wecre8agency.com?subject=OneContext%20Team%20(%2420%2Fseat%2Fmo)">Start Team Pilot</a>
+          <a class="btn-light" href="mailto:hello@wecre8agency.com?subject=OneContext%20Team%20(%2420%2Fseat%2Fmo)">Start Team Pilot</a>
         </div>
       </div>
     </div>
 
-    <div class="pricing-foot">Zero plaintext stored on our servers on any plan · E2EE or BYO-Git · MIT local core</div>
+    <div class="pricing-foot">Zero plaintext stored on our servers on any plan · E2EE or BYO-Git · MIT local core · hello@wecre8agency.com</div>
   </section>
 
-  <div class="wrap"><div class="rule"></div></div>
+  <!-- HATCHED BLUEPRINT DIVIDER -->
+  <div class="hatch-band" aria-hidden="true">
+    <span class="pin tl"></span><span class="pin tr"></span>
+    <span class="pin bl"></span><span class="pin br"></span>
+  </div>
 
-  <!-- MINIMAL ACCESS -->
-  <section class="end-cta wrap" id="access">
-    <h2>Command your models.</h2>
-    <p>Local core runs today across Claude Code, Codex, Cursor, and OpenCode. Reach out for team workspaces and Token Leak Radar.</p>
-    <div class="cta-actions">
-      <a class="btn-white" href="mailto:hello@wecre8agency.com?subject=OneContext%20Team%20Access">Request Team Access</a>
-      <a class="btn-ghost" href="https://github.com/wecre8agency/onecontext" target="_blank" rel="noreferrer">View on GitHub</a>
-    </div>
-    <div class="waitlist-msg">Local Markdown · Zero telemetry · MIT core · hello@wecre8agency.com</div>
-  </section>
-</main>
-
-<footer class="dot-footer">
-  <div class="wrap">
+  <!-- DOTTED-MATRIX HALFTONE FOOTER ("ONECONTEXT SAVES TOKENS") -->
+  <footer class="dot-footer">
     <div class="dot-stage" id="dotStage">
       <canvas id="dotCanvas" aria-label="OneContext saves tokens dot-matrix visualization"></canvas>
       <div class="dot-hud">
         <span class="dot-hud-saved"><span class="dot-pulse" aria-hidden="true"></span><span id="dotSavedText">CREDITS SAVED · ONECONTEXT SAVES TOKENS</span></span>
-        <span id="dotCoords">x: 379  y: 128 · LOCAL 127.0.0.1</span>
+        <span class="dot-coords-pill" id="dotCoords">x: 412  y: 118 · LOCAL 127.0.0.1</span>
       </div>
     </div>
     <div class="foot-bar">
-      <span class="foot-brand">
+      <span class="wordmark">
         <svg class="mark-svg" viewBox="0 0 100 100" fill="none" aria-hidden="true">
-          <path d="M 82 10 L 64 10 C 47 10, 38 15, 36 24 C 34 29, 28 31, 19 31 Q 16 31 16 34 L 16 42.5 Q 16 45.5 19 45.5 L 36 45.5 L 36 74 L 19 74 Q 16 74 16 77 L 16 87 Q 16 90 19 90 L 82 90 Q 85 90 85 87 L 85 77 Q 85 74 82 74 L 65 74 C 57 74, 53 69, 53 60 L 53 40 C 53 31, 57 26, 65 26 L 82 26 Q 85 26 85 23 L 85 13 Q 85 10 82 10 Z" fill="#FFFFFF"/>
+          <path d="M 82 10 L 64 10 C 47 10, 38 15, 36 24 C 34 29, 28 31, 19 31 Q 16 31 16 34 L 16 42.5 Q 16 45.5 19 45.5 L 36 45.5 L 36 74 L 19 74 Q 16 74 16 77 L 16 87 Q 16 90 19 90 L 82 90 Q 85 90 85 87 L 85 77 Q 85 74 82 74 L 65 74 C 57 74, 53 69, 53 60 L 53 40 C 53 31, 57 26, 65 26 L 82 26 Q 85 26 85 23 L 85 13 Q 85 10 82 10 Z" fill="#0A0A0B"/>
         </svg>
         <span>OneContext</span>
       </span>
       <div class="foot-links">
-        <a href="#evolution">Manifesto</a>
+        <a href="#benefits">Benefits</a>
         <a href="#vault">How it works</a>
         <a href="#pricing">Pricing</a>
         <a href="https://www.npmjs.com/package/@wecre8agency/onecontext" target="_blank" rel="noreferrer">npm</a>
@@ -1093,301 +1195,311 @@
         <a href="mailto:hello@wecre8agency.com">hello@wecre8agency.com</a>
       </div>
     </div>
-  </div>
-</footer>
+  </footer>
+
+</main>
+</div>
 
 <script>
-/* ================= 1. ULTRA-MINIMAL HERO PRISM CANVAS ================= */
-const cv = document.getElementById('prismCanvas');
-const ctx = cv.getContext('2d');
-let W = 1000, H = 290, dpr = Math.min(window.devicePixelRatio || 1, 2);
-let streamlined = true;
-let frame = 0;
-
-const LANES = 13;
-const sparks = [];
-const pulses = [];
-
-function initStream() {
-  sparks.length = 0;
-  pulses.length = 0;
-  for (let i = 0; i < 95; i++) {
-    sparks.push({
-      lane: i % LANES,
-      t: Math.random(),
-      speed: 0.0045 + Math.random() * 0.0075,
-      r: 0.9 + Math.random() * 1.6,
-      alpha: 0.25 + Math.random() * 0.65,
-      jitter: (Math.random() - 0.5) * 4
-    });
-  }
-  for (let i = 0; i < 3; i++) {
-    pulses.push({ t: i / 3, speed: 0.0048 });
-  }
-}
-
-function resizePrism() {
-  const rect = cv.parentElement.getBoundingClientRect();
-  W = Math.max(320, Math.round(rect.width));
-  H = Math.round(rect.height || 290);
-  cv.width = W * dpr;
-  cv.height = H * dpr;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-}
-
-function cubic(a, b, c, d, t) {
-  const m = 1 - t;
-  return m*m*m*a + 3*m*m*t*b + 3*m*t*t*c + t*t*t*d;
-}
-
-let rafId = null;
-let prismVisible = true;
+const dpr = Math.min(window.devicePixelRatio || 1, 2);
 const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-function drawPrismFrame(advance) {
-  if (advance) frame++;
-  ctx.clearRect(0, 0, W, H);
+/* ================= 1. HERO HALFTONE 3D SCULPTURAL RING + TOKEN TELEMETRY ================= */
+(function initHeroHalftone() {
+  const stage = document.getElementById('heroStage');
+  const cv = document.getElementById('heroCanvas');
+  if (!stage || !cv) return;
+  const ctx = cv.getContext('2d');
 
-  const cx = W * 0.5;
-  const cy = H * 0.5;
-  const lensW = Math.min(82, W * 0.14);
-  const lensH = Math.min(126, H * 0.52);
-  const leftEnd = streamlined ? (cx - lensW / 2) : W;
+  let W = 1040, H = 310;
+  let streamlined = true;
+  let tick = 0;
+  let rafId = null;
+  let visible = true;
 
-  // 1. Subtle ambient radial aura behind center monolith
-  if (streamlined) {
-    const aura = ctx.createRadialGradient(cx, cy, 4, cx, cy, lensH * 1.35);
-    aura.addColorStop(0, 'rgba(255, 255, 255, 0.11)');
-    aura.addColorStop(0.45, 'rgba(255, 255, 255, 0.03)');
-    aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = aura;
-    ctx.fillRect(cx - lensH * 1.5, cy - lensH * 1.5, lensH * 3, lensH * 3);
+  // Deterministic Bayer-like 4x4 threshold matrix for authentic print halftone dithering
+  const BAYER = [
+    [0, 8, 2, 10],
+    [12, 4, 14, 6],
+    [3, 11, 1, 9],
+    [15, 7, 13, 5]
+  ];
+
+  // Scattered raw-token particles flowing into the halftone arch
+  const rawDots = [];
+  for (let i = 0; i < 64; i++) {
+    rawDots.push({
+      t: Math.random(),
+      lane: (Math.random() - 0.5) * 2,
+      speed: 0.0038 + Math.random() * 0.0055,
+      r: 1.2 + Math.random() * 1.4
+    });
   }
 
-  // 2. Left chaotic convergence strands (hairline monochrome curves)
-  for (let l = 0; l < LANES; l++) {
-    const frac = l / (LANES - 1);
-    const sy = H * 0.10 + frac * (H * 0.80);
-    const ty = streamlined ? (cy + (frac - 0.5) * 18) : sy;
-    const grad = ctx.createLinearGradient(0, sy, leftEnd, ty);
-    grad.addColorStop(0, 'rgba(255,255,255,0.02)');
-    grad.addColorStop(0.55, streamlined ? 'rgba(255,255,255,0.10)' : 'rgba(255,255,255,0.16)');
-    grad.addColorStop(1, streamlined ? 'rgba(255,255,255,0.26)' : 'rgba(255,255,255,0.04)');
-    ctx.beginPath();
-    ctx.moveTo(0, sy);
-    ctx.bezierCurveTo(leftEnd * 0.42, sy, leftEnd * 0.64, ty, leftEnd, ty);
-    ctx.strokeStyle = grad;
-    ctx.lineWidth = 0.9;
-    ctx.stroke();
+  function resizeHero() {
+    const r = cv.getBoundingClientRect();
+    W = Math.max(300, Math.round(r.width));
+    H = Math.round(r.height || 310);
+    cv.width = W * dpr;
+    cv.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawHero(false);
   }
 
-  // 3. Rapid-fire left sparks (dense stream of raw tokens)
-  for (const s of sparks) {
-    if (advance) s.t = (s.t + s.speed * (streamlined ? 1 : 1.25)) % 1;
-    const frac = s.lane / (LANES - 1);
-    const sy = H * 0.10 + frac * (H * 0.80);
-    const ty = streamlined ? (cy + (frac - 0.5) * 18) : sy;
-    const x = cubic(0, leftEnd * 0.42, leftEnd * 0.64, leftEnd, s.t);
-    const y = cubic(sy, sy, ty, ty, s.t) + (streamlined ? s.jitter * (1 - s.t) : s.jitter);
+  function drawHero(advance) {
+    if (advance) tick++;
+    ctx.clearRect(0, 0, W, H);
 
-    const fadeEdge = Math.min(1, s.t * 4) * Math.min(1, (1 - s.t) * 6);
-    ctx.beginPath();
-    ctx.arc(x, y, s.r, 0, Math.PI * 2);
-    ctx.fillStyle = `rgba(255, 255, 255, ${(s.alpha * fadeEdge).toFixed(3)})`;
-    ctx.fill();
-  }
+    // Rising monumental halftone 3D torus arch (Selecta chrome-matte halftone shading)
+    const cx = W * 0.5;
+    const cy = H * (W < 540 ? 1.14 : 1.18);
+    const majorR = Math.min(W * (W < 540 ? 0.37 : 0.35), H * 0.92);
+    const tubeR = Math.max(34, Math.min(78, majorR * 0.245));
+    const step = W < 540 ? 4.4 : 4.2;
+    const phase = tick * 0.014;
 
-  // 4. Right side: ONE razor-clean luminous beam when streamlined
-  if (streamlined) {
-    const startX = cx + lensW / 2;
+    for (let y = 14; y < H; y += step) {
+      for (let x = Math.max(10, cx - majorR - tubeR - 46); x < Math.min(W - 10, cx + majorR + tubeR + 46); x += step) {
+        const dx = x - cx;
+        const dy = (y - cy) * 1.16; // perspective tilt like Selecta's arch
+        const dist = Math.hypot(dx, dy);
+        const signed = dist - majorR; // negative = inner face, positive = outer face
+        const tubeDist = Math.abs(signed);
 
-    const glow = ctx.createLinearGradient(startX, cy, W, cy);
-    glow.addColorStop(0, 'rgba(255, 255, 255, 0.30)');
-    glow.addColorStop(0.65, 'rgba(255, 255, 255, 0.10)');
-    glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
-    ctx.beginPath();
-    ctx.moveTo(startX, cy);
-    ctx.lineTo(W, cy);
-    ctx.strokeStyle = glow;
-    ctx.lineWidth = 8;
-    ctx.stroke();
+        const haloLimit = streamlined ? tubeR * 1.62 : tubeR * 2.05;
+        if (tubeDist > haloLimit) continue;
 
-    const core = ctx.createLinearGradient(startX, cy, W, cy);
-    core.addColorStop(0, 'rgba(255, 255, 255, 0.98)');
-    core.addColorStop(0.75, 'rgba(255, 255, 255, 0.72)');
-    core.addColorStop(1, 'rgba(255, 255, 255, 0.05)');
-    ctx.beginPath();
-    ctx.moveTo(startX, cy);
-    ctx.lineTo(W, cy);
-    ctx.strokeStyle = core;
-    ctx.lineWidth = 1.4;
-    ctx.stroke();
+        const angle = Math.atan2(dy, dx);
+        const u = signed / tubeR; // [-1, 1] across tube cross-section
 
-    for (const p of pulses) {
+        let ink = 0;
+        if (tubeDist <= tubeR) {
+          // 3D normal of torus cross-section + brushed specular highlight band
+          const nz = Math.sqrt(Math.max(0, 1 - u * u));
+          const nr = u;
+          const nx = nr * Math.cos(angle);
+          const ny = nr * Math.sin(angle);
+          // Key light from upper-left-front; high ink = dark shadow, low ink = bright specular highlight
+          const diffuse = nx * -0.35 + ny * -0.62 + nz * 0.70;
+          // Brushed specular streak curving along the upper-inner crest (leaves crisp white halftone gleam!)
+          const specCrest = Math.exp(-Math.pow((u + 0.24) * 3.1, 2)) * Math.max(0, -Math.sin(angle));
+          // Subtle diagonal groove ribs around ring
+          const rib = Math.sin(angle * 10 + u * 4.5 + phase) * 0.09;
+          // Deep dark upper-outer rim and lower-inner shadow, bright silver crest
+          const darkCore = 0.88 - diffuse * 0.42 - specCrest * 0.56 + (u > 0.15 ? 0.16 : 0) + rib;
+          ink = Math.max(0.06, Math.min(0.98, streamlined ? darkCore : darkCore * 0.74));
+        } else {
+          // Fine print-spray halftone mist fading around the ring
+          const fade = 1 - (tubeDist - tubeR) / (haloLimit - tubeR);
+          const spray = Math.sin(x * 0.43 + y * 0.61 + phase * 0.7) * 0.5 + 0.5;
+          const outerBoost = signed > 0 ? 1.15 : 0.65;
+          ink = fade * fade * spray * outerBoost * (streamlined ? 0.34 : 0.56);
+        }
+
+        const bx = Math.floor(x / step) & 3;
+        const by = Math.floor(y / step) & 3;
+        const threshold = (BAYER[by][bx] + 0.5) / 16;
+
+        if (ink > threshold * 0.94) {
+          const dotR = 0.52 + ink * (W < 540 ? 1.12 : 1.32);
+          const alpha = Math.min(0.94, 0.24 + ink * 0.72);
+          ctx.fillStyle = streamlined
+            ? `rgba(10, 10, 11, ${alpha.toFixed(2)})`
+            : `rgba(190, 18, 60, ${(alpha * 0.54).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(x, y, dotR, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    // Reclaimed token dots curving cleanly into the halftone arch
+    for (let i = 0; i < rawDots.length; i++) {
+      const p = rawDots[i];
       if (advance) p.t = (p.t + p.speed) % 1;
-      const x = startX + p.t * (W - startX);
-      const a = Math.sin(p.t * Math.PI);
-      const tail = ctx.createLinearGradient(x - 42, cy, x + 4, cy);
-      tail.addColorStop(0, 'rgba(255,255,255,0)');
-      tail.addColorStop(1, `rgba(255,255,255,${(0.95 * a).toFixed(3)})`);
+      const startX = W * 0.04 + (i % 5) * 14;
+      const startY = H * 0.20 + (p.lane * 0.5 + 0.5) * (H * 0.56);
+      const endX = streamlined ? (cx - majorR * 0.62) : (W * 0.96);
+      const endY = streamlined ? (H * 0.44 + p.lane * 16) : startY;
+      const u = 1 - p.t;
+      const px = u * startX + p.t * endX;
+      const py = u * startY + p.t * endY - Math.sin(p.t * Math.PI) * 16;
+      const a = Math.sin(p.t * Math.PI) * 0.68;
       ctx.beginPath();
-      ctx.moveTo(Math.max(startX, x - 42), cy);
-      ctx.lineTo(x, cy);
-      ctx.strokeStyle = tail;
-      ctx.lineWidth = 2.4;
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.arc(x, cy, 2.2, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(255,255,255,${a.toFixed(3)})`;
+      ctx.arc(px, py, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = streamlined ? `rgba(4, 120, 87, ${a.toFixed(2)})` : `rgba(190, 18, 60, ${(a * 0.65).toFixed(2)})`;
       ctx.fill();
     }
 
-    // 5. Center Sculptural Monolith / Aperture
-    const x0 = cx - lensW / 2;
-    const y0 = cy - lensH / 2;
-    const fill = ctx.createLinearGradient(x0, y0, x0 + lensW, y0 + lensH);
-    fill.addColorStop(0, 'rgba(20, 20, 24, 0.96)');
-    fill.addColorStop(1, 'rgba(6, 6, 8, 0.98)');
-    ctx.fillStyle = fill;
-    ctx.beginPath();
-    ctx.roundRect(x0, y0, lensW, lensH, 10);
-    ctx.fill();
-
-    const strokeG = ctx.createLinearGradient(x0, y0, x0 + lensW, y0);
-    strokeG.addColorStop(0, 'rgba(255,255,255,0.22)');
-    strokeG.addColorStop(0.5, 'rgba(255,255,255,0.48)');
-    strokeG.addColorStop(1, 'rgba(255,255,255,0.85)');
-    ctx.strokeStyle = strokeG;
-    ctx.lineWidth = 1;
-    ctx.stroke();
-
-    const slitGlow = 0.45 + Math.sin(frame * 0.05) * 0.18;
-    ctx.beginPath();
-    ctx.moveTo(cx, y0 + 18);
-    ctx.lineTo(cx, y0 + lensH - 18);
-    ctx.strokeStyle = `rgba(255,255,255,${slitGlow.toFixed(3)})`;
-    ctx.lineWidth = 1;
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.arc(cx, cy, 3.2, 0, Math.PI * 2);
-    ctx.fillStyle = '#ffffff';
-    ctx.fill();
-
-    ctx.font = '500 ' + Math.max(5.5, Math.min(9, (lensW - 8) / 6.2)).toFixed(1) + 'px ui-monospace, SF Mono, Menlo, monospace';
-    ctx.fillStyle = 'rgba(255,255,255,0.72)';
-    ctx.textAlign = 'center';
-    ctx.fillText('ONECONTEXT', cx, y0 + lensH - 7);
-
-    // 6. Pinterest-inspired precision telemetry tracking boxes (subtle, monochrome + micro emerald lock)
-    if (W >= 540) {
-      const bx = Math.round(W * 0.14);
-      const by = Math.round(H * 0.24);
-      const bw = Math.round(Math.min(118, W * 0.14));
-      const bh = Math.round(H * 0.50);
+    // Crisp Pinterest-style tracking reticles positioned cleanly in the shoulder air (desktop only)
+    if (W >= 680) {
       ctx.save();
-      ctx.strokeStyle = 'rgba(244, 63, 94, 0.34)';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(bx, by, bw, bh);
-      ctx.fillStyle = 'rgba(244, 63, 94, 0.72)';
-      ctx.fillRect(bx - 1.5, by - 1.5, 3, 3);
-      ctx.font = '500 9.5px ui-monospace, SF Mono, Menlo, monospace';
-      ctx.fillStyle = 'rgba(255,255,255,0.48)';
+      ctx.font = '600 9.5px ui-monospace, SF Mono, Menlo, monospace';
       ctx.textAlign = 'left';
-      ctx.fillText(`x: ${bx}  y: ${by}  RAW`, bx, by - 6);
 
-      // Dashed trajectory arc from tracked chaos box to monolith
-      ctx.setLineDash([3, 4]);
-      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
-      ctx.beginPath();
-      ctx.moveTo(bx + bw, by + 16);
-      ctx.quadraticCurveTo((bx + bw + x0) * 0.5, by - 18, x0, y0 + 22);
-      ctx.stroke();
+      const lx = Math.max(16, Math.round(cx - majorR - tubeR - 46));
+      const ly = Math.round(H * 0.24);
+      ctx.strokeStyle = 'rgba(190, 18, 60, 0.38)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(lx, ly, 86, 44);
+      const lTxt = `x: ${lx}  RAW`;
+      const lTw = ctx.measureText(lTxt).width + 10;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+      ctx.fillRect(lx, ly - 17, lTw, 14);
+      ctx.strokeStyle = 'rgba(190, 18, 60, 0.26)';
+      ctx.strokeRect(lx, ly - 17, lTw, 14);
+      ctx.fillStyle = '#be123c';
+      ctx.fillText(lTxt, lx + 5, ly - 7);
 
-      // Right-side saved-token lock-on box on clean output beam
-      const rx = Math.round(startX + (W - startX) * 0.42);
-      const rw = 104;
-      const rh = 34;
-      const ry = Math.round(cy - rh / 2);
-      ctx.setLineDash([]);
-      ctx.strokeStyle = 'rgba(52, 211, 153, 0.42)';
-      ctx.strokeRect(rx, ry, rw, rh);
+      const rx = Math.min(W - 134, Math.round(cx + majorR + tubeR - 44));
+      const ry = Math.round(H * 0.20);
+      ctx.strokeStyle = streamlined ? 'rgba(4, 120, 87, 0.52)' : 'rgba(190, 18, 60, 0.45)';
+      ctx.strokeRect(rx, ry, 114, 42);
       ctx.beginPath();
-      ctx.arc(rx, cy, 2.6, 0, Math.PI * 2);
-      ctx.fillStyle = '#34d399';
+      ctx.arc(rx, ry + 21, 3, 0, Math.PI * 2);
+      ctx.fillStyle = streamlined ? '#059669' : '#be123c';
       ctx.fill();
-      ctx.fillStyle = 'rgba(52, 211, 153, 0.92)';
-      ctx.fillText('SAVED  -99.1%', rx, ry - 6);
+      const rTxt = streamlined ? 'LOCKED · -99.1%' : 'UNFILTERED BILL';
+      const rTw = ctx.measureText(rTxt).width + 10;
+      ctx.fillStyle = streamlined ? 'rgba(236, 253, 245, 0.96)' : 'rgba(255, 241, 242, 0.96)';
+      ctx.fillRect(rx, ry - 17, rTw, 14);
+      ctx.strokeStyle = streamlined ? '#a7f3d0' : '#fecdd3';
+      ctx.strokeRect(rx, ry - 17, rTw, 14);
+      ctx.fillStyle = streamlined ? '#047857' : '#be123c';
+      ctx.fillText(rTxt, rx + 5, ry - 7);
+
+      ctx.setLineDash([3, 4]);
+      ctx.strokeStyle = 'rgba(10, 10, 11, 0.20)';
+      ctx.beginPath();
+      ctx.moveTo(lx + 86, ly + 18);
+      ctx.quadraticCurveTo(cx, H * 0.04, rx, ry + 21);
+      ctx.stroke();
       ctx.restore();
     }
-  } else {
-    ctx.save();
-    ctx.setLineDash([3, 5]);
-    ctx.strokeStyle = 'rgba(244,63,94,0.32)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.roundRect(cx - lensW / 2, cy - lensH / 2, lensW, lensH, 10);
-    ctx.stroke();
-    if (W >= 540) {
-      ctx.setLineDash([]);
-      ctx.font = '500 9.5px ui-monospace, SF Mono, Menlo, monospace';
-      ctx.fillStyle = 'rgba(244,63,94,0.75)';
-      ctx.textAlign = 'center';
-      ctx.fillText('UNFILTERED · FULL BILL', cx, cy - lensH / 2 - 8);
-    }
-    ctx.restore();
   }
-}
 
-function renderPrism() {
-  rafId = null;
-  if (!prismVisible || document.hidden) return;
-  drawPrismFrame(!reduceMotion);
-  if (!reduceMotion) rafId = requestAnimationFrame(renderPrism);
-}
-
-function startPrism() {
-  if (reduceMotion) { drawPrismFrame(false); return; }
-  if (prismVisible && !document.hidden && rafId === null) {
-    rafId = requestAnimationFrame(renderPrism);
-  }
-}
-
-function stopPrism() {
-  if (rafId !== null) {
-    cancelAnimationFrame(rafId);
+  function loopHero() {
     rafId = null;
+    if (!visible || document.hidden) return;
+    drawHero(!reduceMotion);
+    if (!reduceMotion) rafId = requestAnimationFrame(loopHero);
   }
-}
+  function startHero() {
+    if (reduceMotion) { drawHero(false); return; }
+    if (visible && !document.hidden && rafId === null) rafId = requestAnimationFrame(loopHero);
+  }
+  function stopHero() {
+    if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
+  }
 
-function setStreamMode(on) {
-  streamlined = on;
-  const tOn = document.getElementById('tOn');
-  const tOff = document.getElementById('tOff');
-  tOn.classList.toggle('on', on);
-  tOff.classList.toggle('on', !on);
-  tOn.setAttribute('aria-pressed', String(on));
-  tOff.setAttribute('aria-pressed', String(!on));
-  document.getElementById('rightVal').textContent = on ? '371 tok' : '~47k tok';
-  document.getElementById('rightSub').textContent = on ? '99% tool cut · 77% handoff cut' : 'unfiltered raw output';
-  if (reduceMotion || !prismVisible) drawPrismFrame(false);
-}
-document.getElementById('tOn').onclick = () => setStreamMode(true);
-document.getElementById('tOff').onclick = () => setStreamMode(false);
-window.addEventListener('resize', () => { resizePrism(); drawPrismFrame(false); });
-document.addEventListener('visibilitychange', () => document.hidden ? stopPrism() : startPrism());
-if ('IntersectionObserver' in window) {
-  new IntersectionObserver((entries) => {
-    prismVisible = entries[0]?.isIntersecting ?? true;
-    prismVisible ? startPrism() : stopPrism();
-  }, { threshold: 0.01 }).observe(cv.parentElement);
-}
-resizePrism();
-initStream();
-startPrism();
+  function setMode(on) {
+    streamlined = on;
+    const tOn = document.getElementById('tOn');
+    const tOff = document.getElementById('tOff');
+    tOn.classList.toggle('on', on);
+    tOff.classList.toggle('on', !on);
+    tOn.setAttribute('aria-pressed', String(on));
+    tOff.setAttribute('aria-pressed', String(!on));
+    document.getElementById('rightVal').textContent = on ? '371 tok' : '46,938 tok';
+    document.getElementById('rightSub').textContent = on ? '−99.1% saved' : '0% saved · full bill';
+    const chip = document.getElementById('rightChip');
+    chip.classList.toggle('saved', on);
+    drawHero(false);
+  }
 
-/* ================= 2. CRYSTAL-CLEAR 3-SCENARIO TOKEN-SAVING MAP ================= */
+  document.getElementById('tOn').onclick = () => setMode(true);
+  document.getElementById('tOff').onclick = () => setMode(false);
+  window.addEventListener('resize', resizeHero);
+  document.addEventListener('visibilitychange', () => document.hidden ? stopHero() : startHero());
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver((entries) => {
+      visible = entries[0]?.isIntersecting ?? true;
+      visible ? startHero() : stopHero();
+    }, { threshold: 0.01 }).observe(stage);
+  }
+  resizeHero();
+  startHero();
+})();
+
+/* ================= 2. THREE PROCEDURAL HALFTONE 3D BENEFIT GLYPHS (SELECTA STYLE) ================= */
+(function renderHalftoneGlyphs() {
+  const BAYER = [
+    [0, 8, 2, 10],
+    [12, 4, 14, 6],
+    [3, 11, 1, 9],
+    [15, 7, 13, 5]
+  ];
+
+  function drawDithered(canvasId, evalFn) {
+    const c = document.getElementById(canvasId);
+    if (!c) return;
+    const size = 176;
+    c.width = size * dpr;
+    c.height = size * dpr;
+    const g = c.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, size, size);
+
+    const step = 3.2;
+    for (let py = 12; py < size - 12; py += step) {
+      for (let px = 12; px < size - 12; px += step) {
+        const nx = (px / size) * 2 - 1;
+        const ny = (py / size) * 2 - 1;
+        const val = evalFn(nx, ny);
+        if (val <= 0.04) continue;
+        const bx = Math.floor(px / step) & 3;
+        const by = Math.floor(py / step) & 3;
+        const t = (BAYER[by][bx] + 0.5) / 16;
+        if (val > t * 0.92) {
+          g.fillStyle = `rgba(10, 10, 11, ${Math.min(0.95, 0.25 + val * 0.78).toFixed(2)})`;
+          g.beginPath();
+          g.arc(px, py, 0.55 + val * 1.0, 0, Math.PI * 2);
+          g.fill();
+        }
+      }
+    }
+  }
+
+  // 1) Isometric Memory Cube with recessed dark aperture (Playbooks)
+  drawDithered('glyphCube', (x, y) => {
+    const rx = x * 0.94 + y * 0.34;
+    const ry = -x * 0.34 + y * 0.94;
+    if (Math.abs(rx) > 0.62 || Math.abs(ry) > 0.62) return 0;
+    const hole = Math.hypot(rx + 0.16, ry - 0.16);
+    if (hole < 0.22) return hole < 0.14 ? 0.92 : 0.44;
+    if (ry < -0.14 && rx < 0.14) return 0.28 + Math.max(0, (rx + 0.62) * 0.16);
+    if (rx >= 0.06) return 0.94 - (ry + 0.6) * 0.14;
+    return 0.48 + (ry + 0.45) * 0.18;
+  });
+
+  // 2) High-Contrast Ribbed 3D Compression Sphere (Token Firewall — Selecta machined ridges)
+  drawDithered('glyphSphere', (x, y) => {
+    const r = Math.hypot(x, y);
+    if (r > 0.72) return 0;
+    const z = Math.sqrt(Math.max(0, 0.72 * 0.72 - r * r)) / 0.72;
+    const ribPhase = Math.sin((x * 0.56 + y * 0.83) * 18.5);
+    const valley = ribPhase < 0 ? 0.96 : 0.20 + (1 - ribPhase) * 0.32;
+    const limbDark = 0.58 + (1 - z) * 0.48;
+    const keyLight = Math.max(0, x * -0.45 + y * -0.55 + z * 0.72);
+    return Math.max(0.08, Math.min(0.98, valley * limbDark * (1.12 - keyLight * 0.34)));
+  });
+
+  // 3) Interlocking 3D Machined Cross / Local Hub (100% Local Vault)
+  drawDithered('glyphCross', (x, y) => {
+    const rx = x * 0.95 - y * 0.28;
+    const ry = x * 0.28 + y * 0.95;
+    const armH = Math.abs(rx) < 0.75 && Math.abs(ry) < 0.22;
+    const armV = Math.abs(ry) < 0.75 && Math.abs(rx) < 0.22;
+    if (!armH && !armV) return 0;
+    const center = Math.hypot(rx, ry);
+    if (center < 0.23) return center < 0.11 ? 0.86 : 0.30 + center * 0.8;
+    const cylH = armH ? (0.36 + Math.pow(Math.abs(ry) / 0.22, 1.4) * 0.60) : 0;
+    const cylV = armV ? (0.44 + Math.max(0, (rx + 0.22) / 0.44) * 0.52) : 0;
+    return Math.min(0.96, Math.max(cylH, cylV));
+  });
+})();
+
+/* ================= 3. CRYSTAL-CLEAR 3-SCENARIO TOKEN-SAVING MAP ================= */
 const SCENARIOS = {
   otp: {
     name: 'Teach a flow once',
@@ -1398,10 +1510,10 @@ const SCENARIOS = {
     ocLabel: 'With OneContext · Short ask + saved recipe',
     ocVal: '42 user tok',
     ocPct: 6,
-    coords: 'x: 230  y: 146 · PLAYBOOK LOCKED',
+    coords: 'x: 230  y: 144 · PLAYBOOK LOCKED',
     nodes: [
       {
-        id: 'ask', step: 'STEP 01 · YOU ASK', x: 74, y: 146, w: 120, h: 66,
+        id: 'ask', step: 'STEP 01 · YOU ASK', x: 74, y: 144, w: 120, h: 66,
         short: 'You say 1 line', sub: '"Get Gmail OTP"',
         title: 'You stop typing long instructions',
         lead: 'Instead of explaining how to open Gmail, search the inbox, and copy a 6-digit code every time, you just ask in one short sentence.',
@@ -1413,7 +1525,7 @@ const SCENARIOS = {
         file: 'User prompt · 9 words instead of 180 words'
       },
       {
-        id: 'mem', step: 'STEP 02 · ONECONTEXT MEMORY', x: 230, y: 146, w: 136, h: 78,
+        id: 'mem', step: 'STEP 02 · ONECONTEXT MEMORY', x: 230, y: 144, w: 136, h: 78,
         short: 'Saved Recipe', sub: 'gmail-otp-fetch',
         title: 'Local playbook recalls the exact 3 steps',
         lead: 'OneContext matches your prompt locally in 0.4ms using SQLite FTS5 — zero cloud lookup, zero secrets saved on disk.',
@@ -1425,7 +1537,7 @@ const SCENARIOS = {
         file: '~/.onecontext/personal/wiki/playbooks/gmail-otp-fetch.md'
       },
       {
-        id: 'out', step: 'STEP 03 · SENT TO AI', x: 386, y: 146, w: 120, h: 66,
+        id: 'out', step: 'STEP 03 · SENT TO AI', x: 386, y: 144, w: 120, h: 66,
         short: 'One-Shot Run', sub: '−95% saved',
         title: 'Your AI nails it on the first try',
         lead: 'No wrong clicks, no guessing selectors, and no burning 3 retry turns figuring out your workflow again.',
@@ -1447,10 +1559,10 @@ const SCENARIOS = {
     ocLabel: 'With OneContext · Linked decision card recalled',
     ocVal: '2,872 tok',
     ocPct: 23,
-    coords: 'x: 230  y: 146 · GIT-ANCHORED',
+    coords: 'x: 230  y: 144 · GIT-ANCHORED',
     nodes: [
       {
-        id: 'ask', step: 'STEP 01 · FRESH SESSION', x: 74, y: 146, w: 120, h: 66,
+        id: 'ask', step: 'STEP 01 · FRESH SESSION', x: 74, y: 144, w: 120, h: 66,
         short: 'New Chat Starts', sub: 'Next day / tool',
         title: 'Switch from Claude to Codex without losing context',
         lead: 'Normally, opening a fresh chat wipes the slate clean and forces your AI to burn thousands of tokens re-scanning the repo.',
@@ -1462,7 +1574,7 @@ const SCENARIOS = {
         file: 'Fresh session · Claude Code / Codex / Cursor'
       },
       {
-        id: 'mem', step: 'STEP 02 · ONECONTEXT MEMORY', x: 230, y: 146, w: 136, h: 78,
+        id: 'mem', step: 'STEP 02 · ONECONTEXT MEMORY', x: 230, y: 144, w: 136, h: 78,
         short: 'Decision Card', sub: 'auth-architecture',
         title: 'Only the relevant verified note gets loaded',
         lead: 'Instead of dumping your whole project into the prompt, OneContext pulls only the exact linked decision card and checks its Git SHA.',
@@ -1474,7 +1586,7 @@ const SCENARIOS = {
         file: '.onecontext/wiki/knowledge/auth-architecture.md'
       },
       {
-        id: 'out', step: 'STEP 03 · SENT TO AI', x: 386, y: 146, w: 120, h: 66,
+        id: 'out', step: 'STEP 03 · SENT TO AI', x: 386, y: 144, w: 120, h: 66,
         short: '77% Less Input', sub: '2,872 tok total',
         title: 'Instant continuity at a quarter of the token bill',
         lead: 'Your next model picks up right where the last one stopped — with the exact decision, why it was made, and the source file link.',
@@ -1496,10 +1608,10 @@ const SCENARIOS = {
     ocLabel: 'With OneContext · Only the failing lines sent',
     ocVal: '129 tok',
     ocPct: 2,
-    coords: 'x: 230  y: 146 · FIREWALL ACTIVE',
+    coords: 'x: 230  y: 144 · FIREWALL ACTIVE',
     nodes: [
       {
-        id: 'ask', step: 'STEP 01 · NOISY COMMAND', x: 74, y: 146, w: 120, h: 66,
+        id: 'ask', step: 'STEP 01 · NOISY COMMAND', x: 74, y: 144, w: 120, h: 66,
         short: 'npm test / diff', sub: '45–83 KB dump',
         title: 'One noisy terminal run can wreck your context window',
         lead: 'Stack traces, test runners, git diffs, and giant JSON API responses silently burn tens of thousands of tokens on every turn.',
@@ -1511,7 +1623,7 @@ const SCENARIOS = {
         file: 'Raw Bash / MCP tool output · 45,124 bytes'
       },
       {
-        id: 'mem', step: 'STEP 02 · TOKEN FIREWALL', x: 230, y: 146, w: 136, h: 78,
+        id: 'mem', step: 'STEP 02 · TOKEN FIREWALL', x: 230, y: 144, w: 136, h: 78,
         short: 'Local Firewall', sub: 'Spills to disk',
         title: 'Full log saved locally; noise stripped in 82ms',
         lead: 'OneContext intercepts oversized tool output before it hits the LLM, saves the redacted full log to local disk, and extracts only the signal.',
@@ -1523,7 +1635,7 @@ const SCENARIOS = {
         file: '.onecontext/raw/runs/test-run-01.log (1-hop pointer)'
       },
       {
-        id: 'out', step: 'STEP 03 · SENT TO AI', x: 386, y: 146, w: 120, h: 66,
+        id: 'out', step: 'STEP 03 · SENT TO AI', x: 386, y: 144, w: 120, h: 66,
         short: '99% Smaller', sub: '129 tok sent',
         title: 'Your AI sees the exact error — not 45 KB of noise',
         lead: 'The model receives a 5-line diagnostic summary plus the local file path if it ever wants to inspect deeper.',
@@ -1555,51 +1667,46 @@ function drawVault() {
     const bx = n.x - n.w / 2;
     const by = n.y - n.h / 2;
     const stroke = isAct
-      ? (isOut ? 'rgba(52,211,153,0.92)' : '#ffffff')
-      : (isMid ? 'rgba(244,63,94,0.45)' : 'rgba(255,255,255,0.18)');
-    const fill = isAct ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.02)';
-    const dotColor = isOut ? '#34d399' : (isMid ? '#34d399' : '#f87171');
+      ? (isOut ? '#047857' : '#0A0A0B')
+      : (isMid ? '#be123c' : '#d4d4d8');
+    const fill = isAct ? '#ffffff' : 'rgba(255,255,255,0.88)';
+    const dotColor = isOut ? '#059669' : (isMid ? '#059669' : '#e11d48');
     return `
       <g class="g-node" data-id="${n.id}" role="button" tabindex="0" aria-label="${n.step}: ${n.short}" aria-pressed="${isAct}">
-        <rect x="${bx}" y="${by}" width="${n.w}" height="${n.h}" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="${isAct ? 1.4 : 1}"/>
-        ${isMid ? `<rect x="${bx - 7}" y="${by - 7}" width="${n.w + 14}" height="${n.h + 14}" rx="10" fill="none" stroke="rgba(244,63,94,0.42)" stroke-width="0.9" stroke-dasharray="3 3"/>` : ''}
+        <rect x="${bx}" y="${by}" width="${n.w}" height="${n.h}" rx="6" fill="${fill}" stroke="${stroke}" stroke-width="${isAct ? 1.6 : 1}"/>
+        ${isMid ? `<rect x="${bx - 7}" y="${by - 7}" width="${n.w + 14}" height="${n.h + 14}" rx="8" fill="none" stroke="rgba(190,18,60,0.42)" stroke-width="0.9" stroke-dasharray="3 3"/>` : ''}
         <circle cx="${bx + 10}" cy="${by + 12}" r="2.6" fill="${dotColor}"/>
-        <text x="${bx + 18}" y="${by + 15}" fill="rgba(255,255,255,0.52)" font-family="ui-monospace, monospace" font-size="8.5">${idx === 0 ? '01 IN' : idx === 1 ? '02 LOCK' : '03 SAVED'}</text>
-        <text x="${n.x}" y="${n.y + 4}" fill="${isAct ? '#ffffff' : 'rgba(255,255,255,0.82)'}" font-family="-apple-system, Inter, sans-serif" font-size="12" font-weight="500" text-anchor="middle">${n.short}</text>
-        <text x="${n.x}" y="${n.y + 21}" fill="${isOut ? '#34d399' : 'rgba(255,255,255,0.54)'}" font-family="ui-monospace, monospace" font-size="9.5" text-anchor="middle">${n.sub}</text>
+        <text x="${bx + 18}" y="${by + 15}" fill="#71717a" font-family="ui-monospace, monospace" font-size="8.5">${idx === 0 ? '01 IN' : idx === 1 ? '02 LOCK' : '03 SAVED'}</text>
+        <text x="${n.x}" y="${n.y + 4}" fill="#0a0a0b" font-family="-apple-system, Inter, sans-serif" font-size="12" font-weight="600" text-anchor="middle">${n.short}</text>
+        <text x="${n.x}" y="${n.y + 21}" fill="${isOut ? '#047857' : '#52525b'}" font-family="ui-monospace, monospace" font-size="9.5" text-anchor="middle">${n.sub}</text>
       </g>`;
   }).join('');
 
-  // Background subtle coordinate grid + Pinterest-style dashed trajectory arcs with arrowheads
   svg.innerHTML = `
     <defs>
-      <marker id="arrW" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="6" markerHeight="6" orient="auto">
-        <path d="M 1 1 L 7 4 L 1 7" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="1.2"/>
+      <marker id="arrK" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 1 1 L 7 4 L 1 7" fill="none" stroke="#52525b" stroke-width="1.2"/>
       </marker>
       <marker id="arrG" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="6" markerHeight="6" orient="auto">
-        <path d="M 1 1 L 7 4 L 1 7" fill="none" stroke="#34d399" stroke-width="1.3"/>
+        <path d="M 1 1 L 7 4 L 1 7" fill="none" stroke="#047857" stroke-width="1.3"/>
       </marker>
     </defs>
-    <!-- Subtle telemetry coordinates matching reference -->
-    <text x="14" y="24" fill="rgba(255,255,255,0.34)" font-family="ui-monospace, monospace" font-size="9">x: 074  y: 146 · INPUT</text>
-    <text x="230" y="24" fill="rgba(255,255,255,0.52)" font-family="ui-monospace, monospace" font-size="9" text-anchor="middle">x: 230  y: 100 · ONECONTEXT</text>
-    <text x="446" y="24" fill="rgba(52,211,153,0.82)" font-family="ui-monospace, monospace" font-size="9" text-anchor="end">${sc.badge.toUpperCase()}</text>
+    <text x="14" y="24" fill="#71717a" font-family="ui-monospace, monospace" font-size="9">x: 074  y: 144 · INPUT</text>
+    <text x="230" y="24" fill="#27272a" font-family="ui-monospace, monospace" font-size="9" text-anchor="middle">x: 230  y: 100 · ONECONTEXT</text>
+    <text x="446" y="24" fill="#047857" font-family="ui-monospace, monospace" font-size="9" font-weight="600" text-anchor="end">${sc.badge.toUpperCase()}</text>
 
-    <!-- Upper dashed bypass arc showing raw wasted tokens avoided -->
-    <path d="M ${n0.x} ${n0.y - n0.h/2 - 6} Q 230 34 ${n2.x} ${n2.y - n2.h/2 - 6}" fill="none" stroke="rgba(244,63,94,0.28)" stroke-width="1" stroke-dasharray="3 4"/>
-    <text x="230" y="54" fill="rgba(248,113,113,0.72)" font-family="ui-monospace, monospace" font-size="9" text-anchor="middle">raw noise skipped (${sc.rawVal})</text>
+    <path d="M ${n0.x} ${n0.y - n0.h/2 - 6} Q 230 34 ${n2.x} ${n2.y - n2.h/2 - 6}" fill="none" stroke="rgba(190,18,60,0.34)" stroke-width="1" stroke-dasharray="3 4"/>
+    <text x="230" y="54" fill="#be123c" font-family="ui-monospace, monospace" font-size="9" text-anchor="middle">raw noise skipped (${sc.rawVal})</text>
 
-    <!-- Active dashed trajectory arrows between 3 stages -->
-    <path d="M ${n0.x + n0.w/2 + 2} ${n0.y} C 148 ${n0.y - 16}, 152 ${n1.y - 16}, ${n1.x - n1.w/2 - 10} ${n1.y}" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="1.2" stroke-dasharray="3 3" marker-end="url(#arrW)"/>
-    <path d="M ${n1.x + n1.w/2 + 10} ${n1.y} C 310 ${n1.y + 16}, 314 ${n2.y + 16}, ${n2.x - n2.w/2 - 4} ${n2.y}" fill="none" stroke="#34d399" stroke-width="1.4" stroke-dasharray="3 3" marker-end="url(#arrG)"/>
+    <path d="M ${n0.x + n0.w/2 + 2} ${n0.y} C 148 ${n0.y - 16}, 152 ${n1.y - 16}, ${n1.x - n1.w/2 - 10} ${n1.y}" fill="none" stroke="#52525b" stroke-width="1.2" stroke-dasharray="3 3" marker-end="url(#arrK)"/>
+    <path d="M ${n1.x + n1.w/2 + 10} ${n1.y} C 310 ${n1.y + 16}, 314 ${n2.y + 16}, ${n2.x - n2.w/2 - 4} ${n2.y}" fill="none" stroke="#047857" stroke-width="1.4" stroke-dasharray="3 3" marker-end="url(#arrG)"/>
 
-    <!-- Lower linked-memory hint dots (wide-spaced, zero overlap) -->
-    <path d="M ${n1.x - 24} ${n1.y + n1.h/2 + 8} Q ${n1.x - 85} 248 24 248" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="1" stroke-dasharray="2 3"/>
-    <path d="M ${n1.x + 24} ${n1.y + n1.h/2 + 8} Q ${n1.x + 85} 248 436 248" fill="none" stroke="rgba(52,211,153,0.28)" stroke-width="1" stroke-dasharray="2 3"/>
-    <circle cx="24" cy="248" r="3" fill="rgba(255,255,255,0.5)"/>
-    <text x="34" y="251" fill="rgba(255,255,255,0.52)" font-family="ui-monospace, monospace" font-size="9">plain .md on your laptop</text>
-    <circle cx="436" cy="248" r="3" fill="#34d399"/>
-    <text x="426" y="251" fill="rgba(52,211,153,0.85)" font-family="ui-monospace, monospace" font-size="9" text-anchor="end">0 secrets · 0 cloud</text>
+    <path d="M ${n1.x - 24} ${n1.y + n1.h/2 + 8} Q ${n1.x - 85} 246 24 246" fill="none" stroke="#d4d4d8" stroke-width="1" stroke-dasharray="2 3"/>
+    <path d="M ${n1.x + 24} ${n1.y + n1.h/2 + 8} Q ${n1.x + 85} 246 436 246" fill="none" stroke="rgba(4,120,87,0.35)" stroke-width="1" stroke-dasharray="2 3"/>
+    <circle cx="24" cy="246" r="3" fill="#71717a"/>
+    <text x="34" y="249" fill="#52525b" font-family="ui-monospace, monospace" font-size="9">plain .md on your laptop</text>
+    <circle cx="436" cy="246" r="3" fill="#059669"/>
+    <text x="426" y="249" fill="#047857" font-family="ui-monospace, monospace" font-size="9" text-anchor="end">0 secrets · 0 cloud</text>
 
     ${stepBoxes}
   `;
@@ -1617,12 +1724,12 @@ function drawVault() {
 
   const pane = document.getElementById('mPane');
   pane.innerHTML = `
-    <div class="m-head-row">
-      <span class="m-step-tag">${activeNode.step}</span>
+    <div class="d-head">
+      <span class="d-step">${activeNode.step}</span>
       <span class="save-pill">${sc.badge}</span>
     </div>
     <h3>${activeNode.title}</h3>
-    <p class="m-lead">${activeNode.lead}</p>
+    <p class="d-lead">${activeNode.lead}</p>
     <div class="cmp-box">
       <div class="cmp-row">
         <div class="cmp-top">
@@ -1640,20 +1747,20 @@ function drawVault() {
       </div>
     </div>
     <ol>${activeNode.bullets.map(s => `<li>${s}</li>`).join('')}</ol>
-    <div class="wlinks">
-      ${sc.nodes.map((n, idx) => `<button type="button" class="wlink ${n.id === activeNode.id ? 'act' : ''}" data-go="${n.id}">${idx + 1}. ${n.short}</button>`).join('')}
+    <div class="step-pills">
+      ${sc.nodes.map((n, idx) => `<button type="button" class="step-pill ${n.id === activeNode.id ? 'act' : ''}" data-go="${n.id}">${idx + 1}. ${n.short}</button>`).join('')}
     </div>
-    <div class="m-foot"><span>${activeNode.file}</span><span>Verified Benchmark</span></div>`;
+    <div class="d-foot"><span>${activeNode.file}</span><span>Verified Benchmark</span></div>`;
 
   pane.querySelectorAll('[data-go]').forEach(el => {
     el.onclick = () => selectStep(el.dataset.go);
   });
 }
 
-document.querySelectorAll('.vault-tabs button').forEach(b => b.onclick = () => {
+document.querySelectorAll('.scenario-tabs button').forEach(b => b.onclick = () => {
   curScenario = b.dataset.s;
   curStep = 'mem';
-  document.querySelectorAll('.vault-tabs button').forEach(x => {
+  document.querySelectorAll('.scenario-tabs button').forEach(x => {
     const isThis = x === b;
     x.classList.toggle('on', isThis);
     x.setAttribute('aria-pressed', String(isThis));
@@ -1662,7 +1769,7 @@ document.querySelectorAll('.vault-tabs button').forEach(b => b.onclick = () => {
 });
 drawVault();
 
-/* ================= 3. DOTTED-MATRIX "ONECONTEXT SAVES TOKENS" FOOTER ================= */
+/* ================= 4. DAYLIGHT HALFTONE DOTTED-MATRIX FOOTER ("ONECONTEXT SAVES TOKENS") ================= */
 (function initDotFooter() {
   const stage = document.getElementById('dotStage');
   const canvas = document.getElementById('dotCanvas');
@@ -1671,7 +1778,7 @@ drawVault();
   const coordsEl = document.getElementById('dotCoords');
   const savedEl = document.getElementById('dotSavedText');
 
-  let fW = 980, fH = 256;
+  let fW = 1080, fH = 270;
   let fRaf = null;
   let fVisible = true;
   let fTick = 0;
@@ -1679,72 +1786,62 @@ drawVault();
   let pointer = { x: -999, y: -999, active: false };
 
   let wordDots = [];
-  let bgDots = [];
   let flyers = [];
 
   function buildDotMatrix() {
     wordDots = [];
-    bgDots = [];
     flyers = [];
 
-    // 1) Primary monumental wordmark "ONECONTEXT" at bold dot pitch
     const gap = fW < 540 ? 5 : 6;
     const off = document.createElement('canvas');
     off.width = fW;
     off.height = fH;
     const octx = off.getContext('2d', { willReadFrequently: true });
 
-    octx.fillStyle = '#ffffff';
+    octx.fillStyle = '#0a0a0b';
     octx.textAlign = 'center';
     octx.textBaseline = 'middle';
-    const bigSize = Math.max(32, Math.min(106, Math.floor(fW * 0.115)));
+    const bigSize = Math.max(32, Math.min(112, Math.floor(fW * 0.114)));
     octx.font = `800 ${bigSize}px -apple-system, BlinkMacSystemFont, "Inter", "SF Pro Display", sans-serif`;
     octx.fillText('ONECONTEXT', fW * 0.5, fH * 0.40);
 
     const img = octx.getImageData(0, 0, fW, fH).data;
-    for (let y = gap; y < fH - 42; y += gap) {
+    for (let y = gap; y < fH - 44; y += gap) {
       for (let x = gap; x < fW - gap; x += gap) {
-        const a = img[(y * fW + x) * 4 + 3];
-        if (a > 95) {
+        if (img[(y * fW + x) * 4 + 3] > 95) {
           wordDots.push({
             x, y,
             isSub: false,
             phase: (x * 0.014) + (y * 0.02),
-            r: fW < 540 ? 1.55 : 1.95
+            r: fW < 540 ? 1.6 : 2.05
           });
-        } else if ((x % (gap * 3) === 0) && (y % (gap * 3) === 0)) {
-          bgDots.push({ x, y });
         }
       }
     }
 
-    // 2) Fine-pitch emerald dot-matrix subline "SAVES TOKENS" (crystal-clear legibility)
     octx.clearRect(0, 0, fW, fH);
-    const subGap = fW < 540 ? 3 : 3;
-    const subSize = Math.max(15, Math.min(26, Math.floor(fW * 0.03)));
+    const subGap = 3;
+    const subSize = Math.max(16, Math.min(28, Math.floor(fW * 0.030)));
     octx.font = `800 ${subSize}px -apple-system, BlinkMacSystemFont, "Inter", sans-serif`;
-    octx.fillText('S A V E S   T O K E N S', fW * 0.5, fH * 0.74);
+    octx.fillText('S A V E S   T O K E N S', fW * 0.5, fH * 0.72);
     const subImg = octx.getImageData(0, 0, fW, fH).data;
-    const subTop = Math.floor(fH * 0.60);
-    const subBot = Math.floor(fH * 0.87);
+    const subTop = Math.floor(fH * 0.58);
+    const subBot = Math.floor(fH * 0.86);
     for (let y = subTop; y < subBot; y += subGap) {
       for (let x = subGap; x < fW - subGap; x += subGap) {
-        if (subImg[(y * fW + x) * 4 + 3] > 80) {
+        if (subImg[(y * fW + x) * 4 + 3] > 76) {
           wordDots.push({
             x, y,
             isSub: true,
             phase: (x * 0.018) + (y * 0.02),
-            r: fW < 540 ? 0.95 : 1.15
+            r: fW < 540 ? 1.1 : 1.28
           });
         }
       }
     }
 
-    // Create flying "reclaimed token" dots that arc from wasted left/top noise into locked wordmark dots
-    const flyCount = Math.min(18, Math.max(8, Math.floor(wordDots.length / 45)));
-    for (let i = 0; i < flyCount; i++) {
-      spawnFlyer(flyers, i / flyCount);
-    }
+    const flyCount = Math.min(16, Math.max(8, Math.floor(wordDots.length / 55)));
+    for (let i = 0; i < flyCount; i++) spawnFlyer(flyers, i / flyCount);
   }
 
   function spawnFlyer(arr, startT) {
@@ -1752,20 +1849,20 @@ drawVault();
     const target = wordDots[Math.floor(Math.random() * wordDots.length)];
     const fromLeft = Math.random() < 0.7;
     const sx = fromLeft ? (Math.random() * fW * 0.14) : (Math.random() * fW);
-    const sy = fromLeft ? (20 + Math.random() * (fH - 60)) : (8 + Math.random() * 24);
+    const sy = fromLeft ? (20 + Math.random() * (fH - 66)) : (8 + Math.random() * 24);
     const cx = (sx + target.x) * 0.5 + (Math.random() - 0.5) * 90;
-    const cy = Math.min(sy, target.y) - (25 + Math.random() * 48);
+    const cy = Math.min(sy, target.y) - (22 + Math.random() * 44);
     arr.push({
       sx, sy, cx, cy, tx: target.x, ty: target.y,
       t: startT !== undefined ? startT : 0,
-      speed: 0.008 + Math.random() * 0.009
+      speed: 0.008 + Math.random() * 0.008
     });
   }
 
   function resizeDotFooter() {
     const rect = stage.getBoundingClientRect();
     fW = Math.max(300, Math.round(rect.width));
-    fH = Math.round(rect.height || 256);
+    fH = Math.round(rect.height || 270);
     canvas.width = fW * dpr;
     canvas.height = fH * dpr;
     fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1777,14 +1874,7 @@ drawVault();
     if (advance) fTick++;
     fctx.clearRect(0, 0, fW, fH);
 
-    // 1. Subtle architectural background dot grid
-    fctx.fillStyle = 'rgba(255, 255, 255, 0.065)';
-    for (let i = 0; i < bgDots.length; i++) {
-      const b = bgDots[i];
-      fctx.fillRect(b.x - 0.6, b.y - 0.6, 1.2, 1.2);
-    }
-
-    // 2. Monumental dot-matrix ONECONTEXT + SAVES TOKENS
+    // 1. Halftone ink-on-paper ONECONTEXT + forest-emerald SAVES TOKENS
     const waveX = ((fTick * 4.5) % (fW + 240)) - 120;
     for (let i = 0; i < wordDots.length; i++) {
       const d = wordDots[i];
@@ -1795,22 +1885,21 @@ drawVault();
         const dp = Math.hypot(d.x - pointer.x, d.y - pointer.y);
         if (dp < 76) hoverBoost = (1 - dp / 76) * 0.55;
       }
-      const shimmer = 0.08 * Math.sin(fTick * 0.045 + d.phase);
-      const baseAlpha = d.isSub ? 0.80 : 0.74;
-      const alpha = Math.min(1, baseAlpha + shimmer + waveBoost + hoverBoost);
-      const rad = d.r + (hoverBoost * 0.9) + (waveBoost * 0.35);
+      const shimmer = 0.06 * Math.sin(fTick * 0.045 + d.phase);
+      const alpha = Math.min(1, (d.isSub ? 0.88 : 0.82) + shimmer + waveBoost);
+      const rad = d.r + (hoverBoost * 0.75) + (waveBoost * 0.3);
 
       fctx.beginPath();
       fctx.arc(d.x, d.y, rad, 0, Math.PI * 2);
-      if (d.isSub || hoverBoost > 0.22) {
-        fctx.fillStyle = `rgba(52, 211, 153, ${alpha.toFixed(3)})`;
+      if (d.isSub || hoverBoost > 0.24) {
+        fctx.fillStyle = `rgba(4, 120, 87, ${alpha.toFixed(3)})`;
       } else {
-        fctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
+        fctx.fillStyle = `rgba(10, 10, 11, ${alpha.toFixed(3)})`;
       }
       fctx.fill();
     }
 
-    // 3. Flying reclaimed-token dots with Pinterest-style dashed capture arcs
+    // 2. Flying reclaimed-token dots with dashed capture trajectories
     for (let i = 0; i < flyers.length; i++) {
       const fl = flyers[i];
       if (advance) {
@@ -1827,11 +1916,10 @@ drawVault();
       const x = u * u * fl.sx + 2 * u * fl.t * fl.cx + fl.t * fl.t * fl.tx;
       const y = u * u * fl.sy + 2 * u * fl.t * fl.cy + fl.t * fl.t * fl.ty;
 
-      // Dashed capture trajectory on first 4 flyers for signature telemetry look
       if (i < 4) {
         fctx.save();
         fctx.setLineDash([2, 4]);
-        fctx.strokeStyle = 'rgba(255,255,255,0.16)';
+        fctx.strokeStyle = 'rgba(10, 10, 11, 0.16)';
         fctx.lineWidth = 0.9;
         fctx.beginPath();
         fctx.moveTo(fl.sx, fl.sy);
@@ -1840,51 +1928,52 @@ drawVault();
         fctx.restore();
       }
 
-      // Glowing captured dot
       fctx.beginPath();
-      fctx.arc(x, y, 2.2, 0, Math.PI * 2);
-      fctx.fillStyle = fl.t > 0.65 ? '#34d399' : 'rgba(255,255,255,0.9)';
+      fctx.arc(x, y, 2.3, 0, Math.PI * 2);
+      fctx.fillStyle = fl.t > 0.62 ? '#059669' : '#0a0a0b';
       fctx.fill();
     }
 
-    // 4. Pinterest-inspired coordinate tracking boxes (automatic focal lock + live pointer lock)
-    const lockX = pointer.active ? Math.round(pointer.x) : Math.round(fW * 0.5 + Math.sin(fTick * 0.018) * (fW * 0.22));
-    const lockY = pointer.active ? Math.round(pointer.y) : Math.round(fH * 0.42 + Math.cos(fTick * 0.022) * 16);
-    const boxW = 86, boxH = 54;
-    const bx = Math.max(10, Math.min(fW - boxW - 10, lockX - boxW / 2));
-    const by = Math.max(22, Math.min(fH - boxH - 34, lockY - boxH / 2));
+    // 3. Pinterest-inspired coordinate tracking boxes (anchored cleanly above the upper-right shoulder when idle)
+    const lockX = pointer.active ? Math.round(pointer.x) : Math.round(fW * 0.72 + Math.sin(fTick * 0.018) * (fW * 0.14));
+    const lockY = pointer.active ? Math.round(pointer.y) : Math.round(fH * 0.34 + Math.cos(fTick * 0.022) * 10);
+    const boxW = 90, boxH = 54;
+    const bx = Math.max(12, Math.min(fW - boxW - 12, lockX - boxW / 2));
+    const by = Math.max(24, Math.min(fH - boxH - 38, lockY - boxH / 2));
 
     fctx.save();
-    fctx.strokeStyle = pointer.active ? 'rgba(52, 211, 153, 0.75)' : 'rgba(244, 63, 94, 0.52)';
+    fctx.strokeStyle = pointer.active ? 'rgba(4, 120, 87, 0.72)' : 'rgba(190, 18, 60, 0.52)';
     fctx.lineWidth = 1;
     fctx.strokeRect(bx, by, boxW, boxH);
-    // Anchor micro-dot
     fctx.beginPath();
-    fctx.arc(lockX, lockY, 2.5, 0, Math.PI * 2);
-    fctx.fillStyle = '#34d399';
+    fctx.arc(lockX, lockY, 2.8, 0, Math.PI * 2);
+    fctx.fillStyle = '#059669';
     fctx.fill();
-    // Crisp dark pill behind coordinate readout so it never clashes with dots
+
     const coordTxt = `x: ${String(lockX).padStart(3, '0')}  y: ${String(lockY).padStart(3, '0')}`;
-    fctx.font = '500 9.5px ui-monospace, SF Mono, Menlo, monospace';
+    fctx.font = '600 9.5px ui-monospace, SF Mono, Menlo, monospace';
     const tw = fctx.measureText(coordTxt).width + 10;
-    fctx.fillStyle = 'rgba(0, 0, 0, 0.85)';
+    fctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
     fctx.fillRect(bx, by - 17, tw, 14);
-    fctx.fillStyle = pointer.active ? '#34d399' : 'rgba(255,255,255,0.85)';
+    fctx.strokeStyle = '#e4e4e7';
+    fctx.strokeRect(bx, by - 17, tw, 14);
+    fctx.fillStyle = pointer.active ? '#047857' : '#0a0a0b';
     fctx.textAlign = 'left';
     fctx.fillText(coordTxt, bx + 5, by - 7);
 
-    // Secondary Pinterest-style lock box tracking an active reclaimed-token flyer
     if (flyers.length > 0 && fW >= 540) {
       const fl0 = flyers[0];
       const u0 = 1 - fl0.t;
       const fx = Math.round(u0 * u0 * fl0.sx + 2 * u0 * fl0.t * fl0.cx + fl0.t * fl0.t * fl0.tx);
       const fy = Math.round(u0 * u0 * fl0.sy + 2 * u0 * fl0.t * fl0.cy + fl0.t * fl0.t * fl0.ty);
-      fctx.strokeStyle = 'rgba(52, 211, 153, 0.5)';
+      fctx.strokeStyle = 'rgba(4, 120, 87, 0.55)';
       fctx.strokeRect(fx - 12, fy - 12, 24, 24);
-      fctx.fillStyle = 'rgba(0, 0, 0, 0.82)';
-      fctx.fillRect(fx + 15, fy - 9, 76, 14);
-      fctx.fillStyle = '#34d399';
-      fctx.fillText('SAVED +42t', fx + 19, fy + 1);
+      fctx.fillStyle = 'rgba(236, 253, 245, 0.96)';
+      fctx.fillRect(fx + 15, fy - 9, 76, 15);
+      fctx.strokeStyle = '#a7f3d0';
+      fctx.strokeRect(fx + 15, fy - 9, 76, 15);
+      fctx.fillStyle = '#047857';
+      fctx.fillText('SAVED +42t', fx + 19, fy + 2);
     }
     fctx.restore();
 
@@ -1917,7 +2006,7 @@ drawVault();
     pointer.active = false;
     if (reduceMotion) drawDotFrame(false);
   });
-  window.addEventListener('resize', () => { resizeDotFooter(); if (reduceMotion) drawDotFrame(false); });
+  window.addEventListener('resize', resizeDotFooter);
   document.addEventListener('visibilitychange', () => document.hidden ? stopDot() : startDot());
   if ('IntersectionObserver' in window) {
     new IntersectionObserver((entries) => {
@@ -1926,13 +2015,12 @@ drawVault();
     }, { threshold: 0.01 }).observe(stage);
   }
   resizeDotFooter();
-  drawDotFrame(false);
   startDot();
 })();
 
+/* ================= 5. HONEST CLIPBOARD COPY HANDLERS ================= */
 const INSTALL_CMD = 'npx @wecre8agency/onecontext install';
-document.getElementById('copyBtn').onclick = async () => {
-  const b = document.getElementById('copyBtn');
+async function copyInstallCmd(btn, idleLabel) {
   let ok = false;
   if (navigator.clipboard && navigator.clipboard.writeText) {
     try { await navigator.clipboard.writeText(INSTALL_CMD); ok = true; } catch {}
@@ -1949,9 +2037,11 @@ document.getElementById('copyBtn').onclick = async () => {
       ta.remove();
     } catch {}
   }
-  b.textContent = ok ? 'Copied' : 'Copy failed';
-  setTimeout(() => b.textContent = 'Copy', 1500);
-};
+  btn.textContent = ok ? 'Copied ✓' : 'Copy failed';
+  setTimeout(() => btn.textContent = idleLabel, 1600);
+}
+document.getElementById('copyBtn').onclick = (e) => copyInstallCmd(e.currentTarget, 'Copy');
+document.getElementById('heroCopyBtn').onclick = (e) => copyInstallCmd(e.currentTarget, 'Copy install command');
 </script>
 </body>
 </html>
