@@ -7,6 +7,9 @@
 <meta name="description" content="Local-first Markdown memory, self-healing playbooks, and cache-safe token firewall for Claude Code, Codex, Cursor, and OpenCode. OneContext saves tokens locally on 127.0.0.1." />
 <link rel="canonical" href="https://onecontext.wecre8agency.com/" />
 <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&display=swap" rel="stylesheet" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://onecontext.wecre8agency.com/" />
 <meta property="og:title" content="OneContext — OneContext saves tokens. Best output. One shot." />
@@ -660,20 +663,23 @@
     display: block;
   }
 
-  /* Crisp visual flow diagram inside the unified right card */
+  /* Hand-drawn 2D pencil sketch diagram stage */
   .diagram-box {
-    background-color: var(--surface);
-    background-image: radial-gradient(#e4e4e7 1px, transparent 1px);
+    background-color: #fdfdfb;
+    background-image: radial-gradient(#dfded6 1px, transparent 1px);
     background-size: 16px 16px;
     border: 1px solid var(--line);
-    border-radius: 7px;
-    padding: 10px 10px 8px;
+    border-radius: 8px;
+    padding: 8px 10px 6px;
   }
   .diagram-svg {
     display: block;
     width: 100%;
     height: auto;
-    aspect-ratio: 460 / 184;
+    aspect-ratio: 480 / 210;
+  }
+  .sk-hand {
+    font-family: "Caveat", "Bradley Hand", "Chalkboard SE", "Segoe Print", cursive;
   }
 
   .ba-stack {
@@ -1531,12 +1537,13 @@ const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-mo
     memory: {
       badge: '−77% repeat tokens',
       title: 'Start every chat already knowing your project',
-      skipLabel: 're-reading 12 files skipped',
-      nodes: [
-        { tag: '01 · YOU', short: 'New Chat Starts', sub: 'Different day or AI' },
-        { tag: 'ONECONTEXT', short: 'Loads Memory', sub: 'Saved on your laptop' },
-        { tag: '03 · AI GETS', short: 'Exact Context', sub: '−77% fewer tokens' }
-      ],
+      skipLabel: 'no more re-reading 12 files!',
+      leftTitle: 'New chat starts',
+      leftSub: 'Claude / Codex / Cursor',
+      midTitle: 'OneContext',
+      midSub: 'saved memory',
+      rightTitle: 'Ready right away',
+      rightSub: '−77% fewer tokens',
       beforeLbl: 'Without OneContext · AI re-reads 12 project files',
       beforeVal: '12,252 tok',
       beforePct: 100,
@@ -1549,12 +1556,13 @@ const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-mo
     optimize: {
       badge: '−99% log noise',
       title: 'Giant logs stay local. Your AI gets only what matters.',
-      skipLabel: '45 KB of noise kept on your computer',
-      nodes: [
-        { tag: '01 · TOOL', short: '45 KB Output', sub: 'Logs, JSON, Git diffs' },
-        { tag: 'ONECONTEXT', short: 'Filters Locally', sub: 'Full copy stays on disk' },
-        { tag: '03 · AI GETS', short: 'Failing Lines', sub: '−99% fewer tokens' }
-      ],
+      skipLabel: '45 KB junk stays off your bill!',
+      leftTitle: '45 KB messy log',
+      leftSub: 'errors + JSON + diffs',
+      midTitle: 'OneContext',
+      midSub: 'local filter',
+      rightTitle: 'Just the error',
+      rightSub: '−99% smaller!',
       beforeLbl: 'Without OneContext · Full 45 KB test log floods chat',
       beforeVal: '11,281 tok',
       beforePct: 100,
@@ -1567,12 +1575,13 @@ const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-mo
     playbooks: {
       badge: '−95% repeat typing',
       title: 'Say one short line instead of explaining 8 steps again',
-      skipLabel: 're-typing 8 instructions skipped',
-      nodes: [
-        { tag: '01 · YOU', short: 'Say 1 Line', sub: '"Get my Gmail OTP"' },
-        { tag: 'ONECONTEXT', short: 'Saved Playbook', sub: 'Recalls exact steps' },
-        { tag: '03 · AI GETS', short: 'One-Shot Run', sub: 'No trial and error' }
-      ],
+      skipLabel: 'stop re-typing 8 steps!',
+      leftTitle: '"Get my OTP"',
+      leftSub: 'just 1 short line',
+      midTitle: 'OneContext',
+      midSub: 'saved steps',
+      rightTitle: 'Done in 1 shot!',
+      rightSub: 'zero retries',
       beforeLbl: 'Without OneContext · Re-explaining 8 steps × 5 chats',
       beforeVal: '842 tok',
       beforePct: 100,
@@ -1584,59 +1593,169 @@ const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-mo
     }
   };
 
-  function buildDiagramSvg(d) {
-    const xs = [72, 230, 388];
-    const cy = 94;
-    const boxes = d.nodes.map((n, idx) => {
-      const isMid = idx === 1;
-      const isOut = idx === 2;
-      const w = isMid ? 136 : 122;
-      const h = isMid ? 74 : 66;
-      const bx = xs[idx] - w / 2;
-      const by = cy - h / 2;
-      const fill = isMid ? '#0a0a0b' : (isOut ? '#ecfdf5' : '#ffffff');
-      const stroke = isMid ? '#0a0a0b' : (isOut ? '#059669' : '#d4d4d8');
-      const dot = isMid ? '#34d399' : (isOut ? '#059669' : '#e11d48');
-      const tagCol = isMid ? '#a1a1aa' : (isOut ? '#047857' : '#71717a');
-      const titleCol = isMid ? '#ffffff' : '#0a0a0b';
-      const subCol = isMid ? '#34d399' : (isOut ? '#047857' : '#52525b');
-      return `
-        <g>
-          ${isMid ? `<rect x="${bx - 5}" y="${by - 5}" width="${w + 10}" height="${h + 10}" rx="10" fill="none" stroke="rgba(4,120,87,0.38)" stroke-width="1.1" stroke-dasharray="3 3"/>` : ''}
-          <rect x="${bx}" y="${by}" width="${w}" height="${h}" rx="7" fill="${fill}" stroke="${stroke}" stroke-width="${isMid || isOut ? 1.5 : 1.1}"/>
-          <circle cx="${bx + 11}" cy="${by + 13}" r="2.7" fill="${dot}"/>
-          <text x="${bx + 19}" y="${by + 16}" fill="${tagCol}" font-family="ui-monospace, monospace" font-size="8.2" font-weight="600">${n.tag}</text>
-          <text x="${xs[idx]}" y="${cy + 4}" fill="${titleCol}" font-family="-apple-system, Inter, sans-serif" font-size="12.2" font-weight="600" text-anchor="middle">${n.short}</text>
-          <text x="${xs[idx]}" y="${cy + 20}" fill="${subCol}" font-family="ui-monospace, monospace" font-size="9.2" text-anchor="middle">${n.sub}</text>
-        </g>`;
-    }).join('');
+  // Deterministic pseudo-random generator for natural hand-drawn pencil wobble
+  function mkRand(seed) {
+    let s = seed >>> 0;
+    return () => { s = (s * 1664525 + 1013904223) >>> 0; return (s / 4294967296) - 0.5; };
+  }
+
+  // Hand-drawn 2-pass graphite pencil line (with tiny organic curve + ghost stroke)
+  function skLine(x1, y1, x2, y2, rnd, opts = {}) {
+    const col = opts.stroke || '#1f1f23';
+    const w = opts.width || 1.5;
+    const bow = opts.bow || 2.4;
+    const mx = (x1 + x2) / 2 + rnd() * bow;
+    const my = (y1 + y2) / 2 + rnd() * bow;
+    const d1 = `M ${(x1 + rnd() * 1.1).toFixed(1)} ${(y1 + rnd() * 1.1).toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${(x2 + rnd() * 1.1).toFixed(1)} ${(y2 + rnd() * 1.1).toFixed(1)}`;
+    const mx2 = (x1 + x2) / 2 + rnd() * (bow * 1.3);
+    const my2 = (y1 + y2) / 2 + rnd() * (bow * 1.3);
+    const d2 = `M ${(x1 + rnd() * 1.5).toFixed(1)} ${(y1 + rnd() * 1.5).toFixed(1)} Q ${mx2.toFixed(1)} ${my2.toFixed(1)} ${(x2 + rnd() * 1.5).toFixed(1)} ${(y2 + rnd() * 1.5).toFixed(1)}`;
+    const dash = opts.dash ? ` stroke-dasharray="${opts.dash}"` : '';
+    return `<path d="${d1}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round"${dash}/>`
+         + `<path d="${d2}" fill="none" stroke="${col}" stroke-width="${(w * 0.55).toFixed(2)}" stroke-opacity="0.34" stroke-linecap="round"${dash}/>`;
+  }
+
+  // Hand-sketched rectangle with natural corner overshoots + optional colored-pencil diagonal hatching
+  function skBox(x, y, w, h, rnd, opts = {}) {
+    const ov = 2.6;
+    let out = '';
+    if (opts.fill) {
+      out += `<path d="M ${(x + 2).toFixed(1)} ${(y + 1).toFixed(1)} L ${(x + w - 1).toFixed(1)} ${(y + 2).toFixed(1)} L ${(x + w - 2).toFixed(1)} ${(y + h - 1).toFixed(1)} L ${(x + 1).toFixed(1)} ${(y + h - 2).toFixed(1)} Z" fill="${opts.fill}"/>`;
+    }
+    if (opts.hatch) {
+      const gap = opts.hatchGap || 9;
+      for (let d = -h; d < w + h; d += gap) {
+        const sx = Math.max(x + 3, x + d);
+        const sy = Math.min(y + h - 3, y + h - Math.max(0, d - w) - Math.max(0, -d));
+        const tx = Math.min(x + w - 3, x + d + h);
+        const ty = Math.max(y + 3, y + Math.max(0, -(d)));
+        // Simple clipped diagonal pencil strokes inside box
+        const p1x = x + Math.max(3, d);
+        const p1y = y + Math.max(3, 3 - d);
+        const p2x = x + Math.min(w - 3, d + h - 6);
+        const p2y = y + Math.min(h - 3, h - 3 - Math.max(0, (d + h - 6) - (w - 3)));
+        if (p2x - p1x > 4 && p2y - p1y > 4) {
+          out += `<line x1="${(p1x + rnd() * 1.2).toFixed(1)}" y1="${(p1y + rnd() * 1.2).toFixed(1)}" x2="${(p2x + rnd() * 1.2).toFixed(1)}" y2="${(p2y + rnd() * 1.2).toFixed(1)}" stroke="${opts.hatch}" stroke-width="1.15" stroke-opacity="0.32" stroke-linecap="round"/>`;
+        }
+      }
+    }
+    const stroke = opts.stroke || '#1f1f23';
+    const sw = opts.width || 1.55;
+    out += skLine(x - ov, y, x + w + ov, y, rnd, { stroke, width: sw, bow: 2.2 });
+    out += skLine(x + w, y - ov, x + w, y + h + ov, rnd, { stroke, width: sw, bow: 2.0 });
+    out += skLine(x + w + ov, y + h, x - ov, y + h, rnd, { stroke, width: sw, bow: 2.2 });
+    out += skLine(x, y + h + ov, x, y - ov, rnd, { stroke, width: sw, bow: 2.0 });
+    return out;
+  }
+
+  // Hand-drawn curved arrow with sketchy 2-stroke arrowhead
+  function skArrow(x1, y1, cx, cy, x2, y2, rnd, stroke = '#1f1f23', dash = '') {
+    const dashAttr = dash ? ` stroke-dasharray="${dash}"` : '';
+    const d1 = `M ${x1} ${y1} Q ${(cx + rnd() * 3).toFixed(1)} ${(cy + rnd() * 3).toFixed(1)} ${x2} ${y2}`;
+    const d2 = `M ${(x1 + rnd() * 1.2).toFixed(1)} ${(y1 + rnd() * 1.2).toFixed(1)} Q ${(cx + rnd() * 4).toFixed(1)} ${(cy + rnd() * 4).toFixed(1)} ${(x2 + rnd()).toFixed(1)} ${(y2 + rnd()).toFixed(1)}`;
+    const ang = Math.atan2(y2 - cy, x2 - cx);
+    const len = 8.5;
+    const ax1 = x2 - len * Math.cos(ang - 0.48), ay1 = y2 - len * Math.sin(ang - 0.48);
+    const ax2 = x2 - len * Math.cos(ang + 0.48), ay2 = y2 - len * Math.sin(ang + 0.48);
+    return `<path d="${d1}" fill="none" stroke="${stroke}" stroke-width="1.6" stroke-linecap="round"${dashAttr}/>`
+         + `<path d="${d2}" fill="none" stroke="${stroke}" stroke-width="0.8" stroke-opacity="0.35" stroke-linecap="round"${dashAttr}/>`
+         + skLine(ax1, ay1, x2, y2, rnd, { stroke, width: 1.6, bow: 0.8 })
+         + skLine(ax2, ay2, x2, y2, rnd, { stroke, width: 1.6, bow: 0.8 });
+  }
+
+  // Hand-sketched 2D mini doodles per layer (human notebook feel!)
+  function skDoodle(key, cx, cy, rnd) {
+    if (key === 'memory') {
+      // Sketched open notebook with emerald bookmark ribbon
+      return skBox(cx - 16, cy - 11, 15, 21, rnd, { stroke: '#1f1f23', width: 1.35, fill: '#ffffff' })
+           + skBox(cx, cy - 11, 16, 21, rnd, { stroke: '#1f1f23', width: 1.35, fill: '#ffffff' })
+           + skLine(cx - 12, cy - 5, cx - 4, cy - 5, rnd, { stroke: '#71717a', width: 1.1, bow: 0.6 })
+           + skLine(cx - 12, cy, cx - 4, cy, rnd, { stroke: '#71717a', width: 1.1, bow: 0.6 })
+           + skLine(cx - 12, cy + 5, cx - 5, cy + 5, rnd, { stroke: '#71717a', width: 1.1, bow: 0.6 })
+           + skLine(cx + 4, cy - 5, cx + 12, cy - 5, rnd, { stroke: '#047857', width: 1.25, bow: 0.6 })
+           + skLine(cx + 4, cy, cx + 12, cy, rnd, { stroke: '#047857', width: 1.25, bow: 0.6 })
+           + `<path d="M ${cx + 9} ${cy - 11} L ${cx + 9} ${cy + 2} L ${cx + 12} ${cy - 1} L ${cx + 15} ${cy + 2} L ${cx + 15} ${cy - 11}" fill="#10b981" fill-opacity="0.45" stroke="#047857" stroke-width="1.1"/>`;
+    }
+    if (key === 'optimize') {
+      // Sketched 2D funnel (wide noisy top -> narrow clean bottom drip!)
+      return skLine(cx - 17, cy - 11, cx + 17, cy - 11, rnd, { stroke: '#1f1f23', width: 1.4, bow: 1 })
+           + skLine(cx - 17, cy - 11, cx - 4, cy + 2, rnd, { stroke: '#1f1f23', width: 1.4, bow: 1 })
+           + skLine(cx + 17, cy - 11, cx + 4, cy + 2, rnd, { stroke: '#1f1f23', width: 1.4, bow: 1 })
+           + skLine(cx - 4, cy + 2, cx - 4, cy + 11, rnd, { stroke: '#047857', width: 1.5, bow: 0.6 })
+           + skLine(cx + 4, cy + 2, cx + 4, cy + 11, rnd, { stroke: '#047857', width: 1.5, bow: 0.6 })
+           + `<circle cx="${cx}" cy="${cy + 14.5}" r="2.2" fill="#059669"/>`
+           + `<circle cx="${cx - 7}" cy="${cy - 15}" r="1.4" fill="#be123c"/><circle cx="${cx + 1}" cy="${cy - 16}" r="1.6" fill="#1f1f23"/><circle cx="${cx + 8}" cy="${cy - 14.5}" r="1.3" fill="#be123c"/>`;
+    }
+    // Playbooks: sketched 3-step checklist card with green checkmarks
+    return skBox(cx - 14, cy - 12, 28, 24, rnd, { stroke: '#1f1f23', width: 1.35, fill: '#ffffff' })
+         + `<path d="M ${cx - 10} ${cy - 5} L ${cx - 8} ${cy - 3} L ${cx - 4} ${cy - 8}" fill="none" stroke="#059669" stroke-width="1.5" stroke-linecap="round"/>`
+         + skLine(cx - 1, cy - 5, cx + 10, cy - 5, rnd, { stroke: '#1f1f23', width: 1.2, bow: 0.6 })
+         + `<path d="M ${cx - 10} ${cy + 1} L ${cx - 8} ${cy + 3} L ${cx - 4} ${cy - 2}" fill="none" stroke="#059669" stroke-width="1.5" stroke-linecap="round"/>`
+         + skLine(cx - 1, cy + 1, cx + 10, cy + 1, rnd, { stroke: '#1f1f23', width: 1.2, bow: 0.6 })
+         + `<path d="M ${cx - 10} ${cy + 7} L ${cx - 8} ${cy + 9} L ${cx - 4} ${cy + 4}" fill="none" stroke="#059669" stroke-width="1.5" stroke-linecap="round"/>`
+         + skLine(cx - 1, cy + 7, cx + 8, cy + 7, rnd, { stroke: '#047857', width: 1.2, bow: 0.6 });
+  }
+
+  function buildDiagramSvg(key, d) {
+    const seed = key === 'memory' ? 42 : key === 'optimize' ? 137 : 271;
+    const rnd = mkRand(seed);
+
+    // 3 hand-sketched boxes on notebook paper
+    const leftBox = skBox(18, 70, 120, 74, rnd, { fill: '#ffffff', stroke: '#3f3f46', width: 1.45 });
+    const midBox = skBox(176, 58, 128, 96, rnd, { fill: '#f8faf8', hatch: '#10b981', hatchGap: 11, stroke: '#18181b', width: 1.8 });
+    const rightBox = skBox(342, 70, 120, 74, rnd, { fill: '#ecfdf5', stroke: '#047857', width: 1.65 });
+
+    // Overhead hand-drawn red pencil scribble arc + highlighter swipe for skipped waste
+    const bypassArc = `<path d="M 78 65 Q 240 10 402 65" fill="none" stroke="#be123c" stroke-width="1.2" stroke-opacity="0.52" stroke-dasharray="4 4" stroke-linecap="round"/>`;
+    const redSwipe = `<path d="M 150 28 Q 240 24 330 29" fill="none" stroke="#fda4af" stroke-width="13" stroke-opacity="0.40" stroke-linecap="round"/>`;
+    const greenSwipe = `<path d="M 358 128 Q 402 125 446 129" fill="none" stroke="#6ee7b7" stroke-width="11" stroke-opacity="0.48" stroke-linecap="round"/>`;
+
+    // Curvy hand-drawn connecting arrows
+    const arrow1 = skArrow(141, 108, 158, 100, 172, 107, rnd, '#3f3f46');
+    const arrow2 = skArrow(307, 107, 324, 114, 338, 107, rnd, '#047857');
+
+    // Hand-drawn doodle inside center OneContext box
+    const doodle = skDoodle(key, 240, 86, rnd);
+
+    // Little bottom sketchy pointers ("stays on your laptop" / "zero cloud")
+    const botLeft = skArrow(214, 157, 170, 178, 134, 184, rnd, '#71717a', '3 3');
+    const botRight = skArrow(266, 157, 310, 178, 346, 184, rnd, '#047857', '3 3');
+
+    // Hand-drawn small left doodle (tiny messy lines) + right sparkle
+    const leftLines = skLine(42, 86, 62, 86, rnd, { stroke: '#e11d48', width: 1.2, bow: 0.7 })
+                    + skLine(42, 91, 56, 91, rnd, { stroke: '#a1a1aa', width: 1.1, bow: 0.7 });
+    const rightCheck = `<path d="M 392 84 L 398 90 L 410 78" fill="none" stroke="#059669" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>`;
 
     return `
-      <svg class="diagram-svg" viewBox="0 0 460 184" role="img" aria-label="3-step visual flow: ${d.nodes[0].short} through OneContext to ${d.nodes[2].short}">
-        <defs>
-          <marker id="dArrK" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="6" markerHeight="6" orient="auto">
-            <path d="M 1 1 L 7 4 L 1 7" fill="none" stroke="#52525b" stroke-width="1.3"/>
-          </marker>
-          <marker id="dArrG" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="6" markerHeight="6" orient="auto">
-            <path d="M 1 1 L 7 4 L 1 7" fill="none" stroke="#047857" stroke-width="1.4"/>
-          </marker>
-        </defs>
+      <svg class="diagram-svg" viewBox="0 0 480 210" role="img" aria-label="Hand-drawn 2D sketch: ${d.leftTitle} through OneContext to ${d.rightTitle}">
+        ${bypassArc}
+        ${redSwipe}
+        <text x="240" y="32" class="sk-hand" fill="#be123c" font-size="16" font-weight="700" text-anchor="middle">${d.skipLabel}</text>
 
-        <path d="M 72 56 Q 230 8 388 56" fill="none" stroke="rgba(190,18,60,0.34)" stroke-width="1.1" stroke-dasharray="3 4"/>
-        <rect x="128" y="13" width="204" height="17" rx="4" fill="#fff1f2" stroke="#fecdd3" stroke-width="0.8"/>
-        <text x="230" y="24.5" fill="#be123c" font-family="ui-monospace, monospace" font-size="9" font-weight="600" text-anchor="middle">${d.skipLabel}</text>
+        ${leftBox}
+        ${leftLines}
+        <text x="78" y="112" class="sk-hand" fill="#18181b" font-size="18.5" font-weight="700" text-anchor="middle">${d.leftTitle}</text>
+        <text x="78" y="130" class="sk-hand" fill="#71717a" font-size="13.5" font-weight="600" text-anchor="middle">${d.leftSub}</text>
 
-        <line x1="135" y1="${cy}" x2="155" y2="${cy}" stroke="#52525b" stroke-width="1.4" marker-end="url(#dArrK)"/>
-        <line x1="305" y1="${cy}" x2="323" y2="${cy}" stroke="#047857" stroke-width="1.6" marker-end="url(#dArrG)"/>
+        ${arrow1}
 
-        <path d="M 205 137 Q 145 166 24 166" fill="none" stroke="#d4d4d8" stroke-width="1" stroke-dasharray="2 3"/>
-        <path d="M 255 137 Q 315 166 436 166" fill="none" stroke="rgba(4,120,87,0.38)" stroke-width="1" stroke-dasharray="2 3"/>
-        <circle cx="24" cy="166" r="2.8" fill="#71717a"/>
-        <text x="34" y="169" fill="#52525b" font-family="ui-monospace, monospace" font-size="9.2">Saved locally on your laptop</text>
-        <circle cx="436" cy="166" r="2.8" fill="#059669"/>
-        <text x="426" y="169" fill="#047857" font-family="ui-monospace, monospace" font-size="9.2" text-anchor="end">Zero cloud · Secrets scrubbed</text>
+        ${midBox}
+        ${doodle}
+        <text x="240" y="122" class="sk-hand" fill="#0a0a0b" font-size="20" font-weight="700" text-anchor="middle">${d.midTitle}</text>
+        <text x="240" y="140" class="sk-hand" fill="#047857" font-size="14.5" font-weight="700" text-anchor="middle">${d.midSub}</text>
 
-        ${boxes}
+        ${arrow2}
+
+        ${rightBox}
+        ${rightCheck}
+        ${greenSwipe}
+        <text x="402" y="112" class="sk-hand" fill="#0a0a0b" font-size="18.5" font-weight="700" text-anchor="middle">${d.rightTitle}</text>
+        <text x="402" y="131" class="sk-hand" fill="#047857" font-size="15" font-weight="700" text-anchor="middle">${d.rightSub}</text>
+
+        ${botLeft}
+        ${botRight}
+        <text x="128" y="191" class="sk-hand" fill="#52525b" font-size="14.5" font-weight="600" text-anchor="end">stays on your laptop</text>
+        <text x="352" y="191" class="sk-hand" fill="#047857" font-size="14.5" font-weight="700" text-anchor="start">no cloud · no leaks</text>
       </svg>`;
   }
 
@@ -1658,7 +1777,7 @@ const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-mo
         <canvas class="proof-glyph" id="activeGlyph" width="78" height="78" aria-hidden="true"></canvas>
       </div>
 
-      <div class="diagram-box">${buildDiagramSvg(d)}</div>
+      <div class="diagram-box">${buildDiagramSvg(key, d)}</div>
 
       <div class="ba-stack">
         <div class="ba-row">
