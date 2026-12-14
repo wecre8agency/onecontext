@@ -1824,12 +1824,12 @@ renderCapability('memory');
     octx.fillStyle = '#0a0a0b';
     octx.textAlign = 'center';
     octx.textBaseline = 'middle';
-    const bigSize = Math.max(32, Math.min(112, Math.floor(fW * 0.114)));
+    const bigSize = Math.max(32, Math.min(118, Math.floor(fW * 0.118)));
     octx.font = `800 ${bigSize}px -apple-system, BlinkMacSystemFont, "Inter", "SF Pro Display", sans-serif`;
-    octx.fillText('ONECONTEXT', fW * 0.5, fH * 0.40);
+    octx.fillText('ONECONTEXT', fW * 0.5, fH * 0.45);
 
     const img = octx.getImageData(0, 0, fW, fH).data;
-    for (let y = gap; y < fH - 44; y += gap) {
+    for (let y = gap; y < fH - 40; y += gap) {
       for (let x = gap; x < fW - gap; x += gap) {
         if (img[(y * fW + x) * 4 + 3] > 95) {
           wordDots.push({
@@ -1837,27 +1837,6 @@ renderCapability('memory');
             isSub: false,
             phase: (x * 0.014) + (y * 0.02),
             r: fW < 540 ? 1.6 : 2.05
-          });
-        }
-      }
-    }
-
-    octx.clearRect(0, 0, fW, fH);
-    const subGap = 3;
-    const subSize = Math.max(16, Math.min(28, Math.floor(fW * 0.030)));
-    octx.font = `800 ${subSize}px -apple-system, BlinkMacSystemFont, "Inter", sans-serif`;
-    octx.fillText('S A V E S   T O K E N S', fW * 0.5, fH * 0.72);
-    const subImg = octx.getImageData(0, 0, fW, fH).data;
-    const subTop = Math.floor(fH * 0.58);
-    const subBot = Math.floor(fH * 0.86);
-    for (let y = subTop; y < subBot; y += subGap) {
-      for (let x = subGap; x < fW - subGap; x += subGap) {
-        if (subImg[(y * fW + x) * 4 + 3] > 76) {
-          wordDots.push({
-            x, y,
-            isSub: true,
-            phase: (x * 0.018) + (y * 0.02),
-            r: fW < 540 ? 1.1 : 1.28
           });
         }
       }
