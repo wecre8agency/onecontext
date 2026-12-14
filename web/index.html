@@ -524,189 +524,120 @@
     line-height: 1.55;
   }
 
-  /* ================= UNIFIED SECTION: PROBLEM -> 3 CAPABILITIES -> COMPACT FLOW ================= */
-  .benefits-grid {
+  /* ================= ONE SIMPLE UNIFIED SECTION (LEFT 3 LAYERS -> RIGHT LIVE PROOF) ================= */
+  .unified-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr);
     border-top: 1px solid var(--line);
+    background: #ffffff;
   }
-  .b-card {
-    position: relative;
-    padding: 24px 26px 26px;
-    border-right: 1px solid var(--line);
+  .layer-list {
     display: flex;
     flex-direction: column;
-    min-width: 0;
-    background: #ffffff;
+    border-right: 1px solid var(--line);
+  }
+  .layer-row {
+    position: relative;
+    padding: 24px 28px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
     text-align: left;
-    cursor: pointer;
-    transition: background 150ms ease, box-shadow 150ms ease;
-  }
-  .b-card:last-child { border-right: none; }
-  .b-card:hover { background: var(--surface); }
-  .b-card.is-primary {
-    background: #fafcfb;
-  }
-  .b-card.is-active {
-    background: var(--surface);
-    box-shadow: inset 0 2px 0 var(--ink);
-  }
-  .b-card.is-primary.is-active {
-    box-shadow: inset 0 2px 0 var(--saved);
-  }
-  .b-top-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-  .b-tag {
-    align-self: flex-start;
-    font-family: var(--font-mono);
-    font-size: 9.5px;
-    font-weight: 500;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--muted);
-    padding: 3px 8px;
-    border: 1px solid var(--line);
-    border-radius: 3px;
     background: #ffffff;
+    cursor: pointer;
+    transition: background 150ms ease;
   }
-  .b-card.is-primary .b-tag {
-    color: var(--saved);
-    background: var(--saved-bg);
-    border-color: var(--saved-line);
-    font-weight: 600;
-  }
-  .b-canvas-wrap {
-    height: 132px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin: 14px 0 16px;
-  }
-  .b-canvas-wrap canvas {
-    width: 124px;
-    height: 124px;
-    display: block;
-  }
-  .b-card h3 {
-    margin: 0 0 7px;
-    font-size: 17px;
-    font-weight: 600;
-    letter-spacing: -0.025em;
-    line-height: 1.25;
-    color: var(--ink);
-  }
-  .b-card p {
-    margin: 0;
-    font-size: 13.5px;
-    color: var(--muted);
-    line-height: 1.52;
-  }
-
-  /* Compact interactive bar directly attached under the 3 cards (same unified section) */
-  .demo-bar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 12px 16px;
-    padding: 14px 28px;
-    border-top: 1px solid var(--line);
+  .layer-row:last-child { border-bottom: none; }
+  .layer-row:hover { background: var(--surface); }
+  .layer-row:focus { outline: none; }
+  .layer-row:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+  .layer-row.is-active {
     background: var(--surface);
+    box-shadow: inset 3px 0 0 var(--ink);
   }
-  .demo-bar-label {
+  .layer-row.is-primary.is-active {
+    background: #fafcfb;
+    box-shadow: inset 3px 0 0 var(--saved);
+  }
+  .layer-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .layer-num {
     font-family: var(--font-mono);
-    font-size: 10.5px;
-    letter-spacing: 0.07em;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--faint);
   }
-  .scenario-tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 7px;
+  .layer-row.is-primary .layer-num {
+    color: var(--saved);
+  }
+  .layer-save {
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--saved);
+    background: var(--saved-bg);
+    border: 1px solid var(--saved-line);
+    padding: 2px 7px;
+    border-radius: 4px;
   }
-  .scenario-tabs button {
-    padding: 6px 12px;
-    border: 1px solid var(--line-strong);
-    border-radius: 5px;
-    background: #ffffff;
+  .layer-row h3 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    color: var(--ink);
+  }
+  .layer-row p {
+    margin: 0;
+    font-size: 13.5px;
     color: var(--muted);
-  }
-  .scenario-tabs button:hover { border-color: var(--ink); color: var(--ink); }
-  .scenario-tabs button.on {
-    background: var(--ink);
-    border-color: var(--ink);
-    color: #ffffff;
-    font-weight: 500;
+    line-height: 1.5;
   }
 
-  .how-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-    border-top: 1px solid var(--line);
-  }
-  .map-pane {
-    min-width: 0;
-    border-right: 1px solid var(--line);
-    padding: 20px 26px 18px;
+  /* Right unified visual stage (single clean Before -> After card) */
+  .proof-stage {
+    padding: 28px 32px;
     background-color: var(--surface);
     background-image: radial-gradient(#e4e4e7 1px, transparent 1px);
     background-size: 18px 18px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 10px;
+    gap: 18px;
   }
-  .g-svg {
-    width: 100%;
-    height: 232px;
-    display: block;
-    user-select: none;
-  }
-  .g-node { cursor: pointer; }
-  .map-foot {
-    display: flex;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 6px 12px;
-    padding-top: 10px;
-    border-top: 1px solid var(--line);
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-    color: var(--faint);
-  }
-
-  .detail-pane {
-    min-width: 0;
-    padding: 24px 28px;
+  .proof-card {
     background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 24px 26px;
     display: flex;
     flex-direction: column;
-    gap: 13px;
+    gap: 18px;
+    flex: 1;
   }
-  .d-head {
+  .proof-head {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
+    justify-content: space-between;
+    gap: 16px;
   }
-  .d-step {
+  .proof-head-text {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+  .proof-badge {
+    align-self: flex-start;
     font-family: var(--font-mono);
     font-size: 10.5px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--muted);
-  }
-  .save-pill {
-    font-family: var(--font-mono);
-    font-size: 11px;
     font-weight: 600;
     color: var(--saved);
     background: var(--saved-bg);
@@ -714,60 +645,99 @@
     border-radius: 4px;
     padding: 3px 9px;
   }
-  .detail-pane h3 {
+  .proof-title {
     margin: 0;
-    font-size: 19px;
+    font-size: 20px;
     font-weight: 600;
-    letter-spacing: -0.025em;
-    line-height: 1.25;
+    letter-spacing: -0.03em;
+    line-height: 1.22;
     color: var(--ink);
   }
-  .d-lead {
-    margin: 0;
-    font-size: 13.5px;
-    color: var(--muted);
-    line-height: 1.52;
+  .proof-glyph {
+    width: 78px;
+    height: 78px;
+    flex-shrink: 0;
+    display: block;
   }
-  .cmp-box {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 7px;
-    padding: 12px 14px;
+
+  .ba-stack {
     display: flex;
     flex-direction: column;
     gap: 10px;
   }
-  .cmp-row { display: flex; flex-direction: column; gap: 5px; }
-  .cmp-top {
+  .ba-box {
+    border-radius: 7px;
+    padding: 13px 15px;
     display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .ba-box.before {
+    background: #fafafa;
+    border: 1px solid var(--line);
+  }
+  .ba-box.after {
+    background: var(--saved-bg);
+    border: 1px solid var(--saved-line);
+  }
+  .ba-top {
+    display: flex;
+    align-items: center;
     justify-content: space-between;
-    align-items: baseline;
     gap: 10px;
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: 10.5px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
   }
-  .cmp-lbl { color: var(--muted); }
-  .cmp-val-raw { color: var(--raw); font-weight: 600; white-space: nowrap; flex-shrink: 0; }
-  .cmp-val-oc { color: var(--saved); font-weight: 600; white-space: nowrap; flex-shrink: 0; }
-  .cmp-track {
-    height: 7px;
+  .ba-box.before .ba-lbl { color: var(--raw); font-weight: 600; }
+  .ba-box.after .ba-lbl { color: var(--saved); font-weight: 600; }
+  .ba-val { font-weight: 600; white-space: nowrap; }
+  .ba-box.before .ba-val { color: var(--raw); }
+  .ba-box.after .ba-val { color: var(--saved); }
+  .ba-desc {
+    margin: 0;
+    font-size: 13.5px;
+    color: var(--ink-soft);
+    line-height: 1.45;
+  }
+  .ba-track {
+    height: 6px;
     background: #e4e4e7;
     border-radius: 999px;
     overflow: hidden;
   }
-  .cmp-fill-raw { height: 100%; background: #f43f5e; border-radius: 999px; }
-  .cmp-fill-oc { height: 100%; background: var(--saved-bright); border-radius: 999px; min-width: 7px; }
-  .detail-pane ul {
-    margin: 0;
-    padding-left: 16px;
-    font-size: 13px;
-    color: var(--ink-soft);
-    line-height: 1.55;
+  .ba-box.after .ba-track { background: #d1fae5; }
+  .ba-fill-raw { height: 100%; background: #f43f5e; border-radius: 999px; }
+  .ba-fill-oc { height: 100%; background: var(--saved-bright); border-radius: 999px; min-width: 8px; }
+
+  .ba-divider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--ink);
   }
-  .detail-pane li + li { margin-top: 4px; }
-  .d-foot {
+  .ba-divider::before,
+  .ba-divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    border-top: 1px dashed var(--line-strong);
+  }
+  .ba-divider span {
+    background: var(--ink);
+    color: #ffffff;
+    padding: 3px 9px;
+    border-radius: 4px;
+    font-weight: 600;
+  }
+  .proof-foot {
     margin-top: auto;
-    padding-top: 10px;
+    padding-top: 12px;
     border-top: 1px solid var(--line);
     display: flex;
     justify-content: space-between;
@@ -777,7 +747,6 @@
     font-size: 10.5px;
     color: var(--faint);
   }
-  .d-foot span:first-child { overflow-wrap: anywhere; min-width: 0; }
 
   /* ================= PRICING ($0 / $9 / $20 — BLUEPRINT CELLS) ================= */
   .pricing-grid {
@@ -954,9 +923,9 @@
   /* ================= RESPONSIVE ================= */
   @media (max-width: 860px) {
     .compat-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .benefits-grid, .how-grid, .pricing-grid { grid-template-columns: minmax(0, 1fr); }
-    .b-card, .map-pane, .p-card { border-right: none; border-bottom: 1px solid var(--line); }
-    .b-card:last-child, .p-card:last-child { border-bottom: none; }
+    .unified-grid, .pricing-grid { grid-template-columns: minmax(0, 1fr); }
+    .layer-list, .p-card { border-right: none; border-bottom: 1px solid var(--line); }
+    .p-card:last-child { border-bottom: none; }
   }
   @media (max-width: 680px) {
     .nav-inner { padding: 0 16px; }
@@ -965,8 +934,10 @@
     .halftone-stage { padding-bottom: 24px; }
     .flow-frame, .flow-frame canvas { height: 210px; }
     .hero-telemetry { justify-content: center; gap: 8px; }
-    .sec-pad, .how-head { padding: 44px 18px 24px; }
-    .b-card, .map-pane, .detail-pane, .p-card { padding: 22px 18px; }
+    .sec-pad { padding: 44px 18px 24px; }
+    .layer-row, .proof-stage, .p-card { padding: 20px 18px; }
+    .proof-card { padding: 18px; }
+    .proof-glyph { width: 58px; height: 58px; }
     .dot-stage, .dot-stage canvas { height: 210px; }
     .dot-hud { left: 12px; right: 12px; }
     .foot-bar { padding: 18px; }
@@ -1087,67 +1058,47 @@
     <span class="pin bl"></span><span class="pin br"></span>
   </div>
 
-  <!-- UNIFIED SECTION: PROBLEM -> 3 CORE CAPABILITIES -> COMPACT LIVE FLOW -->
+  <!-- ONE SIMPLE UNIFIED SECTION: PROBLEM -> 3 CORE LAYERS -> LIVE BEFORE/AFTER -->
   <section id="vault">
     <div class="sec-pad">
       <div class="eyebrow-tag"><span class="eyebrow-dot" aria-hidden="true"></span>How OneContext Works</div>
       <h2 class="sec-h2">AI forgets everything. <span>Every new chat starts from zero.</span></h2>
-      <p class="sec-lead">Every fresh session makes your AI re-read your project, dig through giant logs, and re-learn your steps — burning tokens fast. <strong style="color:var(--ink);font-weight:600">OneContext sits on your computer, remembers what matters, and sends your AI only what it needs.</strong></p>
+      <p class="sec-lead">Every fresh session forces your AI to re-read your project, dig through giant logs, and re-learn your steps. <strong style="color:var(--ink);font-weight:600">OneContext remembers what matters locally and sends your AI only what it needs.</strong></p>
     </div>
 
-    <div class="benefits-grid" role="tablist" aria-label="OneContext core capabilities">
-      <button class="b-card is-primary is-active" type="button" data-cap="memory" role="tab" aria-selected="true">
-        <div class="b-top-row">
-          <span class="b-tag">01 · Primary · Memory Layer</span>
-        </div>
-        <div class="b-canvas-wrap">
-          <canvas id="glyphCube" width="124" height="124" aria-hidden="true"></canvas>
-        </div>
-        <h3>Persistent Memory Layer</h3>
-        <p>Remembers your project context, instructions, decisions, and workflows locally. Teach once and reuse across every new chat and AI agent.</p>
-      </button>
+    <div class="unified-grid">
+      <div class="layer-list" role="tablist" aria-label="OneContext core capabilities">
+        <button class="layer-row is-primary is-active" type="button" data-cap="memory" role="tab" aria-selected="true">
+          <div class="layer-top">
+            <span class="layer-num">01 · Primary Layer</span>
+            <span class="layer-save">−77% repeat tokens</span>
+          </div>
+          <h3>Persistent Memory Layer</h3>
+          <p>Remembers your project context, instructions, decisions, and workflows locally. Teach once and reuse across every AI agent.</p>
+        </button>
 
-      <button class="b-card" type="button" data-cap="optimize" role="tab" aria-selected="false">
-        <div class="b-top-row">
-          <span class="b-tag">02 · Context Optimization</span>
-        </div>
-        <div class="b-canvas-wrap">
-          <canvas id="glyphSphere" width="124" height="124" aria-hidden="true"></canvas>
-        </div>
-        <h3>Intelligent Context Optimization</h3>
-        <p>Huge logs, tool outputs, JSON responses, and Git diffs stay on your computer. Only the relevant lines go to the AI — saving tokens without losing context.</p>
-      </button>
+        <button class="layer-row" type="button" data-cap="optimize" role="tab" aria-selected="false">
+          <div class="layer-top">
+            <span class="layer-num">02 · Save Tokens</span>
+            <span class="layer-save">−99% log noise</span>
+          </div>
+          <h3>Intelligent Context Optimization</h3>
+          <p>Huge logs, tool outputs, JSON responses, and Git diffs stay on your computer. Only the relevant lines go to the AI.</p>
+        </button>
 
-      <button class="b-card" type="button" data-cap="playbooks" role="tab" aria-selected="false">
-        <div class="b-top-row">
-          <span class="b-tag">03 · Reusable Playbooks</span>
-        </div>
-        <div class="b-canvas-wrap">
-          <canvas id="glyphCross" width="124" height="124" aria-hidden="true"></canvas>
-        </div>
-        <h3>Reusable Playbooks</h3>
-        <p>Teach an AI agent a workflow once, save it, and reuse it automatically whenever needed — across every session.</p>
-      </button>
-    </div>
-
-    <div class="demo-bar">
-      <span class="demo-bar-label">See how each layer works</span>
-      <div class="scenario-tabs" role="group" aria-label="Switch capability walkthrough">
-        <button class="on" data-s="memory" type="button" aria-pressed="true">1. Memory Layer</button>
-        <button data-s="optimize" type="button" aria-pressed="false">2. Context Optimization</button>
-        <button data-s="playbooks" type="button" aria-pressed="false">3. Reusable Playbooks</button>
+        <button class="layer-row" type="button" data-cap="playbooks" role="tab" aria-selected="false">
+          <div class="layer-top">
+            <span class="layer-num">03 · Automate Steps</span>
+            <span class="layer-save">−95% repeat typing</span>
+          </div>
+          <h3>Reusable Playbooks</h3>
+          <p>Teach an AI agent a workflow once, save it, and reuse it automatically whenever needed across sessions.</p>
+        </button>
       </div>
-    </div>
 
-    <div class="how-grid">
-      <div class="map-pane">
-        <svg class="g-svg" id="gSvg" viewBox="0 0 460 232" role="img" aria-label="Simple 3-step flow showing how OneContext remembers context and filters noise locally"></svg>
-        <div class="map-foot">
-          <span>Stays 100% on your computer</span>
-          <span id="gCoords" style="color:var(--saved);font-weight:600">MEMORY READY · −77% TOKENS</span>
-        </div>
+      <div class="proof-stage">
+        <div class="proof-card" id="proofCard" aria-live="polite"></div>
       </div>
-      <div class="detail-pane" id="mPane" aria-live="polite"></div>
     </div>
   </section>
 
@@ -1534,8 +1485,8 @@ const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-mo
   startHero();
 })();
 
-/* ================= 2. THREE PROCEDURAL HALFTONE 3D BENEFIT GLYPHS (SELECTA STYLE) ================= */
-(function renderHalftoneGlyphs() {
+/* ================= 2. ONE SIMPLE UNIFIED PROOF CARD + HALFTONE GLYPHS ================= */
+(function initUnifiedSection() {
   const BAYER = [
     [0, 8, 2, 10],
     [12, 4, 14, 6],
@@ -1543,254 +1494,160 @@ const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-mo
     [15, 7, 13, 5]
   ];
 
-  function drawDithered(canvasId, evalFn) {
-    const c = document.getElementById(canvasId);
-    if (!c) return;
-    const size = 124;
-    c.width = size * dpr;
-    c.height = size * dpr;
-    const g = c.getContext('2d');
+  const GLYPHS = {
+    memory(x, y) {
+      const rx = x * 0.94 + y * 0.34;
+      const ry = -x * 0.34 + y * 0.94;
+      if (Math.abs(rx) > 0.62 || Math.abs(ry) > 0.62) return 0;
+      const hole = Math.hypot(rx + 0.16, ry - 0.16);
+      if (hole < 0.22) return hole < 0.14 ? 0.92 : 0.44;
+      if (ry < -0.14 && rx < 0.14) return 0.28 + Math.max(0, (rx + 0.62) * 0.16);
+      if (rx >= 0.06) return 0.94 - (ry + 0.6) * 0.14;
+      return 0.48 + (ry + 0.45) * 0.18;
+    },
+    optimize(x, y) {
+      const r = Math.hypot(x, y);
+      if (r > 0.72) return 0;
+      const z = Math.sqrt(Math.max(0, 0.72 * 0.72 - r * r)) / 0.72;
+      const ribPhase = Math.sin((x * 0.56 + y * 0.83) * 18.5);
+      const valley = ribPhase < 0 ? 0.96 : 0.20 + (1 - ribPhase) * 0.32;
+      const limbDark = 0.58 + (1 - z) * 0.48;
+      const keyLight = Math.max(0, x * -0.45 + y * -0.55 + z * 0.72);
+      return Math.max(0.08, Math.min(0.98, valley * limbDark * (1.12 - keyLight * 0.34)));
+    },
+    playbooks(x, y) {
+      const rx = x * 0.95 - y * 0.28;
+      const ry = x * 0.28 + y * 0.95;
+      const armH = Math.abs(rx) < 0.75 && Math.abs(ry) < 0.22;
+      const armV = Math.abs(ry) < 0.75 && Math.abs(rx) < 0.22;
+      if (!armH && !armV) return 0;
+      const center = Math.hypot(rx, ry);
+      if (center < 0.23) return center < 0.11 ? 0.86 : 0.30 + center * 0.8;
+      const cylH = armH ? (0.36 + Math.pow(Math.abs(ry) / 0.22, 1.4) * 0.60) : 0;
+      const cylV = armV ? (0.44 + Math.max(0, (rx + 0.22) / 0.44) * 0.52) : 0;
+      return Math.min(0.96, Math.max(cylH, cylV));
+    }
+  };
+
+  function drawGlyph(canvas, evalFn) {
+    if (!canvas || !evalFn) return;
+    const size = 78;
+    canvas.width = size * dpr;
+    canvas.height = size * dpr;
+    const g = canvas.getContext('2d');
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, size, size);
-
-    const step = 2.8;
-    for (let py = 8; py < size - 8; py += step) {
-      for (let px = 8; px < size - 8; px += step) {
-        const nx = (px / size) * 2 - 1;
-        const ny = (py / size) * 2 - 1;
-        const val = evalFn(nx, ny);
+    const step = 2.4;
+    for (let py = 5; py < size - 5; py += step) {
+      for (let px = 5; px < size - 5; px += step) {
+        const val = evalFn((px / size) * 2 - 1, (py / size) * 2 - 1);
         if (val <= 0.04) continue;
-        const bx = Math.floor(px / step) & 3;
-        const by = Math.floor(py / step) & 3;
-        const t = (BAYER[by][bx] + 0.5) / 16;
+        const t = (BAYER[Math.floor(py / step) & 3][Math.floor(px / step) & 3] + 0.5) / 16;
         if (val > t * 0.92) {
           g.fillStyle = `rgba(10, 10, 11, ${Math.min(0.95, 0.25 + val * 0.78).toFixed(2)})`;
           g.beginPath();
-          g.arc(px, py, 0.5 + val * 0.88, 0, Math.PI * 2);
+          g.arc(px, py, 0.45 + val * 0.76, 0, Math.PI * 2);
           g.fill();
         }
       }
     }
   }
 
-  // 1) Isometric Memory Cube with recessed dark aperture (Playbooks)
-  drawDithered('glyphCube', (x, y) => {
-    const rx = x * 0.94 + y * 0.34;
-    const ry = -x * 0.34 + y * 0.94;
-    if (Math.abs(rx) > 0.62 || Math.abs(ry) > 0.62) return 0;
-    const hole = Math.hypot(rx + 0.16, ry - 0.16);
-    if (hole < 0.22) return hole < 0.14 ? 0.92 : 0.44;
-    if (ry < -0.14 && rx < 0.14) return 0.28 + Math.max(0, (rx + 0.62) * 0.16);
-    if (rx >= 0.06) return 0.94 - (ry + 0.6) * 0.14;
-    return 0.48 + (ry + 0.45) * 0.18;
-  });
+  const LAYERS = {
+    memory: {
+      badge: '−77% repeat tokens',
+      title: 'Start every chat already knowing your project',
+      beforeVal: '12,252 tokens',
+      beforeDesc: 'New chat starts or you switch AI tools — the agent re-reads 12 project files and history from scratch.',
+      beforePct: 100,
+      midLabel: 'OneContext loads only the saved note',
+      afterVal: '2,872 tokens',
+      afterDesc: 'Your AI gets the exact saved context and past decisions immediately across Claude Code, Codex, Cursor, and OpenCode.',
+      afterPct: 23,
+      footLeft: 'Plain notes saved on your computer',
+      footRight: 'Zero cloud · Always yours'
+    },
+    optimize: {
+      badge: '−99% log noise',
+      title: 'Giant logs stay local. Your AI gets only the answer.',
+      beforeVal: '11,281 tokens',
+      beforeDesc: 'A 45 KB test log, JSON dump, or Git diff floods your chat and burns credits on every follow-up turn.',
+      beforePct: 100,
+      midLabel: 'OneContext filters noise locally',
+      afterVal: '129 tokens',
+      afterDesc: 'Only the failing lines go to your AI. The full file stays one click away on your laptop with secrets scrubbed.',
+      afterPct: 3,
+      footLeft: 'Full output stays reachable on disk',
+      footRight: 'Secrets scrubbed automatically'
+    },
+    playbooks: {
+      badge: '−95% repeat typing',
+      title: 'Say one short line instead of explaining 8 steps again',
+      beforeVal: '842 tokens',
+      beforeDesc: 'You re-type how to grab a Gmail OTP or run a workflow every time you open a fresh session.',
+      beforePct: 100,
+      midLabel: 'OneContext runs your saved playbook',
+      afterVal: '42 tokens',
+      afterDesc: 'You say "Get my Gmail OTP" — your AI follows the exact workflow you taught once and nails it on the first try.',
+      afterPct: 6,
+      footLeft: 'Teach once · Reuse across sessions',
+      footRight: 'Works across every AI agent'
+    }
+  };
 
-  // 2) High-Contrast Ribbed 3D Compression Sphere (Token Firewall — Selecta machined ridges)
-  drawDithered('glyphSphere', (x, y) => {
-    const r = Math.hypot(x, y);
-    if (r > 0.72) return 0;
-    const z = Math.sqrt(Math.max(0, 0.72 * 0.72 - r * r)) / 0.72;
-    const ribPhase = Math.sin((x * 0.56 + y * 0.83) * 18.5);
-    const valley = ribPhase < 0 ? 0.96 : 0.20 + (1 - ribPhase) * 0.32;
-    const limbDark = 0.58 + (1 - z) * 0.48;
-    const keyLight = Math.max(0, x * -0.45 + y * -0.55 + z * 0.72);
-    return Math.max(0.08, Math.min(0.98, valley * limbDark * (1.12 - keyLight * 0.34)));
-  });
+  function selectLayer(key) {
+    const d = LAYERS[key] || LAYERS.memory;
+    document.querySelectorAll('.layer-row[data-cap]').forEach(row => {
+      const active = row.dataset.cap === key;
+      row.classList.toggle('is-active', active);
+      row.setAttribute('aria-selected', String(active));
+    });
 
-  // 3) Interlocking 3D Machined Cross / Local Hub (100% Local Vault)
-  drawDithered('glyphCross', (x, y) => {
-    const rx = x * 0.95 - y * 0.28;
-    const ry = x * 0.28 + y * 0.95;
-    const armH = Math.abs(rx) < 0.75 && Math.abs(ry) < 0.22;
-    const armV = Math.abs(ry) < 0.75 && Math.abs(rx) < 0.22;
-    if (!armH && !armV) return 0;
-    const center = Math.hypot(rx, ry);
-    if (center < 0.23) return center < 0.11 ? 0.86 : 0.30 + center * 0.8;
-    const cylH = armH ? (0.36 + Math.pow(Math.abs(ry) / 0.22, 1.4) * 0.60) : 0;
-    const cylV = armV ? (0.44 + Math.max(0, (rx + 0.22) / 0.44) * 0.52) : 0;
-    return Math.min(0.96, Math.max(cylH, cylV));
-  });
-})();
+    const card = document.getElementById('proofCard');
+    card.innerHTML = `
+      <div class="proof-head">
+        <div class="proof-head-text">
+          <span class="proof-badge">${d.badge}</span>
+          <h3 class="proof-title">${d.title}</h3>
+        </div>
+        <canvas class="proof-glyph" id="activeGlyph" width="78" height="78" aria-hidden="true"></canvas>
+      </div>
 
-/* ================= 3. UNIFIED INTERACTIVE FLOW (MEMORY -> OPTIMIZATION -> PLAYBOOKS) ================= */
-const CAPABILITIES = {
-  memory: {
-    stepLabel: '01 · PERSISTENT MEMORY LAYER',
-    badge: '−77% repeat tokens',
-    footStatus: 'MEMORY READY · −77% TOKENS',
-    title: 'Never explain your project from scratch again',
-    problem: 'Normally, opening a new chat or switching from Claude to Codex wipes everything clean — forcing your AI to re-read files and history every single time.',
-    rawLabel: 'Without OneContext · AI re-reads 12 project files',
-    rawVal: '12,252 tok',
-    rawPct: 100,
-    ocLabel: 'With OneContext · Loads only the saved decision',
-    ocVal: '2,872 tok',
-    ocPct: 23,
-    skipLabel: 're-reading 12 files skipped',
-    nodes: [
-      { tag: 'BEFORE', short: 'New Chat Starts', sub: 'Different day or AI' },
-      { tag: 'ONECONTEXT', short: 'Loads Memory', sub: 'Exact saved context' },
-      { tag: 'SENT TO AI', short: 'Ready Instantly', sub: '77% fewer tokens' }
-    ],
-    points: [
-      'Saves your project context, rules, and past decisions as plain notes on your computer.',
-      'Shared automatically across Claude Code, Codex, Cursor, and OpenCode.'
-    ],
-    note: 'Stored locally · Readable anytime'
-  },
-  optimize: {
-    stepLabel: '02 · INTELLIGENT CONTEXT OPTIMIZATION',
-    badge: '−99% log noise',
-    footStatus: 'NOISE KEPT LOCAL · −99% TOKENS',
-    title: 'Keep giant logs local. Send only what matters.',
-    problem: 'One failing test run, large JSON response, or Git diff can dump tens of thousands of noisy tokens straight into your AI chat and drain your credits.',
-    rawLabel: 'Without OneContext · Full 45 KB test log sent',
-    rawVal: '11,281 tok',
-    rawPct: 100,
-    ocLabel: 'With OneContext · Only the failing lines sent',
-    ocVal: '129 tok',
-    ocPct: 2,
-    skipLabel: '45 KB of noise kept on your computer',
-    nodes: [
-      { tag: 'BEFORE', short: 'Huge Tool Output', sub: 'Logs, JSON, Git diffs' },
-      { tag: 'ONECONTEXT', short: 'Filters Locally', sub: 'Keeps full copy on disk' },
-      { tag: 'SENT TO AI', short: 'Only The Signal', sub: '99% fewer tokens' }
-    ],
-    points: [
-      'Full logs stay saved on your machine if your AI ever needs to look up details.',
-      'Passwords, API keys, and login codes are automatically scrubbed before saving.'
-    ],
-    note: 'Full data stays reachable · Zero cloud'
-  },
-  playbooks: {
-    stepLabel: '03 · REUSABLE PLAYBOOKS',
-    badge: '−95% repeat typing',
-    footStatus: 'PLAYBOOK REUSED · ONE SHOT',
-    title: 'Teach a workflow once. Reuse it in every chat.',
-    problem: 'Explaining the exact steps to fetch a Gmail OTP, check a dashboard, or run a routine flow over and over wastes both your time and AI retries.',
-    rawLabel: 'Without OneContext · Re-explaining 8 steps × 5 chats',
-    rawVal: '842 tok',
-    rawPct: 100,
-    ocLabel: 'With OneContext · One short line + saved playbook',
-    ocVal: '42 tok',
-    ocPct: 6,
-    skipLabel: 'repeating instructions skipped',
-    nodes: [
-      { tag: 'BEFORE', short: 'You Say 1 Line', sub: '"Get my Gmail OTP"' },
-      { tag: 'ONECONTEXT', short: 'Saved Playbook', sub: 'Exact steps recalled' },
-      { tag: 'SENT TO AI', short: 'One-Shot Result', sub: 'No trial and error' }
-    ],
-    points: [
-      'Explain how you want a task done once — OneContext saves it as a clean reusable workflow.',
-      'Next time, any AI agent follows your exact steps automatically on the first try.'
-    ],
-    note: 'Teach once · Reuse across sessions'
+      <div class="ba-stack">
+        <div class="ba-box before">
+          <div class="ba-top">
+            <span class="ba-lbl">Without OneContext</span>
+            <span class="ba-val">${d.beforeVal}</span>
+          </div>
+          <p class="ba-desc">${d.beforeDesc}</p>
+          <div class="ba-track"><div class="ba-fill-raw" style="width:${d.beforePct}%"></div></div>
+        </div>
+
+        <div class="ba-divider"><span>${d.midLabel}</span></div>
+
+        <div class="ba-box after">
+          <div class="ba-top">
+            <span class="ba-lbl">With OneContext</span>
+            <span class="ba-val">${d.afterVal}</span>
+          </div>
+          <p class="ba-desc">${d.afterDesc}</p>
+          <div class="ba-track"><div class="ba-fill-oc" style="width:${d.afterPct}%"></div></div>
+        </div>
+      </div>
+
+      <div class="proof-foot">
+        <span>${d.footLeft}</span>
+        <span>${d.footRight}</span>
+      </div>`;
+
+    drawGlyph(document.getElementById('activeGlyph'), GLYPHS[key] || GLYPHS.memory);
   }
-};
 
-let curCap = 'memory';
-
-function renderCapability(key) {
-  curCap = key;
-  const c = CAPABILITIES[key] || CAPABILITIES.memory;
-  document.getElementById('gCoords').textContent = c.footStatus;
-
-  // Sync top 3 capability cards + switcher tabs
-  document.querySelectorAll('.b-card[data-cap]').forEach(card => {
-    const active = card.dataset.cap === key;
-    card.classList.toggle('is-active', active);
-    card.setAttribute('aria-selected', String(active));
+  document.querySelectorAll('.layer-row[data-cap]').forEach(row => {
+    row.onclick = () => selectLayer(row.dataset.cap);
   });
-  document.querySelectorAll('.scenario-tabs button').forEach(btn => {
-    const active = btn.dataset.s === key;
-    btn.classList.toggle('on', active);
-    btn.setAttribute('aria-pressed', String(active));
-  });
-
-  // Render super-clean 3-step visual diagram (no cryptic coordinates)
-  const xs = [74, 230, 386];
-  const cy = 122;
-  const svg = document.getElementById('gSvg');
-  const boxes = c.nodes.map((n, idx) => {
-    const w = idx === 1 ? 136 : 120;
-    const h = idx === 1 ? 76 : 66;
-    const bx = xs[idx] - w / 2;
-    const by = cy - h / 2;
-    const isMid = idx === 1;
-    const isOut = idx === 2;
-    const stroke = isOut ? '#047857' : (isMid ? '#0a0a0b' : '#d4d4d8');
-    const dot = isOut ? '#059669' : (isMid ? '#0a0a0b' : '#e11d48');
-    return `
-      <g>
-        <rect x="${bx}" y="${by}" width="${w}" height="${h}" rx="7" fill="${isOut ? '#ecfdf5' : '#ffffff'}" stroke="${stroke}" stroke-width="${isMid || isOut ? 1.5 : 1}"/>
-        ${isMid ? `<rect x="${bx - 6}" y="${by - 6}" width="${w + 12}" height="${h + 12}" rx="9" fill="none" stroke="rgba(4,120,87,0.34)" stroke-width="1" stroke-dasharray="3 3"/>` : ''}
-        <circle cx="${bx + 11}" cy="${by + 13}" r="2.6" fill="${dot}"/>
-        <text x="${bx + 19}" y="${by + 16}" fill="${isOut ? '#047857' : '#71717a'}" font-family="ui-monospace, monospace" font-size="8.5" font-weight="600">${n.tag}</text>
-        <text x="${xs[idx]}" y="${cy + 3}" fill="#0a0a0b" font-family="-apple-system, Inter, sans-serif" font-size="12" font-weight="600" text-anchor="middle">${n.short}</text>
-        <text x="${xs[idx]}" y="${cy + 19}" fill="${isOut ? '#047857' : '#52525b'}" font-family="ui-monospace, monospace" font-size="9.5" text-anchor="middle">${n.sub}</text>
-      </g>`;
-  }).join('');
-
-  svg.innerHTML = `
-    <defs>
-      <marker id="arrK" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="6" markerHeight="6" orient="auto">
-        <path d="M 1 1 L 7 4 L 1 7" fill="none" stroke="#52525b" stroke-width="1.2"/>
-      </marker>
-      <marker id="arrG" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="6" markerHeight="6" orient="auto">
-        <path d="M 1 1 L 7 4 L 1 7" fill="none" stroke="#047857" stroke-width="1.3"/>
-      </marker>
-    </defs>
-
-    <path d="M 74 84 Q 230 22 386 84" fill="none" stroke="rgba(190,18,60,0.30)" stroke-width="1" stroke-dasharray="3 4"/>
-    <text x="230" y="42" fill="#be123c" font-family="ui-monospace, monospace" font-size="9.5" text-anchor="middle">${c.skipLabel}</text>
-
-    <path d="M 136 ${cy} L 154 ${cy}" fill="none" stroke="#52525b" stroke-width="1.2" marker-end="url(#arrK)"/>
-    <path d="M 306 ${cy} L 322 ${cy}" fill="none" stroke="#047857" stroke-width="1.4" marker-end="url(#arrG)"/>
-
-    <path d="M 206 168 Q 145 204 28 204" fill="none" stroke="#d4d4d8" stroke-width="1" stroke-dasharray="2 3"/>
-    <path d="M 254 168 Q 315 204 432 204" fill="none" stroke="rgba(4,120,87,0.35)" stroke-width="1" stroke-dasharray="2 3"/>
-    <circle cx="28" cy="204" r="2.8" fill="#71717a"/>
-    <text x="38" y="207" fill="#52525b" font-family="ui-monospace, monospace" font-size="9.5">Saved locally on your laptop</text>
-    <circle cx="432" cy="204" r="2.8" fill="#059669"/>
-    <text x="422" y="207" fill="#047857" font-family="ui-monospace, monospace" font-size="9.5" text-anchor="end">Zero cloud · Secrets scrubbed</text>
-
-    ${boxes}
-  `;
-
-  document.getElementById('mPane').innerHTML = `
-    <div class="d-head">
-      <span class="d-step">${c.stepLabel}</span>
-      <span class="save-pill">${c.badge}</span>
-    </div>
-    <h3>${c.title}</h3>
-    <p class="d-lead">${c.problem}</p>
-    <div class="cmp-box">
-      <div class="cmp-row">
-        <div class="cmp-top">
-          <span class="cmp-lbl">${c.rawLabel}</span>
-          <span class="cmp-val-raw">${c.rawVal}</span>
-        </div>
-        <div class="cmp-track"><div class="cmp-fill-raw" style="width:${c.rawPct}%"></div></div>
-      </div>
-      <div class="cmp-row">
-        <div class="cmp-top">
-          <span class="cmp-lbl">${c.ocLabel}</span>
-          <span class="cmp-val-oc">${c.ocVal}</span>
-        </div>
-        <div class="cmp-track"><div class="cmp-fill-oc" style="width:${c.ocPct}%"></div></div>
-      </div>
-    </div>
-    <ul>${c.points.map(s => `<li>${s}</li>`).join('')}</ul>
-    <div class="d-foot"><span>${c.note}</span><span>Measured locally</span></div>`;
-}
-
-document.querySelectorAll('.b-card[data-cap]').forEach(card => {
-  card.onclick = () => renderCapability(card.dataset.cap);
-});
-document.querySelectorAll('.scenario-tabs button').forEach(btn => {
-  btn.onclick = () => renderCapability(btn.dataset.s);
-});
-renderCapability('memory');
+  selectLayer('memory');
+})();
 
 /* ================= 4. DAYLIGHT HALFTONE DOTTED-MATRIX FOOTER ("ONECONTEXT SAVES TOKENS") ================= */
 (function initDotFooter() {
