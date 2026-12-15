@@ -51,6 +51,15 @@ function evidence(vault,subdir,event) {
   try {return writeRawArtifact(vault.vaultDir,subdir,filename,event).relPath;}
   catch (err) {if (err.code==='EEXIST') return relPath; throw err;}
 }
+// Raw evidence keeps what explains the step, not the whole hook payload (tool output,
+// injected page lists, transcripts...).
+function compactTrace(e) {
+  const keep = {};
+  for (const k of ['id','ts','type','sessionId','session_id','cwd','tool','toolName','tool_name','hosts','domains','ok','success','status']) if (e[k] !== undefined) keep[k] = e[k];
+  const input = e.input ?? e.toolInput ?? e.tool_input;
+  if (input !== undefined) keep.input = typeof input === 'string' ? input.slice(0,1200) : JSON.parse(JSON.stringify(input,(k,v)=>typeof v === 'string' ? v.slice(0,1200) : v));
+  return keep;
+}
 function related(vault,slug,domains) {
   const pages = listVaultPages(vault.vaultDir,vault).filter(p=>p.slug!==slug && ['knowledge','playbook'].includes(p.type));
   pages.sort((a,b)=>Number(b.domains?.some(d=>domains.includes(d)))-Number(a.domains?.some(d=>domains.includes(d))));
@@ -108,14 +117,19 @@ function compile(db,e,kind,redactedCount) {
       const slug = slugify(e.slug || title);
       const type = e.pageType === 'knowledge' ? 'knowledge' : 'playbook';
       const previous = listVaultPages(vault.vaultDir,vault).find(p=>p.slug===slug && p.type===type);
-      const source = evidence(vault,'corrections',e);
-      const allDomains = unique([...domains,...signal.suspectedDomains,...previous?.domains || []]);
-      const added = type === 'playbook' ? withRecovery(previous?.body || '# ' + title,'',rule) : (previous?.body || '# ' + title) + '\n\n' + rule;
-      save(vault,{slug,title,type,status:'verified',body:previous ? added : added + '\n\n' + related(vault,slug,allDomains),domains:allDomains,triggers:unique([...(previous?.triggers || []),...(e.triggers || []),title]),evidence:unique([...(previous?.evidence || []),source])});
+      const norm = t => String(t).toLowerCase().replace(/\s+/g,' ').trim();
+      // Already taught (same rule on the same page): no rewrite, no new evidence file.
+      if (!(previous && norm(previous.body).includes(norm(rule)))) {
+        const source = evidence(vault,'corrections',e);
+        const allDomains = unique([...domains,...signal.suspectedDomains,...previous?.domains || []]);
+        const added = type === 'playbook' ? withRecovery(previous?.body || '# ' + title,'',rule) : (previous?.body || '# ' + title) + '\n\n' + rule;
+        save(vault,{slug,title,type,status:'verified',body:previous ? added : added + '\n\n' + related(vault,slug,allDomains),domains:allDomains,triggers:unique([...(previous?.triggers || []),...(e.triggers || []),title]),evidence:unique([...(previous?.evidence || []),source])});
+      }
     }
   } else if (kind === 'trace_step') {
-    const source = evidence(vault,'traces',e), tool = String(e.tool || e.toolName || e.tool_name || ''), action=details(e);
-    indexFreshPage(db,readPageByPath(path.join(vault.vaultDir,source),vault));
+    // Only steps that can become a workflow are kept; every other tool call leaves no file
+    // behind (one raw JSON per tool call was most of the vault's size and index).
+    const tool = String(e.tool || e.toolName || e.tool_name || ''), action=details(e);
     let response = e.toolResponse ?? e.tool_response ?? e.outputPreview;
     if (typeof response === 'string') {
       try {response = JSON.parse(response);} catch {}
@@ -123,6 +137,7 @@ function compile(db,e,kind,redactedCount) {
     const failed = e.ok===false || e.success===false || e.error || e.status==='failed' || e.interrupted ||
       response?.isError || response?.interrupted || Number(response?.exitCode || response?.exit_code || 0)!==0;
     if (session && !failed && action && /bash|shell|terminal|command|(?:^|_)cli(?:$|_)|exec|browser|playwright|preview|navigate/i.test(tool)) {
+      const source = evidence(vault,'traces',compactTrace(e));
       db.prepare('INSERT OR IGNORE INTO trace_steps(event_id,session,vault,tool,action,evidence,domains) VALUES(?,?,?,?,?,?,?)').run(e.id,session,vault.vaultDir,tool,action,source,JSON.stringify(domains));
     }
   } else if (kind === 'post_compact' || kind === 'session_complete') {

@@ -159,3 +159,53 @@ test('daemon sweep refreshes registered repos whose HEAD moved',async()=>{
   assert.equal(r.length,1);
   assert.ok(snapshotExcerpt(repo,5000).includes('commit from another tool'));
 });
+
+test('saving stays lean: no raw file per tool call, compact traces, duplicate teachings skipped',()=>{
+  const traces=path.join(getProjectVaultDir(repo),'raw','traces');
+  const count=()=>fs.existsSync(traces)?fs.readdirSync(traces).length:0;
+  processEvent(db,{type:'trace_step',scope:'project',projectDir:repo,sessionId:'s9',tool:'Read',input:{file_path:'/x'}});
+  processEvent(db,{type:'trace_step',scope:'project',projectDir:repo,sessionId:'s9',tool:'Bash',input:{command:'npm test'},ok:false});
+  assert.equal(count(),0,'reads and failed steps leave no raw file');
+  processEvent(db,{type:'trace_step',scope:'project',projectDir:repo,sessionId:'s9',tool:'Bash',input:{command:'npm test'},tool_response:'x'.repeat(50000),pageIds:Array(50).fill('p')});
+  assert.equal(count(),1);
+  const raw=fs.readFileSync(path.join(traces,fs.readdirSync(traces)[0]),'utf8');
+  assert.ok(raw.length<2000,'tool output and injected page lists are not stored');
+  const t={type:'user_teaching',scope:'project',projectDir:repo,title:'Release flow',prompt:'Always run npm test before publishing'};
+  assert.equal(processEvent(db,{...t,id:'t1'}).pages.length,1);
+  assert.equal(processEvent(db,{...t,id:'t2'}).pages.length,0,'same rule again is not re-saved');
+  const corrections=fs.readdirSync(path.join(getProjectVaultDir(repo),'raw','corrections')).length;
+  assert.equal(corrections,1);
+});
+
+test('pruneRaw drops old uncited raw evidence and keeps cited files',async()=>{
+  const {pruneRaw}=await import('../src/core/wiki.mjs');
+  const vault=getProjectVaultDir(repo), dir=path.join(vault,'raw','traces');fs.mkdirSync(dir,{recursive:true});
+  for (let i=0;i<5;i++) fs.writeFileSync(path.join(dir,`event-${i}.json`),'{}');
+  const old=Date.now()/1000-30*86400;
+  for (const i of [0,1,2]) fs.utimesSync(path.join(dir,`event-${i}.json`),old,old);
+  savePage(vault,{scope:'project',projectId:'demo',type:'knowledge',slug:'cites',title:'Cites',status:'verified',body:'# c',evidence:[path.join('raw','traces','event-0.json')]});
+  assert.equal(pruneRaw(vault).removed,2);
+  assert.deepEqual(fs.readdirSync(dir).sort(),['event-0.json','event-3.json','event-4.json']);
+  assert.equal(pruneRaw(vault,{maxFiles:1}).removed,1,'cap on file count, cited files exempt');
+});
+
+test('MCP teach merges into the existing page and skips saves with nothing new',async()=>{
+  const {spawn}=await import('node:child_process');
+  const env={...process.env,ONECONTEXT_PROJECT_DIR:repo};
+  const child=spawn(process.execPath,[path.resolve('bin/onecontext.mjs'),'mcp'],{cwd:repo,env,stdio:['pipe','pipe','ignore']});
+  let out='';child.stdout.on('data',d=>{out+=d;});
+  const send=(id,args)=>child.stdin.write(JSON.stringify({jsonrpc:'2.0',id,method:'tools/call',params:{name:'onecontext_teach',arguments:{scope:'project',...args}}})+'\n');
+  const wait=async id=>{const end=Date.now()+15000;while(!out.includes(`"id":${id}`)&&Date.now()<end) await new Promise(r=>setTimeout(r,30));};
+  child.stdin.write(JSON.stringify({jsonrpc:'2.0',id:0,method:'initialize',params:{protocolVersion:'2024-11-05',capabilities:{},clientInfo:{name:'t',version:'1'}}})+'\n');
+  send(1,{title:'Deploy the app to production',steps:['npm run build','npm run deploy'],body:'Use the prod profile. '+'x'.repeat(5000)});await wait(1);
+  send(2,{title:'Deploy app to production',steps:['npm run build','check the health URL']});await wait(2);
+  send(3,{title:'Deploy app to production',steps:['npm run build']});await wait(3);
+  child.kill();
+  const pages=fs.readdirSync(path.join(getProjectVaultDir(repo),'wiki','playbooks')).filter(f=>f.startsWith('deploy'));
+  assert.equal(pages.length,1,'near-duplicate title merged, not a second page');
+  const body=fs.readFileSync(path.join(getProjectVaultDir(repo),'wiki','playbooks',pages[0]),'utf8');
+  assert.equal(body.match(/npm run build/g).length,1);
+  assert.match(body,/check the health URL/);
+  assert.ok(body.length<2600,'body is capped');
+  assert.match(out,/unchanged/);
+});

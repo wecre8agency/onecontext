@@ -11,6 +11,7 @@ import {openIndexDb,syncAllVaults,syncVaultToDb,searchPages,buildGraph,getTeleme
 import {runLint} from '../core/compiler.mjs';
 import {enqueueEvent,drainQueue} from './queue.mjs';
 import {snapshotStale} from '../core/repo-snapshot.mjs';
+import {pruneRaw} from '../core/wiki.mjs';
 
 function error(status,message) {return Object.assign(new Error(message),{status});}
 async function readBody(req) {
@@ -107,7 +108,7 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
         res.writeHead(200,{'content-type':mime[path.extname(file)] || 'application/octet-stream','x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-frame-options':'DENY','content-security-policy':csp,'cache-control':'no-store'});
         res.end(fs.readFileSync(file));return;
       }
-      if (method==='GET' && route==='/api/health') return json(200,{ok:true,localOnly:true,host:'127.0.0.1',port:ownPort,pid:process.pid,version:'0.4.3'});
+      if (method==='GET' && route==='/api/health') return json(200,{ok:true,localOnly:true,host:'127.0.0.1',port:ownPort,pid:process.pid,version:'0.4.4'});
       if (method==='GET' && route==='/api/brain') {
         // Read-only view. Network is used only by the explicit discover (?github=1) and attach routes below.
         const [brain,reg]=await Promise.all([import('../core/brain.mjs'),import('../core/skills-registry.mjs')]);
@@ -228,11 +229,22 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
   };
   const repoTimer=setInterval(sweepRepos,Number(process.env.ONECONTEXT_REPO_SWEEP_MS)||60000);repoTimer.unref();
   setTimeout(sweepRepos,2000).unref();
+  // Raw evidence retention, so the vault does not grow with every tool call ever made.
+  const pruneVaults=()=>{
+    if (closed) return;
+    let n=0;
+    for (const dir of [getPersonalVaultDir(),...listProjects().map(p=>p?.rootPath && path.join(p.rootPath,'.onecontext'))]) {
+      if (dir && fs.existsSync(path.join(dir,'raw'))) try {n+=pruneRaw(dir).removed;} catch {}
+    }
+    if (n) try {syncAllVaults(db);} catch {}
+  };
+  const pruneTimer=setInterval(pruneVaults,6*3600e3);pruneTimer.unref();
+  setTimeout(pruneVaults,5000).unref();
   if (process.env.ONECONTEXT_DB_SYNC!=='0') scheduleRemoteSync(3000);
   let closing;
   function close() {
     if (!closing) {
-      closed=true;clearInterval(timer);clearInterval(repoTimer);clearTimeout(remoteTimer);
+      closed=true;clearInterval(timer);clearInterval(repoTimer);clearInterval(pruneTimer);clearTimeout(remoteTimer);
       closing=new Promise((resolve,reject)=>server.close(err=>{
         try {drainQueue(db);} catch(e) {err ||= e;} finally {db.close();}
         if (err) reject(err);else resolve();

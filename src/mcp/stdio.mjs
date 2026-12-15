@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getPersonalVaultDir, getProjectVaultDir, getProjectId, registerProject, projectRoot } from '../core/paths.mjs';
-import { ensureVault, savePage, getCompactIndex, readPageByPath } from '../core/wiki.mjs';
+import { ensureVault, savePage, getCompactIndex, readPageByPath, listVaultPages } from '../core/wiki.mjs';
 import { openIndexDb, syncAllVaults, syncVaultToDb, searchPages, buildGraph } from '../core/index-db.mjs';
 import { isRecallNoise } from '../core/recall-filter.mjs';
 import { ensureRepoMemory } from '../core/repo-snapshot.mjs';
@@ -15,7 +15,7 @@ import { redactText } from '../core/redactor.mjs';
 import { buildBrief } from '../core/brain.mjs';
 import { discoverSkills, autoAttachSkill } from '../core/skills-registry.mjs';
 
-const VERSION = '0.4.3';
+const VERSION = '0.4.4';
 let fetchImpl = globalThis.fetch;
 const PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 const INDEX_URI = 'onecontext://index';
@@ -61,6 +61,15 @@ function sectionLines(body, re) {
   for (let i = start + 1; i < lines.length && !/^#{1,6}\s/.test(lines[i]); i++) if (lines[i].trim()) out.push(lines[i].trim());
   return out;
 }
+const LIMITS = { body: 1500, steps: 12, gotchas: 8, triggers: 8, line: 240 };
+/** Word-overlap (Jaccard) of two titles, 0..1. */
+function similar(a, b) {
+  const w = (t) => new Set(String(t).toLowerCase().split(/[^a-z0-9]+/).filter((x) => x.length > 2));
+  const A = w(a), B = w(b);
+  if (!A.size || !B.size) return 0;
+  let n = 0; for (const x of A) if (B.has(x)) n++;
+  return n / (A.size + B.size - n);
+}
 const text = (s) => ({ content: [{ type: 'text', text: s }] });
 const json = (o) => text(JSON.stringify(o, null, 2));
 const fail = (s) => ({ ...text(s), isError: true });
@@ -89,7 +98,7 @@ const TOOLS = [
   },
   {
     name: 'onecontext_teach',
-    description: 'Save a verified playbook or knowledge page locally after the user teaches a repeatable flow or fact. Secrets, tokens and OTPs are redacted before anything touches disk.',
+    description: 'Save a verified playbook or knowledge page locally after the user teaches a repeatable flow or fact. Keep it short (a title, up to ~12 steps, a few gotchas); never paste logs, diffs or transcripts. A save with the same or a similar title merges into the existing page, and a save with nothing new is skipped. Secrets, tokens and OTPs are redacted before anything touches disk.',
     inputSchema: {
       type: 'object', required: ['title'], additionalProperties: false,
       properties: {
@@ -188,20 +197,45 @@ function toolTeach(a) {
     meta = { scope: 'personal', projectId: null, projectName: 'Personal' };
   }
   ensureVault(vaultDir, meta);
-  const steps = stepList(a.steps), gotchas = stepList(a.gotchas), triggers = list(a.triggers);
-  const lines = [`# ${rawTitle}`, ''];
-  if (a.body && String(a.body).trim()) lines.push(String(a.body).trim(), '');
+  // Lean saves: capped sizes, merged into an existing page (same slug or near-duplicate
+  // title) instead of a new one, and no write at all when nothing new was taught.
+  const cap = (arr, n, len) => arr.slice(0, n).map((x) => x.length > len ? x.slice(0, len - 1) + '…' : x);
+  const steps = cap(stepList(a.steps), LIMITS.steps, LIMITS.line), gotchas = cap(stepList(a.gotchas), LIMITS.gotchas, LIMITS.line);
+  const triggers = cap(list(a.triggers), LIMITS.triggers, 80);
+  const title = rawTitle.slice(0, 90);
+  let body = a.body && String(a.body).trim() ? redactText(String(a.body).trim()).text : '';
+  if (body.length > LIMITS.body) body = body.slice(0, LIMITS.body - 1) + '…';
+  const pages = listVaultPages(vaultDir, meta).filter((p) => p.type === type && !isRecallNoise(p));
+  const existing = pages.find((p) => p.slug === slugify(title)) || pages.find((p) => similar(p.title, title) >= 0.6);
+  const norm = (t) => String(t).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const merge = (old, add) => { const seen = new Set(old.map(norm)); return [...old, ...add.filter((x) => !seen.has(norm(x)) && seen.add(norm(x)))]; };
+  let intro = body, allSteps = steps, allGotchas = gotchas, allTriggers = triggers;
+  if (existing) {
+    const oldIntro = String(existing.body || '').replace(/^#\s.*\n?/, '').split(/\n#{2,6}\s/)[0].trim();
+    intro = !body || norm(oldIntro).includes(norm(body)) ? oldIntro : [oldIntro, body].filter(Boolean).join('\n\n').slice(-LIMITS.body);
+    const clean = (l) => l.replace(/^\s*(?:\d+[.)]|[-*])\s*/, '');
+    const oldSteps = sectionLines(existing.body, /^#{1,6}\s+(?:Verified )?Steps\s*$/i).map(clean).filter((x) => x !== '(add steps)');
+    allSteps = merge(oldSteps, steps).slice(0, LIMITS.steps * 2);
+    allGotchas = merge(sectionLines(existing.body, /^#{1,6}\s+Gotchas\s*$/i).map(clean), gotchas).slice(0, LIMITS.gotchas * 2);
+    allTriggers = merge(existing.triggers || [], triggers).slice(0, LIMITS.triggers * 2);
+    const nothingNew = intro === oldIntro && allSteps.length === oldSteps.length && allGotchas.length === sectionLines(existing.body, /^#{1,6}\s+Gotchas\s*$/i).length && allTriggers.length === (existing.triggers || []).length;
+    if (nothingNew) return json({ saved: existing.id, file: existing.filePath, status: existing.status, unchanged: true, note: 'Already in memory; nothing new to save.' });
+  }
+  const pageTitle = existing?.title || title;
+  const lines = [`# ${pageTitle}`, ''];
+  if (intro) lines.push(intro, '');
   if (type === 'playbook') {
-    if (triggers.length) lines.push('## When to use', '', ...triggers.map((t) => `- ${t}`), '');
-    if (steps.length || !a.body) lines.push('## Verified Steps', '', ...(steps.length ? steps.map((s, i) => `${i + 1}. ${s}`) : ['1. (add steps)']), '');
-  } else if (steps.length) lines.push(...steps.map((s) => `- ${s}`), '');
-  if (gotchas.length) lines.push('## Gotchas', '', ...gotchas.map((g) => `- ${g}`), '');
+    if (allTriggers.length) lines.push('## When to use', '', ...allTriggers.map((t) => `- ${t}`), '');
+    if (allSteps.length || !intro) lines.push('## Verified Steps', '', ...(allSteps.length ? allSteps.map((s, i) => `${i + 1}. ${s}`) : ['1. (add steps)']), '');
+  } else if (allSteps.length) lines.push('## Steps', '', ...allSteps.map((s) => `- ${s}`), '');
+  if (allGotchas.length) lines.push('## Gotchas', '', ...allGotchas.map((g) => `- ${g}`), '');
   const page = savePage(vaultDir, {
-    type, title: rawTitle, slug: slugify(rawTitle), body: lines.join('\n'), status: 'verified',
-    triggers, domains: list(a.domains).map((d) => d.toLowerCase()), tags: list(a.tags), ...meta,
+    type, title: pageTitle, slug: existing?.slug || slugify(title), body: lines.join('\n'), status: 'verified',
+    triggers: allTriggers, domains: [...new Set([...(existing?.domains || []), ...list(a.domains).map((d) => d.toLowerCase())])],
+    tags: [...new Set([...(existing?.tags || []), ...list(a.tags)])], ...meta,
   });
   withDb((db) => syncVaultToDb(db, vaultDir, meta));
-  return json({ saved: page.id, file: page.filePath, status: page.status });
+  return json({ saved: page.id, file: page.filePath, status: page.status, merged: !!existing || undefined });
 }
 
 function toolBrief(a) {

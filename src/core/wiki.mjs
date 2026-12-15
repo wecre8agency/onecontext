@@ -160,6 +160,26 @@ export function writeRawArtifact(vaultDir,subdir,filename,content) {
   fs.writeFileSync(absPath,stored,{flag:'wx',mode:0o600});
   return {relPath,absPath,redactedCount:clean.redactedCount,originalBytes:Buffer.byteLength(original),storedBytes:Buffer.byteLength(stored)};
 }
+/**
+ * Retention for raw evidence: traces and runs older than maxAgeDays, or beyond the newest
+ * maxFiles, are deleted unless a page cites them. Corrections (user teachings) are kept.
+ */
+export function pruneRaw(vaultDir,{maxAgeDays = 14,maxFiles = 150,now = Date.now()} = {}) {
+  const cited = new Set();
+  try {for (const p of listVaultPages(vaultDir,{})) for (const ev of p.evidence || []) cited.add(path.normalize(String(ev)));} catch {return {removed:0};}
+  let removed = 0;
+  for (const sub of ['traces','runs']) {
+    const dir = path.join(vaultDir,'raw',sub);
+    let files;
+    try {files = fs.readdirSync(dir).filter(f=>f.endsWith('.json') || f.endsWith('.md')).map(f=>({f,t:fs.statSync(path.join(dir,f)).mtimeMs}));} catch {continue;}
+    files.sort((a,b)=>b.t-a.t);
+    files.forEach(({f,t},i)=>{
+      if (cited.has(path.join('raw',sub,f))) return;
+      if (i >= maxFiles || now - t > maxAgeDays * 864e5) {try {fs.rmSync(path.join(dir,f));removed++;} catch {}}
+    });
+  }
+  return {removed};
+}
 export function getCompactIndex(vaultDir,maxChars = 9000) {
   const file = vaultPath(vaultDir,'wiki/index.md');
   return fs.existsSync(file) ? redactText(fs.readFileSync(file,'utf8')).text.slice(0,Math.min(9500,Math.max(0,maxChars))) : '';
