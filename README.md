@@ -76,6 +76,8 @@ claude --plugin-dir "$(pwd)/plugin"         # alternative: load only the Claude 
 ## CLI Commands
 
 ```bash
+onecontext update                      # Update to the latest npm version, re-wire AI tools, restart daemon
+                                       # (also: onecontext --update / upgrade; check with onecontext -v)
 onecontext install [--dry-run] [--no-daemon] [--project dir] [--only claude,codex,cursor,opencode,gemini,hermes]
                                        # Init vaults, start daemon, auto-wire every detected LLM harness
 onecontext uninstall [--dry-run] [--only ..]   # Remove only OneContext entries (vaults untouched)

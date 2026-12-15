@@ -12,7 +12,7 @@ import { cmdInstall as runInstall, cmdUninstall as runUninstall } from './instal
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(HERE, '..', '..');
 const DEFAULT_PORT = 41973;
-const VERSION = '0.4.8';
+const VERSION = '0.4.9';
 
 const home = () => path.resolve(process.env.ONECONTEXT_HOME || path.join(os.homedir(), '.onecontext'));
 const personalDir = () => path.join(home(), 'personal');
@@ -82,6 +82,9 @@ const HELP = `onecontext ${VERSION} - local context, playbooks and token firewal
 
 Usage: onecontext <command> [options]
 
+  update [--dry-run] [--force]      Update to the latest version from npm, re-wire your AI tools, restart the daemon
+                                   (also: onecontext --update, onecontext upgrade)
+  version                          Print the installed version (also: -v, --version)
   install [--dry-run] [--no-daemon] [--project dir] [--only claude,codex,cursor,opencode,gemini,hermes]
                                    One command: init vaults, start daemon, auto-wire every detected LLM harness
   uninstall [--dry-run] [--only ..]  Remove only OneContext entries from those harnesses (vaults untouched)
@@ -702,6 +705,41 @@ const installCtx = () => ({
 const cmdInstall = (args, io) => runInstall(args, io, installCtx());
 const cmdUninstall = (args, io) => runUninstall(args, io, installCtx());
 
+/**
+ * Self-update: install the latest published version globally, then let the NEW code re-wire
+ * every AI tool and restart the daemon (run from $HOME, so no repo gets files written into it).
+ * ONECONTEXT_NPM overrides the npm binary (tests).
+ */
+async function cmdUpdate(args, { out, err }) {
+  const npm = process.env.ONECONTEXT_NPM || (process.platform === 'win32' ? 'npm.cmd' : 'npm');
+  const pkg = '@wecre8agency/onecontext';
+  const run = (argv, opts = {}) => spawnSync(npm, argv, { encoding: 'utf8', shell: process.platform === 'win32', ...opts });
+  out(`onecontext ${VERSION}: checking npm for the latest version...`);
+  const view = run(['view', pkg, 'version']);
+  const latest = String(view.stdout || '').trim().split(/\s+/).pop();
+  if (view.status !== 0 || !/^\d+\.\d+\.\d+/.test(latest || '')) {
+    err(`could not reach npm (${String(view.stderr || view.error?.message || 'no output').trim().split('\n')[0]}). Try: npm i -g ${pkg}@latest`);
+    return 1;
+  }
+  const newer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false; };
+  if (!newer(latest, VERSION) && !args.values.force) { out(`already up to date (${VERSION}).`); return 0; }
+  if (args.values['dry-run']) { out(`would update ${VERSION} -> ${latest}`); return 0; }
+  out(`updating ${VERSION} -> ${latest} ...`);
+  const inst = run(['install', '-g', `${pkg}@${latest}`], { stdio: 'inherit', env: { ...process.env, ONECONTEXT_SKIP_POSTINSTALL: '1' } });
+  if (inst.status !== 0) {
+    err(`npm install failed. If it was a permissions error (EACCES), run: sudo npm i -g ${pkg}@latest && onecontext install`);
+    return 1;
+  }
+  // The files under this process were just replaced: run the new version as a fresh process.
+  const bin = process.argv[1] && fs.existsSync(process.argv[1]) ? process.argv[1] : null;
+  const again = (argv) => (bin ? spawnSync(process.execPath, [bin, ...argv], { cwd: os.homedir(), stdio: 'inherit' }) : spawnSync('onecontext', argv, { cwd: os.homedir(), stdio: 'inherit', shell: process.platform === 'win32' }));
+  again(['daemon', 'stop']);
+  const wired = again(['install']);
+  if (wired.status !== 0) { err('updated, but re-wiring failed: run `onecontext install`'); return 1; }
+  out(`onecontext updated to ${latest}. Restart open agent sessions (Claude Code, Codex, Cursor...) to load the new tools.`);
+  return 0;
+}
+
 /** Local stdio MCP server. stdout is protocol-only, so nothing else may print. */
 async function cmdMcp() {
   const { runStdio } = await core('mcp/stdio.mjs');
@@ -717,23 +755,27 @@ const OPTIONS = {
   user: { type: 'boolean' }, json: { type: 'boolean' }, apply: { type: 'boolean' }, 'dry-run': { type: 'boolean' },
   only: { type: 'string' }, project: { type: 'string' }, 'no-daemon': { type: 'boolean' }, ref: { type: 'string' }, skill: { type: 'string' },
   'no-seed': { type: 'boolean' }, quiet: { type: 'boolean' }, attach: { type: 'boolean' }, offline: { type: 'boolean' }, 'no-browser': { type: 'boolean' },
+  force: { type: 'boolean' }, update: { type: 'boolean' }, upgrade: { type: 'boolean' }, version: { type: 'boolean', short: 'v' },
   help: { type: 'boolean', short: 'h' },
 };
 
 export async function main(argv = process.argv.slice(2), ioOverride) {
   const io = makeIo(ioOverride);
+  // Forgiving spellings people actually type: -update, --update, --upgrade, -upgrade, self-update.
+  argv = argv.map((a) => (/^--?(update|upgrade)$/.test(a) || a === 'self-update' ? 'update' : a === '-version' ? '--version' : a));
   let args;
   try { args = parseArgs({ args: argv, options: OPTIONS, allowPositionals: true, strict: false }); } catch (e) { io.err(String(e.message)); return 2; }
   const unknown = Object.keys(args.values).filter((k) => !(k in OPTIONS));
   if (unknown.length) { io.err(`unknown option${unknown.length > 1 ? 's' : ''}: ${unknown.map((k) => (k.length > 1 ? '--' : '-') + k).join(', ')} (see: onecontext help)`); return 2; }
   const [cmd, ...rest] = args.positionals;
   args = { ...args, positionals: rest };
+  if (cmd === 'version' || (!cmd && args.values.version)) { io.out(VERSION); return 0; }
   if (!cmd || cmd === 'help' || args.values.help) { io.out(HELP); return 0; }
   const table = {
     init: cmdInit, install: cmdInstall, uninstall: cmdUninstall, mcp: cmdMcp, daemon: cmdDaemon,
     open: cmdOpen, graph: cmdOpen, ui: cmdOpen,
     'install-plugin': cmdInstallPlugin, teach: cmdTeach,
-    search: cmdSearch, link: cmdLink, relate: cmdLink, lint: cmdLint, status: cmdStatus, 'export-skills': cmdExportSkills,
+    update: cmdUpdate, upgrade: cmdUpdate, search: cmdSearch, link: cmdLink, relate: cmdLink, lint: cmdLint, status: cmdStatus, 'export-skills': cmdExportSkills,
     brief: cmdBrief, skill: cmdSkill, skills: cmdSkill, brain: cmdBrain,
     db: cmdDb, database: cmdDb, 'set-database': cmdSetDatabase,
   };
