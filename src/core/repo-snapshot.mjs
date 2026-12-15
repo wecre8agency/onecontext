@@ -148,3 +148,73 @@ export function readSnapshotPage(projectDir) {
   const file = snapshotFile(projectDir);
   return fs.existsSync(file) ? readPageByPath(file,{vaultDir:getProjectVaultDir(projectDir)}) : null;
 }
+
+// ---------------------------------------------------------------- any repo, any CLI
+/** Nearest ancestor holding `.git` (dir or worktree file); null outside a repo or at $HOME. */
+export function findGitRoot(cwd) {
+  let dir = path.resolve(cwd || process.cwd());
+  const home = path.resolve(process.env.HOME || process.env.USERPROFILE || '/');
+  for (let i = 0; i < 25; i++) {
+    if (dir === home) return null;            // never treat the home folder as a project
+    if (fs.existsSync(path.join(dir,'.git'))) return dir;
+    const up = path.dirname(dir);
+    if (up === dir) return null;
+    dir = up;
+  }
+  return null;
+}
+
+// Keep the local vault out of `git status` without touching the tracked .gitignore.
+function excludeFromGit(projectDir) {
+  try {
+    let gitDir = path.join(projectDir,'.git');
+    if (fs.statSync(gitDir).isFile()) {
+      const m = read(gitDir,2000).match(/^gitdir:\s*(.+)$/m);
+      if (!m) return;
+      gitDir = path.resolve(projectDir,m[1].trim());
+      const common = read(path.join(gitDir,'commondir'),2000).trim();
+      if (common) gitDir = path.resolve(gitDir,common);
+    }
+    if (read(path.join(projectDir,'.gitignore')).split('\n').some(l => /^\/?\.onecontext\/?$/.test(l.trim()))) return;
+    const file = path.join(gitDir,'info','exclude');
+    const cur = read(file);
+    if (cur.split('\n').some(l => /^\/?\.onecontext\/?$/.test(l.trim()))) return;
+    fs.mkdirSync(path.dirname(file),{recursive:true});
+    fs.appendFileSync(file,(cur && !cur.endsWith('\n') ? '\n' : '') + '# OneContext local project memory\n.onecontext/\n');
+  } catch {}
+}
+
+/**
+ * Make sure the repo around `cwd` has project memory and a current snapshot.
+ * Works for any git repo, from any harness (hooks, MCP, daemon). Returns the
+ * project dir, or null when cwd is not inside a git repo (or auto-setup is off).
+ */
+export function ensureRepoMemory(cwd,{refresh = true} = {}) {
+  if (process.env.ONECONTEXT_AUTO_PROJECT === '0') return null;
+  let projectDir = null;
+  for (let d = path.resolve(cwd || process.cwd()), i = 0; i < 25; i++) {   // an existing vault wins
+    if (fs.existsSync(path.join(d,'.onecontext','wiki'))) {projectDir = d; break;}
+    const up = path.dirname(d); if (up === d) break; d = up;
+  }
+  projectDir ||= findGitRoot(cwd);
+  if (!projectDir) return null;
+  const vaultDir = getProjectVaultDir(projectDir);
+  if (!fs.existsSync(path.join(vaultDir,'wiki'))) {
+    const project = registerProject(projectDir);
+    ensureVault(vaultDir,{vaultDir,scope:'project',projectId:project.id,projectName:project.name});
+    excludeFromGit(projectDir);
+  }
+  if (refresh) try {refreshRepoSnapshot(projectDir);} catch {}
+  return projectDir;
+}
+
+/** Daemon sweep: refresh the snapshot of every registered repo whose HEAD moved. */
+export function refreshRegisteredRepos(projects) {
+  const out = [];
+  for (const p of projects || []) {
+    const dir = p?.rootPath;
+    if (!dir || !fs.existsSync(path.join(dir,'.onecontext','wiki')) || !fs.existsSync(path.join(dir,'.git'))) continue;
+    try {if (snapshotStale(dir)) {const r = refreshRepoSnapshot(dir); if (r.page) out.push({dir,page:r.page});}} catch {}
+  }
+  return out;
+}

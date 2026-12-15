@@ -8,22 +8,34 @@ import { getPersonalVaultDir, getProjectVaultDir, getProjectId, registerProject,
 import { ensureVault, savePage, getCompactIndex, readPageByPath } from '../core/wiki.mjs';
 import { openIndexDb, syncAllVaults, syncVaultToDb, searchPages, buildGraph } from '../core/index-db.mjs';
 import { isRecallNoise } from '../core/recall-filter.mjs';
+import { ensureRepoMemory } from '../core/repo-snapshot.mjs';
 import { runLint } from '../core/compiler.mjs';
 import { slugify } from '../core/markdown.mjs';
 import { redactText } from '../core/redactor.mjs';
 import { buildBrief } from '../core/brain.mjs';
 import { discoverSkills, autoAttachSkill } from '../core/skills-registry.mjs';
 
-const VERSION = '0.4.2';
+const VERSION = '0.4.3';
 let fetchImpl = globalThis.fetch;
 const PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 const INDEX_URI = 'onecontext://index';
 
 // ------------------------------------------------------------------ helpers
 /** Nearest ancestor with a .onecontext vault; ONECONTEXT_PROJECT_DIR / explicit dir win. */
+// Any CLI that speaks MCP (Cursor, Codex, OpenCode, Gemini, Hermes...) keeps repo memory
+// current: the first call in a git repo creates the project vault + snapshot, later calls
+// rebuild the snapshot when git HEAD moved (checked at most every 30s).
+const repoChecked = new Map();
+function keepRepoMemory(dir) {
+  const now = Date.now();
+  if (now - (repoChecked.get(dir) || 0) < 30000) return;
+  repoChecked.set(dir, now);
+  try { ensureRepoMemory(dir); } catch { /* never block a tool call */ }
+}
 function resolveProjectDir(explicit) {
   if (explicit) return path.resolve(explicit);
   if (process.env.ONECONTEXT_PROJECT_DIR) return path.resolve(process.env.ONECONTEXT_PROJECT_DIR);
+  keepRepoMemory(process.cwd());
   let d = process.cwd();
   for (let i = 0; i < 8; i++) {
     if (fs.existsSync(path.join(d, '.onecontext', 'wiki'))) return d;
@@ -255,7 +267,10 @@ export async function handleMessage(msg) {
   const isNote = id === undefined || id === null;
   try {
     switch (method) {
-      case 'initialize': return ok(id, {
+      case 'initialize':
+        // After the handshake reply is flushed, so startup is never slowed by git.
+        if (!process.env.ONECONTEXT_PROJECT_DIR) setTimeout(() => keepRepoMemory(process.cwd()), 50).unref?.();
+        return ok(id, {
         protocolVersion: PROTOCOLS.includes(params.protocolVersion) ? params.protocolVersion : PROTOCOLS[0],
         capabilities: { tools: { listChanged: false }, resources: { listChanged: false, subscribe: false } },
         serverInfo: { name: 'onecontext', version: VERSION },

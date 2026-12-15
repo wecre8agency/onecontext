@@ -42,6 +42,10 @@ await runHook('session-start', async (input) => {
   // Fresh session state for this session id (keeps injection de-duplication honest).
   if (source !== 'resume' && source !== 'compact') writeState(input.session_id, { injected: [], failures: [], active: {} });
 
+  // Any git repo gets project memory on its first session (vault + repo snapshot).
+  if (!vaultsFor(cwd).some((v) => v.scope === 'project')) {
+    try { (await loadCore('core/repo-snapshot.mjs'))?.ensureRepoMemory?.(cwd); } catch { /* degrade */ }
+  }
   const vaults = vaultsFor(cwd);
   const watchPaths = vaults.map((v) => path.join(v.dir, 'wiki', 'index.md')).filter((p) => fs.existsSync(p));
 

@@ -233,9 +233,9 @@ function recallDirective() {
     '## OneContext (local context)',
     '- At task start, call MCP tool `onecontext_brief` with the user request: it returns intent, gaps, the matching micro-skill and a verify cue (advisory).',
     '- Before any non-trivial task, call MCP tool `onecontext_recall` with the task (and `domain` if a website is involved); follow returned verified playbooks.',
-    '- In a repo with a `.onecontext/` folder, read `.onecontext/wiki/knowledge/project-snapshot.md` before exploring: it is rebuilt from the repo (layout, scripts, recent commits) whenever git HEAD moves.',
+    '- In any git repo, read `.onecontext/wiki/knowledge/project-snapshot.md` before exploring: OneContext creates it on first use and rebuilds it from the repo (layout, scripts, recent commits) whenever git HEAD moves.',
     '- When a task needs a specialized skill (the brief shows `suggest_skill`, or e.g. react, pdf, playwright), call `onecontext_skill_attach` with the topic.',
-    '- When the user teaches a repeatable flow or fix, call `onecontext_teach` once. Never include secrets or OTPs.',
+    '- When the user teaches a repeatable flow or fix, or you learn a project fact worth keeping (how to run, deploy, a gotcha), call `onecontext_teach` once. Never include secrets or OTPs.',
   ].join('\n');
 }
 function isCliOnPath(name = 'onecontext') {
@@ -421,8 +421,9 @@ function cursorRule(ctx) {
   return `---\ndescription: OneContext local context and playbooks\nalwaysApply: true\n---\n${RULE_MARK}\n` +
     'At task start, call the `onecontext_brief` MCP tool with the user request for intent, gaps, the matching micro-skill and a verify cue (advisory).\n' +
     'Before any non-trivial task, call the `onecontext_recall` MCP tool with the task (and the website domain if relevant) and follow returned verified playbooks.\n' +
+    'Before exploring a git repo, read `.onecontext/wiki/knowledge/project-snapshot.md` (rebuilt from the repo whenever git HEAD moves).\n' +
     'When a task needs a specialized skill (the brief shows `suggest_skill`), call the `onecontext_skill_attach` MCP tool with the topic.\n' +
-    'When the user teaches a repeatable flow or fix, call `onecontext_teach` once. Never include secrets or OTPs.\n';
+    'When the user teaches a repeatable flow or fix, or you learn a project fact worth keeping, call `onecontext_teach` once. Never include secrets or OTPs.\n';
 }
 /** The Cursor CLI loads a server only after it is approved for the folder it runs in. Approve ours for home + this project. */
 function approveCursorCli(projectDir) {

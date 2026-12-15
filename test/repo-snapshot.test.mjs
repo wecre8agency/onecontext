@@ -112,3 +112,50 @@ test('skill export skips junk playbooks and removes copies an older version expo
   assert.ok(!exported.some(f=>f.includes('session-workflow')));
   assert.equal(fs.existsSync(stale),false);
 });
+
+test('any git repo gets project memory on first use, kept out of git status',async()=>{
+  const {ensureRepoMemory,findGitRoot}=await import('../src/core/repo-snapshot.mjs');
+  const fresh=path.join(temp,'fresh');fs.mkdirSync(path.join(fresh,'pkg','lib'),{recursive:true});
+  fs.writeFileSync(path.join(fresh,'package.json'),JSON.stringify({name:'fresh-app',scripts:{start:'node .'}}));
+  execFileSync('git',['init','-q'],{cwd:fresh});
+  assert.equal(ensureRepoMemory(path.join(fresh,'pkg','lib')),fresh,'walks up from a subfolder to the repo root');
+  assert.ok(fs.existsSync(path.join(fresh,'.onecontext','wiki','knowledge','project-snapshot.md')));
+  assert.match(fs.readFileSync(path.join(fresh,'.git','info','exclude'),'utf8'),/^\.onecontext\/$/m);
+  assert.equal(execFileSync('git',['status','--porcelain'],{cwd:fresh,encoding:'utf8'}).includes('.onecontext'),false);
+  ensureRepoMemory(fresh);
+  assert.equal(fs.readFileSync(path.join(fresh,'.git','info','exclude'),'utf8').match(/\.onecontext\//g).length,1,'exclude added once');
+  const plain=path.join(temp,'plain');fs.mkdirSync(plain);
+  assert.equal(ensureRepoMemory(plain),null,'non-git folders are left alone');
+  assert.equal(fs.existsSync(path.join(plain,'.onecontext')),false);
+  const oldHome=process.env.HOME;process.env.HOME=fresh;
+  try {assert.equal(findGitRoot(path.join(fresh,'pkg')),null,'home folder is never a project');} finally {process.env.HOME=oldHome;}
+  process.env.ONECONTEXT_AUTO_PROJECT='0';
+  try {assert.equal(ensureRepoMemory(fresh),null);} finally {delete process.env.ONECONTEXT_AUTO_PROJECT;}
+});
+
+test('MCP-only CLIs (Cursor, Codex, OpenCode...) create and refresh repo memory through the MCP server',async()=>{
+  const {spawn}=await import('node:child_process');
+  const fresh=path.join(temp,'mcp-repo');fs.mkdirSync(fresh);
+  fs.writeFileSync(path.join(fresh,'README.md'),'# Mcp repo\n\nServes things.\n');
+  execFileSync('git',['init','-q'],{cwd:fresh});
+  const env={...process.env};delete env.ONECONTEXT_PROJECT_DIR;
+  const child=spawn(process.execPath,[path.resolve('bin/onecontext.mjs'),'mcp'],{cwd:fresh,env,stdio:['pipe','pipe','ignore']});
+  let out='';child.stdout.on('data',d=>{out+=d;});
+  child.stdin.write(JSON.stringify({jsonrpc:'2.0',id:1,method:'initialize',params:{protocolVersion:'2024-11-05',capabilities:{},clientInfo:{name:'t',version:'1'}}})+'\n');
+  child.stdin.write(JSON.stringify({jsonrpc:'2.0',id:2,method:'tools/call',params:{name:'onecontext_recall',arguments:{query:'what is this repo project structure'}}})+'\n');
+  const deadline=Date.now()+15000;
+  while (!out.includes('"id":2') && Date.now()<deadline) await new Promise(r=>setTimeout(r,50));
+  child.kill();
+  assert.ok(fs.existsSync(path.join(fresh,'.onecontext','wiki','knowledge','project-snapshot.md')));
+  assert.match(out,/Project snapshot/);
+});
+
+test('daemon sweep refreshes registered repos whose HEAD moved',async()=>{
+  const {refreshRegisteredRepos}=await import('../src/core/repo-snapshot.mjs');
+  refreshRepoSnapshot(repo);
+  assert.equal(refreshRegisteredRepos([{rootPath:repo}]).length,0,'fresh snapshot is left alone');
+  fs.writeFileSync(path.join(repo,'x.txt'),'1');commit('commit from another tool');
+  const r=refreshRegisteredRepos([{rootPath:repo},{rootPath:path.join(temp,'gone')}]);
+  assert.equal(r.length,1);
+  assert.ok(snapshotExcerpt(repo,5000).includes('commit from another tool'));
+});
