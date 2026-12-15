@@ -436,8 +436,8 @@
     font-family: var(--font-mono); font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted);
   }
   .glegend span { display: inline-flex; align-items: center; gap: 7px; }
-  .glegend i { display: inline-block; width: 7px; height: 7px; flex-shrink: 0; }
-  .glegend i.pb { border: 1px solid #b8bac2; background: #060607; box-shadow: inset 0 0 0 1.5px #060607, inset 0 0 0 2.5px #b8bac2; }
+  .glegend i { display: inline-block; width: 8px; height: 8px; flex-shrink: 0; border-radius: 50% !important; }
+  .glegend i.pb { border: 1px solid #b8bac2; background: #060607; box-shadow: inset 0 0 0 1.5px #060607, inset 0 0 0 3px #b8bac2; }
   .glegend i.rw { border: 1px solid #787b84; background: #060607; }
   .glegend i.sel { background: var(--calm); outline: 1px solid rgba(126, 168, 149, 0.55); outline-offset: 2px; }
 
@@ -3015,8 +3015,10 @@
           const t = (elapsed * 0.55 + i * 0.19) % 1;
           const qx = x1 + (x2 - x1) * t;
           const qy = y1 + (y2 - y1) * t;
+          ctx.beginPath();
+          ctx.arc(qx, qy, 1.8, 0, Math.PI * 2);
           ctx.fillStyle = '#7ea895';
-          ctx.fillRect(qx - 1.5, qy - 1.5, 3, 3);
+          ctx.fill();
         }
       }
 
@@ -3041,7 +3043,7 @@
         ctx.fillText(e.label, mx, my);
       }
 
-      // 4. Square Obsidian Ledger nodes
+      // 4. Circular Obsidian Ledger nodes
       for (let i = 0; i < vNodes.length; i++) {
         const n = vNodes[i];
         const p = worldToScreen(n.x, n.y);
@@ -3054,30 +3056,39 @@
         if (dim) ctx.globalAlpha = 0.24;
 
         if (isFocus) {
-          ctx.strokeStyle = 'rgba(126, 168, 149, 0.80)';
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, s + 4.5, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(126, 168, 149, 0.82)';
           ctx.lineWidth = 1;
-          ctx.strokeRect(Math.round(p.x - s - 4) + 0.5, Math.round(p.y - s - 4) + 0.5, Math.round((s + 4) * 2), Math.round((s + 4) * 2));
+          ctx.stroke();
         }
 
         if (n.type === 'raw') {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, s, 0, Math.PI * 2);
           ctx.fillStyle = '#060607';
+          ctx.fill();
           ctx.strokeStyle = isFocus ? '#7ea895' : (isNbr ? '#ececef' : '#787b84');
-          ctx.lineWidth = 1.2;
-          ctx.fillRect(p.x - s, p.y - s, s * 2, s * 2);
-          ctx.strokeRect(p.x - s + 0.5, p.y - s + 0.5, s * 2 - 1, s * 2 - 1);
+          ctx.lineWidth = 1.25;
+          ctx.stroke();
         } else if (n.type === 'playbook') {
           const stroke = isFocus ? '#7ea895' : (isNbr ? '#ececef' : '#b8bac2');
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, s, 0, Math.PI * 2);
           ctx.fillStyle = '#060607';
-          ctx.fillRect(p.x - s, p.y - s, s * 2, s * 2);
+          ctx.fill();
           ctx.strokeStyle = stroke;
-          ctx.lineWidth = 1.1;
-          ctx.strokeRect(p.x - s + 0.5, p.y - s + 0.5, s * 2 - 1, s * 2 - 1);
-          const inner = Math.max(2, s * 0.48);
+          ctx.lineWidth = 1.15;
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, Math.max(2, s * 0.48), 0, Math.PI * 2);
           ctx.fillStyle = stroke;
-          ctx.fillRect(p.x - inner, p.y - inner, inner * 2, inner * 2);
+          ctx.fill();
         } else {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, s, 0, Math.PI * 2);
           ctx.fillStyle = isFocus ? '#7ea895' : (n.type === 'hub' ? '#ececef' : (isNbr ? '#d2d4dc' : '#8e919a'));
-          ctx.fillRect(p.x - s, p.y - s, s * 2, s * 2);
+          ctx.fill();
         }
         ctx.restore();
       }

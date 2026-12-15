@@ -662,12 +662,12 @@ kbd{border-color:var(--line);background:transparent;color:var(--faint);font-size
 .dock button[aria-pressed="true"]{background:var(--calm-soft);color:var(--calm)}
 #legend{font:10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);gap:4px}
 #legend .lg-row{gap:4px 16px}
-#legend .lg-dot{width:8px;height:8px;background:var(--c)}
-#legend .lg-dot.ring{background:transparent;box-shadow:none;border:1px dashed var(--c)}
-#legend .lg-dot.hollow{background:transparent;box-shadow:inset 0 0 0 1px var(--c)}
-#legend .lg-dot.frame{box-shadow:inset 0 0 0 1px var(--c),inset 0 0 0 2px var(--stage)}
-#legend .lg-dot.dia{width:6px;height:6px;margin:0 1px;transform:rotate(45deg)}
-#legend .lg-dot.live{background:var(--calm);outline:1px solid var(--calm-line);outline-offset:2px;margin:0 2px}
+#legend .lg-dot{width:8px;height:8px;background:var(--c);border-radius:50%!important}
+#legend .lg-dot.ring{background:transparent;box-shadow:none;border:1px dashed var(--c);border-radius:50%!important}
+#legend .lg-dot.hollow{background:transparent;box-shadow:inset 0 0 0 1px var(--c);border-radius:50%!important}
+#legend .lg-dot.frame{box-shadow:inset 0 0 0 1px var(--c),inset 0 0 0 2.5px var(--stage);border-radius:50%!important}
+#legend .lg-dot.dia{width:6px;height:6px;margin:0 1px;transform:none;border-radius:50%!important}
+#legend .lg-dot.live{background:var(--calm);outline:1px solid var(--calm-line);outline-offset:2px;margin:0 2px;border-radius:50%!important}
 #legend .lg-q{font:10px var(--mono);text-transform:none;letter-spacing:.02em}
 .gs{background:var(--panel);border:1px solid var(--line2)}
 .gs-h span{font:500 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--text2)}
@@ -1677,7 +1677,7 @@ const Graph = (() => {
         for (let i = 0; i < 3; i++) {
           const u = ((now - focusAt) * 0.00036 + i / 3) % 1, t = g.t0 + span * u;
           ctx.globalAlpha = e.vis;
-          ctx.fillRect(qp(g.ax, g.cx, g.bx, t) - 1, qp(g.ay, g.cy, g.by, t) - 1, 2, 2);
+          ctx.beginPath(); ctx.arc(qp(g.ax, g.cx, g.bx, t), qp(g.ay, g.cy, g.by, t), 1.6, 0, TAU); ctx.fill();
         }
       }
       animating = true;
@@ -1809,38 +1809,44 @@ const Graph = (() => {
     const { x, y, r } = n.s, col = colorOf(n);
     if (x + r * 3 < 0 || x - r * 3 > W || y + r * 3 < 0 || y - r * 3 > H) return;
     ctx.globalAlpha = n.vis;
-    // Square specimens. The focused / selected node turns sage inside a concentric 1px sage frame;
-    // user-coloured groups keep their own colour and still get the frame.
+    // Circular specimens. The focused / selected node turns sage inside a concentric 1px sage ring;
+    // user-coloured groups keep their own colour and still get the ring.
     const lit = n.id === f || n.id === selected;
     const custom = !!n.gc && n.gc[0] === '#';
     const fill = lit && !custom ? colors.calm : col;
-    const side = Math.max(4, Math.round(r * 2)), x0 = Math.round(x - side / 2), y0 = Math.round(y - side / 2);
+    const rad = Math.max(2.5, r);
     if (lit) {
-      const pad = 4;
-      ctx.lineWidth = 1; ctx.strokeStyle = colors.calmLine;
-      ctx.strokeRect(x0 - pad + .5, y0 - pad + .5, side + pad * 2 - 1, side + pad * 2 - 1);
+      ctx.beginPath(); ctx.arc(x, y, rad + 4, 0, TAU);
+      ctx.lineWidth = 1; ctx.strokeStyle = colors.calmLine; ctx.stroke();
     }
-    ctx.lineWidth = 1;
+    ctx.lineWidth = 1.15;
     if (n.kind === 'tag') {
-      const d = side * .55;
-      ctx.beginPath(); ctx.moveTo(x, y - d); ctx.lineTo(x + d, y); ctx.lineTo(x, y + d); ctx.lineTo(x - d, y); ctx.closePath();
+      ctx.beginPath(); ctx.arc(x, y, Math.max(2, rad * .78), 0, TAU);
       ctx.fillStyle = fill; ctx.fill();
     } else if (n.kind === 'unresolved' && !lit) {
-      ctx.fillStyle = colors.bg; ctx.fillRect(x0, y0, side, side);
-      ctx.setLineDash([2, 2]); ctx.strokeStyle = col; ctx.strokeRect(x0 + .5, y0 + .5, side - 1, side - 1); ctx.setLineDash([]);
+      ctx.beginPath(); ctx.arc(x, y, rad, 0, TAU);
+      ctx.fillStyle = colors.bg; ctx.fill();
+      ctx.setLineDash([2, 2]); ctx.strokeStyle = col; ctx.stroke(); ctx.setLineDash([]);
     } else if (n.kind === 'raw' && !lit) {
-      ctx.fillStyle = colors.bg; ctx.fillRect(x0, y0, side, side);
-      ctx.strokeStyle = col; ctx.strokeRect(x0 + .5, y0 + .5, side - 1, side - 1);
+      ctx.beginPath(); ctx.arc(x, y, rad, 0, TAU);
+      ctx.fillStyle = colors.bg; ctx.fill();
+      ctx.strokeStyle = col; ctx.stroke();
+    } else if (n.kind === 'playbook' && rad >= 4) {
+      ctx.beginPath(); ctx.arc(x, y, rad, 0, TAU);
+      ctx.fillStyle = colors.bg; ctx.fill();
+      ctx.strokeStyle = fill; ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, y, Math.max(1.8, rad * .5), 0, TAU);
+      ctx.fillStyle = fill; ctx.fill();
     } else {
-      ctx.fillStyle = fill; ctx.fillRect(x0, y0, side, side);
-      if (n.kind === 'playbook' && side >= 8) { // framed double outline: a hairline notch of stage colour inside the silver
-        ctx.strokeStyle = colors.bg; ctx.strokeRect(x0 + 2.5, y0 + 2.5, side - 5, side - 5);
-      }
+      ctx.beginPath(); ctx.arc(x, y, rad, 0, TAU);
+      ctx.fillStyle = fill; ctx.fill();
     }
     if (n.status === 'stale' || n.status === 'drifted') {
-      const m = Math.max(3, Math.round(side * .32));
-      ctx.fillStyle = colors.bg; ctx.fillRect(x0 + side - m + 1 - 1, y0 - 2 - 1, m + 2, m + 2);
-      ctx.fillStyle = n.status === 'drifted' ? colors.bad : colors.warn; ctx.fillRect(x0 + side - m + 1, y0 - 2, m, m);
+      const mr = Math.max(2, rad * .36), mx = x + rad * .72, my = y - rad * .72;
+      ctx.beginPath(); ctx.arc(mx, my, mr + 1, 0, TAU);
+      ctx.fillStyle = colors.bg; ctx.fill();
+      ctx.beginPath(); ctx.arc(mx, my, mr, 0, TAU);
+      ctx.fillStyle = n.status === 'drifted' ? colors.bad : colors.warn; ctx.fill();
     }
   }
 
