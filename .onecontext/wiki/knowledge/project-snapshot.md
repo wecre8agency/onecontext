@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-15T15:28:26.901Z"
+updated_at: "2026-12-15T15:29:26.912Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,7 +35,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `e9b3680c95` (6 uncommitted changes when captured)
+- **Branch:** `main` at `6076047a27`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
 - **Package:** `@wecre8agency/onecontext` v0.4.12 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=22.5.0
@@ -79,6 +79,8 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- 6076047 2026-12-15 Update project memory snapshot
+- 7c07991 2026-12-15 Release 0.4.12
 - e9b3680 2026-12-15 Update project memory snapshot
 - 00ee1d0 2026-12-15 Redesign the nav bar as an Obsidian-style ribbon
 - 3a23063 2026-12-15 Update project memory snapshot
@@ -89,7 +91,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - e2acb6c 2026-12-15 Release 0.4.11
 - a32320c 2026-12-15 Update project memory snapshot
 - 27a721a 2026-12-15 Replace badge icons with Obsidian-style line icons
-- 58a7337 2026-12-15 Update project memory snapshot
-- fee0240 2026-12-15 Make the graph UI dark mode look like Obsidian
 
-<!-- onecontext:repo-head e9b3680c95164cdc6329c5906d133461a7c3c5f6 -->
+<!-- onecontext:repo-head 6076047a2794e5987226ab93f9196a863bc8fb48 -->
