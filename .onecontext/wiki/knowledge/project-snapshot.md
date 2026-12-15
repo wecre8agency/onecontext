@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-15T15:05:26.413Z"
+updated_at: "2026-12-15T15:09:25.055Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,7 +35,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `58a733711a`
+- **Branch:** `main` at `a32320ceba`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
 - **Package:** `@wecre8agency/onecontext` v0.4.10 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=22.5.0
@@ -79,6 +79,8 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- a32320c 2026-12-15 Update project memory snapshot
+- 27a721a 2026-12-15 Replace badge icons with Obsidian-style line icons
 - 58a7337 2026-12-15 Update project memory snapshot
 - fee0240 2026-12-15 Make the graph UI dark mode look like Obsidian
 - 055457b 2026-12-15 Launch kit: 5 PH gallery slides, /launch/ kit page, live SMTP waitlist API, MIT LICENSE, and BENCHMARKS.md
@@ -89,7 +91,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - e1afbd5 2026-12-15 Website: enable trailingSlash in vercel.json so /docs/ and /pricing/ resolve cleanly
 - 289d39d 2026-12-15 Website: monochrome spiral/wavy real-vault graph with real CLI logos + separate /pricing page
 - 8d57f3c 2026-12-15 Update project memory snapshot
-- bb37557 2026-12-15 Update project memory snapshot
-- da06d35 2026-12-15 Update project memory snapshot
 
-<!-- onecontext:repo-head 58a733711ae3992d3b616ba58800679fd4376535 -->
+<!-- onecontext:repo-head a32320cebaaec5cfb6b6041e42b574dded28b7a3 -->
