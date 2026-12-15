@@ -12,7 +12,7 @@ import { cmdInstall as runInstall, cmdUninstall as runUninstall } from './instal
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(HERE, '..', '..');
 const DEFAULT_PORT = 41973;
-const VERSION = '0.4.0';
+const VERSION = '0.4.2';
 
 const home = () => path.resolve(process.env.ONECONTEXT_HOME || path.join(os.homedir(), '.onecontext'));
 const personalDir = () => path.join(home(), 'personal');
@@ -82,7 +82,7 @@ const HELP = `onecontext ${VERSION} - local context, playbooks and token firewal
 
 Usage: onecontext <command> [options]
 
-  install [--dry-run] [--no-daemon] [--project dir] [--only claude,codex,cursor,opencode]
+  install [--dry-run] [--no-daemon] [--project dir] [--only claude,codex,cursor,opencode,gemini,hermes]
                                    One command: init vaults, start daemon, auto-wire every detected LLM harness
   uninstall [--dry-run] [--only ..]  Remove only OneContext entries from those harnesses (vaults untouched)
   mcp                              Run the local stdio MCP server (recall/read/teach/lint tools)
@@ -149,7 +149,7 @@ async function cmdInit(args, { out }) {
   out(`  starter pages  : ${r.seeded} created, ${r.indexed} indexed`);
   out('');
   out('Next:');
-  out('  onecontext install             # auto-wire Claude Code, Codex, Cursor and OpenCode');
+  out('  onecontext install             # auto-wire Claude Code, Codex, Cursor, OpenCode, Gemini CLI and Hermes');
   return 0;
 }
 

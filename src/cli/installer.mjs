@@ -1,26 +1,51 @@
 // OneContext universal auto-installer. One command wires every installed LLM harness
-// (Claude Code, Codex, Cursor, OpenCode) to the local vaults. Idempotent, reversible,
-// never overwrites user config: only OneContext-tagged entries are ever added or removed.
+// (Claude Code, Codex, Cursor, OpenCode, Gemini CLI, Hermes) to the local vaults. Idempotent,
+// reversible, never overwrites user config: only OneContext-tagged entries are ever added or removed.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 
-export const TARGETS = ['claude', 'codex', 'cursor', 'opencode'];
+export const TARGETS = ['claude', 'codex', 'cursor', 'opencode', 'gemini', 'hermes'];
 const TAG = 'ONECONTEXT_MANAGED=1';
 const TOML_START = '# onecontext:start';
 const TOML_END = '# onecontext:end';
+const YAML_START = TOML_START;
+const YAML_END = TOML_END;
 const MD_START = '<!-- onecontext:start -->';
 const MD_END = '<!-- onecontext:end -->';
 const RULE_MARK = '<!-- onecontext:managed -->';
 
+// Claude Code and Codex can each run from more than one config dir: the default one plus the dir
+// in $CLAUDE_CONFIG_DIR / $CODEX_HOME (e.g. an Orca profile). Every dir in use gets wired.
+const MULTI = {
+  claude: { override: 'ONECONTEXT_CLAUDE_DIR', base: '.claude', env: 'CLAUDE_CONFIG_DIR' },
+  codex: { override: 'ONECONTEXT_CODEX_DIR', base: '.codex', env: 'CODEX_HOME' },
+};
+function configDirs(t) {
+  const m = MULTI[t];
+  if (!m) return [dirFor[t]()];
+  if (process.env[m.override]) return [path.resolve(process.env[m.override])];
+  const dirs = [path.join(os.homedir(), m.base)];
+  if (process.env[m.env]) dirs.push(process.env[m.env]);
+  return [...new Set(dirs.map((d) => path.resolve(d)))];
+}
+/** Existing config dirs of `t` (the default one when none exists yet, for --only). */
+function presentDirs(t) {
+  const all = configDirs(t);
+  const dirs = all.filter((d) => fs.existsSync(d));
+  return dirs.length ? dirs : [all[0]];
+}
 const dirFor = {
-  claude: () => path.resolve(process.env.ONECONTEXT_CLAUDE_DIR || process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude')),
-  codex: () => path.resolve(process.env.ONECONTEXT_CODEX_DIR || path.join(os.homedir(), '.codex')),
+  claude: () => configDirs('claude')[0],
+  codex: () => configDirs('codex')[0],
   cursor: () => path.resolve(process.env.ONECONTEXT_CURSOR_DIR || path.join(os.homedir(), '.cursor')),
   opencode: () => path.resolve(process.env.ONECONTEXT_OPENCODE_DIR || path.join(os.homedir(), '.config', 'opencode')),
+  gemini: () => path.resolve(process.env.ONECONTEXT_GEMINI_DIR || path.join(os.homedir(), '.gemini')),
+  hermes: () => path.resolve(process.env.ONECONTEXT_HERMES_DIR || process.env.HERMES_HOME || path.join(os.homedir(), '.hermes')),
 };
+const detected = (t) => configDirs(t).some((d) => fs.existsSync(d));
 
 // ------------------------------------------------------------------ fs helpers
 function writeAtomic(file, data) {
@@ -35,9 +60,11 @@ function readJson(file) {
   try { const v = JSON.parse(raw); if (!v || typeof v !== 'object' || Array.isArray(v)) throw new Error('not an object'); return v; }
   catch (e) { throw new Error(`${file} is not valid JSON (${e.message}); left untouched`); }
 }
+function backupOnce(file) {
+  if (fs.existsSync(file) && !fs.existsSync(file + '.onecontext.bak')) fs.copyFileSync(file, file + '.onecontext.bak');
+}
 function writeJson(file, obj) {
-  const had = fs.existsSync(file);
-  if (had && !fs.existsSync(file + '.onecontext.bak')) fs.copyFileSync(file, file + '.onecontext.bak');
+  backupOnce(file);
   writeAtomic(file, JSON.stringify(obj, null, 2) + '\n');
 }
 /** Replace (or append) a marker-delimited block. Returns new text. */
@@ -54,13 +81,178 @@ function stripBlock(src, start, end) {
   const out = src.replace(re, '\n\n').replace(/^\n+/, '').replace(/\n{3,}/g, '\n\n').replace(/\s+$/, '');
   return out ? out + '\n' : '';
 }
+/** Strip a Markdown block from `file`; deletes the file when nothing else is left. Returns a note or null. */
+function stripMdFile(file, dry) {
+  const src = readText(file);
+  if (src === null) return null;
+  const out = stripBlock(src, MD_START, MD_END);
+  if (out === null) return null;
+  if (!dry) { if (out.trim()) writeAtomic(file, out); else fs.rmSync(file, { force: true }); }
+  return `removed OneContext block from ${file}`;
+}
 function esc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
 const tomlStr = (s) => JSON.stringify(String(s));
 
-// ------------------------------------------------------------------ per-harness
+// ------------------------------------------------------------------ JSONC: comment-preserving edits
+// OpenCode (opencode.jsonc) and Gemini CLI (settings.json) accept comments and trailing commas,
+// so their files are edited in place: only the OneContext member's text changes, nothing else.
+function jsSkip(t, i) {
+  for (;;) {
+    while (i < t.length && /\s/.test(t[i])) i++;
+    if (t.startsWith('//', i)) { const n = t.indexOf('\n', i); i = n < 0 ? t.length : n + 1; continue; }
+    if (t.startsWith('/*', i)) { const n = t.indexOf('*/', i + 2); i = n < 0 ? t.length : n + 2; continue; }
+    return i;
+  }
+}
+function jsStringEnd(t, i) {
+  for (i++; i < t.length; i++) { if (t[i] === '\\') i++; else if (t[i] === '"') return i + 1; }
+  throw new Error('unterminated string');
+}
+function jsValueEnd(t, i) {
+  if (t[i] === '"') return jsStringEnd(t, i);
+  if (t[i] === '{' || t[i] === '[') {
+    let depth = 0;
+    while (i < t.length) {
+      if (t[i] === '"') { i = jsStringEnd(t, i); continue; }
+      if (t.startsWith('//', i) || t.startsWith('/*', i)) { i = jsSkip(t, i); continue; }
+      if (t[i] === '{' || t[i] === '[') depth++;
+      else if ((t[i] === '}' || t[i] === ']') && --depth === 0) return i + 1;
+      i++;
+    }
+    throw new Error('unbalanced brackets');
+  }
+  while (i < t.length && !/[\s,}\]/]/.test(t[i])) i++;
+  return i;
+}
+/** Members of the object whose `{` is at `open`: [{ key, keyStart, valueStart, valueEnd }]. */
+function jsMembers(t, open) {
+  const list = [];
+  let i = open + 1;
+  for (;;) {
+    i = jsSkip(t, i);
+    if (i >= t.length) throw new Error('unterminated object');
+    if (t[i] === '}') return list;
+    if (t[i] === ',') { i++; continue; }
+    if (t[i] !== '"') throw new Error(`unexpected "${t[i]}"`);
+    const keyStart = i, keyEnd = jsStringEnd(t, i);
+    i = jsSkip(t, keyEnd);
+    if (t[i] !== ':') throw new Error('expected ":"');
+    const valueStart = jsSkip(t, i + 1);
+    const valueEnd = jsValueEnd(t, valueStart);
+    list.push({ key: JSON.parse(t.slice(keyStart, keyEnd)), keyStart, valueStart, valueEnd });
+    i = valueEnd;
+  }
+}
+/** JSONC text to plain JSON text (comments and trailing commas removed, strings untouched). */
+export function stripJsonc(t) {
+  let out = '';
+  for (let i = 0; i < t.length;) {
+    if (t[i] === '"') { const e = jsStringEnd(t, i); out += t.slice(i, e); i = e; continue; }
+    if (t.startsWith('//', i) || t.startsWith('/*', i)) { const e = jsSkip(t, i); out += ' '; i = e; continue; }
+    if (t[i] === ',') { const n = jsSkip(t, i + 1); if (t[n] === '}' || t[n] === ']') { i++; continue; } }
+    out += t[i++];
+  }
+  return out;
+}
+function parseJsonc(t, file) {
+  try { const v = JSON.parse(stripJsonc(t)); if (!v || typeof v !== 'object' || Array.isArray(v)) throw new Error('not an object'); return v; }
+  catch (e) { throw new Error(`${file} is not valid JSON/JSONC (${e.message}); left untouched`); }
+}
+function jsIndent(t) { return /\n([ \t]+)"/.exec(t)?.[1] || '  '; }
+const reindent = (json, ind) => json.split('\n').map((l, i) => (i ? ind + l : l)).join('\n');
+function insertFirstMember(t, open, hasMembers, body, ind) {
+  return t.slice(0, open + 1) + `\n${ind}${body}${hasMembers ? ',' : ''}` + t.slice(open + 1);
+}
+/** Set t[outer][inner] = value, keeping every other byte of the file. Verified by re-parsing. */
+export function jsoncSet(t, outer, inner, value, file = 'file') {
+  if (!t.trim()) t = '{}\n';
+  parseJsonc(t, file);
+  const root = jsSkip(t, 0);
+  if (t[root] !== '{') throw new Error(`${file}: top level is not an object; left untouched`);
+  const ind = jsIndent(t);
+  const rootMembers = jsMembers(t, root);
+  const o = rootMembers.find((m) => m.key === outer);
+  let out;
+  if (!o) {
+    const body = `${JSON.stringify(outer)}: ${reindent(JSON.stringify({ [inner]: value }, null, ind), ind)}`;
+    out = insertFirstMember(t, root, rootMembers.length > 0, body, ind);
+    if (!rootMembers.length && !/\n\s*}\s*$/.test(out)) out = out.replace(/}\s*$/, '\n}\n');
+  } else {
+    if (t[o.valueStart] !== '{') throw new Error(`${file}: "${outer}" is not an object; left untouched`);
+    const innerMembers = jsMembers(t, o.valueStart);
+    const m = innerMembers.find((x) => x.key === inner);
+    const val = reindent(JSON.stringify(value, null, ind), ind + ind);
+    out = m ? t.slice(0, m.valueStart) + val + t.slice(m.valueEnd)
+      : insertFirstMember(t, o.valueStart, innerMembers.length > 0, `${JSON.stringify(inner)}: ${val}`, ind + ind);
+  }
+  const check = parseJsonc(out, file);
+  if (JSON.stringify(check[outer]?.[inner]) !== JSON.stringify(value)) throw new Error(`${file}: edit could not be verified; left untouched`);
+  return out;
+}
+function jsDeleteMember(t, open, key) {
+  const list = jsMembers(t, open);
+  const idx = list.findIndex((m) => m.key === key);
+  if (idx < 0) return null;
+  const m = list[idx];
+  const lineStart = t.lastIndexOf('\n', m.keyStart - 1) + 1;
+  const start = /^[ \t]*$/.test(t.slice(lineStart, m.keyStart)) ? lineStart : m.keyStart;
+  const j = jsSkip(t, m.valueEnd);
+  if (t[j] === ',') { // not the last member: drop "key: value," plus the rest of its line
+    let end = j + 1;
+    while (end < t.length && /[ \t]/.test(t[end])) end++;
+    if (t[end] === '\n') end++;
+    return t.slice(0, start) + t.slice(end);
+  }
+  if (idx > 0) { // last member: drop the comma that precedes it
+    const comma = jsSkip(t, list[idx - 1].valueEnd);
+    if (t[comma] !== ',') throw new Error('expected ","');
+    return t.slice(0, comma) + t.slice(m.valueEnd);
+  }
+  const close = jsSkip(t, m.valueEnd); // only member
+  return t.slice(0, open + 1) + (/^\s*$/.test(t.slice(m.valueEnd, close)) ? '' : t.slice(m.valueEnd, close)) + t.slice(close);
+}
+/** Remove t[outer][inner] (and t[outer] when it is left empty). Returns new text, or null when absent. */
+export function jsoncDelete(t, outer, inner, file = 'file') {
+  const data = parseJsonc(t, file);
+  if (!data[outer] || typeof data[outer] !== 'object' || !(inner in data[outer])) return null;
+  const root = jsSkip(t, 0);
+  const o = jsMembers(t, root).find((m) => m.key === outer);
+  let out = jsDeleteMember(t, o.valueStart, inner);
+  const after = parseJsonc(out, file);
+  if (after[outer] && !Object.keys(after[outer]).length) out = jsDeleteMember(out, jsSkip(out, 0), outer);
+  const check = parseJsonc(out, file);
+  if (check[outer] && inner in check[outer]) throw new Error(`${file}: removal could not be verified; left untouched`);
+  return out;
+}
+
+// ------------------------------------------------------------------ shared pieces
 function mcpCommand(ctx) { return { command: 'node', args: [path.join(ctx.ROOT, 'bin', 'onecontext.mjs'), 'mcp'] }; }
 function mcpEnv() { return process.env.ONECONTEXT_HOME ? { ONECONTEXT_HOME: path.resolve(process.env.ONECONTEXT_HOME) } : null; }
+function recallDirective() {
+  return [
+    '## OneContext (local context)',
+    '- At task start, call MCP tool `onecontext_brief` with the user request: it returns intent, gaps, the matching micro-skill and a verify cue (advisory).',
+    '- Before any non-trivial task, call MCP tool `onecontext_recall` with the task (and `domain` if a website is involved); follow returned verified playbooks.',
+    '- When a task needs a specialized skill (the brief shows `suggest_skill`, or e.g. react, pdf, playwright), call `onecontext_skill_attach` with the topic.',
+    '- When the user teaches a repeatable flow or fix, call `onecontext_teach` once. Never include secrets or OTPs.',
+  ].join('\n');
+}
+function isCliOnPath(name = 'onecontext') {
+  const dirs = String(process.env.PATH || '').split(path.delimiter).filter(Boolean);
+  const names = process.platform === 'win32' ? [name + '.cmd', name + '.exe', name] : [name];
+  for (const dir of dirs) {
+    for (const n of names) {
+      const candidate = path.join(dir, n);
+      try {
+        const st = fs.statSync(candidate);
+        if (st.isFile() && (process.platform === 'win32' || (st.mode & 0o111) !== 0)) return candidate;
+      } catch { /* missing */ }
+    }
+  }
+  return null;
+}
 
+// ------------------------------------------------------------------ hooks (Claude Code + Codex share one format)
 function claudeHooks(ctx) {
   const spec = JSON.parse(fs.readFileSync(path.join(ctx.ROOT, 'plugin', 'hooks', 'hooks.json'), 'utf8')).hooks;
   const out = {};
@@ -75,8 +267,20 @@ function claudeHooks(ctx) {
   }
   return out;
 }
+// Codex hook events that OneContext uses (Codex has no PostToolUseFailure). Codex names its tools
+// differently from Claude Code (shell, apply_patch, mcp__…), so tool hooks match every tool and
+// the hook scripts themselves decide whether a playbook is relevant.
+const CODEX_EVENTS = ['SessionStart', 'UserPromptSubmit', 'PreToolUse', 'PostToolUse', 'PreCompact', 'PostCompact', 'SessionEnd'];
+function codexHooks(ctx) {
+  const all = claudeHooks(ctx), out = {};
+  for (const event of CODEX_EVENTS) {
+    if (!all[event]) continue;
+    out[event] = all[event].map(({ matcher, ...g }) => (event === 'PreToolUse' || event === 'PostToolUse' || !matcher ? g : { matcher, ...g }));
+  }
+  return out;
+}
 const isOurs = (h) => typeof h?.command === 'string' && h.command.startsWith(TAG + ' ');
-function stripClaudeHooks(settings) {
+function stripTaggedHooks(settings) {
   let removed = 0;
   for (const [event, groups] of Object.entries(settings.hooks || {})) {
     if (!Array.isArray(groups)) continue;
@@ -90,15 +294,21 @@ function stripClaudeHooks(settings) {
   if (settings.hooks && !Object.keys(settings.hooks).length) delete settings.hooks;
   return removed;
 }
+/** Append ours after existing groups, so other tools' hooks keep their positions (Codex keys trust by position). */
+function mergeHooks(existing = {}, ours) {
+  const out = { ...existing };
+  for (const [event, groups] of Object.entries(ours)) out[event] = [...(Array.isArray(out[event]) ? out[event] : []), ...groups];
+  return out;
+}
 
-async function installClaude(ctx, o) {
-  const dir = dirFor.claude(), file = path.join(dir, 'settings.json');
+// ------------------------------------------------------------------ Claude Code
+async function wireClaudeDir(ctx, dir) {
+  const file = path.join(dir, 'settings.json');
   const settings = readJson(file);
   const pluginOn = Object.entries(settings.enabledPlugins || {}).some(([k, v]) => k.startsWith('onecontext@') && v);
   const notes = [];
-  if (o.dry) return { target: 'claude', notes: [`would register hooks + env.ONECONTEXT_ROOT in ${file}`, `would export verified playbooks to ${path.join(dir, 'skills')}`] };
-  stripClaudeHooks(settings);
-  if (pluginOn) notes.push('plugin onecontext@* already provides hooks; skipped duplicate hook registration');
+  stripTaggedHooks(settings);
+  if (pluginOn) notes.push(`plugin onecontext@* already provides hooks in ${dir}; skipped duplicate hook registration`);
   else settings.hooks = mergeHooks(settings.hooks, claudeHooks(ctx));
   settings.env = { ...(settings.env || {}), ONECONTEXT_ROOT: ctx.ROOT };
   writeJson(file, settings);
@@ -107,20 +317,28 @@ async function installClaude(ctx, o) {
   const wiki = await ctx.core('core/wiki.mjs');
   const skills = [];
   if (fs.existsSync(ctx.personalDir())) skills.push(...(wiki.exportPlaybooksToClaudeSkills(ctx.personalDir(), path.join(dir, 'skills')).exported || []));
-  notes.push(`${skills.length} playbook skill(s) exported`);
-  return { target: 'claude', notes, manifest: { skills } };
+  notes.push(`${skills.length} playbook skill(s) exported to ${path.join(dir, 'skills')}`);
+  return { notes, skills };
 }
-function mergeHooks(existing = {}, ours) {
-  const out = { ...existing };
-  for (const [event, groups] of Object.entries(ours)) out[event] = [...(Array.isArray(out[event]) ? out[event] : []), ...groups];
-  return out;
+async function installClaude(ctx, o) {
+  const dirs = presentDirs('claude');
+  if (o.dry) return { target: 'claude', notes: dirs.flatMap((d) => [`would register hooks + env.ONECONTEXT_ROOT in ${path.join(d, 'settings.json')}`, `would export verified playbooks to ${path.join(d, 'skills')}`]) };
+  const notes = [], skills = [], wired = [], errors = [];
+  for (const dir of dirs) {
+    try { const r = await wireClaudeDir(ctx, dir); notes.push(...r.notes); skills.push(...r.skills); wired.push(dir); }
+    catch (e) { errors.push(e); notes.push(`FAILED ${dir}: ${e.message}`); }
+  }
+  if (!wired.length) throw errors[0];
+  return { target: 'claude', status: errors.length ? 'partial' : undefined, notes, manifest: { dirs: wired, skills } };
 }
 function uninstallClaude(ctx, o) {
-  const dir = dirFor.claude(), file = path.join(dir, 'settings.json');
+  const dirs = [...new Set([...configDirs('claude'), ...(o.manifest?.claude?.dirs || [])])];
   const notes = [];
-  if (fs.existsSync(file)) {
+  for (const dir of dirs) {
+    const file = path.join(dir, 'settings.json');
+    if (!fs.existsSync(file)) continue;
     const settings = readJson(file);
-    const n = stripClaudeHooks(settings);
+    const n = stripTaggedHooks(settings);
     const hadEnv = settings.env?.ONECONTEXT_ROOT !== undefined;
     if (hadEnv) { delete settings.env.ONECONTEXT_ROOT; if (!Object.keys(settings.env).length) delete settings.env; }
     if (n || hadEnv) {
@@ -128,49 +346,76 @@ function uninstallClaude(ctx, o) {
       notes.push(`removed ${n} hook(s)${hadEnv ? ' + env.ONECONTEXT_ROOT' : ''} from ${file}`);
     }
   }
+  const roots = dirs.map((d) => path.join(d, 'skills') + path.sep);
   for (const f of o.manifest?.claude?.skills || []) {
-    if (!f.startsWith(path.join(dir, 'skills') + path.sep) || !fs.existsSync(f)) continue;
+    if (!roots.some((r) => f.startsWith(r)) || !fs.existsSync(f)) continue;
     if (!o.dry) { fs.rmSync(f, { force: true }); try { fs.rmdirSync(path.dirname(f)); } catch { /* not empty */ } }
     notes.push(`removed skill ${path.basename(path.dirname(f))}`);
   }
   return { target: 'claude', notes };
 }
 
-function installCodex(ctx, o) {
-  const dir = dirFor.codex(), cfg = path.join(dir, 'config.toml'), agents = path.join(dir, 'AGENTS.md');
-  if (o.dry) return { target: 'codex', notes: [`would add [mcp_servers.onecontext] to ${cfg}`, `would add auto-recall directive to ${agents}`] };
+// ------------------------------------------------------------------ Codex
+function wireCodexDir(ctx, dir) {
+  const cfg = path.join(dir, 'config.toml'), agents = path.join(dir, 'AGENTS.md'), hooksFile = path.join(dir, 'hooks.json');
   const notes = [];
   const { command, args } = mcpCommand(ctx), env = mcpEnv();
   const table = ['[mcp_servers.onecontext]', `command = ${tomlStr(command)}`, `args = [${args.map(tomlStr).join(', ')}]`];
   if (env) table.push(`env = { ${Object.entries(env).map(([k, v]) => `${k} = ${tomlStr(v)}`).join(', ')} }`);
+  // Hooks: the same automatic recall Claude Code gets (Codex reads hooks.json; hooks are on by default).
+  // Read first so an invalid hooks.json aborts before anything in this dir is written.
+  const hooks = readJson(hooksFile);
   const src = readText(cfg) ?? '';
   const outside = stripBlock(src, TOML_START, TOML_END) ?? src;
   if (/^\s*\[mcp_servers\.onecontext\]/m.test(outside)) notes.push(`${cfg} already defines [mcp_servers.onecontext] by hand; left as is`);
   else { writeAtomic(cfg, upsertBlock(src, TOML_START, TOML_END, table.join('\n'))); notes.push(`[mcp_servers.onecontext] in ${cfg}`); }
-  const directive = [
-    '## OneContext (local context)',
-    '- At task start, call MCP tool `onecontext_brief` with the user request: it returns intent, gaps, the matching micro-skill and a verify cue (advisory).',
-    '- Before any non-trivial task, call MCP tool `onecontext_recall` with the task (and `domain` if a website is involved); follow returned verified playbooks.',
-    '- When a task needs a specialized skill (the brief shows `suggest_skill`, or e.g. react, pdf, playwright), call `onecontext_skill_attach` with the topic.',
-    '- When the user teaches a repeatable flow or fix, call `onecontext_teach` once. Never include secrets or OTPs.',
-  ].join('\n');
-  writeAtomic(agents, upsertBlock(readText(agents) ?? '', MD_START, MD_END, directive));
+  stripTaggedHooks(hooks);
+  hooks.hooks = mergeHooks(hooks.hooks, codexHooks(ctx));
+  writeJson(hooksFile, hooks);
+  notes.push(`hooks in ${hooksFile}`);
+  writeAtomic(agents, upsertBlock(readText(agents) ?? '', MD_START, MD_END, recallDirective()));
   notes.push(`auto-recall directive in ${agents}`);
-  return { target: 'codex', notes };
+  return notes;
+}
+function installCodex(ctx, o) {
+  const dirs = presentDirs('codex');
+  if (o.dry) return { target: 'codex', notes: dirs.flatMap((d) => [`would add [mcp_servers.onecontext] to ${path.join(d, 'config.toml')}`, `would add OneContext hooks to ${path.join(d, 'hooks.json')}`, `would add auto-recall directive to ${path.join(d, 'AGENTS.md')}`]) };
+  const notes = [], wired = [], errors = [];
+  for (const dir of dirs) {
+    try { notes.push(...wireCodexDir(ctx, dir)); wired.push(dir); }
+    catch (e) { errors.push(e); notes.push(`FAILED ${dir}: ${e.message}`); }
+  }
+  if (!wired.length) throw errors[0];
+  return {
+    target: 'codex', status: errors.length ? 'partial' : undefined, notes, manifest: { dirs: wired },
+    next: 'Codex: open `/hooks` once and trust the OneContext hooks (Codex asks before running any new hook).',
+  };
 }
 function uninstallCodex(ctx, o) {
-  const dir = dirFor.codex(), notes = [];
-  for (const [file, start, end] of [[path.join(dir, 'config.toml'), TOML_START, TOML_END], [path.join(dir, 'AGENTS.md'), MD_START, MD_END]]) {
-    const src = readText(file);
-    if (src === null) continue;
-    const out = stripBlock(src, start, end);
-    if (out === null) continue;
-    if (!o.dry) { if (out.trim()) writeAtomic(file, out); else fs.rmSync(file, { force: true }); }
-    notes.push(`removed OneContext block from ${file}`);
+  const notes = [];
+  for (const dir of [...new Set([...configDirs('codex'), ...(o.manifest?.codex?.dirs || [])])]) {
+    const cfg = path.join(dir, 'config.toml'), src = readText(cfg);
+    const out = src === null ? null : stripBlock(src, TOML_START, TOML_END);
+    if (out !== null) {
+      if (!o.dry) { if (out.trim()) writeAtomic(cfg, out); else fs.rmSync(cfg, { force: true }); }
+      notes.push(`removed OneContext block from ${cfg}`);
+    }
+    const hooksFile = path.join(dir, 'hooks.json');
+    if (fs.existsSync(hooksFile)) {
+      const hooks = readJson(hooksFile);
+      const n = stripTaggedHooks(hooks);
+      if (n) {
+        if (!o.dry) { if (Object.keys(hooks).length) writeJson(hooksFile, hooks); else fs.rmSync(hooksFile, { force: true }); }
+        notes.push(`removed ${n} hook(s) from ${hooksFile}`);
+      }
+    }
+    const md = stripMdFile(path.join(dir, 'AGENTS.md'), o.dry);
+    if (md) notes.push(md);
   }
   return { target: 'codex', notes };
 }
 
+// ------------------------------------------------------------------ Cursor
 function cursorRule(ctx) {
   return `---\ndescription: OneContext local context and playbooks\nalwaysApply: true\n---\n${RULE_MARK}\n` +
     'At task start, call the `onecontext_brief` MCP tool with the user request for intent, gaps, the matching micro-skill and a verify cue (advisory).\n' +
@@ -178,10 +423,23 @@ function cursorRule(ctx) {
     'When a task needs a specialized skill (the brief shows `suggest_skill`), call the `onecontext_skill_attach` MCP tool with the topic.\n' +
     'When the user teaches a repeatable flow or fix, call `onecontext_teach` once. Never include secrets or OTPs.\n';
 }
+/** The Cursor CLI loads a server only after it is approved for the folder it runs in. Approve ours for home + this project. */
+function approveCursorCli(projectDir) {
+  // Only for the real ~/.cursor that cursor-agent reads (never in isolated runs with redirected dirs).
+  if (process.env.ONECONTEXT_CURSOR_DIR || process.env.ONECONTEXT_HOME || process.env.ONECONTEXT_NO_EXTERNAL === '1') return [];
+  const bin = isCliOnPath('cursor-agent');
+  if (!bin) return [];
+  const notes = [];
+  for (const cwd of [...new Set([os.homedir(), projectDir].map((p) => path.resolve(p)))].filter((p) => fs.existsSync(p))) {
+    const r = spawnSync(bin, ['mcp', 'enable', 'onecontext'], { cwd, encoding: 'utf8', timeout: 20000 });
+    notes.push(r.status === 0 ? `Cursor CLI approved onecontext in ${cwd}` : `Cursor CLI approval in ${cwd} failed (run: cursor-agent mcp enable onecontext)`);
+  }
+  return notes;
+}
 function installCursor(ctx, o) {
   const dir = dirFor.cursor(), file = path.join(dir, 'mcp.json');
   const rule = path.join(o.projectDir, '.cursor', 'rules', 'onecontext.mdc');
-  const projectOk = fs.existsSync(o.projectDir);
+  const projectOk = fs.existsSync(o.projectDir) && path.resolve(o.projectDir) !== os.homedir();
   if (o.dry) return { target: 'cursor', notes: [`would merge mcpServers.onecontext into ${file}`, ...(projectOk ? [`would write ${rule}`] : [])] };
   const cfg = readJson(file);
   const entry = { ...mcpCommand(ctx), ...(mcpEnv() ? { env: mcpEnv() } : {}) };
@@ -193,7 +451,8 @@ function installCursor(ctx, o) {
     if (existing === null || existing.includes(RULE_MARK)) { writeAtomic(rule, cursorRule(ctx)); notes.push(`project rule ${rule}`); }
     else notes.push(`${rule} exists and is not OneContext's; left as is`);
   }
-  return { target: 'cursor', notes };
+  notes.push(...approveCursorCli(o.projectDir));
+  return { target: 'cursor', notes, next: 'Cursor CLI: in other folders, approve `onecontext` once when it asks (or run `cursor-agent mcp enable onecontext` there).' };
 }
 function uninstallCursor(ctx, o) {
   const dir = dirFor.cursor(), file = path.join(dir, 'mcp.json'), notes = [];
@@ -214,33 +473,135 @@ function uninstallCursor(ctx, o) {
   return { target: 'cursor', notes };
 }
 
+// ------------------------------------------------------------------ OpenCode
+function opencodeFile() {
+  const dir = dirFor.opencode(), json = path.join(dir, 'opencode.json'), jsonc = path.join(dir, 'opencode.jsonc');
+  return !fs.existsSync(json) && fs.existsSync(jsonc) ? jsonc : json;
+}
 function installOpencode(ctx, o) {
-  const dir = dirFor.opencode(), file = path.join(dir, 'opencode.json');
-  if (o.dry) return { target: 'opencode', notes: [`would merge mcp.onecontext into ${file}`] };
-  if (!fs.existsSync(file) && fs.existsSync(path.join(dir, 'opencode.jsonc'))) {
-    const { command, args } = mcpCommand(ctx);
-    return { target: 'opencode', status: 'manual', notes: [`${path.join(dir, 'opencode.jsonc')} uses JSONC; left untouched. Add mcp.onecontext: ${JSON.stringify({ type: 'local', command: [command, ...args], enabled: true })}`] };
-  }
-  const cfg = readJson(file);
+  const file = opencodeFile(), agents = path.join(dirFor.opencode(), 'AGENTS.md');
+  if (o.dry) return { target: 'opencode', notes: [`would merge mcp.onecontext into ${file}`, `would add auto-recall directive to ${agents}`] };
   const { command, args } = mcpCommand(ctx);
-  if (!fs.existsSync(file)) cfg.$schema = 'https://opencode.ai/config.json';
-  cfg.mcp = { ...(cfg.mcp || {}), onecontext: { type: 'local', command: [command, ...args], enabled: true, ...(mcpEnv() ? { environment: mcpEnv() } : {}) } };
-  writeJson(file, cfg);
-  return { target: 'opencode', notes: [`mcp.onecontext in ${file}`] };
+  const entry = { type: 'local', command: [command, ...args], enabled: true, ...(mcpEnv() ? { environment: mcpEnv() } : {}) };
+  if (file.endsWith('.jsonc')) {
+    const out = jsoncSet(readText(file), 'mcp', 'onecontext', entry, file);
+    backupOnce(file);
+    writeAtomic(file, out);
+  } else {
+    const cfg = readJson(file);
+    if (!fs.existsSync(file)) cfg.$schema = 'https://opencode.ai/config.json';
+    cfg.mcp = { ...(cfg.mcp || {}), onecontext: entry };
+    writeJson(file, cfg);
+  }
+  writeAtomic(agents, upsertBlock(readText(agents) ?? '', MD_START, MD_END, recallDirective()));
+  return { target: 'opencode', notes: [`mcp.onecontext in ${file}`, `auto-recall directive in ${agents}`] };
 }
 function uninstallOpencode(ctx, o) {
-  const file = path.join(dirFor.opencode(), 'opencode.json');
-  if (!fs.existsSync(file)) return { target: 'opencode', notes: [] };
-  const cfg = readJson(file);
-  if (!cfg.mcp || !('onecontext' in cfg.mcp)) return { target: 'opencode', notes: [] };
-  delete cfg.mcp.onecontext;
-  if (!Object.keys(cfg.mcp).length) delete cfg.mcp;
-  if (!o.dry) writeJson(file, cfg);
-  return { target: 'opencode', notes: [`removed mcp.onecontext from ${file}`] };
+  const notes = [];
+  const dir = dirFor.opencode();
+  for (const file of [path.join(dir, 'opencode.json'), path.join(dir, 'opencode.jsonc')]) {
+    const src = readText(file);
+    if (src === null) continue;
+    if (file.endsWith('.jsonc')) {
+      const out = jsoncDelete(src, 'mcp', 'onecontext', file);
+      if (out === null) continue;
+      if (!o.dry) writeAtomic(file, out);
+    } else {
+      const cfg = readJson(file);
+      if (!cfg.mcp || !('onecontext' in cfg.mcp)) continue;
+      delete cfg.mcp.onecontext;
+      if (!Object.keys(cfg.mcp).length) delete cfg.mcp;
+      if (!o.dry) writeJson(file, cfg);
+    }
+    notes.push(`removed mcp.onecontext from ${file}`);
+  }
+  const md = stripMdFile(path.join(dir, 'AGENTS.md'), o.dry);
+  if (md) notes.push(md);
+  return { target: 'opencode', notes };
 }
 
-const INSTALL = { claude: installClaude, codex: installCodex, cursor: installCursor, opencode: installOpencode };
-const UNINSTALL = { claude: uninstallClaude, codex: uninstallCodex, cursor: uninstallCursor, opencode: uninstallOpencode };
+// ------------------------------------------------------------------ Gemini CLI
+function installGemini(ctx, o) {
+  const dir = dirFor.gemini(), file = path.join(dir, 'settings.json'), md = path.join(dir, 'GEMINI.md');
+  if (o.dry) return { target: 'gemini', notes: [`would merge mcpServers.onecontext into ${file}`, `would add auto-recall directive to ${md}`] };
+  const entry = { ...mcpCommand(ctx), ...(mcpEnv() ? { env: mcpEnv() } : {}) };
+  const out = jsoncSet(readText(file) ?? '', 'mcpServers', 'onecontext', entry, file);
+  backupOnce(file);
+  writeAtomic(file, out);
+  writeAtomic(md, upsertBlock(readText(md) ?? '', MD_START, MD_END, recallDirective()));
+  return { target: 'gemini', notes: [`mcpServers.onecontext in ${file}`, `auto-recall directive in ${md}`] };
+}
+function uninstallGemini(ctx, o) {
+  const dir = dirFor.gemini(), file = path.join(dir, 'settings.json'), notes = [];
+  const src = readText(file);
+  const out = src === null ? null : jsoncDelete(src, 'mcpServers', 'onecontext', file);
+  if (out !== null) {
+    if (!o.dry) { if (Object.keys(parseJsonc(out, file)).length) writeAtomic(file, out); else fs.rmSync(file, { force: true }); }
+    notes.push(`removed mcpServers.onecontext from ${file}`);
+  }
+  const md = stripMdFile(path.join(dir, 'GEMINI.md'), o.dry);
+  if (md) notes.push(md);
+  return { target: 'gemini', notes };
+}
+
+// ------------------------------------------------------------------ Hermes (config.yaml, line-based edit between markers)
+function stripYamlLines(lines) {
+  const out = [...lines];
+  for (;;) {
+    const i = out.findIndex((l) => l.trim() === YAML_START);
+    if (i < 0) return out;
+    const j = out.findIndex((l, k) => k > i && l.trim() === YAML_END);
+    out.splice(i, (j < 0 ? out.length : j + 1) - i);
+  }
+}
+function hermesEntry(ctx, ind) {
+  const { command, args } = mcpCommand(ctx), env = mcpEnv(), q = (s) => JSON.stringify(String(s));
+  const lines = [`${ind}onecontext:`, `${ind}  command: ${q(command)}`, `${ind}  args:`, ...args.map((a) => `${ind}    - ${q(a)}`)];
+  if (env) { lines.push(`${ind}  env:`); for (const [k, v] of Object.entries(env)) lines.push(`${ind}    ${k}: ${q(v)}`); }
+  lines.push(`${ind}  enabled: true`);
+  return lines;
+}
+function installHermes(ctx, o) {
+  const file = path.join(dirFor.hermes(), 'config.yaml');
+  if (o.dry) return { target: 'hermes', notes: [`would add mcp_servers.onecontext to ${file}`] };
+  const src = readText(file) ?? '';
+  const lines = stripYamlLines(src.split('\n'));
+  const key = lines.findIndex((l) => /^mcp_servers:\s*(#.*)?$/.test(l));
+  if (key < 0 && lines.some((l) => /^mcp_servers:/.test(l))) {
+    return { target: 'hermes', status: 'manual', notes: [`${file} writes mcp_servers inline; left untouched. Add under it: onecontext: { command: node, args: [${mcpCommand(ctx).args.join(', ')}] }`] };
+  }
+  if (key >= 0) {
+    const isContent = (l) => l.trim() && !l.trim().startsWith('#');
+    const firstChild = lines.findIndex((l, k) => k > key && isContent(l));
+    const ind = firstChild > 0 ? (/^([ \t]+)\S/.exec(lines[firstChild])?.[1] || '  ') : '  ';
+    let end = lines.findIndex((l, k) => k > key && isContent(l) && /^\S/.test(l));
+    if (end < 0) end = lines.length;
+    if (lines.slice(key + 1, end).some((l) => l.startsWith(`${ind}onecontext:`))) {
+      return { target: 'hermes', notes: [`${file} already defines mcp_servers.onecontext by hand; left as is`] };
+    }
+    lines.splice(key + 1, 0, `${ind}${YAML_START}`, ...hermesEntry(ctx, ind), `${ind}${YAML_END}`);
+  } else {
+    while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+    if (lines.length) lines.push('');
+    lines.push(YAML_START, 'mcp_servers:', ...hermesEntry(ctx, '  '), YAML_END, '');
+  }
+  backupOnce(file);
+  writeAtomic(file, lines.join('\n'));
+  return { target: 'hermes', notes: [`mcp_servers.onecontext in ${file}`] };
+}
+function uninstallHermes(ctx, o) {
+  const file = path.join(dirFor.hermes(), 'config.yaml');
+  const src = readText(file);
+  if (src === null) return { target: 'hermes', notes: [] };
+  const lines = src.split('\n'), out = stripYamlLines(lines);
+  if (out.length === lines.length) return { target: 'hermes', notes: [] };
+  const text = out.join('\n');
+  if (!o.dry) { if (text.trim()) writeAtomic(file, text); else fs.rmSync(file, { force: true }); }
+  return { target: 'hermes', notes: [`removed mcp_servers.onecontext from ${file}`] };
+}
+
+const INSTALL = { claude: installClaude, codex: installCodex, cursor: installCursor, opencode: installOpencode, gemini: installGemini, hermes: installHermes };
+const UNINSTALL = { claude: uninstallClaude, codex: uninstallCodex, cursor: uninstallCursor, opencode: uninstallOpencode, gemini: uninstallGemini, hermes: uninstallHermes };
 
 // ------------------------------------------------------------------ commands
 function selected(args, io) {
@@ -251,20 +612,12 @@ function selected(args, io) {
 }
 const manifestFile = (ctx) => path.join(ctx.home(), 'install-manifest.json');
 function readManifest(ctx) { try { return JSON.parse(fs.readFileSync(manifestFile(ctx), 'utf8')); } catch { return {}; } }
-
-function isCliOnPath(name = 'onecontext') {
-  const dirs = String(process.env.PATH || '').split(path.delimiter).filter(Boolean);
-  const names = process.platform === 'win32' ? [name + '.cmd', name + '.exe', name] : [name];
-  for (const dir of dirs) {
-    for (const n of names) {
-      const candidate = path.join(dir, n);
-      try {
-        const st = fs.statSync(candidate);
-        if (st.isFile() && (process.platform === 'win32' || (st.mode & 0o111) !== 0)) return candidate;
-      } catch { /* missing */ }
-    }
-  }
-  return null;
+/** Union list fields so a later install from another shell (other CLAUDE_CONFIG_DIR) never forgets earlier ones. */
+function mergeManifest(prev, next) {
+  if (!prev || typeof prev !== 'object') return next;
+  const out = { ...prev, ...next };
+  for (const [k, v] of Object.entries(next)) if (Array.isArray(v) && Array.isArray(prev[k])) out[k] = [...new Set([...prev[k], ...v])];
+  return out;
 }
 
 function isNpxCacheRoot(root) {
@@ -282,12 +635,13 @@ function ensureGlobalCli(ctx, { dry, out }) {
     out(`  cli      : ready (${onPath})`);
     return { ctx, onPath: true };
   }
-  // Never run global npm install inside isolated test runs (ONECONTEXT_HOME set) or when explicitly opted out.
+  // Never run global npm install inside isolated test runs (ONECONTEXT_HOME set), from npm's own
+  // postinstall, or when explicitly opted out.
   if (process.env.ONECONTEXT_HOME || process.env.ONECONTEXT_NO_GLOBAL_INSTALL === '1') {
     return { ctx, onPath: !!onPath };
   }
   const npmBin = process.platform === 'win32' ? 'npm.cmd' : 'npm';
-  const inst = spawnSync(npmBin, ['install', '-g', '@wecre8agency/onecontext'], { encoding: 'utf8', timeout: 45000 });
+  const inst = spawnSync(npmBin, ['install', '-g', '@wecre8agency/onecontext'], { encoding: 'utf8', timeout: 45000, env: { ...process.env, ONECONTEXT_SKIP_POSTINSTALL: '1' } });
   if (inst.status === 0) {
     const rootRes = spawnSync(npmBin, ['root', '-g'], { encoding: 'utf8', timeout: 10000 });
     const gRoot = rootRes.status === 0 ? path.join(rootRes.stdout.trim(), '@wecre8agency', 'onecontext') : '';
@@ -340,18 +694,19 @@ export async function cmdInstall(args, io, ctx) {
   for (const t of TARGETS) {
     const explicit = only?.includes(t);
     if (only && !explicit) continue;
-    const dir = dirFor[t]();
-    if (!fs.existsSync(dir) && !explicit) { out(`  ${t.padEnd(8)} : not detected (${dir})`); continue; }
+    if (!detected(t) && !explicit) { out(`  ${t.padEnd(8)} : not detected (${configDirs(t).join(', ')})`); continue; }
     try {
       const r = await INSTALL[t](ctx, { dry, projectDir });
-      if (r.manifest) manifest[t] = r.manifest;
+      if (r.manifest) manifest[t] = mergeManifest(manifest[t], r.manifest);
       results.push(r);
       out(`  ${t.padEnd(8)} : ${dry ? 'plan' : (r.status || 'wired')}`);
       r.notes.forEach((n) => out(`             - ${n}`));
     } catch (e) { failed++; err(`  ${t.padEnd(8)} : FAILED ${e.message}`); }
   }
   if (!dry && Object.keys(manifest).length) { fs.mkdirSync(ctx.home(), { recursive: true }); writeAtomic(manifestFile(ctx), JSON.stringify(manifest, null, 2) + '\n'); }
-  out(results.length ? '\nDone. Restart your LLM tools once; they now recall your local context automatically.' : failed ? '\nNo harness was wired (see the errors above). Existing config was left untouched.' : '\nNo harness detected. Use --only claude,codex,cursor,opencode to force one.');
+  out(results.length ? '\nDone. Restart your LLM tools once; they now recall your local context automatically.' : failed ? '\nNo harness was wired (see the errors above). Existing config was left untouched.' : `\nNo harness detected. Use --only ${TARGETS.join(',')} to force one.`);
+  const next = dry ? [] : results.map((r) => r.next).filter(Boolean);
+  if (next.length) { out('One-time approvals:'); next.forEach((n) => out(`  - ${n}`)); }
   if (cliInfo.onPath) {
     out('Open graph : onecontext graph');
     out('Undo       : onecontext uninstall');

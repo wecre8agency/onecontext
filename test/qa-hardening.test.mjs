@@ -17,10 +17,11 @@ const BIN = path.join(ROOT, 'bin', 'onecontext.mjs');
 function mkEnv() {
   const base = fs.mkdtempSync(path.join(os.tmpdir(), 'one context qa-'));
   const d = (n) => { const p = path.join(base, n); fs.mkdirSync(p, { recursive: true }); return p; };
-  const dirs = { home: d('home'), project: d('my project'), claude: d('claude'), codex: d('codex'), cursor: d('cursor'), opencode: d('opencode') };
+  const dirs = { home: d('home'), project: d('my project'), claude: d('claude'), codex: d('codex'), cursor: d('cursor'), opencode: d('opencode'), gemini: d('gemini'), hermes: d('hermes') };
   const env = {
     ...process.env, ONECONTEXT_HOME: dirs.home, ONECONTEXT_PROJECT_DIR: dirs.project, ONECONTEXT_NO_AUTOSTART: '1', ONECONTEXT_PORT: '1',
     ONECONTEXT_CLAUDE_DIR: dirs.claude, ONECONTEXT_CODEX_DIR: dirs.codex, ONECONTEXT_CURSOR_DIR: dirs.cursor, ONECONTEXT_OPENCODE_DIR: dirs.opencode,
+    ONECONTEXT_GEMINI_DIR: dirs.gemini, ONECONTEXT_HERMES_DIR: dirs.hermes, ONECONTEXT_NO_EXTERNAL: '1',
   };
   delete env.CLAUDE_CONFIG_DIR;
   return { base, dirs, env, cleanup: () => fs.rmSync(base, { recursive: true, force: true }) };

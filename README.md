@@ -25,30 +25,36 @@ Everything lives **100% locally on your machine** as plain, Obsidian-compatible 
 ## Quick Start
 
 ```bash
-# Install globally + init vaults, start the 127.0.0.1 daemon, and auto-wire every LLM harness found
-npm i -g @wecre8agency/onecontext && onecontext install
+# Install globally: this alone connects every AI tool found on the machine
+npm i -g @wecre8agency/onecontext
 
 # Open your local Obsidian-inspired Knowledge Graph UI anytime
 onecontext graph
 ```
 
-`install` detects **Claude Code, Codex, Cursor and OpenCode** and wires each one to your local vaults. Existing settings, hooks, MCP servers and `AGENTS.md` content are preserved, re-running is idempotent, and every OneContext entry is tagged so it can be removed cleanly:
+A global install runs `onecontext install` for you (npm `postinstall`), so every new session in every connected tool uses OneContext from then on. It skips local/dependency installs, `npx`, CI and `sudo` installs; set `ONECONTEXT_SKIP_POSTINSTALL=1` to opt out, and run `onecontext install` yourself any time (after installing a new AI tool, or with `npm i -g --ignore-scripts`). npm hides script output, so the result is saved to `~/.onecontext/postinstall.log`. npm 11.20+ warns about install scripts not listed in `allowScripts`; if your npm blocks them, use `npm i -g --allow-scripts=@wecre8agency/onecontext @wecre8agency/onecontext` or just run `onecontext install` once.
 
-| Harness | What gets wired |
-| --- | --- |
-| Claude Code (`~/.claude`) | Hooks tagged `ONECONTEXT_MANAGED=1` in `settings.json`, `env.ONECONTEXT_ROOT`, verified playbooks exported as skills |
-| Codex (`~/.codex`) | `[mcp_servers.onecontext]` in `config.toml` + an auto-recall directive in `AGENTS.md` (both between `onecontext:start/end` markers) |
-| Cursor (`~/.cursor`) | `mcpServers.onecontext` in `mcp.json` + project `.cursor/rules/onecontext.mdc` (`alwaysApply: true`) |
-| OpenCode (`~/.config/opencode`) | `mcp.onecontext` in `opencode.json` |
+`install` detects **Claude Code, Codex, Cursor, OpenCode, Gemini CLI and Hermes** and wires each one to your local vaults. Existing settings, hooks, MCP servers, comments and `AGENTS.md` content are preserved, re-running is idempotent, and every OneContext entry is tagged so it can be removed cleanly:
+
+| Harness | What gets wired | Automatic? |
+| --- | --- | --- |
+| Claude Code (`~/.claude` and `$CLAUDE_CONFIG_DIR`, e.g. an Orca profile) | Hooks tagged `ONECONTEXT_MANAGED=1` in `settings.json`, `env.ONECONTEXT_ROOT`, verified playbooks exported as skills | Yes: hooks inject context before each prompt and tool call |
+| Codex (`~/.codex`) | Hooks appended to `hooks.json`, `[mcp_servers.onecontext]` in `config.toml`, an auto-recall directive in `AGENTS.md` | Yes, after you trust the hooks once in `/hooks` |
+| Cursor (`~/.cursor`) | `mcpServers.onecontext` in `mcp.json`, project `.cursor/rules/onecontext.mdc` (`alwaysApply: true`); the Cursor CLI is approved for your home folder and the project | Via MCP + always-on rule; the Cursor CLI asks once per new folder |
+| OpenCode (`~/.config/opencode`) | `mcp.onecontext` in `opencode.json` or `opencode.jsonc` (edited in place, comments kept) + a directive in the global `AGENTS.md` | Via MCP + global rule |
+| Gemini CLI (`~/.gemini`) | `mcpServers.onecontext` in `settings.json` (comments kept) + a directive in `GEMINI.md` | Via MCP + global context file |
+| Hermes (`~/.hermes`) | `mcp_servers.onecontext` in `config.yaml` (between `# onecontext:start/end` markers) | Via MCP |
 
 ```bash
-node ./bin/onecontext.mjs install --dry-run                 # preview, writes nothing
-node ./bin/onecontext.mjs install --only claude,codex       # just these harnesses
-node ./bin/onecontext.mjs install --no-daemon --project ~/code/app
-node ./bin/onecontext.mjs uninstall                         # removes only OneContext entries; vaults untouched
+onecontext install --dry-run                 # preview, writes nothing
+onecontext install --only claude,codex       # just these harnesses
+onecontext install --no-daemon --project ~/code/app
+onecontext uninstall                         # removes only OneContext entries; vaults untouched
 ```
 
-Config dirs can be redirected with `ONECONTEXT_CLAUDE_DIR`, `ONECONTEXT_CODEX_DIR`, `ONECONTEXT_CURSOR_DIR` and `ONECONTEXT_OPENCODE_DIR` (the test suite relies on this and never touches your real configs).
+Run `onecontext uninstall` **before** `npm uninstall -g @wecre8agency/onecontext`: npm no longer runs uninstall scripts, so the tools would keep pointing at the removed package.
+
+Config dirs can be redirected with `ONECONTEXT_CLAUDE_DIR`, `ONECONTEXT_CODEX_DIR`, `ONECONTEXT_CURSOR_DIR`, `ONECONTEXT_OPENCODE_DIR`, `ONECONTEXT_GEMINI_DIR` and `ONECONTEXT_HERMES_DIR` (the test suite relies on this and never touches your real configs).
 
 ### Local MCP server
 
@@ -70,7 +76,7 @@ claude --plugin-dir "$(pwd)/plugin"         # alternative: load only the Claude 
 ## CLI Commands
 
 ```bash
-onecontext install [--dry-run] [--no-daemon] [--project dir] [--only claude,codex,cursor,opencode]
+onecontext install [--dry-run] [--no-daemon] [--project dir] [--only claude,codex,cursor,opencode,gemini,hermes]
                                        # Init vaults, start daemon, auto-wire every detected LLM harness
 onecontext uninstall [--dry-run] [--only ..]   # Remove only OneContext entries (vaults untouched)
 onecontext mcp                         # Local stdio MCP server (recall / read / teach / lint)
