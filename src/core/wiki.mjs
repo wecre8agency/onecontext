@@ -38,9 +38,9 @@ export function ensureVault(vaultDir, meta = {}) {
   initial(vaultPath(vaultDir,'wiki/log.md'), '# Wiki log\n');
   if (scope === 'project') {
     const ignore = vaultPath(vaultDir,'.gitignore');
-    initial(ignore, 'raw/\n.onecontext-lock*\n');
+    initial(ignore, 'raw/\narchive/\n.onecontext-lock*\n');
     const existing = fs.readFileSync(ignore,'utf8');
-    const missing = ['raw/','.onecontext-lock*'].filter(rule=>!existing.split(/\r?\n/).includes(rule));
+    const missing = ['raw/','archive/','.onecontext-lock*'].filter(rule=>!existing.split(/\r?\n/).includes(rule));
     if (missing.length) fs.appendFileSync(ignore,'\n' + missing.join('\n') + '\n');
   }
 }

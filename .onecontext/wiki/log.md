@@ -1,0 +1,47 @@
+# Wiki log
+
+## [2026-12-15 07:08] create | Architecture overview
+
+## [2026-12-15 07:08] create | Development runbook
+
+## [2026-12-15 07:08] create | Decision log
+
+## [2026-12-15 07:34] create | Session workflow fc02e384-e940-43af-b9a5-8515ae414e68
+
+## [2026-12-15 07:34] create | Architecture notes fc02e384-e940-43af-b9a5-8515ae414e68
+
+## [2026-12-15 08:47] update | Session workflow fc02e384-e940-43af-b9a5-8515ae414e68
+
+## [2026-12-15 08:52] update | Session workflow fc02e384-e940-43af-b9a5-8515ae414e68
+
+## [2026-12-15 08:52] update | Architecture notes fc02e384-e940-43af-b9a5-8515ae414e68
+
+## [2026-12-15 08:54] create | Project snapshot | repo snapshot @ 08cdef91b6
+
+## [2026-12-15 09:02] update | Project snapshot | repo snapshot @ 90f4c1730a
+
+## [2026-12-15 09:09] archive | Architecture notes fc02e384-e940-43af-b9a5-8515ae414e68
+
+## [2026-12-15 09:09] archive | Session workflow fc02e384-e940-43af-b9a5-8515ae414e68
+
+## [2026-12-15 09:10] update | Project snapshot | repo snapshot @ 0366358982
+
+## [2026-12-15 09:20] update | Project snapshot | repo snapshot @ 2787fe9b38
+
+## [2026-12-15 09:22] create | OneContext local graph UI
+
+## [2026-12-15 09:22] update | Architecture overview | decision
+
+## [2026-12-15 09:22] update | Decision log | decision
+
+## [2026-12-15 09:22] create | Decisions: OneContext local graph UI
+
+## [2026-12-15 09:25] update | Project snapshot | repo snapshot @ 86bd3dfd04
+
+## [2026-12-15 09:30] update | Project snapshot | repo snapshot @ e296dd9825
+
+## [2026-12-15 09:31] update | Project snapshot | repo snapshot @ 9ce495df57
+
+## [2026-12-15 09:32] update | Project snapshot | repo snapshot @ 6bfa39dd95
+
+## [2026-12-15 09:33] update | Project snapshot | repo snapshot @ e18c61443f
