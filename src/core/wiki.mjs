@@ -90,6 +90,8 @@ function catalog(vaultDir, meta) {
   }
   atomicWrite(vaultPath(vaultDir,'wiki/index.md'),lines.join('\n') + '\n');
 }
+/** Regenerate wiki/index.md after pages change outside savePage (e.g. a remote database pull). */
+export function rebuildCatalog(vaultDir, meta = {}) { catalog(vaultDir, metaFor(vaultDir, meta)); }
 function log(dir, op, title) {
   const stamp = new Date().toISOString().slice(0,16).replace('T',' ');
   fs.appendFileSync(vaultPath(dir,'wiki/log.md'), '\n## [' + stamp + '] ' + op + ' | ' + redactText(title).text.replace(/[\r\n]+/g,' ') + '\n');

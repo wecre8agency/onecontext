@@ -87,6 +87,32 @@ onecontext search <query>              # Hybrid BM25 + domain/trigger search
 onecontext lint                        # Audit Git-SHA staleness, drifted playbooks, orphans & broken links
 onecontext status                      # Vault counts, queue status & token-firewall telemetry
 onecontext export-skills               # Export verified playbooks to Claude Code SKILL.md files
+onecontext db set <postgres-url>       # Mirror all memory to Postgres (Neon or any Postgres); alias: set-database
+onecontext db status|sync|push|pull|unset
+```
+
+---
+
+## Postgres Memory Store (optional)
+
+Keep your memory in your own PostgreSQL database (Neon, Supabase, RDS, or any self-hosted Postgres) so it follows you across machines and can be queried with SQL.
+
+```bash
+onecontext db set "postgresql://user:password@ep-xxx.us-east-2.aws.neon.tech/neondb?sslmode=require"
+# or paste the URL on stdin so it never lands in shell history:
+onecontext db set
+```
+
+- **Zero dependencies.** OneContext ships its own Postgres client (TLS with SNI, SCRAM-SHA-256 / MD5 auth, parameterized queries). `sslmode` follows libpq: `require` (default for remote hosts), `verify-full`, `prefer` (default for localhost), `disable`.
+- **Tables are created if missing:** `onecontext_vaults`, `onecontext_pages` (one row per wiki page or raw evidence file, with `type`, `title`, `status`, `triggers`, `domains`, `tags`, `tools`, `frontmatter` as JSONB, `body`, `content`, `content_hash`, soft-delete flag, `updated_at`, `updated_by`), and `onecontext_meta`.
+- **Two-way sync.** Markdown on disk stays the source of truth. The daemon syncs every 30 s and about 2.5 s after each save. `db sync` / `db push` / `db pull` sync on demand. Remote changes are pulled into the vault and the local index is rebuilt. Local edits and deletes are pushed. If a file changed on both sides, the local edit wins and is pushed.
+- **Same memory everywhere.** The personal vault maps to `personal`. A project vault maps to its git remote (`repo:github.com/org/repo`), so the same repo on two machines shares one project memory. A project without a remote uses its local id.
+- **Security.** The URL is stored in `~/.onecontext/database.json` with mode `600` and is never printed unmasked. `ONECONTEXT_DATABASE_URL` overrides it. Content is redacted before it reaches disk, so it is also redacted in Postgres. `db unset` stops syncing and leaves remote data untouched.
+
+```sql
+-- Query your memory directly
+SELECT title, status, domains FROM onecontext_pages
+WHERE vault_key = 'personal' AND type = 'playbook' AND NOT deleted ORDER BY updated_at DESC;
 ```
 
 ---

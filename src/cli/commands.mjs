@@ -12,7 +12,7 @@ import { cmdInstall as runInstall, cmdUninstall as runUninstall } from './instal
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(HERE, '..', '..');
 const DEFAULT_PORT = 41973;
-const VERSION = '0.3.3';
+const VERSION = '0.4.0';
 
 const home = () => path.resolve(process.env.ONECONTEXT_HOME || path.join(os.homedir(), '.onecontext'));
 const personalDir = () => path.join(home(), 'personal');
@@ -108,8 +108,15 @@ Usage: onecontext <command> [options]
                                    Auto-discover and attach the best matching skill (same safety screen as skill add)
   skill remove <id> | skill reindex
   brain status [--json] | brain enable | brain disable
+  db set [postgres-url]            Mirror all memory to PostgreSQL (Neon or any Postgres). Creates tables if missing,
+                                   then syncs both ways. Omit the URL to paste it on stdin (keeps it out of shell history).
+                                   Alias: set-database
+  db status [--json]               Connection, remote page counts per vault, last sync
+  db sync | db push | db pull      Sync now: both ways, local -> Postgres only, or Postgres -> local only
+  db unset                         Stop syncing (remote data is kept)
 
-Env: ONECONTEXT_HOME (default ~/.onecontext), ONECONTEXT_PROJECT_DIR, ONECONTEXT_BRAIN=0 (brief off), ONECONTEXT_{CLAUDE,CODEX,CURSOR,OPENCODE}_DIR, ONECONTEXT_PORT (default ${DEFAULT_PORT})`;
+Env: ONECONTEXT_HOME (default ~/.onecontext), ONECONTEXT_PROJECT_DIR, ONECONTEXT_BRAIN=0 (brief off), ONECONTEXT_{CLAUDE,CODEX,CURSOR,OPENCODE}_DIR, ONECONTEXT_PORT (default ${DEFAULT_PORT}),
+     ONECONTEXT_DATABASE_URL (overrides the URL saved by db set)`;
 
 // ------------------------------------------------------------------ commands
 /** Idempotent vault bootstrap shared by `init` and `install`. */
@@ -433,9 +440,82 @@ async function cmdStatus(args, { out }) {
   for (const v of info.vaults) out(`${v.scope.padEnd(8)} : ${v.exists ? `${v.knowledge} knowledge, ${v.playbooks} playbooks, ${v.drifted} drifted, ${v.stale} stale` : 'not initialised'}  ${v.dir}`);
   out(`queue  : ${info.queue} pending`);
   if (info.telemetry) out(`telemetry: ${JSON.stringify(info.telemetry)}`);
+  try {
+    const rdb = await core('core/remote-db.mjs'), pg = await core('core/pg.mjs');
+    const cfg = rdb.getDatabaseConfig(), st = rdb.getSyncState();
+    out(`database: ${cfg ? `${pg.redactDatabaseUrl(cfg.url)}  last sync ${st.lastSyncAt || 'never'}${st.lastError ? `  error: ${st.lastError}` : ''}` : 'local only (onecontext db set <postgres-url> to mirror to Postgres)'}`);
+  } catch { /* optional */ }
   if (info.coreError) out(`core: ${info.coreError}`);
   return 0;
 }
+
+// ------------------------------------------------------------------ remote database (Postgres mirror)
+async function readUrlFromStdin(out) {
+  if (process.stdin.isTTY) out('Paste your Postgres URL (postgres://user:password@host/db) and press Enter:');
+  const chunks = [];
+  for await (const c of process.stdin) { chunks.push(c); if (Buffer.concat(chunks).includes(10)) break; }
+  return Buffer.concat(chunks).toString('utf8').split(/\r?\n/)[0].trim();
+}
+function printSync(out, res) {
+  for (const r of res.results) {
+    const parts = [`${r.pushed} pushed`, `${r.pulled} pulled`];
+    if (r.deletedRemote) parts.push(`${r.deletedRemote} deleted remotely`);
+    if (r.deletedLocal) parts.push(`${r.deletedLocal} deleted locally`);
+    if (r.conflicts) parts.push(`${r.conflicts} local edits kept over remote`);
+    out(`  ${r.vault.padEnd(40)} ${parts.join(', ')}`);
+  }
+}
+async function cmdDb(args, { out, err }) {
+  const rdb = await core('core/remote-db.mjs');
+  const pg = await core('core/pg.mjs');
+  const [sub = 'status', ...rest] = args.positionals;
+  if (sub === 'set' || sub === 'connect') {
+    const url = rest[0] || await readUrlFromStdin(out);
+    if (!url) { err('usage: onecontext db set <postgres-url>'); return 2; }
+    pg.parseDatabaseUrl(url);
+    out(`connecting to ${pg.redactDatabaseUrl(url)} ...`);
+    const summary = await rdb.remoteSummary(url); // connects, authenticates, creates tables if missing
+    rdb.saveDatabaseConfig(url);
+    out(`connected  : PostgreSQL ${summary.serverVersion}; tables ready (onecontext_vaults, onecontext_pages, onecontext_meta)`);
+    out(`saved      : ${path.join(home(), 'database.json')} (mode 600)`);
+    const res = await rdb.syncAll({ url });
+    out('first sync :');
+    printSync(out, res);
+    out('The daemon keeps Postgres in sync every 30s while it runs. Run `onecontext db sync` any time to sync now.');
+    if (rdb.getDatabaseConfig()?.source === 'env') out('note: ONECONTEXT_DATABASE_URL is set and takes precedence over the saved URL.');
+    return 0;
+  }
+  if (sub === 'unset' || sub === 'disconnect') {
+    const r = rdb.clearDatabaseConfig();
+    out(r.removed ? 'database sync disabled (data already in Postgres is untouched)' : 'no database was configured');
+    if (process.env.ONECONTEXT_DATABASE_URL) out('note: ONECONTEXT_DATABASE_URL is still set in your environment.');
+    return 0;
+  }
+  const cfg = rdb.getDatabaseConfig();
+  if (!cfg) { err('no database configured. Run: onecontext db set <postgres-url>   (Neon or any Postgres URL)'); return 1; }
+  if (sub === 'sync' || sub === 'push' || sub === 'pull') {
+    const res = await rdb.syncAll({ push: sub !== 'pull', pull: sub !== 'push' });
+    if (args.values.json) { out(JSON.stringify(res, null, 2)); return 0; }
+    out(`${sub} ${pg.redactDatabaseUrl(cfg.url)}`);
+    printSync(out, res);
+    return 0;
+  }
+  if (sub === 'status') {
+    const st = rdb.getSyncState();
+    let summary = null, error = null;
+    try { summary = await rdb.remoteSummary(); } catch (e) { error = e.message; }
+    const info = { url: pg.redactDatabaseUrl(cfg.url), source: cfg.source, connected: !!summary, error, ...st, remote: summary };
+    if (args.values.json) { out(JSON.stringify(info, null, 2)); return summary ? 0 : 1; }
+    out(`database : ${info.url}${cfg.source === 'env' ? '  (from ONECONTEXT_DATABASE_URL)' : ''}`);
+    out(`status   : ${summary ? `connected, PostgreSQL ${summary.serverVersion}` : `unreachable: ${error}`}`);
+    out(`last sync: ${st.lastSyncAt || 'never'}${st.lastError ? `  (last error: ${st.lastError})` : ''}`);
+    if (summary) for (const v of summary.vaults) out(`  ${String(v.vault_key).padEnd(40)} ${v.pages} pages, ${v.raw} raw evidence  last change ${v.last_change || '-'}`);
+    return summary ? 0 : 1;
+  }
+  err(`unknown db subcommand: ${sub} (set | status | sync | push | pull | unset)`);
+  return 2;
+}
+const cmdSetDatabase = (args, io) => cmdDb({ ...args, positionals: ['set', ...args.positionals] }, io);
 
 async function cmdExportSkills(args, { out, err }) {
   const wiki = await core('core/wiki.mjs');
@@ -602,6 +682,7 @@ export async function main(argv = process.argv.slice(2), ioOverride) {
     'install-plugin': cmdInstallPlugin, teach: cmdTeach,
     search: cmdSearch, lint: cmdLint, status: cmdStatus, 'export-skills': cmdExportSkills,
     brief: cmdBrief, skill: cmdSkill, skills: cmdSkill, brain: cmdBrain,
+    db: cmdDb, database: cmdDb, 'set-database': cmdSetDatabase,
   };
   const fn = table[cmd];
   if (!fn) { io.err(`unknown command: ${cmd}\n`); io.out(HELP); return 2; }

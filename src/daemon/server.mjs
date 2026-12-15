@@ -55,6 +55,33 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
       finally {draining=false;}
     });
   }
+  // Optional Postgres mirror (onecontext db set <url>). Config is re-read every cycle, so set/unset needs no restart.
+  let remoteTimer=null,remoteBusy=false;
+  const remoteStatus={enabled:false,lastSyncAt:null,lastError:null};
+  async function remoteSync() {
+    if (closed || remoteBusy) return;
+    remoteBusy=true;
+    try {
+      const rdb=await import('../core/remote-db.mjs');
+      remoteStatus.enabled=!!rdb.getDatabaseConfig();
+      if (!remoteStatus.enabled) return;
+      const res=await rdb.syncAll();
+      for (const r of res.results) if (r.touchedLocal) {
+        const v=rdb.listVaults().find(x=>x.key===r.vault);
+        if (v && !closed) syncVaultToDb(db,v.vaultDir,{scope:v.scope,projectId:v.projectId});
+      }
+      remoteStatus.lastSyncAt=new Date().toISOString();remoteStatus.lastError=null;
+    } catch(err) {
+      remoteStatus.lastError=redactText(String(err.message || err)).text;
+      console.error('OneContext database sync:',remoteStatus.lastError);
+    } finally {remoteBusy=false;}
+  }
+  function scheduleRemoteSync(delay=2500) {
+    if (closed) return;
+    clearTimeout(remoteTimer);
+    remoteTimer=setTimeout(()=>{remoteSync().finally(()=>scheduleRemoteSync(30000));},delay);
+    remoteTimer.unref?.();
+  }
   const server=http.createServer(async (req,res)=>{
     function json(code,data) {
       res.writeHead(code,{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});
@@ -79,7 +106,7 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
         res.writeHead(200,{'content-type':mime[path.extname(file)] || 'application/octet-stream','x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-frame-options':'DENY','content-security-policy':csp,'cache-control':'no-store'});
         res.end(fs.readFileSync(file));return;
       }
-      if (method==='GET' && route==='/api/health') return json(200,{ok:true,localOnly:true,host:'127.0.0.1',port:ownPort,pid:process.pid,version:'0.3.3'});
+      if (method==='GET' && route==='/api/health') return json(200,{ok:true,localOnly:true,host:'127.0.0.1',port:ownPort,pid:process.pid,version:'0.4.0'});
       if (method==='GET' && route==='/api/brain') {
         // Read-only view. Network is used only by the explicit discover (?github=1) and attach routes below.
         const [brain,reg]=await Promise.all([import('../core/brain.mjs'),import('../core/skills-registry.mjs')]);
@@ -96,7 +123,12 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
         const reg=await import('../core/skills-registry.mjs');
         return json(200,await reg.discoverSkills(query,{fetchImpl,includeGithub:q.github==='1',limit:Number(q.limit) || 6}));
       }
-      if (method==='GET' && route==='/api/projects') return json(200,{projects:listProjects(),activeProjectId:active.id});
+      if (method==='GET' && route==='/api/db') {
+        const rdb=await import('../core/remote-db.mjs'),pg=await import('../core/pg.mjs');
+        const cfg=rdb.getDatabaseConfig();
+        return json(200,{enabled:!!cfg,url:cfg ? pg.redactDatabaseUrl(cfg.url) : null,...rdb.getSyncState(),daemon:remoteStatus});
+      }
+      if (method==='GET' && route==='/api/projects')return json(200,{projects:listProjects(),activeProjectId:active.id});
       if (method==='GET' && route==='/api/stats') {
         const graph=buildGraph(db,{vault:q.projectId ? 'project:'+q.projectId : 'all'});
         const telemetry=getTelemetrySummary(db,q.projectId);
@@ -119,7 +151,7 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
         if (method==='DELETE') {
           if (!['knowledge','playbook'].includes(row.type)) throw error(400,'Only wiki pages can be deleted');
           const removed=deletePage(row.file_path,row.vault_dir);
-          syncVaultToDb(db,row.vault_dir,meta);return json(200,removed);
+          syncVaultToDb(db,row.vault_dir,meta);scheduleRemoteSync();return json(200,removed);
         }
         const page=readPageByPath(row.file_path,meta);
         const graph=buildGraph(db,{focusId:page.id,depth:1});
@@ -162,7 +194,7 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
           for (const key of ['title','slug']) if (input[key]!==undefined && input[key]!==null && typeof input[key]!=='string') throw error(400,key+' must be a string');
           if (!(input.title || input.slug)) throw error(400,'Page requires a title or slug');
           const v=selectVault(input);
-          const page=savePage(v.vaultDir,{...input,...v});syncVaultToDb(db,v.vaultDir,v);
+          const page=savePage(v.vaultDir,{...input,...v});syncVaultToDb(db,v.vaultDir,v);scheduleRemoteSync();
           return json(200,page);
         }
         if (route==='/api/export-skills') {
@@ -184,10 +216,11 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
   const boundPort=server.address().port;
   scheduleDrain();
   const timer=setInterval(scheduleDrain,1500);timer.unref();
+  if (process.env.ONECONTEXT_DB_SYNC!=='0') scheduleRemoteSync(3000);
   let closing;
   function close() {
     if (!closing) {
-      closed=true;clearInterval(timer);
+      closed=true;clearInterval(timer);clearTimeout(remoteTimer);
       closing=new Promise((resolve,reject)=>server.close(err=>{
         try {drainQueue(db);} catch(e) {err ||= e;} finally {db.close();}
         if (err) reject(err);else resolve();
