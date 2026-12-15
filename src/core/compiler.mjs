@@ -6,15 +6,22 @@ import {slugify} from './markdown.mjs';
 import {registerProject,getPersonalVaultDir,getProjectVaultDir,projectRoot,getProjectId} from './paths.mjs';
 import {ensureVault,listVaultPages,readPageByPath,savePage,writeRawArtifact,anchorVersion} from './wiki.mjs';
 import {syncVaultToDb,syncAllVaults,buildGraph,recordTelemetry,indexFreshPage} from './index-db.mjs';
+import {refreshRepoSnapshot} from './repo-snapshot.mjs';
 
 const digest = text => createHash('sha256').update(String(text)).digest('hex').slice(0,24);
 const unique = values => [...new Set(values.filter(Boolean))];
 function domainsIn(text) {
   return unique([...text.matchAll(/\b(?:https?:\/\/)?((?:[a-z0-9-]+\.)+(?:com|org|net|io|dev|app|co|edu|gov|test|local))\b/gi)].map(m=>m[1].toLowerCase()));
 }
+/** Pasted machine text (agent/system messages, tool dumps) is never a user teaching, even when it says "always". */
+export function looksPasted(text) {
+  const t = String(text || '');
+  return t.length > 1500 || /<(?:cross-session-message|system-reminder|task-notification|command-name|local-command|pasted_content|onecontext_brief)\b/i.test(t) ||
+    /^\s*\[(?:Orca|SYSTEM|Cross-session)/i.test(t);
+}
 export function detectTeachingSignal(promptText) {
   const rule = redactText(promptText).text.trim();
-  const isTeaching = /\b(always|never|from now on|next time|when (?:getting|fetching|retrieving) (?:an? )?(?:otp|code)|don['’]?t\b[\s\S]{1,200}\binstead|remember (?:how to|that|to)|the (?:flow|process) is)\b/i.test(rule);
+  const isTeaching = !looksPasted(rule) && /\b(always|never|from now on|next time|when (?:getting|fetching|retrieving) (?:an? )?(?:otp|code)|don['’]?t\b[\s\S]{1,200}\binstead|remember (?:how to|that|to)|the (?:flow|process) is)\b/i.test(rule);
   const title = rule.replace(/^(?:please\s+)?(?:from now on|next time|remember how to|remember to)[,\s]+/i,'').split(/\n/)[0].slice(0,90);
   return {isTeaching,confidence:isTeaching ? 0.95 : 0,extractedRule:isTeaching ? rule : '',suspectedDomains:domainsIn(rule),suggestedTitle:isTeaching ? title : ''};
 }
@@ -95,7 +102,7 @@ function compile(db,e,kind,redactedCount) {
   };
   if (kind === 'user_teaching') {
     const rule = e.prompt || e.promptText || e.text || e.rule || e.signal?.extractedRule || '';
-    if (rule.trim()) {
+    if (rule.trim() && !looksPasted(rule)) {
       const signal = detectTeachingSignal(rule);
       const title = e.title || e.signal?.suggestedTitle || signal.suggestedTitle || rule.slice(0,90);
       const slug = slugify(e.slug || title);
@@ -123,16 +130,25 @@ function compile(db,e,kind,redactedCount) {
     if (steps.length >= 3) {
       const title=e.title || 'Session workflow ' + session;
       const slug=slugify(e.slug || title), hosts=unique(steps.flatMap(s=>JSON.parse(s.domains)));
-      save(vault,{type:'playbook',title,slug,status:'verified',triggers:[title],domains:hosts,tools:unique(steps.map(s=>s.tool)),body:'# '+title+'\n\n## Verified Steps\n\n'+steps.map((s,i)=>(i+1)+'. '+s.tool+' — '+s.action).join('\n')+'\n\n'+related(vault,slug,hosts),evidence:steps.map(s=>s.evidence)});
+      // Auto-captured command lists stay drafts (shown in the graph, never auto-injected) until the user promotes one.
+      save(vault,{type:'playbook',title,slug,status:'draft',tags:['auto-captured'],triggers:[title],domains:hosts,tools:unique(steps.map(s=>s.tool)),body:'# '+title+'\n\n## Verified Steps\n\n'+steps.map((s,i)=>(i+1)+'. '+s.tool+' — '+s.action).join('\n')+'\n\n'+related(vault,slug,hosts),evidence:steps.map(s=>s.evidence)});
     }
     const summary=e.compact_summary || e.compactSummary;
     if (typeof summary === 'string' && summary.trim()) {
       const lines=summary.trim().split(/(?<=[.!?])\s+|\n+/);
       const decisions=lines.filter(line=>/\b(decid\w*|cho[os]\w*|architect\w*|because|design|store[ds]?|schema|persist\w*)\b/i.test(line));
       const title='Architecture notes '+(session || digest(e.id));
-      save(vault,{type:'knowledge',title,status:'draft',body:'# '+title+'\n\n'+(decisions.length?decisions:lines).join('\n\n')+'\n\n'+related(vault,slugify(title),domains),evidence:[evidence(vault,'traces',e)]});
+      save(vault,{type:'knowledge',title,status:'draft',tags:['auto-captured'],body:'# '+title+'\n\n'+(decisions.length?decisions:lines).join('\n\n')+'\n\n'+related(vault,slugify(title),domains),evidence:[evidence(vault,'traces',e)]});
+    }
+    if (kind === 'session_complete' && vault.scope === 'project') {
+      try {const r = refreshRepoSnapshot(e.projectDir || path.dirname(vault.vaultDir)); if (r.page) {saved.push(r.page);changed.set(vault.vaultDir,vault);}} catch {}
     }
     if (session && (steps.length>=3 || kind==='session_complete')) db.prepare('DELETE FROM trace_steps WHERE session=? AND vault=?').run(session,vault.vaultDir);
+  } else if (kind === 'repo_refresh') {
+    if (vault.scope === 'project') {
+      const r = refreshRepoSnapshot(e.projectDir || path.dirname(vault.vaultDir),{force:!!e.force});
+      if (r.page) {saved.push(r.page);changed.set(vault.vaultDir,vault);}
+    }
   } else if ((kind==='tool_failure' || kind==='tool_recovery') && !e.isInterrupt) {
     const ids = unique([...(e.pageIds || []),e.playbookId,e.pageId,e.activePlaybookId]);
     const rows = db.prepare("SELECT * FROM pages WHERE type='playbook' AND (scope='personal' OR project_id=?)").all(vault.projectId);

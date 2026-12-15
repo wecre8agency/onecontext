@@ -385,15 +385,25 @@ export function hostsIn(text) {
  * Local search. Filesystem scoring is authoritative and always fresh; the daemon's
  * FTS5/BM25 index adds body-text matches that clear a high bar (trigger/domain boost).
  */
+/** Pages never auto-injected. Mirrors src/core/recall-filter.mjs (hooks import Node built-ins only, so it is copied here). */
+export function isRecallNoise(p) {
+  const title = String(p?.title || ''), slug = String(p?.slug || '');
+  const tags = Array.isArray(p?.tags) ? p.tags : [];
+  if (tags.includes('auto-captured')) return true;
+  if (/^(?:session-workflow|architecture-notes)-[0-9a-f]{8}-/.test(slug)) return true;
+  if (/^(?:orca-rules-update|orca-your-other-chats|system-reminder|task-notification)/.test(slug)) return true; // pasted Orca/system injections
+  if (/^\s*[<[]/.test(title) || /cross-session-message|system-reminder|task-notification/i.test(title + ' ' + slug)) return true;
+  return false;
+}
 export async function searchKnowledge({ text, domains = [], tool = '', cwd, limit = 3, types = ['playbooks', 'knowledge'] }) {
-  const pages = scanVaults(cwd, { types });
+  const pages = scanVaults(cwd, { types }).filter((p) => !isRecallNoise(p));
   const hits = scorePages(pages, { text, domains, tool }).filter((p) => p.score >= 4);
   try {
     const r = await daemonRequest('POST', '/api/search', { query: text, domain: domains[0], tool: tool || undefined, limit: limit + 2 }, 450);
     const list = r?.json?.results || r?.json?.pages || (Array.isArray(r?.json) ? r.json : null);
     if (list?.length) {
       const have = new Set(hits.map((h) => h.id));
-      for (const h of normalizeHits(list.filter((x) => (x.score ?? 0) >= 10), cwd)) if (!have.has(h.id)) hits.push(h);
+      for (const h of normalizeHits(list.filter((x) => (x.score ?? 0) >= 10), cwd)) if (!have.has(h.id) && !isRecallNoise(h)) hits.push(h);
     }
   } catch { /* fs result stands */ }
   return hits.slice(0, limit);

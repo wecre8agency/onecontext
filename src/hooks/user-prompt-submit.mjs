@@ -14,7 +14,9 @@ const TEACH_RES = [
   /\bhere'?s how\b/i, /\bgo to\b[^.\n]*\bthen\b/i,
 ];
 const STRICT_RE = /\b(from now on|next time|remember (?:how to|that|to)|the (?:flow|process) is|always|never)\b/i;
+const PASTED_RE = /<(?:cross-session-message|system-reminder|task-notification|command-name|local-command|pasted_content|onecontext_brief)\b|^\s*\[(?:Orca|SYSTEM|Cross-session)/i;
 function localTeaching(prompt) {
+  if (prompt.length > 1500 || PASTED_RE.test(prompt)) return false; // pasted agent/system text is not a teaching
   const hit = TEACH_RES.some((re) => re.test(prompt));
   return hit && prompt.trim().length >= 24;
 }

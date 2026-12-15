@@ -3,7 +3,7 @@
 // Bash curl, WebFetch), attach the matching playbook + gotchas as additionalContext.
 // Never returns updatedInput or a permission decision: safe in auto mode.
 import {
-  runHook, scanVaults, scorePages, hostsIn, formatHits, readState, writeState, clip,
+  runHook, scanVaults, scorePages, hostsIn, formatHits, readState, writeState, clip, isRecallNoise,
 } from './hook-runner.mjs';
 
 function gotchasOf(body, max = 3) {
@@ -19,7 +19,7 @@ await runHook('pre-tool-use', async (input) => {
   try { hay = JSON.stringify(input.tool_input ?? {}); } catch { hay = ''; }
   hay = hay.slice(0, 6000);
   const hosts = hostsIn(hay);
-  const pages = scanVaults(input.cwd || process.cwd(), { types: ['playbooks', 'knowledge'] });
+  const pages = scanVaults(input.cwd || process.cwd(), { types: ['playbooks', 'knowledge'] }).filter((p) => !isRecallNoise(p));
   if (!pages.length) return;
 
   const text = `${hay} ${tool.replace(/^mcp__/, '').replace(/__/g, ' ').replace(/_/g, ' ')}`;

@@ -233,6 +233,7 @@ function recallDirective() {
     '## OneContext (local context)',
     '- At task start, call MCP tool `onecontext_brief` with the user request: it returns intent, gaps, the matching micro-skill and a verify cue (advisory).',
     '- Before any non-trivial task, call MCP tool `onecontext_recall` with the task (and `domain` if a website is involved); follow returned verified playbooks.',
+    '- In a repo with a `.onecontext/` folder, read `.onecontext/wiki/knowledge/project-snapshot.md` before exploring: it is rebuilt from the repo (layout, scripts, recent commits) whenever git HEAD moves.',
     '- When a task needs a specialized skill (the brief shows `suggest_skill`, or e.g. react, pdf, playwright), call `onecontext_skill_attach` with the topic.',
     '- When the user teaches a repeatable flow or fix, call `onecontext_teach` once. Never include secrets or OTPs.',
   ].join('\n');

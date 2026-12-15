@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { getPersonalVaultDir, getProjectVaultDir, getProjectId, registerProject, projectRoot } from '../core/paths.mjs';
 import { ensureVault, savePage, getCompactIndex, readPageByPath } from '../core/wiki.mjs';
 import { openIndexDb, syncAllVaults, syncVaultToDb, searchPages, buildGraph } from '../core/index-db.mjs';
+import { isRecallNoise } from '../core/recall-filter.mjs';
 import { runLint } from '../core/compiler.mjs';
 import { slugify } from '../core/markdown.mjs';
 import { redactText } from '../core/redactor.mjs';
@@ -129,7 +130,7 @@ function toolRecall(a) {
     const hits = searchPages(db, {
       query, domain: a.domain, tool: a.tool, scope: a.scope, projectId: getProjectId(dir),
       limit: 60,
-    }).filter((p) => (p.type === 'playbook' || p.type === 'knowledge') && (p.status === 'verified' || p.status === 'draft'))
+    }).filter((p) => (p.type === 'playbook' || p.type === 'knowledge') && (p.status === 'verified' || p.status === 'draft') && !isRecallNoise(p))
       .slice(0, Math.min(20, Math.max(1, Number(a.limit) || 5)));
     const results = hits.map((p) => {
       const row = db.prepare('SELECT body FROM pages WHERE id=?').get(p.id);

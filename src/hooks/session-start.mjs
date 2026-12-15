@@ -5,11 +5,23 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   runHook, vaultsFor, personalVault, loadCore, clip, daemonUp, autostartDaemon,
-  readState, writeState, CTX_LIMIT,
+  readState, writeState, CTX_LIMIT, enqueue, isRecallNoise,
 } from './hook-runner.mjs';
 
 function indexText(v, max) {
   try { return clip(fs.readFileSync(path.join(v.dir, 'wiki', 'index.md'), 'utf8').replace(/^---[\s\S]*?\n---\n?/, '').trim(), max); } catch { return ''; }
+}
+
+// Drop index entries agents should not act on: auto-captured command dumps, pasted
+// agent/system messages saved by older versions, and unverified drafts.
+// The pages stay on disk and in the graph; they are just not injected.
+export function cleanIndex(text) {
+  return String(text || '').split('\n').filter((line) => {
+    const m = line.match(/^\s*-\s*\[\[([^|\]]+)\|?([^\]]*)\]\]\s*(.*)$/);
+    if (!m) return true;
+    if (/·\s*draft\b/.test(m[3])) return false;
+    return !isRecallNoise({ slug: m[1], title: m[2] || m[1] });
+  }).join('\n');
 }
 
 await runHook('session-start', async (input) => {
@@ -36,6 +48,22 @@ await runHook('session-start', async (input) => {
   // Background daemon: fire-and-forget so queued events get compiled.
   try { if (!(await daemonUp())) autostartDaemon(); } catch { /* ignore */ }
 
+  // Repo snapshot: keep the project's "Project snapshot" page in step with git HEAD.
+  // The rebuild runs in the daemon (it shells out to git); the hook only compares HEADs.
+  const project = vaults.find((v) => v.scope === 'project');
+  let snapshot = '';
+  if (project) {
+    try {
+      const snap = await loadCore('core/repo-snapshot.mjs');
+      if (snap?.snapshotStale?.(project.projectDir)) {
+        if (!snap.snapshotHead(project.projectDir)) {
+          try { snap.refreshRepoSnapshot(project.projectDir); } catch { /* daemon will retry */ }
+        } else await enqueue({ type: 'repo_refresh', scope: 'project', cwd, projectDir: project.projectDir }, { timeoutMs: 250 });
+      }
+      snapshot = snap?.snapshotExcerpt?.(project.projectDir, 1800) || '';
+    } catch { /* degrade */ }
+  }
+
   // A warm prompt cache already holds the index from earlier in this conversation.
   // On a quick resume, re-injecting would only add tokens, so only report watchPaths.
   const cacheWarm = input.prompt_cache_likely_expired === false && source === 'resume';
@@ -45,13 +73,14 @@ await runHook('session-start', async (input) => {
   const header = 'OneContext local index (user-verified notes on disk; each entry is a page under wiki/):';
   let budget = CTX_LIMIT - header.length - 120;
   const parts = [];
+  if (snapshot) { const block = `Project snapshot (auto-built from the repo; read it before exploring):\n${snapshot}`; parts.push(block); budget -= block.length + 2; }
   for (const v of vaults) {
     const share = v.scope === 'project' ? Math.min(5200, budget) : Math.min(budget, 4200);
     let text = '';
     try {
       const wiki = await loadCore('core/wiki.mjs');
-      text = wiki?.getCompactIndex ? clip(wiki.getCompactIndex(v.dir, share), share) : indexText(v, share);
-    } catch { text = indexText(v, share); }
+      text = wiki?.getCompactIndex ? clip(cleanIndex(wiki.getCompactIndex(v.dir, share * 2)), share) : clip(cleanIndex(indexText(v, share * 2)), share);
+    } catch { text = clip(cleanIndex(indexText(v, share * 2)), share); }
     if (!text) continue;
     const label = v.scope === 'project' ? `Project vault (${v.dir})` : `Personal vault (${v.dir})`;
     const block = `${label}\n${text}`;

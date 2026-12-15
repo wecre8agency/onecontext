@@ -1,0 +1,101 @@
+import {test,beforeEach,afterEach} from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {execFileSync} from 'node:child_process';
+import {getProjectVaultDir} from '../src/core/paths.mjs';
+import {ensureVault,savePage} from '../src/core/wiki.mjs';
+import {openIndexDb} from '../src/core/index-db.mjs';
+import {processEvent,detectTeachingSignal,looksPasted} from '../src/core/compiler.mjs';
+import {buildRepoSnapshot,refreshRepoSnapshot,snapshotStale,snapshotHead,snapshotExcerpt,readHead} from '../src/core/repo-snapshot.mjs';
+import {isRecallNoise} from '../src/core/recall-filter.mjs';
+import {isRecallNoise as hookNoise} from '../src/hooks/hook-runner.mjs';
+
+const envNames=['ONECONTEXT_HOME','ONECONTEXT_PROJECT_DIR'];
+let temp,repo,db,oldEnv;
+const git=(...a)=>execFileSync('git',a,{cwd:repo,stdio:'ignore',env:{...process.env,GIT_AUTHOR_NAME:'t',GIT_AUTHOR_EMAIL:'t@t.test',GIT_COMMITTER_NAME:'t',GIT_COMMITTER_EMAIL:'t@t.test'}});
+const commit=msg=>{git('add','-A');git('commit','-qm',msg);};
+
+beforeEach(()=>{
+  oldEnv=envNames.map(k=>process.env[k]);
+  temp=fs.mkdtempSync(path.join(os.tmpdir(),'onecontext-snap-'));
+  process.env.ONECONTEXT_HOME=path.join(temp,'home');
+  repo=process.env.ONECONTEXT_PROJECT_DIR=path.join(temp,'repo');
+  fs.mkdirSync(path.join(repo,'src','api'),{recursive:true});
+  fs.writeFileSync(path.join(repo,'package.json'),JSON.stringify({name:'demo-app',version:'1.2.3',description:'A demo service',scripts:{test:'node --test',dev:'node src/index.js'},dependencies:{express:'^4'}}));
+  fs.writeFileSync(path.join(repo,'README.md'),'# Demo\n\nDemo app that serves widgets over HTTP.\n\n## Setup\n\nRun it.\n\n## Deploy\n\nShip it.\n');
+  fs.writeFileSync(path.join(repo,'src','index.js'),'console.log(1)\n');
+  git('init','-q','-b','main');commit('first commit');
+  ensureVault(getProjectVaultDir(repo),{scope:'project',projectId:'demo'});
+  db=openIndexDb();
+});
+afterEach(()=>{
+  db.close();
+  for (let i=0;i<envNames.length;i++) {if (oldEnv[i]===undefined) delete process.env[envNames[i]];else process.env[envNames[i]]=oldEnv[i];}
+  fs.rmSync(temp,{recursive:true,force:true});
+});
+
+test('snapshot is built from the repo: manifest, README, layout and commits',()=>{
+  const {markdown,head}=buildRepoSnapshot(repo);
+  assert.equal(head,readHead(repo));
+  assert.match(head,/^[0-9a-f]{40}$/);
+  for (const s of ['demo-app','v1.2.3','A demo service','npm run test','express','Demo app that serves widgets','- Setup','- Deploy','`src/`','first commit','Branch:** `main`']) assert.ok(markdown.includes(s),s);
+});
+
+test('snapshot page refreshes only when git HEAD moves',()=>{
+  assert.equal(snapshotStale(repo),true);
+  const first=refreshRepoSnapshot(repo);
+  assert.equal(first.refreshed,true);
+  assert.equal(first.page.status,'verified');
+  assert.equal(snapshotHead(repo),readHead(repo));
+  assert.equal(snapshotStale(repo),false);
+  assert.equal(refreshRepoSnapshot(repo).skipped,'fresh');
+  fs.writeFileSync(path.join(repo,'src','api','users.js'),'export {}\n');commit('add users api');
+  assert.equal(snapshotStale(repo),true);
+  const second=refreshRepoSnapshot(repo);
+  assert.equal(second.refreshed,true);
+  assert.ok(snapshotExcerpt(repo).includes('add users api'));
+  assert.ok(!snapshotExcerpt(repo).includes('onecontext:repo-head'));
+});
+
+test('repo_refresh and session_complete events rebuild the snapshot in the daemon compiler',()=>{
+  processEvent(db,{type:'repo_refresh',scope:'project',projectDir:repo});
+  assert.equal(snapshotHead(repo),readHead(repo));
+  fs.writeFileSync(path.join(repo,'NOTES.md'),'x\n');commit('second commit');
+  processEvent(db,{type:'session_complete',sessionId:'s1',projectDir:repo});
+  assert.equal(snapshotHead(repo),readHead(repo));
+  assert.ok(snapshotExcerpt(repo,5000).includes('second commit'));
+});
+
+test('auto-captured session workflows are drafts and never recalled',()=>{
+  for (let i=0;i<3;i++) processEvent(db,{type:'trace_step',sessionId:'abc12345-0000-4000-8000-000000000000',projectDir:repo,tool:'Bash',input:{command:'npm test '+i}});
+  const out=processEvent(db,{type:'session_complete',sessionId:'abc12345-0000-4000-8000-000000000000',projectDir:repo});
+  const wf=out.pages.find(p=>p.type==='playbook');
+  assert.equal(wf.status,'draft');
+  assert.ok(wf.tags.includes('auto-captured'));
+  assert.equal(isRecallNoise(wf),true);
+  assert.equal(hookNoise(wf),true);
+});
+
+test('pasted agent/system text is not saved as a teaching; real teachings still are',()=>{
+  const pasted='<cross-session-message from="uds:/tmp/x.sock">Always keep the build green, never publish 0.4.1</cross-session-message>';
+  assert.equal(looksPasted(pasted),true);
+  assert.equal(detectTeachingSignal(pasted).isTeaching,false);
+  assert.equal(detectTeachingSignal('[Orca rules update: always use the CLI]').isTeaching,false);
+  const r=processEvent(db,{type:'user_teaching',scope:'personal',prompt:pasted});
+  assert.equal(r.pages.length,0);
+  assert.equal(detectTeachingSignal('From now on, always run npm test before committing').isTeaching,true);
+});
+
+test('recall filter keeps real pages and drops junk titles',()=>{
+  const ok={title:'Find your Gmail verification message',slug:'gmail-otp-fetch',tags:[],status:'verified'};
+  const junk=[{title:'<cross-session-message from=x',slug:'cross-session-message-from-x'},{title:'[Orca: your other chats',slug:'orca-your-other-chats'},
+    {title:'Session workflow 1',slug:'session-workflow-fc02e384-e940-43af-b9a5-8515ae414e68',status:'verified'},{title:'x',slug:'x',tags:['auto-captured']}];
+  for (const f of [isRecallNoise,hookNoise]) {
+    assert.equal(f(ok),false);
+    for (const j of junk) assert.equal(f(j),true,j.title);
+  }
+  const snap=refreshRepoSnapshot(repo).page;
+  assert.equal(isRecallNoise(snap),false);
+});

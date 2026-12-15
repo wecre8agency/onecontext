@@ -194,7 +194,7 @@ test('teaching, buffered successful traces, durable queue redaction, compaction 
   const playbook=compiled.find(p=>p.type==='playbook');
   assert.ok(playbook.body.includes('run tests'));assert.ok(!playbook.body.includes('failed detour'));assert.equal(playbook.evidence.length,3);
   assert.match(compiled.find(p=>p.type==='knowledge').body,/store metadata in SQLite/);
-  assert.equal(processEvent(db,{type:'session_complete',scope:'project',sessionId:'abc'}).pages.length,0);
+  assert.deepEqual(processEvent(db,{type:'session_complete',scope:'project',sessionId:'abc'}).pages.map(p=>p.slug),['project-snapshot']);
   assert.ok(getTelemetrySummary(db).totalEvents>=6);
 });
 test('Git SHA staleness, unresolved links, orphans, drift and verified recovery',()=>{
