@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-15T12:56:24.927Z"
+updated_at: "2026-12-15T15:05:26.413Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,7 +35,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `8d57f3c6c7`
+- **Branch:** `main` at `58a733711a`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
 - **Package:** `@wecre8agency/onecontext` v0.4.10 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=22.5.0
@@ -74,22 +74,22 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - `plugin/` — README.md, hooks/, skills/
 - `src/` — cli/, core/, daemon/, hooks/, mcp/, ui/
 - `test/` — brain.test.mjs, core.test.mjs, e2e-hooks-and-ui.test.mjs, mcp-and-installer.test.mjs, qa-hardening.test.mjs, relations.test.mjs, remote-db.test.mjs, repo-snapshot.test.mjs, update.test.mjs
-- `web/` — docs/, evolution-dark.png, evolution.png, favicon.svg, hero-quiet.jpg, index.html, logo-black.svg, logo.svg
-- Root files: `CONTRACT.md`, `README.md`, `package.json`
+- `web/` — api/, docs/, evolution-dark.png, evolution.png, favicon.svg, hero-quiet.jpg, index.html, launch/, logo-black.svg, logo.svg, … (12 entries)
+- Root files: `BENCHMARKS.md`, `CONTRACT.md`, `LICENSE`, `README.md`, `package.json`
 
 ## Recent commits
 
+- 58a7337 2026-12-15 Update project memory snapshot
+- fee0240 2026-12-15 Make the graph UI dark mode look like Obsidian
+- 055457b 2026-12-15 Launch kit: 5 PH gallery slides, /launch/ kit page, live SMTP waitlist API, MIT LICENSE, and BENCHMARKS.md
+- 6825451 2026-12-15 Website: use official SVG brand logos for Claude Code, Codex, Cursor, and OpenCode
+- fb30d81 2026-12-15 Website: dial down particle distortion intensity and calm hover data streams
+- bbe2fd0 2026-12-15 Website: deep volumetric 3D curl-noise particle field with major cursor distortion and hover data streams
+- d1e4fb3 2026-12-15 Website: pure monochrome 3D particle-sphere living memory field
+- e1afbd5 2026-12-15 Website: enable trailingSlash in vercel.json so /docs/ and /pricing/ resolve cleanly
+- 289d39d 2026-12-15 Website: monochrome spiral/wavy real-vault graph with real CLI logos + separate /pricing page
 - 8d57f3c 2026-12-15 Update project memory snapshot
 - bb37557 2026-12-15 Update project memory snapshot
 - da06d35 2026-12-15 Update project memory snapshot
-- 36e22b3 2026-12-15 Website: add /docs documentation page (install, commands, database support, troubleshooting); link it from the site and README
-- 8bb987c 2026-12-15 README: simple plug-and-play guide (install, commands, database support, troubleshooting)
-- d5ccf36 2026-12-15 README: use the website's logo mark, with light and dark theme variants
-- c3398af 2026-12-15 README: add OneContext logo header
-- 6d916c5 2026-12-15 Website: boxy 0px architectural UI, calmer muted palette, simpler rectangular memory graph
-- e6e7a82 2026-12-15 Website: horizontal TouchDesigner living memory graph with real multi-CLI example (no scroll hijack)
-- 4f6f046 2026-12-15 Commit project memory vault (wiki pages); keep archive/ out of git by default
-- e18c614 2026-12-15 0.4.10: onecontext update never downgrades while npm's latest tag lags a release
-- 6bfa39d 2026-12-15 0.4.9: onecontext update (also --update, upgrade) and -v/--version
 
-<!-- onecontext:repo-head 8d57f3c6c7ffa1ff1aa27203bf536588ac81d5c5 -->
+<!-- onecontext:repo-head 58a733711ae3992d3b616ba58800679fd4376535 -->
