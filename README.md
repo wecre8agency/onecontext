@@ -9,208 +9,261 @@
 
 <h1 align="center">OneContext</h1>
 
-<p align="center"><strong>Local context, self-healing procedural playbooks, and a cache-safe token firewall for Claude Code.</strong></p>
+<p align="center">
+  <strong>Local memory for your AI coding tools.</strong><br />
+  Teach it once. Claude Code, Codex, Cursor, OpenCode, Gemini CLI and Hermes remember it in every session.
+</p>
 
-Everything lives **100% locally on your machine** as plain, Obsidian-compatible Markdown (`[[wikilinks]]`, YAML frontmatter, `index.md`, `log.md`) indexed by Node's built-in SQLite FTS5. Zero cloud storage, zero external npm dependencies, zero CDN calls, and loopback-only (`127.0.0.1`) serving.
-
----
-
-## What It Solves
-
-1. **Declarative Knowledge (`wiki/knowledge/`)** — OneContext keeps immutable sources in `raw/` and compiles notes into `wiki/` using the schema in `CLAUDE.md`. Git commit anchors flag stale notes when the code changes.
-2. **Procedural Playbooks ("Teach Once, Run Forever", `wiki/playbooks/`)** — Teach Claude how to do recurring flows once (fetching an OTP from Gmail, navigating an internal dashboard, running a project workflow). OneContext captures user directions, scrubs secrets before writing to disk, recalls playbooks automatically by intent (`UserPromptSubmit`) or domain (`PreToolUse`), and self-heals drifted steps when UIs change (`PostToolUseFailure` → recovery).
-3. **Cache-Safe Token Firewall (`PostToolUse` `updatedToolOutput`)** — Spills noisy Bash/test/MCP payloads into local `raw/runs/` and feeds Claude only the diagnostic summary + 1-hop raw file pointer, keeping Anthropic prompt-cache prefixes warm (`$0.10/M` reads vs `$4/M` rebuilds).
-4. **Minimal Obsidian-Style Graph & MD Preview UI (`127.0.0.1:41973`)** — Project-specific & Personal vault switcher, interactive force-directed graph with `Global` / `1-Hop` / `2-Hop` traversal, live breadcrumb trails, clickable `[[wikilinks]]`, full Markdown preview + raw edit, and backlinks.
+<p align="center">
+  <a href="https://www.npmjs.com/package/@wecre8agency/onecontext"><img src="https://img.shields.io/npm/v/@wecre8agency/onecontext" alt="npm version" /></a>
+  <img src="https://img.shields.io/badge/node-%3E%3D22.5-brightgreen" alt="Node 22.5 or newer" />
+  <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license" />
+</p>
 
 ---
 
-## Requirements
+## What it does
 
-- **Node.js >= 22.5** (tested on Node 25.8.0 with built-in `node:sqlite`)
-- **Claude Code CLI** (optional for standalone CLI/UI; required for plugin hooks)
+- **Remembers.** Project knowledge, decisions and step-by-step workflows, saved as plain Markdown on your machine.
+- **Recalls on its own.** The right notes are handed to your AI tool before each prompt and tool call. You don't have to ask.
+- **Saves tokens.** Long command and test output is stored on disk; the AI gets a short summary instead.
+- **Shows a graph.** Browse, search and edit your memory in a local web UI.
+
+No account, no cloud, no extra npm dependencies. Everything stays on your computer.
 
 ---
 
-## Quick Start
+## Install
+
+You need **Node.js 22.5 or newer** (check with `node -v`).
 
 ```bash
-# Install globally: this alone connects every AI tool found on the machine
 npm i -g @wecre8agency/onecontext
-
-# Open your local Obsidian-inspired Knowledge Graph UI anytime
-onecontext graph
 ```
 
-A global install runs `onecontext install` for you (npm `postinstall`), so every new session in every connected tool uses OneContext from then on. It skips local/dependency installs, `npx`, CI and `sudo` installs; set `ONECONTEXT_SKIP_POSTINSTALL=1` to opt out, and run `onecontext install` yourself any time (after installing a new AI tool, or with `npm i -g --ignore-scripts`). npm hides script output, so the result is saved to `~/.onecontext/postinstall.log`. npm 11.20+ warns about install scripts not listed in `allowScripts`; if your npm blocks them, use `npm i -g --allow-scripts=@wecre8agency/onecontext @wecre8agency/onecontext` or just run `onecontext install` once.
+That's it. The install finds the AI tools on your machine and connects them. **Open a new session in your AI tool** and OneContext is active.
 
-`install` detects **Claude Code, Codex, Cursor, OpenCode, Gemini CLI and Hermes** and wires each one to your local vaults. Existing settings, hooks, MCP servers, comments and `AGENTS.md` content are preserved, re-running is idempotent, and every OneContext entry is tagged so it can be removed cleanly:
+Check that it worked:
 
-| Harness | What gets wired | Automatic? |
+```bash
+onecontext status
+```
+
+> **Nothing connected?** Some npm versions block install scripts. Run `onecontext install` once and you're set.
+
+### Supported AI tools
+
+| Tool | How it connects |
+| --- | --- |
+| Claude Code | Hooks: recalls notes before every prompt and tool call |
+| Codex | Hooks + MCP server (approve the hooks once in `/hooks`) |
+| Cursor | MCP server + an always-on rule |
+| OpenCode | MCP server + a rule in your global `AGENTS.md` |
+| Gemini CLI | MCP server + a rule in `GEMINI.md` |
+| Hermes | MCP server |
+
+Installed a new AI tool later? Run `onecontext install` again. It's safe to re-run and never touches your own settings.
+
+---
+
+## Use it
+
+Mostly, you just talk to your AI tool. Tell it a rule or walk it through a workflow and it saves it. Next time, it recalls it.
+
+Commands you'll actually use:
+
+| Command | What it does |
+| --- | --- |
+| `onecontext graph` | Open the memory graph in your browser (`http://127.0.0.1:41973`) |
+| `onecontext status` | What's connected, how many notes you have, database sync |
+| `onecontext search "deploy"` | Search your memory |
+| `onecontext teach --title "..." --steps "a; b; c"` | Save a workflow yourself |
+| `onecontext link "Page A" "Page B" --as "depends on"` | Connect two notes |
+| `onecontext lint` | Find stale, outdated or broken notes |
+| `onecontext update` | Update to the latest version |
+| `onecontext uninstall` | Disconnect from your AI tools (your notes are kept) |
+| `onecontext help` | Every command and option |
+
+### Example: teach a workflow once
+
+```bash
+onecontext teach --title "Get Gmail OTP" \
+  --steps "Open Gmail; Search 'verification code'; Copy the 6-digit code" \
+  --domains mail.google.com \
+  --triggers "otp,verification code"
+```
+
+From now on, whenever a connected AI tool opens `mail.google.com` or you mention an OTP, it gets these steps. Codes and secrets are removed before anything is saved.
+
+---
+
+## Database support
+
+OneContext works out of the box with nothing to set up. Postgres is optional, for syncing across machines.
+
+| What | Uses | Setup |
 | --- | --- | --- |
-| Claude Code (`~/.claude` and `$CLAUDE_CONFIG_DIR`, e.g. an Orca profile) | Hooks tagged `ONECONTEXT_MANAGED=1` in `settings.json`, `env.ONECONTEXT_ROOT`, verified playbooks exported as skills | Yes: hooks inject context before each prompt and tool call |
-| Codex (`~/.codex`) | Hooks appended to `hooks.json`, `[mcp_servers.onecontext]` in `config.toml`, an auto-recall directive in `AGENTS.md` | Yes, after you trust the hooks once in `/hooks` |
-| Cursor (`~/.cursor`) | `mcpServers.onecontext` in `mcp.json`, project `.cursor/rules/onecontext.mdc` (`alwaysApply: true`); the Cursor CLI is approved for your home folder and the project | Via MCP + always-on rule; the Cursor CLI asks once per new folder |
-| OpenCode (`~/.config/opencode`) | `mcp.onecontext` in `opencode.json` or `opencode.jsonc` (edited in place, comments kept) + a directive in the global `AGENTS.md` | Via MCP + global rule |
-| Gemini CLI (`~/.gemini`) | `mcpServers.onecontext` in `settings.json` (comments kept) + a directive in `GEMINI.md` | Via MCP + global context file |
-| Hermes (`~/.hermes`) | `mcp_servers.onecontext` in `config.yaml` (between `# onecontext:start/end` markers) | Via MCP |
+| Your notes | Plain Markdown files in `~/.onecontext/` and `<your-repo>/.onecontext/`. Open them in any editor or Obsidian. | None |
+| Search index | SQLite with full-text search, built into Node | None |
+| Sync across machines *(optional)* | Any PostgreSQL: **Neon, Supabase, AWS RDS, or self-hosted** | One command |
+
+The Markdown files are always the source of truth. The search index is rebuilt from them whenever needed.
+
+### Connect PostgreSQL
 
 ```bash
-onecontext install --dry-run                 # preview, writes nothing
-onecontext install --only claude,codex       # just these harnesses
-onecontext install --no-daemon --project ~/code/app
-onecontext uninstall                         # removes only OneContext entries; vaults untouched
-```
-
-Run `onecontext uninstall` **before** `npm uninstall -g @wecre8agency/onecontext`: npm no longer runs uninstall scripts, so the tools would keep pointing at the removed package.
-
-Config dirs can be redirected with `ONECONTEXT_CLAUDE_DIR`, `ONECONTEXT_CODEX_DIR`, `ONECONTEXT_CURSOR_DIR`, `ONECONTEXT_OPENCODE_DIR`, `ONECONTEXT_GEMINI_DIR` and `ONECONTEXT_HERMES_DIR` (the test suite relies on this and never touches your real configs).
-
-### Local MCP server
-
-`onecontext mcp` is a zero-dependency stdio MCP server (JSON-RPC 2.0, newline-delimited) that any MCP-capable tool can launch:
-
-- `onecontext_recall { query, domain?, tool?, scope?, limit? }`: verified playbooks and knowledge cards with compact steps
-- `onecontext_read { id }`: full redacted page plus backlinks and outlinks
-- `onecontext_teach { title, steps?, body?, type?, scope?, domains?, triggers?, tags?, gotchas? }`: saves a playbook; secrets and OTPs are redacted before disk
-- `onecontext_lint { projectDir? }`: Git-SHA freshness, drift and orphan lint
-- Resource `onecontext://index`: the compact personal + project index
-
-```bash
-node ./bin/onecontext.mjs daemon start      # Graph + MD preview UI at http://127.0.0.1:41973
-claude --plugin-dir "$(pwd)/plugin"         # alternative: load only the Claude Code plugin for one session
-```
-
----
-
-## CLI Commands
-
-```bash
-onecontext update                      # Update to the latest npm version, re-wire AI tools, restart daemon
-                                       # (also: onecontext --update / upgrade; check with onecontext -v)
-onecontext install [--dry-run] [--no-daemon] [--project dir] [--only claude,codex,cursor,opencode,gemini,hermes]
-                                       # Init vaults, start daemon, auto-wire every detected LLM harness
-onecontext uninstall [--dry-run] [--only ..]   # Remove only OneContext entries (vaults untouched)
-onecontext mcp                         # Local stdio MCP server (recall / read / teach / lint)
-onecontext init [dir]                  # Create personal + project vaults with starter wiki
-onecontext daemon start|stop|status    # Manage the 127.0.0.1 local daemon + Graph/MD UI
-onecontext open                        # Print the local UI URL
-onecontext install-plugin [--apply]    # Claude-only plugin setup via the plugin marketplace
-onecontext teach --title "..." \
-  --steps "Open Gmail; Search OTP; Copy 6-digit code" \
-  --domains "mail.google.com" \
-  --triggers "get otp,gmail otp" \
-  --scope personal                  # Save a verified playbook (auto-redacted)
-onecontext search <query>              # Hybrid BM25 + domain/trigger search
-onecontext lint                        # Audit Git-SHA staleness, drifted playbooks, orphans & broken links
-onecontext status                      # Vault counts, queue status & token-firewall telemetry
-onecontext export-skills               # Export verified playbooks to Claude Code SKILL.md files
-onecontext db set <postgres-url>       # Mirror all memory to Postgres (Neon or any Postgres); alias: set-database
-onecontext db status|sync|push|pull|unset
-```
-
----
-
-## Postgres Memory Store (optional)
-
-Keep your memory in your own PostgreSQL database (Neon, Supabase, RDS, or any self-hosted Postgres) so it follows you across machines and can be queried with SQL.
-
-```bash
-onecontext db set "postgresql://user:password@ep-xxx.us-east-2.aws.neon.tech/neondb?sslmode=require"
-# or paste the URL on stdin so it never lands in shell history:
 onecontext db set
+# Paste your connection string when asked, for example:
+# postgresql://user:password@host/dbname?sslmode=require
 ```
 
-- **Zero dependencies.** OneContext ships its own Postgres client (TLS with SNI, SCRAM-SHA-256 / MD5 auth, parameterized queries). `sslmode` follows libpq: `require` (default for remote hosts), `verify-full`, `prefer` (default for localhost), `disable`.
-- **Tables are created if missing:** `onecontext_vaults`, `onecontext_pages` (one row per wiki page or raw evidence file, with `type`, `title`, `status`, `triggers`, `domains`, `tags`, `tools`, `frontmatter` as JSONB, `body`, `content`, `content_hash`, soft-delete flag, `updated_at`, `updated_by`), and `onecontext_meta`.
-- **Two-way sync.** Markdown on disk stays the source of truth. The daemon syncs every 30 s and about 2.5 s after each save. `db sync` / `db push` / `db pull` sync on demand. Remote changes are pulled into the vault and the local index is rebuilt. Local edits and deletes are pushed. If a file changed on both sides, the local edit wins and is pushed.
-- **Same memory everywhere.** The personal vault maps to `personal`. A project vault maps to its git remote (`repo:github.com/org/repo`), so the same repo on two machines shares one project memory. A project without a remote uses its local id.
-- **Security.** The URL is stored in `~/.onecontext/database.json` with mode `600` and is never printed unmasked. `ONECONTEXT_DATABASE_URL` overrides it. Content is redacted before it reaches disk, so it is also redacted in Postgres. `db unset` stops syncing and leaves remote data untouched.
+Pasting it at the prompt keeps your password out of shell history. You can also pass it directly: `onecontext db set "postgresql://..."`.
+
+What happens next:
+
+- **Tables are created for you:** `onecontext_vaults`, `onecontext_pages`, `onecontext_meta`.
+- **Sync runs on its own** in both directions: every 30 seconds, and a few seconds after each save.
+- **The same repo on two machines shares one memory**, matched by its git remote.
+- **If a note changed in both places, your local edit wins.**
+
+| Command | What it does |
+| --- | --- |
+| `onecontext db set [url]` | Connect and start syncing |
+| `onecontext db status` | Connection, page counts, last sync |
+| `onecontext db sync` | Sync both ways now |
+| `onecontext db push` | Upload local changes only |
+| `onecontext db pull` | Download remote changes only |
+| `onecontext db unset` | Stop syncing (your data in Postgres is kept) |
+
+The connection string is saved in `~/.onecontext/database.json`, readable only by you, and is never printed in full. The `ONECONTEXT_DATABASE_URL` environment variable overrides it. SSL is on by default for remote hosts (`sslmode=require`); `verify-full`, `prefer` and `disable` are also supported.
+
+Your memory is plain SQL, so you can query it directly:
 
 ```sql
--- Query your memory directly
-SELECT title, status, domains FROM onecontext_pages
-WHERE vault_key = 'personal' AND type = 'playbook' AND NOT deleted ORDER BY updated_at DESC;
+SELECT title, type, updated_at
+FROM onecontext_pages
+WHERE vault_key = 'personal' AND NOT deleted
+ORDER BY updated_at DESC;
 ```
 
 ---
 
-## How memory is organised (topic tree) and searched
+## Privacy
 
-Knowledge is a **tree of topic pages**, not a flat list. Each page can have a `parent`
-(e.g. *Architecture › Backend › Rate limiting*), shown as an indented tree in `wiki/index.md`.
+- Your notes live on your machine. The graph UI only listens on `127.0.0.1`.
+- Passwords, API keys, tokens, cookies, private keys and OTP codes are removed **before** anything is written to disk (and so before anything reaches Postgres).
+- Your notes leave your machine only if you connect your own Postgres database.
 
-**Saving goes into the right node.** A new fact (from `onecontext teach --type knowledge`, the
-`onecontext_teach` MCP tool, a rule you teach in chat, or a decision from a compacted session)
-is routed by walking the tree from the best-matching top-level topic down to the deepest
-subtopic that still fits, then:
+---
 
-- **updated in place**: appended to that page, inside its best-matching `## Section`,
-  deduplicated (repeating a fact writes nothing);
-- **added as a subtopic**: a distinct, multi-line subject gets its own page under that topic,
-  linked from the parent's `## Subtopics`;
-- **new top-level topic**: only when nothing in the vault fits.
+## Update and uninstall
 
-Auto-captured lines are tagged `(auto, date)`; session workflows hang under the topic they
-belong to. `--parent <slug>` places a page explicitly.
+```bash
+onecontext update        # latest version, re-connects your AI tools, restarts the background service
+onecontext -v            # show the installed version
+```
 
-**Searching follows the graph.** `onecontext_recall` / `onecontext search` match on stemmed
-terms (no stopwords, so "tests" finds "test"), then walk the memory graph from the matches 1-2
-hops (`depth`): parent topic, subtopics and linked notes come back as `related`, each saying how
-it was reached (`part of "Rate limiting"`, 2 hops). Every result shows its topic path.
-`onecontext_read` returns a page plus its connected pages with one-line excerpts.
+To remove OneContext, run these two in order:
 
-**Relations between any two nodes.** Pages at any depth can be related with a named relation:
-`onecontext_link` (MCP), `links` on `onecontext_teach`, or
-`onecontext link "Backend caching" "Decision: use Redis" --as "decided by"`. The link is written to
-both pages' `## Related` sections (`- decided by: [[...]]` on one, `- decides: [[...]]` on the
-other), drawn as a labelled edge in the graph, and returned by recall (`decided by "Backend
-caching"`), so a topic and the decisions, APIs or gotchas it depends on come back together.
-Re-linking a pair relabels it; nothing is duplicated.
+```bash
+onecontext uninstall                          # disconnects your AI tools first
+npm uninstall -g @wecre8agency/onecontext
+```
 
-## Architecture & Vault Layout
+Your notes in `~/.onecontext/` stay until you delete them.
+
+---
+
+## Troubleshooting
+
+| Problem | Fix |
+| --- | --- |
+| My AI tool doesn't use OneContext | Run `onecontext install`, then start a **new** session |
+| Not sure the install script ran | Read `~/.onecontext/postinstall.log`, or just run `onecontext install` |
+| Want to see changes before they're made | `onecontext install --dry-run` |
+| Only want some tools connected | `onecontext install --only claude,codex` |
+| Port 41973 is already in use | Set `ONECONTEXT_PORT` to another port |
+| Don't want install to run automatically | Set `ONECONTEXT_SKIP_POSTINSTALL=1` before `npm i -g` |
+
+---
+
+<details>
+<summary><strong>How it works (advanced)</strong></summary>
+
+### Where things are stored
 
 ```text
 ~/.onecontext/
-├── personal/          # Strictly local personal vault (never committed to repos)
-│   ├── CLAUDE.md           # Wiki schema & rules
-│   ├── raw/                # Immutable, secret-redacted traces, corrections & spilled logs
+├── personal/            # Your personal memory (never committed to any repo)
+│   ├── CLAUDE.md        # Rules for how the wiki is written
+│   ├── raw/             # Redacted traces and long command output
 │   └── wiki/
-│       ├── index.md        # Compact catalog (<=9.5K chars) injected at SessionStart
-│       ├── log.md          # Append-only chronological audit trail
-│       ├── knowledge/      # Entity, concept & architecture notes
-│       └── playbooks/      # Reusable browser, CLI & workflow procedures
-├── projects.json           # Registered local project vaults
-├── index.sqlite            # Local SQLite FTS5 + telemetry index (rebuildable from .md)
-└── queue.jsonl             # Durable async event queue (<50ms hook return)
+│       ├── index.md     # Short catalog injected at session start
+│       ├── log.md       # Append-only history
+│       ├── knowledge/   # Facts, decisions, architecture notes
+│       └── playbooks/   # Step-by-step workflows
+├── projects.json        # Registered project vaults
+├── index.sqlite         # Search index (rebuildable from the Markdown)
+├── database.json        # Postgres connection, if you set one (mode 600)
+└── queue.jsonl          # Background event queue
 
-<your-repo>/.onecontext/       # Project-scoped vault (.gitignore ignores raw/)
+<your-repo>/.onecontext/ # Project memory (raw/ and archive/ are git-ignored)
 ```
 
-### Claude Code Hook Lifecycle (`plugin/hooks/hooks.json`)
+### How memory is organised
 
-| Hook | Behavior | Cache Safe? |
-|---|---|---|
-| `SessionStart` | Injects compact `wiki/index.md` (`≤9.5K` chars) + `watchPaths`; skips re-inject on warm resume | Yes (append-only) |
-| `UserPromptSubmit` | Recalls matching playbooks/notes via factual `additionalContext`; detects & queues user teaching | Yes (turn-end append) |
-| `PreToolUse` | Injects site/domain playbooks & gotchas when touching known domains (`mail.google.com`, etc.) without mutating `updatedInput` | Yes (auto-mode safe) |
-| `PostToolUse` | Token Firewall spills >8KB Bash/MCP noise to `raw/runs/` via `updatedToolOutput`; queues redacted trace/recovery | Yes (deterministic) |
-| `PostToolUseFailure` | Flags active playbook as `drifted` so the next successful recovery auto-heals it | Yes |
-| `PreCompact` / `PostCompact` | Preserves decisions/anchors during compaction; compiles `compact_summary` into `wiki/knowledge/` | Yes |
-| `SessionEnd` | Fast `<50ms` async enqueue (well under the 1.5s budget) to compile session trajectories | Yes |
+Knowledge is a tree of topics (for example *Architecture › Backend › Rate limiting*). A new fact is filed into the deepest topic it fits: appended to that page without duplicates, added as a subtopic, or, only if nothing fits, started as a new topic. `--parent <slug>` places a page explicitly.
+
+Search matches word stems, then follows the graph 1 to 2 hops (parent topic, subtopics, linked notes), so related decisions and gotchas come back with the match. `onecontext link` adds a named relation to both pages (for example "decided by" on one side and "decides" on the other), and it shows up as a labelled edge in the graph.
+
+### MCP tools
+
+`onecontext mcp` is a local MCP server with no dependencies. `onecontext install` registers it for you.
+
+| Tool | What it does |
+| --- | --- |
+| `onecontext_recall` | Find notes for a task, website or tool |
+| `onecontext_read` | Read one page with its links and backlinks |
+| `onecontext_teach` | Save a workflow or fact (secrets removed first) |
+| `onecontext_link` | Relate two pages with a named relation |
+| `onecontext_lint` | Check for stale, drifted or orphaned pages |
+| `onecontext_brief` | Quick pre-flight brief for a task |
+| `onecontext_skill_attach` | Find and attach a matching skill |
+
+### Claude Code hooks
+
+| Hook | What it does |
+| --- | --- |
+| `SessionStart` | Adds the short memory index to the session |
+| `UserPromptSubmit` | Recalls matching notes and saves rules you teach |
+| `PreToolUse` | Adds workflows for the website or tool being used |
+| `PostToolUse` | Stores long output on disk and passes a summary (token saver) |
+| `PostToolUseFailure` | Marks a workflow as outdated so the next success fixes it |
+| `PreCompact` / `PostCompact` | Keeps decisions when the conversation is compacted |
+| `SessionEnd` | Queues the session to be filed into memory |
+
+No hook changes earlier messages, so the prompt cache stays warm.
+
+### Install options
+
+```bash
+onecontext install --dry-run            # preview, writes nothing
+onecontext install --only claude,codex  # claude, codex, cursor, opencode, gemini, hermes
+onecontext install --project ~/code/app # project vault for this folder (default: current folder)
+onecontext install --no-daemon          # don't start the background service
+```
+
+Config folders can be redirected with `ONECONTEXT_CLAUDE_DIR`, `ONECONTEXT_CODEX_DIR`, `ONECONTEXT_CURSOR_DIR`, `ONECONTEXT_OPENCODE_DIR`, `ONECONTEXT_GEMINI_DIR` and `ONECONTEXT_HERMES_DIR`. `ONECONTEXT_HOME` moves the whole data folder.
+
+</details>
 
 ---
 
-## Privacy & Secret Redaction
-
-Every write to `raw/` or `wiki/` passes through the deterministic local redaction firewall (`src/core/redactor.mjs`) before hitting disk. OTP/verification codes (4–8 digits in OTP/verify contexts), API keys, Bearer tokens, JWTs, `Cookie`/`Set-Cookie` headers, private key blocks, and `password=`/`secret=` values are scrubbed automatically while preserving the reusable workflow steps.
-
-The HTTP server binds strictly to `127.0.0.1` and enforces local `Host`, `Origin`, and `Sec-Fetch-Site` checks.
-
----
-
-## Running Tests & Plugin Validation
+## Development
 
 ```bash
 npm test
 claude plugin validate --strict ./plugin
 ```
+
+MIT License

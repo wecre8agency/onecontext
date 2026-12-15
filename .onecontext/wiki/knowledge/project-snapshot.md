@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-15T12:25:25.152Z"
+updated_at: "2026-12-15T12:25:43.569Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,7 +35,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `c3398afcab`
+- **Branch:** `main` at `d5ccf36dbb` (2 uncommitted changes when captured)
 - **Remote:** https://github.com/wecre8agency/onecontext.git
 - **Package:** `@wecre8agency/onecontext` v0.4.10 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=22.5.0
@@ -68,11 +68,12 @@ Everything lives **100% locally on your machine** as plain, Obsidian-compatible 
 - `plugin/` — README.md, hooks/, skills/
 - `src/` — cli/, core/, daemon/, hooks/, mcp/, ui/
 - `test/` — brain.test.mjs, core.test.mjs, e2e-hooks-and-ui.test.mjs, mcp-and-installer.test.mjs, qa-hardening.test.mjs, relations.test.mjs, remote-db.test.mjs, repo-snapshot.test.mjs, update.test.mjs
-- `web/` — evolution-dark.png, evolution.png, favicon.svg, hero-quiet.jpg, index.html, logo.svg
+- `web/` — evolution-dark.png, evolution.png, favicon.svg, hero-quiet.jpg, index.html, logo-black.svg, logo.svg
 - Root files: `CONTRACT.md`, `README.md`, `package.json`
 
 ## Recent commits
 
+- d5ccf36 2026-12-15 README: use the website's logo mark, with light and dark theme variants
 - c3398af 2026-12-15 README: add OneContext logo header
 - 6d916c5 2026-12-15 Website: boxy 0px architectural UI, calmer muted palette, simpler rectangular memory graph
 - e6e7a82 2026-12-15 Website: horizontal TouchDesigner living memory graph with real multi-CLI example (no scroll hijack)
@@ -84,6 +85,5 @@ Everything lives **100% locally on your machine** as plain, Obsidian-compatible 
 - 86bd3df 2026-12-15 0.4.7: label each vault's hub node with the vault name instead of Context Index
 - 2787fe9 2026-12-15 0.4.6: knowledge goes into the topic tree; recall walks the graph
 - 0366358 2026-12-15 0.4.5: save only relevant context, named after what the session was about
-- 90f4c17 2026-12-15 0.4.4: lean memory saves
 
-<!-- onecontext:repo-head c3398afcaba5d8ed30669af6f90f2ca4ab76f968 -->
+<!-- onecontext:repo-head d5ccf36dbb1e67914cd483d486203be4c014e964 -->
