@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-15T15:34:09.014Z"
+updated_at: "2026-12-15T16:00:10.195Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,7 +35,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `257c7c3288`
+- **Branch:** `main` at `1bbc2dde68`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
 - **Package:** `@wecre8agency/onecontext` v0.4.12 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=22.5.0
@@ -73,12 +73,14 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - `bin/` — onecontext.mjs, postinstall.mjs
 - `plugin/` — README.md, hooks/, skills/
 - `src/` — cli/, core/, daemon/, hooks/, mcp/, ui/
-- `test/` — brain.test.mjs, core.test.mjs, e2e-hooks-and-ui.test.mjs, mcp-and-installer.test.mjs, qa-hardening.test.mjs, relations.test.mjs, remote-db.test.mjs, repo-snapshot.test.mjs, update.test.mjs
+- `test/` — brain.test.mjs, core.test.mjs, e2e-hooks-and-ui.test.mjs, mcp-and-installer.test.mjs, qa-hardening.test.mjs, relations.test.mjs, remote-db.test.mjs, repo-snapshot.test.mjs, savings.test.mjs, update.test.mjs
 - `web/` — api/, docs/, evolution-dark.png, evolution.png, favicon.svg, hero-quiet.jpg, index.html, launch/, logo-black.svg, logo.svg, … (12 entries)
 - Root files: `BENCHMARKS.md`, `CONTRACT.md`, `LICENSE`, `README.md`, `package.json`
 
 ## Recent commits
 
+- 1bbc2dd 2026-12-15 Update project memory snapshot
+- 08e0c67 2026-12-15 Add a token meter: saved vs added, with and without OneContext
 - 257c7c3 2026-12-15 Update project memory snapshot
 - 6076047 2026-12-15 Update project memory snapshot
 - 7c07991 2026-12-15 Release 0.4.12
@@ -89,7 +91,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - 3a39e77 2026-12-15 Fix Graph and Doc views stuck at the dragged split width
 - 2cba334 2026-12-15 Update project memory snapshot
 - 21bf6eb 2026-12-15 Update project memory snapshot
-- e2acb6c 2026-12-15 Release 0.4.11
-- a32320c 2026-12-15 Update project memory snapshot
 
-<!-- onecontext:repo-head 257c7c3288f97d026001cea3e3d9590320613c7d -->
+<!-- onecontext:repo-head 1bbc2dde686001172d3e70b75e8a919583e6855e -->
