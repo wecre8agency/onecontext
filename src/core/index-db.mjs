@@ -1,3 +1,4 @@
+import {terms as queryTerms} from './terms.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -65,9 +66,12 @@ export function searchPages(db,{ query = '',domain,tool,scope,projectId,type,lim
   }
   if (projectId) { filters.push(scope === 'project' ? 'project_id=?' : "(scope='personal' OR project_id=?)"); args.push(projectId); }
   const candidates = [], candidateArgs = [];
-  if (tokens.length) {
+  // Meaningful terms only (no "the/how/to"), matched by stem prefix so "tests" finds "test"
+  // and "databases" finds "database". Falls back to raw tokens for all-stopword queries.
+  const stems = [...new Set(queryTerms(cleaned))].slice(0,24);
+  if (stems.length || tokens.length) {
     candidates.push('SELECT id,-bm25(pages_fts,0,8,6,4,3,1) AS relevance FROM pages_fts WHERE pages_fts MATCH ?');
-    candidateArgs.push(tokens.map(t => '"' + t + '"').join(' OR '));
+    candidateArgs.push(stems.length ? stems.map(t => '"' + t.replace(/"/g,'') + '"*').join(' OR ') : tokens.map(t => '"' + t + '"').join(' OR '));
   }
   if (host) { candidates.push('SELECT id,0 FROM pages WHERE EXISTS(SELECT 1 FROM json_each(domains_json) WHERE lower(value)=?)'); candidateArgs.push(host); }
   if (tool) { candidates.push('SELECT id,0 FROM pages WHERE EXISTS(SELECT 1 FROM json_each(tools_json) WHERE lower(value)=?)'); candidateArgs.push(String(tool).toLowerCase()); }

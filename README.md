@@ -123,6 +123,31 @@ WHERE vault_key = 'personal' AND type = 'playbook' AND NOT deleted ORDER BY upda
 
 ---
 
+## How memory is organised (topic tree) and searched
+
+Knowledge is a **tree of topic pages**, not a flat list. Each page can have a `parent`
+(e.g. *Architecture › Backend › Rate limiting*), shown as an indented tree in `wiki/index.md`.
+
+**Saving goes into the right node.** A new fact (from `onecontext teach --type knowledge`, the
+`onecontext_teach` MCP tool, a rule you teach in chat, or a decision from a compacted session)
+is routed by walking the tree from the best-matching top-level topic down to the deepest
+subtopic that still fits, then:
+
+- **updated in place**: appended to that page, inside its best-matching `## Section`,
+  deduplicated (repeating a fact writes nothing);
+- **added as a subtopic**: a distinct, multi-line subject gets its own page under that topic,
+  linked from the parent's `## Subtopics`;
+- **new top-level topic**: only when nothing in the vault fits.
+
+Auto-captured lines are tagged `(auto, date)`; session workflows hang under the topic they
+belong to. `--parent <slug>` places a page explicitly.
+
+**Searching follows the graph.** `onecontext_recall` / `onecontext search` match on stemmed
+terms (no stopwords, so "tests" finds "test"), then walk the memory graph from the matches 1-2
+hops (`depth`): parent topic, subtopics and linked notes come back as `related`, each saying how
+it was reached (`part of "Rate limiting"`, 2 hops). Every result shows its topic path.
+`onecontext_read` returns a page plus its connected pages with one-line excerpts.
+
 ## Architecture & Vault Layout
 
 ```text

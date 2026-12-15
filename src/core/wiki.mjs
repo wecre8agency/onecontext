@@ -80,15 +80,31 @@ export function listVaultPages(vaultDir, meta = {}) {
   return files.map(file => readPageByPath(file,{ ...meta,vaultDir }));
 }
 function catalog(vaultDir, meta) {
+  // Drawn as a topic tree: subtopics indented under their parent, so the index shows where
+  // knowledge lives instead of a flat, ever-growing list.
   const lines = ['# Context Index',''];
   let len = lines.join('\n').length;
-  for (const page of listVaultPages(vaultDir, meta)) {
-    if (page.type === 'index') continue;
-    const label = page.title.replace(/[\n\r|\[\]]/g, ' ').slice(0,160);
-    const line = '- [[' + page.slug + '|' + label + ']] · ' + page.type + ' · ' + page.status;
-    if (len + line.length + 2 > 9500) break;
-    lines.push(line); len += line.length + 1;
+  const pages = listVaultPages(vaultDir, meta).filter(p => p.type !== 'index');
+  const bySlug = new Map(pages.map(p => [p.slug, p]));
+  const kids = new Map();
+  const roots = [];
+  for (const p of pages) {
+    const parent = p.frontmatter?.parent;
+    if (parent && bySlug.has(parent) && parent !== p.slug) (kids.get(parent) || kids.set(parent, []).get(parent)).push(p);
+    else roots.push(p);
   }
+  const order = (a, b) => (a.type === b.type ? 0 : a.type === 'knowledge' ? -1 : 1);
+  const seen = new Set();
+  const walk = (page, depth) => {
+    if (seen.has(page.slug) || depth > 6) return;
+    seen.add(page.slug);
+    const label = page.title.replace(/[\n\r|\[\]]/g, ' ').slice(0,160);
+    const line = '  '.repeat(depth) + '- [[' + page.slug + '|' + label + ']] · ' + page.type + ' · ' + page.status;
+    if (len + line.length + 2 > 9500) return;
+    lines.push(line); len += line.length + 1;
+    for (const c of (kids.get(page.slug) || []).sort(order)) walk(c, depth + 1);
+  };
+  for (const r of roots.sort(order)) walk(r, 0);
   atomicWrite(vaultPath(vaultDir,'wiki/index.md'),lines.join('\n') + '\n');
 }
 /** Regenerate wiki/index.md after pages change outside savePage (e.g. a remote database pull). */
@@ -124,6 +140,9 @@ function persist(vaultDir, input, meta) {
     if (!Array.isArray(value) || value.some(item => typeof item !== 'string')) throw new Error('Invalid ' + key);
     fields[key] = value;
   }
+  // Topic tree: the slug of the page this one is a subtopic of (same vault). '' clears it.
+  const parent = fm.parent !== undefined ? fm.parent : old?.frontmatter.parent;
+  if (parent && slugify(parent) !== slug) fields.parent = slugify(parent);
   fields.anchorCommits = Object.fromEntries(fields.anchors.map(anchor => [anchor, fm.anchorCommits?.[anchor] ?? (status==='verified' && old?.status!=='verified' ? undefined : old?.frontmatter.anchorCommits?.[anchor]) ?? anchorVersion(path.dirname(vaultDir),anchor)]));
   fields.last_verified_at = fm.last_verified_at || (status === 'verified' && old?.status !== 'verified' ? now : old?.frontmatter.last_verified_at || null);
   fields.updated_at = now;

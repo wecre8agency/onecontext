@@ -77,7 +77,7 @@ test('MCP stdio server: initialize, tools/list, teach (redacted), recall, read, 
 
     const read = (await tool('onecontext_read', { id: saved.saved })).content[0].text;
     assert.match(read, /Fetch Acme portal login code/);
-    assert.match(read, /backlinks:/);
+    assert.match(read, /connected pages/);
     assert.ok(!read.includes('482913'));
     assert.ok((await tool('onecontext_read', { id: 'nope' })).isError);
 

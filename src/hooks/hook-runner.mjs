@@ -321,7 +321,7 @@ export function scanVaults(cwd, { types = ['playbooks', 'knowledge'] } = {}) {
             scope: fm.scope || v.scope, status: fm.status || 'draft',
             triggers: arr(fm.triggers), domains: arr(fm.domains).map((d) => d.toLowerCase()),
             tools: arr(fm.tools), tags: arr(fm.tags), anchors: arr(fm.anchors),
-            verifiedAt: fm.last_verified_at || fm.updated_at || null,
+            verifiedAt: fm.last_verified_at || fm.updated_at || null, parent: fm.parent || '',
             body, filePath, vaultDir: v.dir,
           });
         } catch { /* skip bad file */ }
@@ -397,8 +397,24 @@ export function isRecallNoise(p) {
   const tags = Array.isArray(p?.tags) ? p.tags : [];
   return tags.includes('auto-captured') || isJunkPage(p);
 }
+/** Topic path ("Architecture › Backend") and connected page titles for a hit, from scanned pages. */
+export function connections(hit, pages) {
+  const bySlug = new Map(pages.map((p) => [p.slug, p]));
+  const chain = [];
+  let cur = hit, guard = 0;
+  while (cur && guard++ < 8) { chain.unshift(cur.title); cur = cur.parent ? bySlug.get(cur.parent) : null; }
+  const linked = new Set();
+  for (const m of String(hit.body || '').matchAll(/\[\[([^\]|]+)/g)) {
+    const target = m[1].split(':').pop();
+    const p = bySlug.get(target);
+    if (p && p.slug !== hit.slug && p.slug !== hit.parent && !isRecallNoise(p)) linked.add(p.title);
+  }
+  for (const p of pages) if (p.parent === hit.slug && !isRecallNoise(p)) linked.add(p.title);
+  return { path: chain.length > 1 ? chain.join(' › ') : '', linked: [...linked].slice(0, 4) };
+}
 export async function searchKnowledge({ text, domains = [], tool = '', cwd, limit = 3, types = ['playbooks', 'knowledge'] }) {
-  const pages = scanVaults(cwd, { types }).filter((p) => !isRecallNoise(p));
+  const all = scanVaults(cwd, { types });
+  const pages = all.filter((p) => !isRecallNoise(p));
   const hits = scorePages(pages, { text, domains, tool }).filter((p) => p.score >= 4);
   try {
     const r = await daemonRequest('POST', '/api/search', { query: text, domain: domains[0], tool: tool || undefined, limit: limit + 2 }, 450);
@@ -408,7 +424,7 @@ export async function searchKnowledge({ text, domains = [], tool = '', cwd, limi
       for (const h of normalizeHits(list.filter((x) => (x.score ?? 0) >= 10), cwd)) if (!have.has(h.id) && !isRecallNoise(h) && h.status !== 'draft') hits.push(h);
     }
   } catch { /* fs result stands */ }
-  return hits.slice(0, limit);
+  return hits.slice(0, limit).map((h) => ({ ...h, ...connections(all.find((p) => p.id === h.id) || h, all) }));
 }
 function normalizeHits(list, cwd) {
   // Daemon rows may lack body; enrich from disk when possible.
@@ -432,7 +448,9 @@ export function formatHits(hits, { header, maxChars, withSteps = true, stepMax =
     const kind = p.type === 'playbook' ? 'Playbook' : 'Note';
     const meta = [p.domains?.length ? `domains: ${p.domains.slice(0, 3).join(', ')}` : '', p.triggers?.length ? `triggers: ${p.triggers.slice(0, 3).join(' | ')}` : ''].filter(Boolean).join('; ');
     lines.push(`- ${kind} "${p.title}"${flag}${meta ? ` (${meta})` : ''}`);
+    if (p.path) lines.push(`    topic: ${p.path}`);
     if (withSteps) for (const s of stepsOf(p.body || '', stepMax)) lines.push(`    ${s}`);
+    if (p.linked?.length) lines.push(`    connected: ${p.linked.join(' | ')}`);
     if (p.filePath) lines.push(`    file: ${p.filePath}`);
   }
   return clip(lines.join('\n'), maxChars);

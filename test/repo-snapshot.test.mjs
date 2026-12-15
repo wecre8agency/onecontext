@@ -277,3 +277,51 @@ test('hooks read the session name from the transcript and a topic from the first
   assert.equal(topicFrom('<cross-session-message from="x">always do y</cross-session-message>'),'');
   assert.equal(topicFrom('ok'),'');
 });
+
+test('knowledge is saved INTO the topic tree at the right depth, not appended as new index entries',async()=>{
+  const {saveToTopic}=await import('../src/core/topics.mjs');
+  const {recall}=await import('../src/core/recall.mjs');
+  const {syncAllVaults}=await import('../src/core/index-db.mjs');
+  const vault=getProjectVaultDir(repo), meta={scope:'project',projectId:'demo'};
+  const kfiles=()=>fs.readdirSync(path.join(vault,'wiki','knowledge')).sort();
+  savePage(vault,{...meta,type:'knowledge',slug:'architecture',title:'Architecture',status:'verified',body:'# Architecture\n\n## Overview\n\nA web app with a backend and a frontend.\n'});
+  savePage(vault,{...meta,type:'knowledge',slug:'backend',title:'Backend',parent:'architecture',status:'verified',body:'# Backend\n\nPart of [[architecture]].\n\n## API\n\n- REST over Fastify.\n\n## Database\n\n- Postgres 16.\n'});
+  savePage(vault,{...meta,type:'knowledge',slug:'frontend',title:'Frontend',parent:'architecture',status:'verified',body:'# Frontend\n\nPart of [[architecture]].\n\n## Components\n\n- React.\n'});
+  const before=kfiles();
+
+  // 1) a backend API fact updates Backend, inside its API section; no new page
+  let r=saveToTopic(vault,meta,{lines:['The backend API validates every request with JSON schema']});
+  assert.equal(r.action,'updated');assert.equal(r.page.slug,'backend');assert.equal(r.path,'Architecture › Backend');
+  const backend=()=>fs.readFileSync(path.join(vault,'wiki','knowledge','backend.md'),'utf8');
+  assert.match(backend(),/## API\n\n- REST over Fastify\.\n- The backend API validates every request with JSON schema\n\n## Database/);
+  assert.deepEqual(kfiles(),before);
+  // 2) same fact again: nothing written
+  assert.equal(saveToTopic(vault,meta,{lines:['The backend API validates every request with JSON schema']}).action,'unchanged');
+  // 3) a distinct, substantial subject under Backend becomes a subtopic page linked from Backend
+  r=saveToTopic(vault,meta,{title:'Backend caching',lines:['Redis caches backend API responses for 60 seconds','Cache keys include the user id']});
+  assert.equal(r.action,'subtopic');assert.equal(r.page.frontmatter.parent,'backend');assert.equal(r.path,'Architecture › Backend › Backend caching');
+  assert.match(backend(),/## Subtopics\n\n- \[\[backend-caching\|Backend caching\]\]/);
+  // 4) frontend facts go to Frontend, not Backend
+  assert.equal(saveToTopic(vault,meta,{lines:['Frontend components use React server components']}).page.slug,'frontend');
+  // 5) nothing fits: a new top-level topic
+  r=saveToTopic(vault,meta,{title:'Office network',lines:['The office wifi password rotates monthly']});
+  assert.equal(r.action,'created');assert.equal(r.page.frontmatter.parent,undefined);
+  // 6) the index is a tree
+  const index=fs.readFileSync(path.join(vault,'wiki','index.md'),'utf8');
+  assert.match(index,/^- \[\[architecture\|Architecture\]\][^\n]*\n  - \[\[backend\|Backend\]\][^\n]*\n    - \[\[backend-caching/m);
+  // 7) compaction decisions and taught rules land in the topic they are about
+  processEvent(db,{type:'post_compact',scope:'project',projectDir:repo,sessionId:'s-t',compact_summary:'We decided to store user sessions in the backend Postgres database because it is already backed up.'});
+  assert.match(backend(),/## Database\n\n- Postgres 16\.\n- We decided to store user sessions in the backend Postgres database because it is already backed up\. _\(auto, \d{4}-\d\d-\d\d\)_/);
+  processEvent(db,{type:'user_teaching',scope:'project',projectDir:repo,prompt:'Always run the backend database migrations before deploying the API'});
+  assert.match(backend(),/Always run the backend database migrations before deploying the API/);
+  assert.ok(!fs.readdirSync(path.join(vault,'wiki','playbooks')).some(f=>f.startsWith('always')),'no page per taught sentence');
+  // 8) recall walks the graph: direct match + parent topic + subtopic, each saying how it was reached
+  syncAllVaults(db,repo);
+  const res=recall(db,{query:'redis cache keys',depth:2,limit:1});
+  assert.equal(res.results[0].title,'Backend caching');
+  assert.equal(res.results[0].path,'Architecture › Backend › Backend caching');
+  const rel=Object.fromEntries(res.related.map(x=>[x.title,x]));
+  assert.equal(rel.Backend.relation,'part of');assert.equal(rel.Backend.hop,1);
+  assert.equal(rel.Architecture.hop,2);
+  assert.equal(recall(db,{query:'redis cache keys',depth:0}).related.length,0);
+});

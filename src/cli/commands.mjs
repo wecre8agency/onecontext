@@ -12,7 +12,7 @@ import { cmdInstall as runInstall, cmdUninstall as runUninstall } from './instal
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(HERE, '..', '..');
 const DEFAULT_PORT = 41973;
-const VERSION = '0.4.5';
+const VERSION = '0.4.6';
 
 const home = () => path.resolve(process.env.ONECONTEXT_HOME || path.join(os.homedir(), '.onecontext'));
 const personalDir = () => path.join(home(), 'personal');
@@ -93,7 +93,10 @@ Usage: onecontext <command> [options]
   teach --title T --steps "a; b"   Save a playbook/knowledge page
         [--domains d1,d2] [--triggers t1,t2] [--tools x,y] [--tags a,b] [--gotchas "g1; g2"]
         [--links page-a,page-b] [--type playbook|knowledge] [--scope personal|project] [--status verified|draft]
-  search <query> [--domain d] [--limit n] [--json]
+        [--parent topic-slug]       Knowledge is routed into the topic it belongs to (updated in place,
+                                   or added as a subtopic); --parent places it explicitly
+  search <query> [--domain d] [--limit n] [--depth 0|1|2] [--json]
+                                   Matches plus pages linked to them (parent topic, subtopics, links)
   lint [--json]                    Stale anchors, drifted playbooks, orphans, unresolved links
   status [--json]                  Daemon, vault counts, queue, telemetry
   export-skills [--to dir] [--user] [--scope personal|project|all]
@@ -351,7 +354,29 @@ async function cmdTeach(args, { out, err }) {
   const related = csv(v.links);
   if (type === 'playbook' && domains.length && listExisting(vaultDir, 'playbooks', 'browser-navigation-rules') && slug !== 'browser-navigation-rules' && !related.includes('browser-navigation-rules')) related.push('browser-navigation-rules');
 
+  const topics = await core('core/topics.mjs');
+  const parentSlug = typeof v.parent === 'string' && v.parent.trim() ? mdMod.slugify(v.parent) : '';
+  if (type === 'knowledge' && !parentSlug && typeof v.slug !== 'string') {
+    // Knowledge goes INTO the topic it belongs to instead of always becoming a new page.
+    const r = topics.saveToTopic(vaultDir, meta, {
+      title, lines: steps.length ? steps : stepsOf(v.gotchas), status: v.status || 'verified',
+      triggers, domains, tags: csv(v.tags), minLinesForSubtopic: 2,
+    });
+    if (r.action === 'skipped') { err('teach --type knowledge needs --steps "fact one; fact two"'); return 2; }
+    const db = idx.openIndexDb();
+    idx.syncVaultToDb(db, vaultDir, meta);
+    db.close?.();
+    out(`${r.action} ${r.page.id}${r.path ? '  (' + r.path + ')' : ''}`);
+    out(`  ${r.page.filePath}`);
+    return 0;
+  }
+  // Playbooks keep their own page, attached under the topic they belong to.
+  const exists = listExisting(vaultDir, type === 'playbook' ? 'playbooks' : 'knowledge', slug);
+  const topic = parentSlug ? { page: { slug: parentSlug } } : exists ? { page: null }
+    : topics.findTopic(topics.topicPages(vaultDir, meta), [title, ...triggers, ...steps].join(' '));
+
   const lines = [`# ${title}`, ''];
+  if (topic.page?.slug && topic.page.slug !== slug) lines.push(`Part of [[${topic.page.slug}]].`, '');
   if (type === 'playbook') {
     if (triggers.length) lines.push('## When to use', '', ...triggers.map((t) => `- ${t}`), '');
     lines.push('## Verified Steps', '', ...(steps.length ? steps.map((s, i) => `${i + 1}. ${s}`) : ['1. (add steps)']), '');
@@ -365,6 +390,7 @@ async function cmdTeach(args, { out, err }) {
   const page = wiki.savePage(vaultDir, {
     type, title, slug, body: lines.join('\n'), status: v.status || 'verified',
     triggers, domains, tools: csv(v.tools), tags: csv(v.tags), anchors: csv(v.anchors), ...meta,
+    ...(topic.page?.slug && topic.page.slug !== slug ? { parent: topic.page.slug } : {}),
   });
   const db = idx.openIndexDb();
   idx.syncVaultToDb(db, vaultDir, meta);
@@ -381,14 +407,19 @@ async function cmdSearch(args, { out, err }) {
   const db = idx.openIndexDb();
   idx.syncAllVaults(db, projectDirFor());
   const wanted = Number(args.values.limit) || 6;
-  const results = idx.searchPages(db, { query, domain: args.values.domain, limit: wanted * 4 }).filter((r) => r.type === 'playbook' || r.type === 'knowledge').slice(0, wanted);
+  const rec = await core('core/recall.mjs');
+  const { results, related } = rec.recall(db, { query, domain: args.values.domain, limit: wanted, depth: args.values.depth ?? 1 });
   db.close?.();
-  if (args.values.json) { out(JSON.stringify(results, null, 2)); return 0; }
+  if (args.values.json) { out(JSON.stringify([...results, ...related.map((r) => ({ ...r, related: true }))], null, 2)); return 0; }
   if (!results.length) { out('no matches'); return 0; }
   for (const r of results) {
-    out(`${r.type.padEnd(9)} ${r.title}  [${r.status}]  ${r.id}`);
+    out(`${r.type.padEnd(9)} ${r.path || r.title}  [${r.status}]  ${r.id}`);
     if (r.domains?.length) out(`          domains: ${r.domains.join(', ')}`);
     if (r.snippet) out(`          ${String(r.snippet).replace(/\s+/g, ' ').slice(0, 140)}`);
+  }
+  if (related.length) {
+    out('related (through the memory graph):');
+    for (const r of related) out(`  ${r.relation} "${r.via}": ${r.path || r.title}  [${r.status}]  ${r.id}`);
   }
   return 0;
 }
@@ -658,7 +689,7 @@ async function cmdMcp() {
 // ------------------------------------------------------------------ entry
 const OPTIONS = {
   title: { type: 'string' }, steps: { type: 'string' }, domains: { type: 'string' }, triggers: { type: 'string' },
-  tools: { type: 'string' }, tags: { type: 'string' }, anchors: { type: 'string' }, gotchas: { type: 'string' }, links: { type: 'string' },
+  tools: { type: 'string' }, tags: { type: 'string' }, anchors: { type: 'string' }, gotchas: { type: 'string' }, links: { type: 'string' }, parent: { type: 'string' }, depth: { type: 'string' },
   type: { type: 'string' }, scope: { type: 'string' }, status: { type: 'string' }, slug: { type: 'string' }, dir: { type: 'string' },
   domain: { type: 'string' }, limit: { type: 'string' }, to: { type: 'string' }, port: { type: 'string' },
   user: { type: 'boolean' }, json: { type: 'boolean' }, apply: { type: 'boolean' }, 'dry-run': { type: 'boolean' },

@@ -9,13 +9,15 @@ import { ensureVault, savePage, getCompactIndex, readPageByPath, listVaultPages 
 import { openIndexDb, syncAllVaults, syncVaultToDb, searchPages, buildGraph } from '../core/index-db.mjs';
 import { isRecallNoise, isJunkPage } from '../core/recall-filter.mjs';
 import { ensureRepoMemory } from '../core/repo-snapshot.mjs';
+import { saveToTopic, findTopic, topicPages } from '../core/topics.mjs';
+import { recall, neighbours } from '../core/recall.mjs';
 import { runLint } from '../core/compiler.mjs';
 import { slugify } from '../core/markdown.mjs';
 import { redactText } from '../core/redactor.mjs';
 import { buildBrief } from '../core/brain.mjs';
 import { discoverSkills, autoAttachSkill } from '../core/skills-registry.mjs';
 
-const VERSION = '0.4.5';
+const VERSION = '0.4.6';
 let fetchImpl = globalThis.fetch;
 const PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 const INDEX_URI = 'onecontext://index';
@@ -78,7 +80,7 @@ const fail = (s) => ({ ...text(s), isError: true });
 const TOOLS = [
   {
     name: 'onecontext_recall',
-    description: 'Recall verified local playbooks and knowledge cards (with compact steps) matching a task, domain or tool. Call this before non-trivial work and follow any returned playbook.',
+    description: 'Recall local playbooks and knowledge matching a task, domain or tool, plus the pages linked to them in the memory graph (parent topic, subtopics, linked gotchas and decisions). Results show each page\'s topic path. Call this before non-trivial work and follow any returned playbook.',
     annotations: { readOnlyHint: true },
     inputSchema: {
       type: 'object', required: ['query'], additionalProperties: false,
@@ -87,6 +89,7 @@ const TOOLS = [
         domain: { type: 'string', description: 'Website/host the task touches, e.g. mail.google.com' },
         tool: { type: 'string' }, scope: { type: 'string', enum: ['personal', 'project', 'all'] },
         limit: { type: 'integer', minimum: 1, maximum: 20 },
+        depth: { type: 'integer', minimum: 0, maximum: 2, description: 'Graph hops to follow from the matches (parent topic, subtopics, linked notes). Default 1.' },
       },
     },
   },
@@ -98,7 +101,7 @@ const TOOLS = [
   },
   {
     name: 'onecontext_teach',
-    description: 'Save a verified playbook or knowledge page locally after the user teaches a repeatable flow or fact. Keep it short (a title, up to ~12 steps, a few gotchas); never paste logs, diffs or transcripts. A save with the same or a similar title merges into the existing page, and a save with nothing new is skipped. Secrets, tokens and OTPs are redacted before anything touches disk.',
+    description: 'Save a verified playbook or knowledge locally after the user teaches a repeatable flow or fact. Knowledge (type knowledge) is filed INTO the topic page it belongs to, at the deepest fitting subtopic and section (e.g. Architecture › Backend › API), or added as a subtopic under it; a new top-level topic only when nothing fits. The result shows where it went. Keep it short (a title, up to ~12 steps, a few gotchas); never paste logs, diffs or transcripts. A save with the same or a similar title merges into the existing page, and a save with nothing new is skipped. Secrets, tokens and OTPs are redacted before anything touches disk.',
     inputSchema: {
       type: 'object', required: ['title'], additionalProperties: false,
       properties: {
@@ -148,23 +151,24 @@ function toolRecall(a) {
   const dir = resolveProjectDir();
   return withDb((db) => {
     syncAllVaults(db, dir);
-    const hits = searchPages(db, {
+    const { results, related } = recall(db, {
       query, domain: a.domain, tool: a.tool, scope: a.scope, projectId: getProjectId(dir),
-      limit: 60,
-    }).filter((p) => (p.type === 'playbook' || p.type === 'knowledge') && (p.status === 'verified' || p.status === 'draft') && !isJunkPage(p))
-      .sort((x, y) => (x.status === 'draft') - (y.status === 'draft'))
-      .slice(0, Math.min(20, Math.max(1, Number(a.limit) || 5)));
-    const results = hits.map((p) => {
+      limit: a.limit, depth: a.depth ?? 1,
+    });
+    const shaped = results.map((p) => {
       const row = db.prepare('SELECT body FROM pages WHERE id=?').get(p.id);
       const steps = sectionLines(row?.body, /^#{1,6}\s+(?:Verified )?Steps\s*$/i).slice(0, 12);
       return {
-        id: p.id, title: p.title, type: p.type, scope: p.scope, status: p.status,
+        id: p.id, title: p.title, path: p.path || undefined, type: p.type, scope: p.scope, status: p.status,
         note: p.status === 'draft' ? 'auto-captured or unreviewed draft: verify before relying on it' : undefined,
         domains: p.domains, triggers: p.triggers, steps: steps.length ? steps : undefined,
         snippet: steps.length ? undefined : p.snippet,
       };
     });
-    return json({ count: results.length, results });
+    const linked = related.map((r) => ({ id: r.id, title: r.title, path: r.path || undefined, type: r.type, status: r.status,
+      reached: `${r.relation} "${r.via}"${r.hop > 1 ? ' (2 hops)' : ''}`, snippet: r.snippet }));
+    return json({ count: shaped.length, results: shaped, related: linked.length ? linked : undefined,
+      hint: linked.length ? 'related = pages linked to the matches (parent topic, subtopics, linked notes); read one with onecontext_read' : undefined });
   });
 }
 
@@ -177,9 +181,10 @@ function toolRead(a) {
     const row = db.prepare('SELECT file_path, vault_dir FROM pages WHERE id=?').get(id);
     if (!row) return fail(`no page with id ${id}`);
     const page = readPageByPath(row.file_path, { vaultDir: row.vault_dir });
-    const graph = buildGraph(db, { vault: 'all', focusId: id, depth: 'all' });
-    const label = (ids) => (ids || []).map((x) => graph.nodes.find((n) => n.id === x)?.title ? { id: x, title: graph.nodes.find((n) => n.id === x).title } : { id: x });
-    return text(`${page.rawMarkdown}\n\n---\nbacklinks: ${JSON.stringify(label(graph.backlinks[id]))}\noutlinks: ${JSON.stringify(label(graph.outlinks[id]))}`);
+    // Neighbours with a one-line excerpt each, so the agent can decide which to read next.
+    const near = neighbours(db, id).slice(0, 15);
+    const lines = near.map((n) => `- ${n.relation}: ${n.title} (${n.id})${n.excerpt ? ' - ' + n.excerpt : ''}`);
+    return text(`${page.rawMarkdown}\n\n---\nconnected pages (read any with onecontext_read):\n${lines.join('\n') || '- none'}`);
   });
 }
 
@@ -207,6 +212,18 @@ function toolTeach(a) {
   const title = rawTitle.slice(0, 90);
   let body = a.body && String(a.body).trim() ? redactText(String(a.body).trim()).text : '';
   if (body.length > LIMITS.body) body = body.slice(0, LIMITS.body - 1) + '…';
+  if (type === 'knowledge') {
+    // Knowledge goes INTO the topic it belongs to (deepest fitting subtopic, best section),
+    // or becomes a subtopic under it; a new top-level page only when nothing fits.
+    const facts = [...(body ? body.split(/\n+/).map((l) => l.trim()).filter(Boolean).slice(0, 12) : []), ...steps, ...gotchas.map((g) => 'Gotcha: ' + g)];
+    const r = saveToTopic(vaultDir, meta, {
+      title, lines: facts.length ? facts : [title], status: 'verified', triggers, tags: list(a.tags),
+      domains: list(a.domains).map((d) => d.toLowerCase()), minLinesForSubtopic: 2,
+    });
+    if (r.page) withDb((db) => syncVaultToDb(db, vaultDir, meta));
+    if (r.action === 'unchanged') return json({ saved: r.page.id, file: r.page.filePath, path: r.path, unchanged: true, note: 'Already in memory; nothing new to save.' });
+    return json({ saved: r.page?.id, file: r.page?.filePath, action: r.action, path: r.path });
+  }
   const pages = listVaultPages(vaultDir, meta).filter((p) => p.type === type && !isRecallNoise(p));
   const existing = pages.find((p) => p.slug === slugify(title)) || pages.find((p) => similar(p.title, title) >= 0.6);
   const norm = (t) => String(t).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
@@ -231,8 +248,11 @@ function toolTeach(a) {
     if (allSteps.length || !intro) lines.push('## Verified Steps', '', ...(allSteps.length ? allSteps.map((s, i) => `${i + 1}. ${s}`) : ['1. (add steps)']), '');
   } else if (allSteps.length) lines.push('## Steps', '', ...allSteps.map((s) => `- ${s}`), '');
   if (allGotchas.length) lines.push('## Gotchas', '', ...allGotchas.map((g) => `- ${g}`), '');
+  const topic = existing ? null : findTopic(topicPages(vaultDir, meta), [title, ...triggers, ...steps].join(' ')).page;
+  if (topic) lines.splice(2, 0, `Part of [[${topic.slug}]].`, '');
   const page = savePage(vaultDir, {
     type, title: pageTitle, slug: existing?.slug || slugify(title), body: lines.join('\n'), status: 'verified',
+    ...(topic ? { parent: topic.slug } : {}),
     triggers: allTriggers, domains: [...new Set([...(existing?.domains || []), ...list(a.domains).map((d) => d.toLowerCase())])],
     tags: [...new Set([...(existing?.tags || []), ...list(a.tags)])], ...meta,
   });

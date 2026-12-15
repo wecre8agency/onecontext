@@ -7,6 +7,7 @@ import {registerProject,getPersonalVaultDir,getProjectVaultDir,projectRoot,getPr
 import {ensureVault,listVaultPages,readPageByPath,savePage,writeRawArtifact,anchorVersion} from './wiki.mjs';
 import {syncVaultToDb,syncAllVaults,buildGraph,recordTelemetry,indexFreshPage} from './index-db.mjs';
 import {refreshRepoSnapshot} from './repo-snapshot.mjs';
+import {saveToTopic,findTopic,topicPages} from './topics.mjs';
 
 const digest = text => createHash('sha256').update(String(text)).digest('hex').slice(0,24);
 const unique = values => [...new Set(values.filter(Boolean))];
@@ -164,8 +165,16 @@ function compile(db,e,kind,redactedCount) {
       const type = e.pageType === 'knowledge' ? 'knowledge' : 'playbook';
       const previous = listVaultPages(vault.vaultDir,vault).find(p=>p.slug===slug && p.type===type);
       const norm = t => String(t).toLowerCase().replace(/\s+/g,' ').trim();
+      // No page named and none with this title: put the rule INTO the page it belongs to
+      // (a fitting playbook or topic), instead of a new page per sentence.
+      let routed = null;
+      if (!previous && !e.title && !e.slug) {
+        const r = saveToTopic(vault.vaultDir,vault,{lines:[rule],text:rule,types:['knowledge','playbook'],allowNewTopic:false,minLinesForSubtopic:Infinity,
+          domains:unique([...domains,...signal.suspectedDomains]),evidence:[evidence(vault,'corrections',e)],logDetail:'rule taught'});
+        if (r.page) {routed=r; if (r.action !== 'unchanged') {saved.push(r.page);changed.set(vault.vaultDir,vault);}}
+      }
       // Already taught (same rule on the same page): no rewrite, no new evidence file.
-      if (!(previous && norm(previous.body).includes(norm(rule)))) {
+      if (!routed && !(previous && norm(previous.body).includes(norm(rule)))) {
         const source = evidence(vault,'corrections',e);
         const allDomains = unique([...domains,...signal.suspectedDomains,...previous?.domains || []]);
         const added = type === 'playbook' ? withRecovery(previous?.body || '# ' + title,'',rule) : (previous?.body || '# ' + title) + '\n\n' + rule;
@@ -207,10 +216,12 @@ function compile(db,e,kind,redactedCount) {
       if (!previous || fresh.length) {
         const hosts = unique([...(previous?.domains || []),...kept.flatMap(st=>JSON.parse(st.domains))]);
         const where = vault.scope === 'project' ? ' in `' + path.basename(path.dirname(vault.vaultDir)) + '`' : '';
+        const parentTopic = previous?.frontmatter?.parent ? {slug:previous.frontmatter.parent} : findTopic(topicPages(vault.vaultDir,vault),[title,topic,...kept.map(st=>st.action)].join(' ')).page;
         const lines = ['# '+title,'','Auto-captured from a session'+where+' on '+new Date().toISOString().slice(0,10)+'. Draft: these steps ran successfully but were not reviewed; check before relying on them.',''];
+        if (parentTopic) lines.push('Part of [['+parentTopic.slug+']].','');
         if (topic && topic !== title) lines.push('**Goal:** '+topic,'');
         lines.push('## Steps','',...all.map((x,i)=>(i+1)+'. '+x),'',related(vault,slug,hosts));
-        save(vault,{type:'playbook',title,slug,status:'draft',tags:['auto-captured'],triggers:unique([title,topic,...(previous?.triggers || [])]).slice(0,6),domains:hosts,
+        save(vault,{type:'playbook',title,slug,status:'draft',tags:['auto-captured'],...(parentTopic ? {parent:parentTopic.slug} : {}),triggers:unique([title,topic,...(previous?.triggers || [])]).slice(0,6),domains:hosts,
           tools:unique([...(previous?.tools || []),...kept.map(st=>st.tool)]),body:lines.join('\n'),evidence:unique([...(previous?.evidence || []),...kept.map(st=>st.evidence)]).slice(-MAX_WORKFLOW_STEPS)});
       }
     }
@@ -219,6 +230,16 @@ function compile(db,e,kind,redactedCount) {
       // Only real decisions are kept; a compaction with none saves nothing.
       const decisions=unique(summary.trim().split(/(?<=[.!?])\s+|\n+/).map(l=>l.replace(/^\s*(?:[-*]|\d+[.)])\s*/,'').trim())
         .filter(l=>l.length>=20 && l.length<=400 && !looksPasted(l) && /\b(decid\w*|cho[os]\w*|architect\w*|because|design|store[ds]?|schema|persist\w*)\b/i.test(l))).slice(0,12);
+      // Each decision goes INTO the topic it is about (e.g. Architecture › Backend), marked as
+      // auto-captured; only decisions no topic fits land on the session's own decisions page.
+      const day=new Date().toISOString().slice(0,10), proof=decisions.length ? evidence(vault,'traces',{id:e.id,ts:e.ts,type:e.type,sessionId:session,decisions}) : null;
+      const unplaced=[];
+      for (const d of decisions) {
+        const r=saveToTopic(vault.vaultDir,vault,{lines:[d+' _(auto, '+day+')_'],text:d,allowNewTopic:false,minLinesForSubtopic:Infinity,evidence:[proof],logDetail:'decision'});
+        if (!r.page) unplaced.push(d);
+        else if (r.action==='updated') {saved.push(r.page);changed.set(vault.vaultDir,vault);}
+      }
+      decisions.splice(0,decisions.length,...unplaced);
       if (decisions.length) {
         const title=sessionName ? 'Decisions: '+sessionName : 'Decisions '+new Date().toISOString().slice(0,10);
         const slug=slugify(title);
@@ -229,7 +250,7 @@ function compile(db,e,kind,redactedCount) {
           const base=previous ? String(previous.body).split(/\n## Related/)[0].trimEnd() : '# '+title+'\n\nDecisions recorded while compacting a session (auto-captured draft).';
           save(vault,{type:'knowledge',title,slug,status:'draft',tags:['auto-captured'],triggers:unique([title,topic]),
             body:base+'\n\n'+fresh.map(d=>'- '+d).join('\n')+'\n\n'+related(vault,slug,domains),
-            evidence:unique([...(previous?.evidence || []),evidence(vault,'traces',{id:e.id,ts:e.ts,type:e.type,sessionId:session,decisions:fresh})])});
+            evidence:unique([...(previous?.evidence || []),proof])});
         }
       }
     }
