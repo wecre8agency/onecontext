@@ -7,29 +7,30 @@
 <meta name="color-scheme" content="dark light">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAxMDAgMTAwJz48cmVjdCB3aWR0aD0nMTAwJyBoZWlnaHQ9JzEwMCcgcng9JzIyJyBmaWxsPScjMDUwNTA2Jy8+PHBhdGggZD0nTSA4MiAxMCBMIDY0IDEwIEMgNDcgMTAsIDM4IDE1LCAzNiAyNCBDIDM0IDI5LCAyOCAzMSwgMTkgMzEgUSAxNiAzMSAxNiAzNCBMIDE2IDQyLjUgUSAxNiA0NS41IDE5IDQ1LjUgTCAzNiA0NS41IEwgMzYgNzQgTCAxOSA3NCBRIDE2IDc0IDE2IDc3IEwgMTYgODcgUSAxNiA5MCAxOSA5MCBMIDgyIDkwIFEgODUgOTAgODUgODcgTCA4NSA3NyBRIDg1IDc0IDgyIDc0IEwgNjUgNzQgQyA1NyA3NCwgNTMgNjksIDUzIDYwIEwgNTMgNDAgQyA1MyAzMSwgNTcgMjYsIDY1IDI2IEwgODIgMjYgUSA4NSAyNiA4NSAyMyBMIDg1IDEzIFEgODUgMTAgODIgMTAgWicgZmlsbD0nI2Y0ZjRmOCcvPjwvc3ZnPg==">
 <style>
+/* Dark = Obsidian's default dark theme: neutral charcoal greys, #dadada text, purple accent, grey note nodes. */
 :root{
-  --bg:#050506; --panel:#0b0b0e; --elev:#111116; --hover:#18181f; --line:#22222b; --line2:#2e2e3a;
-  --text:#f4f4f8; --text2:#c8c8d4; --muted:#9494a6; --faint:#5e5e70;
-  --accent:#34d399; --accent-soft:rgba(52,211,153,.13); --accent-ink:#04120c; --link:#34d399;
-  /* ProductOS graph palette: OKLCH, equal lightness/chroma, hue = category. */
-  --index:oklch(0.91 0.06 90); --playbook:oklch(0.72 0.13 290); --knowledge:oklch(0.74 0.13 170); --raw:oklch(0.70 0.03 250); --ghost:oklch(0.74 0.12 35);
-  --out:oklch(0.74 0.13 170); --in:oklch(0.70 0.13 245); --dom:oklch(0.72 0.13 290); --tag:oklch(0.74 0.12 35);
-  --warn:#fbbf24; --bad:#fb7185; --ok:#34d399;
-  --edge:#3a3a49; --edge-arrow:#5c5c70; --grid:#ffffff; --grid-a:.055; --cpill:rgba(10,10,14,.82);
-  --topbar:rgba(11,11,14,.86); --float:rgba(11,11,14,.84);
-  --code-bg:#0a0a0d; --shadow:0 18px 48px rgba(0,0,0,.6),0 2px 8px rgba(0,0,0,.4);
+  --bg:#1e1e1e; --panel:#262626; --elev:#262626; --hover:rgba(255,255,255,.075); --line:#363636; --line2:#444444;
+  --text:#dadada; --text2:#bababa; --muted:#999999; --faint:#666666;
+  --accent:#8a6cef; --accent-soft:rgba(138,108,239,.18); --accent-ink:#ffffff; --link:#a68af9;
+  /* Obsidian graph conventions: notes grey, tags green, unresolved faint; hubs and playbooks take Obsidian's yellow and purple. */
+  --index:#e0de71; --playbook:#a882ff; --knowledge:#b3b3b3; --raw:#7a7a7a; --ghost:#808080;
+  --out:#53dfdd; --in:#6fa8ff; --dom:#a882ff; --tag:#44cf6e; --callout:#5a9bff;
+  --warn:#e9973f; --bad:#fb464c; --ok:#44cf6e;
+  --edge:#3f3f3f; --edge-arrow:#555555; --grid:#ffffff; --grid-a:.055; --cpill:rgba(30,30,30,.88);
+  --topbar:#262626; --float:rgba(38,38,38,.92);
+  --code-bg:#242424; --shadow:0 1px 2px rgba(0,0,0,.12),0 3.4px 6.7px rgba(0,0,0,.18),0 15px 30px rgba(0,0,0,.3);
   --ui:system-ui,-apple-system,"SF Pro Text","Segoe UI",Roboto,sans-serif;
   --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
   --ease-out:cubic-bezier(.23,1,.32,1); --ease-drawer:cubic-bezier(.32,.72,0,1);
   --insp-w:min(388px,calc(100% - 56px));
-  --stage:radial-gradient(ellipse 80% 60% at 50% 45%,oklch(0.16 0.005 70) 0%,oklch(0.11 0.005 70) 70%,oklch(0.08 0.004 70) 100%);
+  --stage:#1e1e1e;
 }
 :root[data-theme="light"]{
   --bg:#fbfbfc; --panel:#ffffff; --elev:#ffffff; --hover:#f1f1f4; --line:#e2e2e8; --line2:#d3d3dc;
   --text:#111116; --text2:#34343f; --muted:#6a6a7c; --faint:#a2a2b2;
   --accent:#047857; --accent-soft:rgba(4,120,87,.1); --accent-ink:#ffffff; --link:#047857;
   --index:oklch(0.66 0.12 80); --playbook:oklch(0.56 0.15 290); --knowledge:oklch(0.58 0.12 170); --raw:oklch(0.64 0.03 250); --ghost:oklch(0.62 0.14 35);
-  --out:oklch(0.55 0.12 170); --in:oklch(0.52 0.14 245); --dom:oklch(0.52 0.16 290); --tag:oklch(0.58 0.15 35);
+  --out:oklch(0.55 0.12 170); --in:oklch(0.52 0.14 245); --dom:oklch(0.52 0.16 290); --tag:oklch(0.58 0.15 35); --callout:var(--knowledge);
   --warn:#c2410c; --bad:#be123c; --ok:#047857;
   --edge:#c9c9d4; --edge-arrow:#9a9aab; --grid:#111116; --grid-a:.075; --cpill:rgba(255,255,255,.9);
   --topbar:rgba(255,255,255,.9); --float:rgba(255,255,255,.9);
@@ -108,7 +109,7 @@ kbd{font:11px var(--mono);color:var(--muted);border:1px solid var(--line);border
 
 /* ---------- main layout ---------- */
 #main{flex:1;display:flex;min-height:0;position:relative}
-/* Warm-tinted off-black with a soft central vignette (ProductOS wiki graph): ink on parchment, never cold #000. */
+/* Dark: Obsidian's flat graph canvas. Light: warm paper with a soft central vignette. */
 #graphPane{position:relative;flex:1 1 56%;min-width:0;overflow:hidden;
   background:var(--stage)}
 #gutter{flex:none;width:5px;margin:0 -2px;cursor:col-resize;z-index:3;position:relative}
@@ -333,7 +334,7 @@ canvas#cv.hovering{cursor:pointer}
 .md th{background:var(--panel);font-weight:600}
 .md mark{background:color-mix(in srgb,var(--index) 30%,transparent);color:inherit;border-radius:3px;padding:0 2px}
 .md img{max-width:100%}
-.callout{--c:var(--knowledge);margin:1em 0;border-radius:9px;padding:10px 14px;background:color-mix(in srgb,var(--c) 11%,transparent);border-left:3px solid var(--c)}
+.callout{--c:var(--callout);margin:1em 0;border-radius:9px;padding:10px 14px;background:color-mix(in srgb,var(--c) 11%,transparent);border-left:3px solid var(--c)}
 .callout .ct{font-weight:600;color:var(--c);display:flex;align-items:center;gap:7px;font-size:.95em}
 .callout .ct::before{content:"i";display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;border:1.5px solid var(--c);font:700 10.5px var(--mono)}
 .callout .cb>:first-child{margin-top:.35em}.callout .cb>:last-child{margin-bottom:0}
@@ -470,6 +471,16 @@ textarea#editor:focus{border-color:var(--accent)}
 #graphPane.sheet.gs-on #legend{display:none}
 #graphPane.sheet.insp-on .gs{opacity:0;pointer-events:none}
 #graphPane.tl-on #legend{opacity:0;transition:opacity .18s ease}
+/* Obsidian dark details: purple call to action, underlined internal links, accent quote bar, headings without rules. */
+:root:not([data-theme="light"]) .nbtn.primary,:root:not([data-theme="light"]) .nbtn.primary:hover{background:var(--accent);color:#fff;opacity:1}
+:root:not([data-theme="light"]) .nbtn.primary:hover{filter:brightness(1.1)}
+:root:not([data-theme="light"]) .nbtn.primary svg{color:#fff}
+:root:not([data-theme="light"]) .seg button[aria-pressed="true"]{background:#363636}
+:root:not([data-theme="light"]) .md a.wikilink{background:transparent;padding:0;border-radius:0;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--link) 45%,transparent);text-underline-offset:2px}
+:root:not([data-theme="light"]) .md a.wikilink:hover{background:transparent;text-decoration-color:currentColor}
+:root:not([data-theme="light"]) .md a.wikilink.unresolved{color:var(--link);opacity:.65;border-bottom:0}
+:root:not([data-theme="light"]) .md blockquote{border-left:2px solid var(--accent)}
+:root:not([data-theme="light"]) .md h2{border-bottom:0;padding-bottom:0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -840,18 +851,19 @@ const Graph = (() => {
     unresolved: { base: 14, grow: false, glow: 0 },
     tag: { base: 11, grow: true, glow: .14 },
   };
-  /* ProductOS (build3 wiki-graph-panel) look: small solid dots, near-invisible links, ivory text, focus halo + particles. */
+  /* Dark follows Obsidian's graph view: grey note dots and grey links on #1e1e1e, #dadada labels,
+     and the focused node's links lit in the purple accent. */
   const PALETTES = {
     dark: {
-      index: 'oklch(0.91 0.06 90)', playbook: 'oklch(0.72 0.13 290)', knowledge: 'oklch(0.74 0.13 170)',
-      raw: 'oklch(0.70 0.03 250)', unresolved: 'oklch(0.74 0.12 35)', tag: 'oklch(0.74 0.12 35)',
-      bg: 'oklch(0.12 0.005 70)', text: 'oklch(0.96 0.012 85 / 0.98)', text2: 'oklch(0.88 0.005 85 / 0.86)',
-      muted: 'oklch(0.78 0.003 85 / 0.55)', faint: 'oklch(0.78 0.003 85 / 0.32)', rest: 'oklch(0.86 0.004 85 / 0.62)',
-      edge: 'oklch(0.6 0.005 70 / 0.14)', arrow: 'oklch(0.6 0.005 70 / 0.24)', edgeFocus: 'oklch(0.92 0.012 85 / 0.5)',
-      particle: 'oklch(0.92 0.012 85 / 0.85)', pill: 'oklch(0.1 0.004 70 / 0.82)', pillLine: 'oklch(1 0 0 / 0.08)',
-      out: 'oklch(0.92 0.012 85 / 0.7)', in: 'oklch(0.92 0.012 85 / 0.7)', dom: 'oklch(0.72 0.13 290 / 0.7)',
-      warn: 'oklch(0.83 0.15 85)', bad: 'oklch(0.70 0.17 25)', shadow: 'rgba(0,0,0,0.7)',
-      focus: { index: 'oklch(0.96 0.06 90)', playbook: 'oklch(0.84 0.13 290)', knowledge: 'oklch(0.86 0.14 170)', raw: 'oklch(0.86 0.03 250)', unresolved: 'oklch(0.86 0.12 35)', tag: 'oklch(0.86 0.12 35)' },
+      index: '#e0de71', playbook: '#a882ff', knowledge: '#b3b3b3',
+      raw: '#7a7a7a', unresolved: '#808080', tag: '#44cf6e',
+      bg: '#1e1e1e', text: '#dadada', text2: 'rgba(218,218,218,0.88)',
+      muted: 'rgba(218,218,218,0.55)', faint: 'rgba(218,218,218,0.3)', rest: 'rgba(218,218,218,0.66)',
+      edge: 'rgba(255,255,255,0.16)', arrow: 'rgba(255,255,255,0.28)', edgeFocus: 'rgba(154,124,245,0.85)',
+      particle: 'rgba(190,170,255,0.9)', pill: 'rgba(30,30,30,0.88)', pillLine: 'rgba(255,255,255,0.08)',
+      out: 'rgba(218,218,218,0.7)', in: 'rgba(218,218,218,0.7)', dom: 'rgba(168,130,255,0.75)',
+      warn: '#e9973f', bad: '#fb464c', shadow: 'rgba(0,0,0,0.8)',
+      focus: { index: '#eeec9e', playbook: '#c3a8ff', knowledge: '#a68af9', raw: '#a68af9', unresolved: '#a68af9', tag: '#7be09a' },
     },
     /* Same composition on warm paper: deeper hues, ink labels, white text halo. */
     light: {
@@ -913,7 +925,7 @@ const Graph = (() => {
       index: v('--index'), playbook: v('--playbook'), knowledge: v('--knowledge'), raw: v('--raw'), unresolved: v('--ghost'),
       out: v('--out'), in: v('--in'), dom: v('--dom'), warn: v('--warn'), bad: v('--bad'), tag: v('--tag'),
     };
-    // ProductOS stage palette: warm black in dark mode, warm paper in light mode.
+    // Stage palette: Obsidian charcoal in dark mode, warm paper in light mode.
     Object.assign(colors, PALETTES[document.documentElement.dataset.theme === 'light' ? 'light' : 'dark']);
     fontUI = getComputedStyle(document.body).fontFamily || 'system-ui';
     widths.clear();
@@ -2359,9 +2371,22 @@ function paintRange(el) {
   if (o) o.textContent = fmtSetting(el.dataset.gs, v);
 }
 const X_ICON = '<svg width="11" height="11" viewBox="0 0 14 14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8"/></svg>';
+/** Any CSS colour (hex, oklch…) as the #rrggbb a colour input needs. */
+const toHex = (() => {
+  const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  return (color) => {
+    c.clearRect(0, 0, 1, 1); c.fillStyle = '#000'; c.fillStyle = color; c.fillRect(0, 0, 1, 1);
+    return '#' + [...c.getImageData(0, 0, 1, 1).data.slice(0, 3)].map((x) => x.toString(16).padStart(2, '0')).join('');
+  };
+})();
+/** An untouched default type group shows the theme's own shade, the colour the graph actually draws. */
+function swatchOf(g) {
+  const m = /^type:(index|playbook|knowledge|raw|unresolved)$/.exec(g.q.trim().toLowerCase());
+  return m && DEFAULT_GROUPS.some((d) => d.q === 'type:' + m[1] && d.c === g.c) ? toHex(css(typeColorVar(m[1]))) : g.c;
+}
 function renderGroups() {
   $('#gsGroups').innerHTML = GS.s.groups.map((g, i) => `<div class="gs-grp" data-i="${i}">
-      <input type="color" value="${esc(g.c)}" aria-label="Colour for group ${i + 1}">
+      <input type="color" value="${esc(swatchOf(g))}" aria-label="Colour for group ${i + 1}">
       <input type="text" value="${esc(g.q)}" placeholder="tag:#starter, status:stale…" aria-label="Group ${i + 1} query" spellcheck="false" autocomplete="off" maxlength="200">
       <small title="Visible nodes matching this query"></small>
       <button type="button" class="gs-ic" data-del aria-label="Delete group ${i + 1}" title="Delete group">${X_ICON}</button></div>`).join('') ||
@@ -2632,7 +2657,7 @@ document.addEventListener('click', (e) => { if (!e.target.closest('.pop,#localBt
 
 $('#themeBtn').onclick = () => {
   const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-  document.documentElement.dataset.theme = next; store.set('theme', next); Graph.refreshColors(); renderLegend();
+  document.documentElement.dataset.theme = next; store.set('theme', next); Graph.refreshColors(); renderLegend(); renderGroups();
 };
 
 /* resizable split */
@@ -2706,7 +2731,7 @@ setInterval(async () => {
 
 (async function boot() {
   document.documentElement.dataset.theme = store.get('theme', 'dark') === 'light' ? 'light' : 'dark';
-  Graph.refreshColors();
+  Graph.refreshColors(); renderGroups(); // group swatches show the restored theme's shades
   setMode(['graph', 'split', 'md'].includes(store.get('mode')) ? store.get('mode') : 'split');
   renderCrumbs(); renderDoc();
   try {
