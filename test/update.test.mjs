@@ -32,6 +32,10 @@ test('update: --update / -update / upgrade aliases, up-to-date check, dry run, v
   const r = await run(['update', '--dry-run'], newer.f);
   assert.match(r.text, new RegExp(`would update ${VERSION.replace(/\./g, '\\.')} -> 99\\.0\\.0`));
   assert.ok(!fs.existsSync(path.join(newer.dir, 'calls')), 'dry run installs nothing');
+  const older = fakeNpm('0.0.1');
+  const o = await run(['update', '--force'], older.f);
+  assert.match(o.text, /newer than npm's latest \(0\.0\.1\)/);
+  assert.ok(!fs.existsSync(path.join(older.dir, 'calls')), 'never downgrades, even with --force');
   const v = await run(['-v'], same.f);
   assert.equal(v.text, VERSION);
   const bad = await run(['update'], path.join(os.tmpdir(), 'no-such-npm-binary'));

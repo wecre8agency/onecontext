@@ -12,7 +12,7 @@ import { cmdInstall as runInstall, cmdUninstall as runUninstall } from './instal
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(HERE, '..', '..');
 const DEFAULT_PORT = 41973;
-const VERSION = '0.4.9';
+const VERSION = '0.4.10';
 
 const home = () => path.resolve(process.env.ONECONTEXT_HOME || path.join(os.homedir(), '.onecontext'));
 const personalDir = () => path.join(home(), 'personal');
@@ -722,7 +722,12 @@ async function cmdUpdate(args, { out, err }) {
     return 1;
   }
   const newer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false; };
-  if (!newer(latest, VERSION) && !args.values.force) { out(`already up to date (${VERSION}).`); return 0; }
+  if (newer(VERSION, latest)) {
+    // npm's "latest" tag lags a fresh publish by minutes: never downgrade, even with --force.
+    out(`installed ${VERSION} is newer than npm's latest (${latest}); npm may still be processing a release. Nothing to do.`);
+    return 0;
+  }
+  if (latest === VERSION && !args.values.force) { out(`already up to date (${VERSION}).`); return 0; }
   if (args.values['dry-run']) { out(`would update ${VERSION} -> ${latest}`); return 0; }
   out(`updating ${VERSION} -> ${latest} ...`);
   const inst = run(['install', '-g', `${pkg}@${latest}`], { stdio: 'inherit', env: { ...process.env, ONECONTEXT_SKIP_POSTINSTALL: '1' } });
