@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<title>OneContext Launch Kit</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0a0a0b;
+    --surface: #101012;
+    --surface-2: #0d0d10;
+    --ink: #ececef;
+    --ink-soft: #b6b8bf;
+    --muted: #82858e;
+    --faint: #5e616a;
+    --line: rgba(255, 255, 255, 0.09);
+    --line-strong: rgba(255, 255, 255, 0.18);
+    --calm: #7ea895;
+    --calm-soft: rgba(126, 168, 149, 0.08);
+    --calm-line: rgba(126, 168, 149, 0.34);
+    --font-sans: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  *, *::before, *::after { box-sizing: border-box; border-radius: 0 !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: var(--font-sans); font-size: 15px; line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
+  @media (min-width: 700px) { .wrap { padding: 0 32px; } }
+
+  .nav { position: sticky; top: 0; z-index: 10; background: rgba(10,10,11,.92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 56px; gap: 12px; }
+  .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 500; text-decoration: none; letter-spacing: -0.01em; }
+  .brand svg { width: 18px; height: 18px; }
+  .brand small { font-family: var(--font-mono); font-size: 11px; color: var(--muted); letter-spacing: .12em; text-transform: uppercase; font-weight: 400; }
+  .jump { display: flex; gap: 14px; font-family: var(--font-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); overflow-x: auto; }
+  .jump a { text-decoration: none; white-space: nowrap; }
+  .jump a:hover { color: var(--ink); }
+  @media (max-width: 560px) { .jump { display: none; } }
+
+  header.hero { padding: 48px 0 32px; border-bottom: 1px solid var(--line); }
+  .kicker { font-family: var(--font-mono); font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+  h1 { font-weight: 300; font-size: clamp(34px, 7vw, 56px); line-height: 1.04; letter-spacing: -0.035em; margin: 14px 0 14px; }
+  .lede { color: var(--ink-soft); max-width: 620px; margin: 0; font-size: 16px; }
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0; margin-top: 28px; border: 1px solid var(--line); }
+  .fact { padding: 14px 16px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 0 -1px -1px 0; }
+  .fact .k { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--faint); }
+  .fact .v { font-family: var(--font-mono); font-size: 14px; margin-top: 4px; }
+  .fact .v.calm { color: var(--calm); }
+
+  section { padding: 44px 0; border-bottom: 1px solid var(--line); scroll-margin-top: 56px; }
+  h2 { font-weight: 400; font-size: 24px; letter-spacing: -0.02em; margin: 8px 0 6px; }
+  .sec-sub { color: var(--muted); margin: 0 0 22px; font-size: 14px; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    height: 38px; padding: 0 14px; border: 1px solid var(--line-strong); background: var(--surface-2);
+    color: var(--ink); font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase;
+    text-decoration: none; cursor: pointer; white-space: nowrap; transition: border-color .15s, color .15s, background .15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn:hover { border-color: rgba(255,255,255,.34); }
+  .btn:active { background: #16161a; }
+  .btn.primary { border-color: var(--calm-line); color: var(--calm); }
+  .btn.done { border-color: var(--calm); color: var(--calm); background: var(--calm-soft); }
+  .btn svg { width: 14px; height: 14px; }
+
+  /* gallery */
+  .gallery { display: grid; gap: 22px; }
+  @media (min-width: 860px) { .gallery { grid-template-columns: 1fr 1fr; } .slide:first-child { grid-column: 1 / -1; } }
+  .slide { border: 1px solid var(--line); background: var(--surface); margin: 0; }
+  .slide img { display: block; width: 100%; height: auto; aspect-ratio: 1270 / 760; background: #000; border-bottom: 1px solid var(--line); }
+  .slide figcaption { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; }
+  .slide .cap { min-width: 0; }
+  .slide .n { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .14em; color: var(--faint); text-transform: uppercase; }
+  .slide .t { font-size: 14px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* copy blocks */
+  .copy-list { display: grid; gap: 14px; }
+  .copy { border: 1px solid var(--line); background: var(--surface); }
+  .copy-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 10px 10px 14px; border-bottom: 1px solid var(--line); }
+  .copy-h .k { font-family: var(--font-mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .copy-h .c { font-family: var(--font-mono); font-size: 10.5px; color: var(--faint); margin-left: 8px; letter-spacing: .04em; text-transform: none; }
+  .copy-b { padding: 14px; white-space: pre-wrap; word-break: break-word; font-size: 15px; color: var(--ink); margin: 0; font-family: inherit; }
+  .copy-b.mono { font-family: var(--font-mono); font-size: 13.5px; }
+  .copy-note { padding: 0 14px 14px; color: var(--faint); font-size: 12.5px; margin: -4px 0 0; }
+  .copy.long .copy-b { font-size: 14.5px; line-height: 1.6; }
+
+  /* checklist */
+  .group { margin-top: 26px; }
+  .group:first-of-type { margin-top: 0; }
+  .group h3 { font-family: var(--font-mono); font-size: 11px; font-weight: 400; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; display: flex; justify-content: space-between; gap: 10px; }
+  .checks { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); }
+  .checks li { border-bottom: 1px solid var(--line); }
+  .checks li:last-child { border-bottom: 0; }
+  .checks label { display: grid; grid-template-columns: 22px 86px 1fr; gap: 10px; align-items: start; padding: 13px 14px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  @media (max-width: 480px) { .checks label { grid-template-columns: 22px 1fr; } .checks .when { grid-column: 2; margin-bottom: -6px; } .checks .what { grid-column: 2; } }
+  .checks input { appearance: none; -webkit-appearance: none; width: 18px; height: 18px; margin: 2px 0 0; border: 1px solid var(--line-strong); background: var(--surface-2); display: grid; place-content: center; cursor: pointer; }
+  .checks input::after { content: ""; width: 8px; height: 8px; background: var(--calm); transform: scale(0); transition: transform .12s; }
+  .checks input:checked { border-color: var(--calm); }
+  .checks input:checked::after { transform: scale(1); }
+  .checks .when { font-family: var(--font-mono); font-size: 12px; color: var(--calm); padding-top: 2px; }
+  .checks .what { color: var(--ink-soft); font-size: 14.5px; }
+  .checks input:checked ~ .what { color: var(--faint); text-decoration: line-through; text-decoration-color: var(--faint); }
+  code { font-family: var(--font-mono); font-size: .9em; background: var(--surface-2); border: 1px solid var(--line); padding: 1px 5px; color: var(--ink); }
+  .progress { color: var(--faint); }
+  .reset { background: none; border: 0; color: var(--faint); font-family: var(--font-mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; cursor: pointer; padding: 0; }
+  .reset:hover { color: var(--ink); }
+
+  /* beat sheet */
+  .beats { border: 1px solid var(--line); }
+  .beat { display: grid; grid-template-columns: 104px 1fr; border-bottom: 1px solid var(--line); }
+  .beat:last-child { border-bottom: 0; }
+  .beat .tc { font-family: var(--font-mono); font-size: 12px; color: var(--calm); padding: 14px; border-right: 1px solid var(--line); }
+  .beat .ds { padding: 14px; color: var(--ink-soft); font-size: 14.5px; }
+  .beat .ds b { display: block; color: var(--ink); font-weight: 500; margin-bottom: 2px; }
+  @media (max-width: 480px) { .beat { grid-template-columns: 1fr; } .beat .tc { border-right: 0; padding-bottom: 0; } }
+  .bar { height: 4px; display: flex; margin: 0 0 16px; border: 1px solid var(--line); }
+  .bar span { height: 100%; border-right: 1px solid var(--bg); background: #2b2c31; }
+  .bar span.on { background: var(--calm); }
+
+  footer { padding: 28px 0 60px; color: var(--faint); font-family: var(--font-mono); font-size: 11.5px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; background: var(--surface); border: 1px solid var(--calm-line); color: var(--calm); font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; padding: 10px 16px; transition: opacity .18s, transform .18s; z-index: 20; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="../" aria-label="OneContext home">
+      <svg viewBox="0 0 100 100" fill="none" aria-hidden="true"><path d="M 82 10 L 64 10 C 47 10, 38 15, 36 24 C 34 29, 28 31, 19 31 Q 16 31 16 34 L 16 42.5 Q 16 45.5 19 45.5 L 36 45.5 L 36 74 L 19 74 Q 16 74 16 77 L 16 87 Q 16 90 19 90 L 82 90 Q 85 90 85 87 L 85 77 Q 85 74 82 74 L 65 74 C 57 74, 53 69, 53 60 L 53 40 C 53 31, 57 26, 65 26 L 82 26 Q 85 26 85 23 L 85 13 Q 85 10 82 10 Z" fill="#FFFFFF"/></svg>
+      <span>OneContext</span><small>Launch kit</small>
+    </a>
+    <div class="jump">
+      <a href="#gallery">Gallery</a><a href="#listing">Listing</a><a href="#comment">Comment</a><a href="#checklist">Checklist</a><a href="#demo">Demo</a>
+    </div>
+  </div>
+</nav>
+
+<main class="wrap">
+  <header class="hero">
+    <div class="kicker">Product Hunt listing</div>
+    <h1>Launch day, from your phone.</h1>
+    <p class="lede">Every asset and line of copy for the OneContext listing. Tap to download a slide or copy a field, then tick the checklist as you go.</p>
+    <div class="facts">
+      <div class="fact"><div class="k">Goes live</div><div class="v">12:01 AM PT</div></div>
+      <div class="fact"><div class="k">In India</div><div class="v calm">1:31 PM IST</div></div>
+      <div class="fact"><div class="k">Pricing badge</div><div class="v">Free</div></div>
+      <div class="fact"><div class="k">Gallery</div><div class="v">5 &times; 2540&times;1520</div></div>
+    </div>
+  </header>
+
+  <section id="gallery">
+    <div class="kicker">01 &middot; Gallery</div>
+    <h2>Gallery slides</h2>
+    <p class="sec-sub">1270:760 PNGs at 2&times; for retina, each under 1 MB. Upload in this order.</p>
+    <div class="gallery">
+      <figure class="slide"><img src="slide-1-hero.png" alt="OneContext hero: Local memory for every AI coding tool, with install command and Claude Code, Codex, Cursor, OpenCode logos" width="1270" height="760" />
+        <figcaption><div class="cap"><div class="n">Slide 1</div><div class="t">Hero &middot; install &middot; 4 tools</div></div><a class="btn primary" href="slide-1-hero.png" download="onecontext-ph-slide-1-hero.png">Download PNG</a></figcaption></figure>
+      <figure class="slide"><img src="slide-2-firewall.png" alt="Token firewall: 46,938 tokens of raw output kept on disk, 371 token summary sent to AI" width="1270" height="760" loading="lazy" />
+        <figcaption><div class="cap"><div class="n">Slide 2</div><div class="t">Token firewall</div></div><a class="btn primary" href="slide-2-firewall.png" download="onecontext-ph-slide-2-firewall.png">Download PNG</a></figcaption></figure>
+      <figure class="slide"><img src="slide-3-handoffs.png" alt="Shared memory: Claude Code writes a decision to .onecontext/wiki, Codex recalls it in 0.4 ms, Cursor and OpenCode ship" width="1270" height="760" loading="lazy" />
+        <figcaption><div class="cap"><div class="n">Slide 3</div><div class="t">Shared memory across tools</div></div><a class="btn primary" href="slide-3-handoffs.png" download="onecontext-ph-slide-3-handoffs.png">Download PNG</a></figcaption></figure>
+      <figure class="slide"><img src="slide-4-graph.png" alt="Live local knowledge graph from onecontext graph on 127.0.0.1 with labeled connections" width="1270" height="760" loading="lazy" />
+        <figcaption><div class="cap"><div class="n">Slide 4</div><div class="t">Live graph</div></div><a class="btn primary" href="slide-4-graph.png" download="onecontext-ph-slide-4-graph.png">Download PNG</a></figcaption></figure>
+      <figure class="slide"><img src="slide-5-trust.png" alt="Local-first trust and pricing: Free, Pro waitlist, Team waitlist" width="1270" height="760" loading="lazy" />
+        <figcaption><div class="cap"><div class="n">Slide 5</div><div class="t">Local-first trust &middot; pricing</div></div><a class="btn primary" href="slide-5-trust.png" download="onecontext-ph-slide-5-trust.png">Download PNG</a></figcaption></figure>
+    </div>
+  </section>
+
+  <section id="listing">
+    <div class="kicker">02 &middot; Listing</div>
+    <h2>Listing fields</h2>
+    <p class="sec-sub">Paste each one into the Product Hunt form.</p>
+    <div class="copy-list">
+      <div class="copy"><div class="copy-h"><span class="k">Name</span><button class="btn" data-copy="c-name">Copy</button></div><pre class="copy-b" id="c-name">OneContext</pre></div>
+      <div class="copy"><div class="copy-h"><span class="k">Tagline<span class="c" data-count="c-tag"></span></span><button class="btn" data-copy="c-tag">Copy</button></div><pre class="copy-b" id="c-tag">Local memory for Claude Code, Codex, Cursor and OpenCode</pre>
+        <p class="copy-note">Alternates: "Teach your AI coding tools once. They remember locally." or "Stop re-explaining your repo to every AI session"</p></div>
+      <div class="copy"><div class="copy-h"><span class="k">Short description<span class="c" data-count="c-desc"></span></span><button class="btn" data-copy="c-desc">Copy</button></div><pre class="copy-b" id="c-desc">OneContext gives Claude Code, Codex, Cursor and OpenCode one shared local memory. It recalls your project rules and workflows before each prompt, keeps long logs on disk and sends a summary. Plain Markdown, secrets redacted, no account, MIT.</pre></div>
+      <div class="copy"><div class="copy-h"><span class="k">Topics</span><button class="btn" data-copy="c-topics">Copy</button></div><pre class="copy-b" id="c-topics">Developer Tools, Artificial Intelligence, Open Source</pre>
+        <p class="copy-note">If the GitHub repo is still private on launch day, swap Open Source for Productivity.</p></div>
+      <div class="copy"><div class="copy-h"><span class="k">Pricing badge</span><button class="btn" data-copy="c-price">Copy</button></div><pre class="copy-b" id="c-price">Free</pre>
+        <p class="copy-note">Switch to Free Options only after Pro and Team checkout is live.</p></div>
+      <div class="copy"><div class="copy-h"><span class="k">Install command</span><button class="btn" data-copy="c-install">Copy</button></div><pre class="copy-b mono" id="c-install">npm i -g @wecre8agency/onecontext &amp;&amp; onecontext install</pre></div>
+    </div>
+  </section>
+
+  <section id="comment">
+    <div class="kicker">03 &middot; Maker's first comment</div>
+    <h2>First comment</h2>
+    <p class="sec-sub">Post it the minute the listing goes live.</p>
+    <div class="copy long"><div class="copy-h"><span class="k">Comment<span class="c" data-count="c-comment"></span></span><button class="btn primary" data-copy="c-comment">Copy comment</button></div><pre class="copy-b" id="c-comment">Hey Product Hunt 👋 Swayam and Shreyash here.
+
+We use Claude Code, Codex and Cursor every day, often on the same repo in the same afternoon. Every new session started blank. The agent re-read the same files, we re-explained the same decisions, and a single failing test run could dump 40K+ tokens of log into the context.
+
+So we built OneContext: one local memory that every tool shares.
+
+What it does
+- Saves project rules, decisions and step-by-step workflows as plain Markdown on your machine
+- Recalls the right notes before each prompt and tool call, so you don't have to ask
+- Keeps long command, test and diff output on disk and gives the AI a short summary
+- onecontext graph opens a local graph of your memory on 127.0.0.1
+
+What we measured (our own runs, ~4 chars/token)
+- ~76% less context re-read across 3 fresh sessions on one repo (12,252 -> 2,872 tokens)
+- Up to 98% of noisy logs, diffs and JSON kept on disk instead of sent raw (46,938 -> 371 tokens on a failing test/diff run)
+- 0.4 ms median local SQLite FTS5 lookup
+
+Install (Node 22.5+)
+npm i -g @wecre8agency/onecontext &amp;&amp; onecontext install
+
+No account, no cloud, zero extra npm dependencies. Passwords, API keys, tokens and OTPs are redacted before anything is written. Optional Postgres sync uses your own database (onecontext db set &lt;url&gt; with Neon, Supabase, or RDS).
+
+Free and MIT locally forever. We're opening the waitlist for Pro ($9/mo managed sync) and Team ($20/seat/mo shared vaults).
+
+We'd love brutal feedback: what does your AI coding agent keep forgetting across sessions?</pre></div>
+  </section>
+
+  <section id="checklist">
+    <div class="kicker">04 &middot; Checklist</div>
+    <h2>Launch day checklist</h2>
+    <p class="sec-sub">Ticks are saved on this phone only. <button class="reset" id="resetChecks" type="button">Reset</button></p>
+
+    <div class="group">
+      <h3><span>Before scheduling</span><span class="progress" data-progress="pre"></span></h3>
+      <ul class="checks" data-group="pre">
+        <li><label><input type="checkbox" data-id="pre-repo" /><span class="when">Blocker</span><span class="what">Make <code>wecre8agency/onecontext</code> public with LICENSE and a README GIF, or drop public GitHub links and the Open Source topic.</span></label></li>
+        <li><label><input type="checkbox" data-id="pre-waitlist" /><span class="when">Blocker</span><span class="what">Replace the <code>mailto:</code> Pro and Team waitlist links on /pricing/ with a 1-field form.</span></label></li>
+        <li><label><input type="checkbox" data-id="pre-tools" /><span class="when">Blocker</span><span class="what">Align tool wording everywhere: Claude Code, Codex, Cursor, OpenCode plus any MCP agent.</span></label></li>
+        <li><label><input type="checkbox" data-id="pre-bench" /><span class="when">Blocker</span><span class="what">Publish the benchmark methodology note backing 76%, 98% and 0.4 ms.</span></label></li>
+        <li><label><input type="checkbox" data-id="pre-npm" /><span class="when">T-1</span><span class="what">Schedule the listing for 12:01 AM PT. Confirm <code>npm view @wecre8agency/onecontext version</code> is the latest. Stage HN, Reddit, X and LinkedIn drafts.</span></label></li>
+      </ul>
+    </div>
+
+    <div class="group">
+      <h3><span>Launch day (IST)</span><span class="progress" data-progress="day"></span></h3>
+      <ul class="checks" data-group="day">
+        <li><label><input type="checkbox" data-id="d-1331" /><span class="when">1:31 PM</span><span class="what">Live. Post the maker's first comment, the X thread and the LinkedIn post.</span></label></li>
+        <li><label><input type="checkbox" data-id="d-1345" /><span class="when">1:45 PM</span><span class="what">Post Show HN: "Show HN: OneContext, shared local memory for Claude Code, Codex and Cursor" linking the repo. Stay in the comments.</span></label></li>
+        <li><label><input type="checkbox" data-id="d-1400" /><span class="when">2 to 5 PM</span><span class="what">Reply to every PH and HN comment within 10 minutes. Message early testers 1:1.</span></label></li>
+        <li><label><input type="checkbox" data-id="d-1800" /><span class="when">6:00 PM</span><span class="what">Value-first demo posts with GIF on r/ClaudeAI and r/cursor, following each subreddit's rules.</span></label></li>
+        <li><label><input type="checkbox" data-id="d-2100" /><span class="when">9:00 PM</span><span class="what">X update with real npm downloads, GitHub stars and top feedback.</span></label></li>
+        <li><label><input type="checkbox" data-id="d-0130" /><span class="when">1:30 AM</span><span class="what">US morning sweep: reply across PH, HN, X and GitHub Issues.</span></label></li>
+        <li><label><input type="checkbox" data-id="d-24h" /><span class="when">+24 h</span><span class="what">Ship a 0.4.11 patch for any install edge case. Post an honest "What we learned".</span></label></li>
+        <li><label><input type="checkbox" data-id="d-48h" /><span class="when">+48 h</span><span class="what">Thank commenters, turn top feedback into GitHub issues, email the waitlist.</span></label></li>
+      </ul>
+    </div>
+    <p class="sec-sub" style="margin:18px 0 0">Never ask anyone for upvotes. Ask for feedback.</p>
+  </section>
+
+  <section id="demo">
+    <div class="kicker">05 &middot; Demo video</div>
+    <h2>60-second demo beat sheet</h2>
+    <p class="sec-sub">Real screens only. Seven beats.</p>
+    <div class="bar" aria-hidden="true"><span style="width:8.33%"></span><span style="width:11.67%"></span><span style="width:21.67%" class="on"></span><span style="width:16.67%"></span><span style="width:16.67%"></span><span style="width:16.67%"></span><span style="width:8.33%"></span></div>
+    <div class="beats">
+      <div class="beat"><div class="tc">0:00 to 0:05</div><div class="ds"><b>Title card</b>"Every new AI coding session starts blank."</div></div>
+      <div class="beat"><div class="tc">0:05 to 0:12</div><div class="ds"><b>Install</b>Run <code>npm i -g @wecre8agency/onecontext &amp;&amp; onecontext install</code>, then <code>onecontext status</code> showing every connected CLI.</div></div>
+      <div class="beat"><div class="tc">0:12 to 0:25</div><div class="ds"><b>Claude Code saves</b>Save a repo rule or decision, then show the <code>.onecontext/wiki/*.md</code> file created on disk.</div></div>
+      <div class="beat"><div class="tc">0:25 to 0:35</div><div class="ds"><b>Codex recalls cold</b>Fresh Codex session on the same repo. Ask about the rule. It answers from local memory with zero re-reading.</div></div>
+      <div class="beat"><div class="tc">0:35 to 0:45</div><div class="ds"><b>Token firewall</b>Run a verbose failing test. Show the raw log kept on disk next to the short summary sent to the model.</div></div>
+      <div class="beat"><div class="tc">0:45 to 0:55</div><div class="ds"><b>Live graph</b>Run <code>onecontext graph</code>, click a node, show the connected pages.</div></div>
+      <div class="beat"><div class="tc">0:55 to 1:00</div><div class="ds"><b>End card</b>Install command plus <code>onecontext.wecre8agency.com</code>.</div></div>
+    </div>
+  </section>
+
+  <footer>
+    <span>OneContext &middot; launch kit &middot; not indexed</span>
+    <a href="../">onecontext.wecre8agency.com</a>
+  </footer>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite">Copied</div>
+
+<script>
+(function () {
+  var toast = document.getElementById('toast'), tTimer;
+  function showToast(msg) {
+    toast.textContent = msg; toast.classList.add('show');
+    clearTimeout(tTimer); tTimer = setTimeout(function () { toast.classList.remove('show'); }, 1400);
+  }
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+    var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta); return ok;
+  }
+  document.querySelectorAll('[data-copy]').forEach(function (btn) {
+    var label = btn.textContent;
+    btn.addEventListener('click', function () {
+      var text = document.getElementById(btn.getAttribute('data-copy')).textContent;
+      var done = function () {
+        btn.classList.add('done'); btn.textContent = 'Copied';
+        showToast('Copied to clipboard');
+        setTimeout(function () { btn.classList.remove('done'); btn.textContent = label; }, 1600);
+      };
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(done, function () { if (fallbackCopy(text)) done(); else showToast('Copy failed, long-press to select'); });
+      } else if (fallbackCopy(text)) { done(); } else { showToast('Copy failed, long-press to select'); }
+    });
+  });
+  document.querySelectorAll('[data-count]').forEach(function (el) {
+    var n = Array.from(document.getElementById(el.getAttribute('data-count')).textContent).length;
+    el.textContent = n + ' chars';
+  });
+
+  // checklist persistence (per device, best effort)
+  var KEY = 'oc-launch-checks-v1', state = {};
+  try { state = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { state = {}; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+  function progress() {
+    document.querySelectorAll('[data-group]').forEach(function (ul) {
+      var all = ul.querySelectorAll('input'), on = ul.querySelectorAll('input:checked').length;
+      var out = document.querySelector('[data-progress="' + ul.getAttribute('data-group') + '"]');
+      if (out) out.textContent = on + ' / ' + all.length;
+    });
+  }
+  document.querySelectorAll('.checks input').forEach(function (cb) {
+    var id = cb.getAttribute('data-id');
+    cb.checked = !!state[id];
+    cb.addEventListener('change', function () { state[id] = cb.checked; save(); progress(); });
+  });
+  document.getElementById('resetChecks').addEventListener('click', function () {
+    state = {}; save();
+    document.querySelectorAll('.checks input').forEach(function (cb) { cb.checked = false; });
+    progress();
+  });
+  progress();
+})();
+</script>
+</body>
+</html>

@@ -24,7 +24,7 @@
     --ink: #ececef;
     --ink-soft: #b6b8bf;
     --muted: #82858e;
-    --faint: #5e616a;
+    --faint: #7e818a;
     --line: rgba(255, 255, 255, 0.09);
     --line-strong: rgba(255, 255, 255, 0.18);
     --calm: #7ea895;
@@ -35,7 +35,7 @@
     --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
   }
 
-  * { box-sizing: border-box; }
+  *, *::before, *::after { box-sizing: border-box; border-radius: 0; }
   html {
     scroll-behavior: smooth;
     color-scheme: dark;
@@ -67,7 +67,7 @@
     transition: background 180ms var(--ease), border-color 180ms var(--ease), color 180ms var(--ease), transform 140ms var(--ease);
   }
   button:active { transform: scale(0.98); }
-  a:focus-visible, button:focus-visible {
+  a:focus-visible, button:focus-visible, input:focus {
     outline: 1.5px solid var(--calm);
     outline-offset: 3px;
     border-radius: 0;
@@ -297,6 +297,69 @@
   }
   .tier.is-pro .tier-cta:hover { background: #ffffff; }
 
+  /* ==================== WAITLIST ==================== */
+  .waitlist {
+    padding: 24px 30px 28px;
+    border: 1px solid var(--line-strong);
+    border-top: 0;
+    background: var(--surface);
+    scroll-margin-top: 80px;
+  }
+  .waitlist label {
+    display: block;
+    margin-bottom: 12px;
+    color: var(--ink-soft);
+    font-size: 14px;
+    text-wrap: pretty;
+  }
+  .signup-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 12px;
+  }
+  .plan-toggle { display: grid; grid-template-columns: auto auto; }
+  .signup-row button, .signup-row input {
+    min-height: 46px;
+    padding: 10px 16px;
+    background: var(--bg);
+    color: var(--ink-soft);
+    border: 1px solid var(--line-strong);
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .plan-toggle button { font-variant-numeric: tabular-nums; }
+  .plan-toggle button + button { margin-left: -1px; }
+  .plan-toggle button[aria-pressed="true"] {
+    position: relative;
+    background: var(--calm-soft);
+    color: var(--ink);
+    border-color: var(--calm);
+  }
+  .signup-row input {
+    min-width: 0;
+    width: 100%;
+    font: 400 16px var(--font-sans);
+    color: var(--ink);
+    caret-color: var(--calm);
+    appearance: none;
+  }
+  .signup-row input::placeholder { color: var(--muted); opacity: 1; }
+  .signup-row button[type="submit"] {
+    min-width: 132px;
+    background: var(--calm);
+    color: var(--bg);
+    border-color: transparent;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .plan-toggle button[aria-pressed="false"]:enabled:hover { color: var(--ink); background: var(--surface-2); }
+    .signup-row button[type="submit"]:enabled:hover { background: var(--ink); }
+  }
+  button:disabled { cursor: wait; opacity: 0.7; }
+  .signup-status { margin: 0; color: var(--calm); font-size: 14px; overflow-wrap: anywhere; }
+  .signup-status:not(:empty) { margin-top: 12px; }
+  .signup-status a, .waitlist noscript a { text-decoration: underline; text-underline-offset: 3px; }
+  .signup-status.error { color: var(--ink-soft); }
+
   /* ==================== COMPARISON MATRIX ==================== */
   .section { padding: 76px 0 0; }
   .section-head {
@@ -430,7 +493,35 @@
     .pricing-hero { padding: 48px 0 32px; }
     .foot-bar { padding: 18px; }
   }
+  @media (max-width: 780px) {
+    .signup-row { grid-template-columns: minmax(0, 1fr) auto; }
+    .plan-toggle { grid-column: 1 / -1; }
+    .compare-table { min-width: 0; table-layout: fixed; overflow-wrap: anywhere; }
+    .compare-table th:first-child { width: 34%; }
+    .compare-table th, .compare-table td { padding: 12px 6px; }
+    .compare-table th, .compare-table .yes, .compare-table .no {
+      font: 400 12px/1.45 var(--font-sans);
+    }
+  }
+  @media (max-width: 540px) {
+    .waitlist { padding: 22px 18px; }
+    .signup-row { grid-template-columns: minmax(0, 1fr); }
+    .plan-toggle button { padding-inline: 6px; }
+    .nav-actions { gap: 12px; }
+  }
+  @media (max-width: 360px) {
+    .nav-actions a:nth-child(2) { display: none; }
+    .plan-toggle { grid-template-columns: 1fr; gap: 6px; }
+    .plan-toggle button + button { margin-left: 0; }
+    .compare-table th, .compare-table td { padding-inline: 3px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    button { transition: none; }
+    button:active { transform: none; }
+  }
 </style>
+<noscript><style>[data-join], .waitlist label, .signup-row { display: none; }</style></noscript>
 </head>
 <body>
 
@@ -480,7 +571,7 @@
             <li><span>Persistent local memory &amp; Token Filter</span></li>
             <li><span>Interactive local graph (<code>onecontext graph</code>)</span></li>
             <li><span>Reusable playbooks &amp; secret redaction</span></li>
-            <li><span>Claude Code, Codex, Cursor &amp; OpenCode</span></li>
+            <li><span>Claude Code, Codex, Cursor, OpenCode + any MCP agent</span></li>
             <li><span>Bring your own Postgres / Neon DB</span></li>
           </ul>
           <button class="tier-cta" type="button" data-copy-install>Copy install command</button>
@@ -500,7 +591,7 @@
             <li><span>Long-term token savings history</span></li>
             <li><span>Priority support</span></li>
           </ul>
-          <a class="tier-cta" href="mailto:hello@wecre8agency.com?subject=OneContext%20Pro%20Waitlist">Join Pro waitlist</a>
+          <button class="tier-cta" type="button" data-join="pro" aria-controls="waitlist">Join Pro waitlist</button>
         </div>
 
         <div class="tier">
@@ -517,9 +608,23 @@
             <li><span>Strict secret-redaction guardrails</span></li>
             <li><span>Role &amp; vault access controls</span></li>
           </ul>
-          <a class="tier-cta" href="mailto:hello@wecre8agency.com?subject=OneContext%20Team%20Waitlist">Join Team waitlist</a>
+          <button class="tier-cta" type="button" data-join="team" aria-controls="waitlist">Join Team waitlist</button>
         </div>
       </div>
+      <form id="waitlist" class="waitlist" aria-label="Plan waitlist" method="post" action="/api/waitlist">
+        <label for="waitlist-email">Get an email when your plan launches.</label>
+        <div class="signup-row">
+          <div class="plan-toggle" role="group" aria-label="Choose a plan">
+            <button type="button" data-plan="pro" aria-pressed="true">Pro · $9/mo</button>
+            <button type="button" data-plan="team" aria-pressed="false">Team · $20/seat/mo</button>
+          </div>
+          <input id="waitlist-email" name="email" type="email" required autocomplete="email" maxlength="254" placeholder="you@company.com" aria-label="Email address" aria-describedby="signup-status">
+          <input type="text" name="company" hidden tabindex="-1" autocomplete="off" aria-hidden="true">
+          <button type="submit">Join waitlist</button>
+        </div>
+        <p id="signup-status" class="signup-status" role="status" aria-atomic="true"></p>
+        <noscript>To join the waitlist, email <a href="mailto:hello@wecre8agency.com">hello@wecre8agency.com</a> with your plan.</noscript>
+      </form>
     </div>
   </section>
 
@@ -547,10 +652,10 @@
               <td class="yes">Included</td>
             </tr>
             <tr>
-              <td>Claude Code, Codex, Cursor, OpenCode</td>
-              <td class="yes">All 4 CLIs</td>
-              <td class="yes">All 4 CLIs</td>
-              <td class="yes">All 4 CLIs</td>
+              <td>Claude Code, Codex, Cursor, OpenCode + any MCP agent</td>
+              <td class="yes">Included</td>
+              <td class="yes">Included</td>
+              <td class="yes">Included</td>
             </tr>
             <tr>
               <td>Local interactive graph UI</td>
@@ -602,7 +707,7 @@
         </div>
         <div class="faq-item">
           <h3>Does one install work with all my AI tools?</h3>
-          <p>Yes. One vault is shared automatically across Claude Code, Codex, Cursor, and OpenCode so every session sees the same memory.</p>
+          <p>Claude Code, Codex, Cursor, and OpenCode share one vault. You can connect any other MCP agent with <code>onecontext mcp</code>.</p>
         </div>
       </div>
     </div>
@@ -662,6 +767,72 @@
   }
   document.querySelectorAll('[data-copy-install]').forEach((btn) => {
     btn.addEventListener('click', () => copyInstall(btn));
+  });
+
+  const form = document.querySelector('#waitlist');
+  const email = form.elements.email;
+  const submit = form.querySelector('[type="submit"]');
+  const status = document.querySelector('#signup-status');
+  const choices = form.querySelectorAll('[data-plan]');
+  const links = document.querySelectorAll('[data-join]');
+  let plan = 'pro';
+
+  function clearStatus() {
+    status.replaceChildren();
+    status.classList.remove('error');
+  }
+  function selectPlan(value) {
+    if (value !== plan) clearStatus();
+    plan = value;
+    choices.forEach(choice => choice.setAttribute('aria-pressed', String(choice.dataset.plan === plan)));
+  }
+  choices.forEach(choice => choice.addEventListener('click', () => selectPlan(choice.dataset.plan)));
+  links.forEach(link => link.addEventListener('click', () => {
+    selectPlan(link.dataset.join);
+    email.focus({ preventScroll: true });
+    form.scrollIntoView({ block: 'center' });
+  }));
+  email.addEventListener('input', clearStatus);
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (submit.disabled) return;
+    clearStatus();
+    const company = form.elements.company.value;
+    const controls = [submit, ...choices, ...links];
+    controls.forEach(control => { control.disabled = true; });
+    email.readOnly = true;
+    submit.textContent = 'Joining...';
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
+    let code;
+    try {
+      const response = await fetch(form.action, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.value.trim(), plan, source: 'pricing', company }),
+        signal: controller.signal,
+        redirect: 'error',
+      });
+      code = response.status;
+      if (code !== 200 || (await response.json())?.ok !== true || company) throw new Error();
+      status.textContent = `You're on the ${plan === 'team' ? 'Team' : 'Pro'} waitlist.`;
+      form.reset();
+    } catch {
+      const message = code === 400 ? 'Check your email address and try again'
+        : code === 429 ? 'Try again in 10 minutes'
+        : 'We couldn’t confirm your signup. Try again';
+      const fallback = document.createElement('a');
+      fallback.href = 'mailto:hello@wecre8agency.com';
+      fallback.textContent = 'hello@wecre8agency.com';
+      status.classList.add('error');
+      status.append(message + ' or email ', fallback, '.');
+    } finally {
+      clearTimeout(timer);
+      controls.forEach(control => { control.disabled = false; });
+      email.readOnly = false;
+      submit.textContent = 'Join waitlist';
+    }
   });
 })();
 </script>

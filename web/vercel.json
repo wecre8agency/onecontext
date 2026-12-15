@@ -1,3 +1,7 @@
 {
-  "trailingSlash": true
+  "redirects": [
+    { "source": "/pricing", "destination": "/pricing/", "permanent": true },
+    { "source": "/docs", "destination": "/docs/", "permanent": true },
+    { "source": "/launch", "destination": "/launch/", "permanent": true }
+  ]
 }

@@ -11,7 +11,7 @@
 
 <p align="center">
   <strong>Local memory for your AI coding tools.</strong><br />
-  Teach it once. Claude Code, Codex, Cursor, OpenCode, Gemini CLI and Hermes remember it in every session.
+  Share memory across Claude Code, Codex, Cursor, OpenCode, plus Gemini CLI, Hermes, and any MCP agent.
 </p>
 
 <p align="center">
@@ -67,6 +67,7 @@ onecontext status
 | OpenCode | MCP server + a rule in your global `AGENTS.md` |
 | Gemini CLI | MCP server + a rule in `GEMINI.md` |
 | Hermes | MCP server |
+| Any other MCP agent | Add `onecontext mcp` as a local stdio server |
 
 Installed a new AI tool later? Run `onecontext install` again. It's safe to re-run and never touches your own settings.
 
@@ -248,7 +249,7 @@ Search matches word stems, then follows the graph 1 to 2 hops (parent topic, sub
 | `PreCompact` / `PostCompact` | Keeps decisions when the conversation is compacted |
 | `SessionEnd` | Queues the session to be filed into memory |
 
-No hook changes earlier messages, so the prompt cache stays warm.
+Hooks leave earlier messages unchanged. Cache hits depend on the provider.
 
 ### Install options
 
@@ -272,4 +273,4 @@ npm test
 claude plugin validate --strict ./plugin
 ```
 
-MIT License
+See [BENCHMARKS.md](./BENCHMARKS.md) for measurements and methodology. Released under the MIT [LICENSE](./LICENSE).
