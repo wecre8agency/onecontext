@@ -5,6 +5,7 @@ import path from 'node:path';
 import { getOneContextHome, getPersonalVaultDir, getProjectVaultDir, getProjectId, listProjects, projectRoot } from './paths.mjs';
 import { listVaultPages } from './wiki.mjs';
 import { slugify } from './markdown.mjs';
+import { parseRelations } from './relations.mjs';
 import { redactObject, redactText } from './redactor.mjs';
 
 export function openIndexDb(dbPath = path.join(getOneContextHome(),'index.sqlite')) {
@@ -150,7 +151,7 @@ export function buildGraph(db,{vault='all',focusId=null,depth='all',type='all',s
     for (const key of [node.id.toLowerCase(),node.slug.toLowerCase(),slugify(node.slug),slugify(node.title)]) {
       if (!group.has(key)) group.set(key,node.id);
     }
-    links.set(node.id,{wikilinks:JSON.parse(row.wikilinks_json),evidence:JSON.parse(row.evidence_json)});
+    links.set(node.id,{wikilinks:JSON.parse(row.wikilinks_json),evidence:JSON.parse(row.evidence_json),relations:new Map(parseRelations(row.body).map(r=>[r.target.toLowerCase(),r.label]))});
     for (const domain of new Set(node.domains.map(domainName).filter(Boolean))) {
       const key = node.vaultDir + '\n' + domain;
       const others = domains.get(key) || [];
@@ -159,7 +160,7 @@ export function buildGraph(db,{vault='all',focusId=null,depth='all',type='all',s
     }
   }
   const globalIds = new Map([...nodes.keys()].map(id => [id.toLowerCase(),id]));
-  function connect(node,target,kind) {
+  function connect(node,target,kind,relation) {
     const group = groups.get(node.vaultDir);
     const clean = target.trim().replace(/^\.\//,'');
     let id = globalIds.get(clean.toLowerCase()) || group.get(clean.toLowerCase());
@@ -170,10 +171,11 @@ export function buildGraph(db,{vault='all',focusId=null,depth='all',type='all',s
       if (!nodes.has(id)) nodes.set(id,{id,slug:slugify(clean),title:clean,type:kind==='evidence'?'raw':'unresolved',scope:node.scope,projectId:node.projectId,status:'unresolved',unresolved:true,domains:[],triggers:[],tags:[],filePath:null,excerpt:'',anchorsCount:0});
     }
     addEdge(node.id,id,kind);
+    if (relation) edges.get(JSON.stringify([node.id,id,kind])).relation = relation;
   }
   for (const [id,refs] of links) {
     const node = nodes.get(id);
-    for (const link of refs.wikilinks) connect(node,link.target,'wikilink');
+    for (const link of refs.wikilinks) connect(node,link.target,'wikilink',refs.relations.get(String(link.target).trim().toLowerCase()));
     for (const raw of refs.evidence) connect(node,raw,'evidence');
   }
   for (const node of nodes.values()) {
@@ -202,7 +204,7 @@ export function buildGraph(db,{vault='all',focusId=null,depth='all',type='all',s
     visible = visible.filter(e => keep.has(e.source) && keep.has(e.target));
   }
   // Every annotation below is computed from (source node, target node, stored kind) only: nothing is invented.
-  visible = visible.map(e => ({...e,directed:e.kind !== 'domain',label:edgeLabel(e.kind,nodes.get(e.source),nodes.get(e.target)),detail:e.kind === 'domain' ? (e.domains || []).join(', ') : null}));
+  visible = visible.map(e => ({...e,directed:e.kind !== 'domain',label:e.relation || edgeLabel(e.kind,nodes.get(e.source),nodes.get(e.target)),detail:e.kind === 'domain' ? (e.domains || []).join(', ') : null}));
   const back = new Map([...keep].map(id=>[id,new Set()])), out = new Map([...keep].map(id=>[id,new Set()]));
   for (const {source,target} of visible) {back.get(target).add(source); out.get(source).add(target);}
   const selected = [...keep].map(id => ({...nodes.get(id), degree:new Set([...back.get(id),...out.get(id)]).size,backlinksCount:back.get(id).size,outlinksCount:out.get(id).size}));

@@ -5,6 +5,7 @@
 // was reached.
 import { searchPages } from './index-db.mjs';
 import { isJunkPage } from './recall-filter.mjs';
+import { parseRelations, inverseRelation } from './relations.mjs';
 
 const HOP_DECAY = [1, 0.5, 0.25];
 
@@ -29,6 +30,17 @@ export function memoryGraph(db) {
   for (const r of rows) {
     const part = /^Part of \[\[([^\]|]+)/m.exec(r.body || '');
     if (part) { const p = resolve(r, part[1]); if (p) parentOf.set(r.id, p.id); }
+  }
+  // Named relations first ("decided by", "depends on"...), so they win over generic link labels.
+  for (const r of rows) {
+    for (const { target, label } of parseRelations(r.body)) {
+      const to = resolve(r, target);
+      if (!to) continue;
+      add(r, to, label);
+      add(to, r, inverseRelation(label));
+    }
+  }
+  for (const r of rows) {
     for (const link of JSON.parse(r.wikilinks_json || '[]')) {
       const to = resolve(r, link.target);
       if (!to) continue;

@@ -148,6 +148,14 @@ hops (`depth`): parent topic, subtopics and linked notes come back as `related`,
 it was reached (`part of "Rate limiting"`, 2 hops). Every result shows its topic path.
 `onecontext_read` returns a page plus its connected pages with one-line excerpts.
 
+**Relations between any two nodes.** Pages at any depth can be related with a named relation:
+`onecontext_link` (MCP), `links` on `onecontext_teach`, or
+`onecontext link "Backend caching" "Decision: use Redis" --as "decided by"`. The link is written to
+both pages' `## Related` sections (`- decided by: [[...]]` on one, `- decides: [[...]]` on the
+other), drawn as a labelled edge in the graph, and returned by recall (`decided by "Backend
+caching"`), so a topic and the decisions, APIs or gotchas it depends on come back together.
+Re-linking a pair relabels it; nothing is duplicated.
+
 ## Architecture & Vault Layout
 
 ```text

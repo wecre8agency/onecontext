@@ -9,7 +9,7 @@ import { ensureVault, savePage, getCompactIndex, readPageByPath, listVaultPages 
 import { openIndexDb, syncAllVaults, syncVaultToDb, searchPages, buildGraph } from '../core/index-db.mjs';
 import { isRecallNoise, isJunkPage } from '../core/recall-filter.mjs';
 import { ensureRepoMemory } from '../core/repo-snapshot.mjs';
-import { saveToTopic, findTopic, topicPages } from '../core/topics.mjs';
+import { saveToTopic, findTopic, topicPages, linkPages } from '../core/topics.mjs';
 import { recall, neighbours } from '../core/recall.mjs';
 import { runLint } from '../core/compiler.mjs';
 import { slugify } from '../core/markdown.mjs';
@@ -17,7 +17,7 @@ import { redactText } from '../core/redactor.mjs';
 import { buildBrief } from '../core/brain.mjs';
 import { discoverSkills, autoAttachSkill } from '../core/skills-registry.mjs';
 
-const VERSION = '0.4.7';
+const VERSION = '0.4.8';
 let fetchImpl = globalThis.fetch;
 const PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 const INDEX_URI = 'onecontext://index';
@@ -109,6 +109,20 @@ const TOOLS = [
         type: { type: 'string', enum: ['playbook', 'knowledge'] }, scope: { type: 'string', enum: ['personal', 'project'] },
         domains: { type: 'array', items: { type: 'string' } }, triggers: { type: 'array', items: { type: 'string' } },
         tags: { type: 'array', items: { type: 'string' } }, gotchas: { type: 'array', items: { type: 'string' } },
+        links: { type: 'array', description: 'Relate the saved page to existing pages, e.g. a decision saved with [{"to":"Architecture","relation":"decides"}]. Same as calling onecontext_link afterwards.',
+          items: { type: 'object', required: ['to'], additionalProperties: false, properties: { to: { type: 'string' }, relation: { type: 'string' } } } },
+      },
+    },
+  },
+  {
+    name: 'onecontext_link',
+    description: 'Relate two existing memory pages (any depth: topics, subtopics, playbooks, decisions) with a named relation, e.g. from "Backend caching" to "Decision: use Redis" as "decided by", or "Checkout flow" depends on "Payments API". Written to both pages (the other end gets the inverse: decides, required by...), shown in the graph and returned by onecontext_recall, so related context is found together. Use it when you learn that two things are connected; do not duplicate content across pages, link them. Re-linking the same pair relabels it.',
+    inputSchema: {
+      type: 'object', required: ['from', 'to'], additionalProperties: false,
+      properties: {
+        from: { type: 'string', description: 'Page id, slug or title (from onecontext_recall).' },
+        to: { type: 'string', description: 'Page id, slug or title.' },
+        relation: { type: 'string', description: 'How "from" relates to "to": decided by, depends on, uses, implements, causes, fixes, replaces, part of, related to... Default "related to".' },
       },
     },
   },
@@ -168,7 +182,7 @@ function toolRecall(a) {
     const linked = related.map((r) => ({ id: r.id, title: r.title, path: r.path || undefined, type: r.type, status: r.status,
       reached: `${r.relation} "${r.via}"${r.hop > 1 ? ' (2 hops)' : ''}`, snippet: r.snippet }));
     return json({ count: shaped.length, results: shaped, related: linked.length ? linked : undefined,
-      hint: linked.length ? 'related = pages linked to the matches (parent topic, subtopics, linked notes); read one with onecontext_read' : undefined });
+      hint: linked.length ? 'related = pages connected to the matches (parent topic, subtopics, named relations like "decided by", linked notes); read one with onecontext_read' : undefined });
   });
 }
 
@@ -221,8 +235,9 @@ function toolTeach(a) {
       domains: list(a.domains).map((d) => d.toLowerCase()), minLinesForSubtopic: 2,
     });
     if (r.page) withDb((db) => syncVaultToDb(db, vaultDir, meta));
-    if (r.action === 'unchanged') return json({ saved: r.page.id, file: r.page.filePath, path: r.path, unchanged: true, note: 'Already in memory; nothing new to save.' });
-    return json({ saved: r.page?.id, file: r.page?.filePath, action: r.action, path: r.path });
+    const linked = applyLinks(r.page?.id, a.links, dir);
+    if (r.action === 'unchanged') return json({ saved: r.page.id, file: r.page.filePath, path: r.path, unchanged: !linked?.some((l) => l.changed), linked, note: 'Already in memory; nothing new to save.' });
+    return json({ saved: r.page?.id, file: r.page?.filePath, action: r.action, path: r.path, linked });
   }
   const pages = listVaultPages(vaultDir, meta).filter((p) => p.type === type && !isRecallNoise(p));
   const existing = pages.find((p) => p.slug === slugify(title)) || pages.find((p) => similar(p.title, title) >= 0.6);
@@ -238,7 +253,7 @@ function toolTeach(a) {
     allGotchas = merge(sectionLines(existing.body, /^#{1,6}\s+Gotchas\s*$/i).map(clean), gotchas).slice(0, LIMITS.gotchas * 2);
     allTriggers = merge(existing.triggers || [], triggers).slice(0, LIMITS.triggers * 2);
     const nothingNew = intro === oldIntro && allSteps.length === oldSteps.length && allGotchas.length === sectionLines(existing.body, /^#{1,6}\s+Gotchas\s*$/i).length && allTriggers.length === (existing.triggers || []).length;
-    if (nothingNew) return json({ saved: existing.id, file: existing.filePath, status: existing.status, unchanged: true, note: 'Already in memory; nothing new to save.' });
+    if (nothingNew) { const linked = applyLinks(existing.id, a.links, dir); return json({ saved: existing.id, file: existing.filePath, status: existing.status, unchanged: !linked?.some((l) => l.changed), linked, note: 'Already in memory; nothing new to save.' }); }
   }
   const pageTitle = existing?.title || title;
   const lines = [`# ${pageTitle}`, ''];
@@ -257,7 +272,34 @@ function toolTeach(a) {
     tags: [...new Set([...(existing?.tags || []), ...list(a.tags)])], ...meta,
   });
   withDb((db) => syncVaultToDb(db, vaultDir, meta));
-  return json({ saved: page.id, file: page.filePath, status: page.status, merged: !!existing || undefined });
+  const linked = applyLinks(page.id, a.links, dir);
+  return json({ saved: page.id, file: page.filePath, status: page.status, merged: !!existing || undefined, linked });
+}
+
+/** Apply teach's `links` from a just-saved page. Returns undefined when none were asked for. */
+function applyLinks(fromId, links, dir) {
+  const want = (Array.isArray(links) ? links : []).filter((l) => l && String(l.to || '').trim()).slice(0, 8);
+  if (!fromId || !want.length) return undefined;
+  return withDb((db) => {
+    syncAllVaults(db, dir);
+    return want.map((l) => {
+      const r = linkPages(db, { from: fromId, to: String(l.to), relation: l.relation, preferVaultDir: getProjectVaultDir(dir) });
+      return r.error ? { to: l.to, error: r.error } : { to: r.to.title, relation: r.relation, changed: r.changed };
+    });
+  });
+}
+
+function toolLink(a) {
+  const from = String(a.from || '').trim(), to = String(a.to || '').trim();
+  if (!from || !to) return fail('from and to are required');
+  const dir = resolveProjectDir();
+  return withDb((db) => {
+    syncAllVaults(db, dir);
+    const r = linkPages(db, { from, to, relation: a.relation, preferVaultDir: getProjectVaultDir(dir) });
+    if (r.error) return fail(r.error);
+    return json({ linked: `${r.from.title} -${r.relation}-> ${r.to.title}`, reverse: `${r.to.title} -${r.inverse}-> ${r.from.title}`,
+      from: r.from.id, to: r.to.id, changed: r.changed, note: r.changed ? undefined : 'Already linked this way.' });
+  });
 }
 
 function toolBrief(a) {
@@ -296,7 +338,7 @@ async function toolLint(a) {
   return json(report);
 }
 
-const HANDLERS = { onecontext_recall: toolRecall, onecontext_read: toolRead, onecontext_teach: toolTeach, onecontext_brief: toolBrief, onecontext_skill_attach: toolSkillAttach, onecontext_lint: toolLint };
+const HANDLERS = { onecontext_recall: toolRecall, onecontext_read: toolRead, onecontext_teach: toolTeach, onecontext_brief: toolBrief, onecontext_skill_attach: toolSkillAttach, onecontext_lint: toolLint, onecontext_link: toolLink };
 
 // ------------------------------------------------------------------ resources
 function readIndex() {
@@ -330,7 +372,7 @@ export async function handleMessage(msg) {
         protocolVersion: PROTOCOLS.includes(params.protocolVersion) ? params.protocolVersion : PROTOCOLS[0],
         capabilities: { tools: { listChanged: false }, resources: { listChanged: false, subscribe: false } },
         serverInfo: { name: 'onecontext', version: VERSION },
-        instructions: 'At task start call onecontext_brief (intent, gaps, micro-skill, verify cue) and onecontext_recall, then follow verified playbooks; the brief is advisory. When a task needs a specialized skill (e.g. the brief shows suggest_skill), call onecontext_skill_attach. Call onecontext_teach when the user teaches a repeatable flow. Never pass secrets.',
+        instructions: 'At task start call onecontext_brief (intent, gaps, micro-skill, verify cue) and onecontext_recall, then follow verified playbooks; the brief is advisory. When a task needs a specialized skill (e.g. the brief shows suggest_skill), call onecontext_skill_attach. Call onecontext_teach when the user teaches a repeatable flow, and onecontext_link to relate two pages (e.g. a topic and the decision behind it). Never pass secrets.',
       });
       case 'ping': return isNote ? null : ok(id, {});
       case 'tools/list': return ok(id, { tools: TOOLS });

@@ -12,7 +12,7 @@ import { cmdInstall as runInstall, cmdUninstall as runUninstall } from './instal
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(HERE, '..', '..');
 const DEFAULT_PORT = 41973;
-const VERSION = '0.4.7';
+const VERSION = '0.4.8';
 
 const home = () => path.resolve(process.env.ONECONTEXT_HOME || path.join(os.homedir(), '.onecontext'));
 const personalDir = () => path.join(home(), 'personal');
@@ -97,6 +97,8 @@ Usage: onecontext <command> [options]
                                    or added as a subtopic); --parent places it explicitly
   search <query> [--domain d] [--limit n] [--depth 0|1|2] [--json]
                                    Matches plus pages linked to them (parent topic, subtopics, links)
+  link <from> <to> [--as relation] Relate two pages, e.g. link "Backend caching" "Decision: use Redis" --as "decided by"
+                                   (written to both pages; the other end gets the inverse: "decides")
   lint [--json]                    Stale anchors, drifted playbooks, orphans, unresolved links
   status [--json]                  Daemon, vault counts, queue, telemetry
   export-skills [--to dir] [--user] [--scope personal|project|all]
@@ -424,6 +426,26 @@ async function cmdSearch(args, { out, err }) {
   return 0;
 }
 
+async function cmdLink(args, { out, err }) {
+  // Two refs: quoted titles, slugs or ids; "from -> to" in one string also works.
+  let [from, to] = args.positionals;
+  if (args.positionals.length === 1 && /\s->\s/.test(from)) [from, to] = from.split(/\s->\s/);
+  if (!from || !to) { err('link needs two pages: onecontext link "<from>" "<to>" [--as relation]'); return 2; }
+  const idx = await core('core/index-db.mjs');
+  const topics = await core('core/topics.mjs');
+  const paths = await core('core/paths.mjs');
+  const db = idx.openIndexDb();
+  const dir = projectDirFor();
+  try {
+    idx.syncAllVaults(db, dir);
+    const r = topics.linkPages(db, { from, to, relation: args.values.as, preferVaultDir: paths.getProjectVaultDir(dir) });
+    if (r.error) { err(r.error); return 1; }
+    out(`${r.from.title} -${r.relation}-> ${r.to.title}${r.changed ? '' : '  (already linked)'}`);
+    out(`${r.to.title} -${r.inverse}-> ${r.from.title}`);
+    return 0;
+  } finally { db.close?.(); }
+}
+
 async function cmdLint(args, { out }) {
   const idx = await core('core/index-db.mjs');
   const compiler = await core('core/compiler.mjs');
@@ -689,7 +711,7 @@ async function cmdMcp() {
 // ------------------------------------------------------------------ entry
 const OPTIONS = {
   title: { type: 'string' }, steps: { type: 'string' }, domains: { type: 'string' }, triggers: { type: 'string' },
-  tools: { type: 'string' }, tags: { type: 'string' }, anchors: { type: 'string' }, gotchas: { type: 'string' }, links: { type: 'string' }, parent: { type: 'string' }, depth: { type: 'string' },
+  tools: { type: 'string' }, tags: { type: 'string' }, anchors: { type: 'string' }, gotchas: { type: 'string' }, links: { type: 'string' }, parent: { type: 'string' }, depth: { type: 'string' }, as: { type: 'string' },
   type: { type: 'string' }, scope: { type: 'string' }, status: { type: 'string' }, slug: { type: 'string' }, dir: { type: 'string' },
   domain: { type: 'string' }, limit: { type: 'string' }, to: { type: 'string' }, port: { type: 'string' },
   user: { type: 'boolean' }, json: { type: 'boolean' }, apply: { type: 'boolean' }, 'dry-run': { type: 'boolean' },
@@ -711,7 +733,7 @@ export async function main(argv = process.argv.slice(2), ioOverride) {
     init: cmdInit, install: cmdInstall, uninstall: cmdUninstall, mcp: cmdMcp, daemon: cmdDaemon,
     open: cmdOpen, graph: cmdOpen, ui: cmdOpen,
     'install-plugin': cmdInstallPlugin, teach: cmdTeach,
-    search: cmdSearch, lint: cmdLint, status: cmdStatus, 'export-skills': cmdExportSkills,
+    search: cmdSearch, link: cmdLink, relate: cmdLink, lint: cmdLint, status: cmdStatus, 'export-skills': cmdExportSkills,
     brief: cmdBrief, skill: cmdSkill, skills: cmdSkill, brain: cmdBrain,
     db: cmdDb, database: cmdDb, 'set-database': cmdSetDatabase,
   };

@@ -8,8 +8,10 @@
 //   - create a new top-level topic only when nothing in the vault fits.
 // Deterministic, local, no model calls.
 import { slugify } from './markdown.mjs';
-import { listVaultPages, savePage } from './wiki.mjs';
-import { isRecallNoise } from './recall-filter.mjs';
+import { listVaultPages, savePage, readPageByPath } from './wiki.mjs';
+import { isRecallNoise, isJunkPage } from './recall-filter.mjs';
+import { searchPages, syncVaultToDb } from './index-db.mjs';
+import { withRelation, inverseRelation, cleanRelation } from './relations.mjs';
 import { stem, terms } from './terms.mjs';
 export { stem, terms };
 
@@ -184,4 +186,54 @@ function updateIn(vaultDir, meta, target, lines, text, extra, note, bySlug) {
   // An auto-captured note never upgrades or downgrades a page's status.
   const page = savePage(vaultDir, { ...meta, ...pick(target), ...extra(target), body, logDetail: note.logDetail || 'updated in place' });
   return { action: 'updated', page, path: topicPath(target, bySlug) };
+}
+
+// ------------------------------------------------------------------ relations between nodes
+/**
+ * Find a page from what an agent would type: a page id, a slug, a title, or a few words.
+ * Prefers pages in `preferVaultDir` (the current project) when names collide.
+ */
+export function resolvePageRef(db, ref, { preferVaultDir } = {}) {
+  const r = String(ref || '').trim();
+  if (!r) return null;
+  const rows = db.prepare("SELECT id, slug, title, type, scope, project_id, status, file_path, vault_dir, tags_json FROM pages WHERE type IN ('knowledge','playbook')").all()
+    .filter((x) => !isJunkPage({ slug: x.slug, title: x.title }));
+  const prefer = (xs) => xs.find((x) => x.vault_dir === preferVaultDir) || xs[0] || null;
+  const byId = rows.find((x) => x.id === r);
+  if (byId) return byId;
+  const slug = slugify(r.replace(/\.md$/i, ''));
+  const exact = prefer(rows.filter((x) => x.slug === slug || x.title.toLowerCase() === r.toLowerCase()));
+  if (exact) return exact;
+  const ids = new Set(rows.map((x) => x.id));
+  const hits = searchPages(db, { query: r, limit: 10 }).filter((h) => ids.has(h.id));
+  if (!hits.length) return null;
+  const top = hits.filter((h) => h.score >= hits[0].score * 0.999);
+  return prefer(top.map((h) => rows.find((x) => x.id === h.id)));
+}
+
+/**
+ * Relate two pages with a named relation, written to BOTH pages' "## Related" sections
+ * ("decided by" on one, "decides" on the other), so the link is visible from either end,
+ * in the graph and in recall. Re-linking with a new label relabels instead of duplicating.
+ * @returns {{from, to, relation, inverse, changed} | {error, candidates?}}
+ */
+export function linkPages(db, { from, to, relation, preferVaultDir } = {}) {
+  const a = resolvePageRef(db, from, { preferVaultDir }), b = resolvePageRef(db, to, { preferVaultDir });
+  if (!a || !b) return { error: `no page matches ${!a ? JSON.stringify(from) : JSON.stringify(to)}; use a title or id from onecontext_recall` };
+  if (a.id === b.id) return { error: 'a page cannot be related to itself' };
+  const rel = cleanRelation(relation), inv = inverseRelation(rel);
+  const write = (row, other, label) => {
+    const meta = { vaultDir: row.vault_dir, scope: row.scope, projectId: row.project_id };
+    const page = readPageByPath(row.file_path, meta);
+    // Same vault: link by slug (Obsidian-friendly). Across vaults: by page id, which the graph resolves globally.
+    const target = row.vault_dir === other.vault_dir ? other.slug : other.id;
+    const { body, changed } = withRelation(page.body, target, other.title, label);
+    if (!changed) return false;
+    savePage(row.vault_dir, { scope: row.scope, projectId: row.project_id, ...pick(page), body, logDetail: label + ' ' + other.title });
+    return true;
+  };
+  const c1 = write(a, b, rel), c2 = write(b, a, inv);
+  for (const row of new Map([[a.vault_dir, a], [b.vault_dir, b]]).values()) syncVaultToDb(db, row.vault_dir, { scope: row.scope, projectId: row.project_id });
+  const brief = (x) => ({ id: x.id, title: x.title, type: x.type });
+  return { from: brief(a), to: brief(b), relation: rel, inverse: inv, changed: c1 || c2 };
 }

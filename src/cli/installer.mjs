@@ -236,6 +236,7 @@ function recallDirective() {
     '- In any git repo, read `.onecontext/wiki/knowledge/project-snapshot.md` before exploring: OneContext creates it on first use and rebuilds it from the repo (layout, scripts, recent commits) whenever git HEAD moves.',
     '- When a task needs a specialized skill (the brief shows `suggest_skill`, or e.g. react, pdf, playwright), call `onecontext_skill_attach` with the topic.',
     '- When the user teaches a repeatable flow or fix, or you learn a project fact worth keeping (how to run, deploy, a gotcha), call `onecontext_teach` once, short (title + a few steps/gotchas, no logs or transcripts). Facts go in as `type: knowledge`: they are filed into the topic they belong to (e.g. Architecture › Backend) instead of new pages. Never include secrets or OTPs.',
+    '- When two things in memory are connected (a topic and the decision behind it, a flow and the API it depends on), relate them with `onecontext_link` (from, to, relation such as "decided by", "depends on", "uses") instead of copying content between pages; `onecontext_teach` also takes `links`.',
   ].join('\n');
 }
 function isCliOnPath(name = 'onecontext') {
