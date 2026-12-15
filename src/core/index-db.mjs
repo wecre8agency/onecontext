@@ -176,7 +176,11 @@ export function buildGraph(db,{vault='all',focusId=null,depth='all',type='all',s
     for (const link of refs.wikilinks) connect(node,link.target,'wikilink');
     for (const raw of refs.evidence) connect(node,raw,'evidence');
   }
-  for (const node of nodes.values()) node.projectName = projectNameFor(node.scope,node.projectId,projectNames);
+  for (const node of nodes.values()) {
+    node.projectName = projectNameFor(node.scope,node.projectId,projectNames);
+    // Each vault's hub is its index page; label it with the vault's name, not a generic "Context Index".
+    if (node.type === 'index') node.title = node.scope === 'personal' ? 'Personal' : node.projectName;
+  }
   // Raw evidence is only worth drawing when a page cites it; uncited trace files are clutter.
   const cited = new Set([...edges.values()].filter(e => e.kind === 'evidence').map(e => e.target));
   let keep = new Set([...nodes.values()].filter(n => (type === 'all' || n.type === type) && (status === 'all' || n.status === status) && (n.type !== 'raw' || cited.has(n.id))).map(n => n.id));

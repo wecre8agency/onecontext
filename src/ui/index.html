@@ -1816,7 +1816,7 @@ function renderCount() {
 /** Legend mirrors the colour groups: each node kind in its effective colour, plus any custom group rule. */
 function renderLegend() {
   const colorVar = (c, kind) => (!c ? `var(${typeColorVar(kind)})` : c[0] === '#' ? c : `var(${typeColorVar(c)})`);
-  const kinds = [['index', 'Context index'], ['playbook', 'Playbook'], ['knowledge', 'Knowledge'], ['raw', 'Raw context'], ['unresolved', 'Unresolved']];
+  const kinds = [['index', 'Vault hub'], ['playbook', 'Playbook'], ['knowledge', 'Knowledge'], ['raw', 'Raw context'], ['unresolved', 'Unresolved']];
   if (GS.s.tags) kinds.push(['tag', 'Tag']);
   const sample = (k) => (k === 'unresolved' ? { unresolved: true, type: 'unresolved', status: 'unresolved' } : { type: k });
   const custom = GS.s.groups.filter((g) => g.q.trim() && !/^type:(index|playbook|knowledge|raw|unresolved|tag)$/i.test(g.q.trim()));

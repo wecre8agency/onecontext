@@ -108,7 +108,7 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
         res.writeHead(200,{'content-type':mime[path.extname(file)] || 'application/octet-stream','x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-frame-options':'DENY','content-security-policy':csp,'cache-control':'no-store'});
         res.end(fs.readFileSync(file));return;
       }
-      if (method==='GET' && route==='/api/health') return json(200,{ok:true,localOnly:true,host:'127.0.0.1',port:ownPort,pid:process.pid,version:'0.4.6'});
+      if (method==='GET' && route==='/api/health') return json(200,{ok:true,localOnly:true,host:'127.0.0.1',port:ownPort,pid:process.pid,version:'0.4.7'});
       if (method==='GET' && route==='/api/brain') {
         // Read-only view. Network is used only by the explicit discover (?github=1) and attach routes below.
         const [brain,reg]=await Promise.all([import('../core/brain.mjs'),import('../core/skills-registry.mjs')]);
@@ -164,6 +164,7 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
           return {id:n.id,title:n.title,type:n.type,status:n.status,scope:n.scope,projectName:n.projectName,unresolved:!!n.unresolved,kind:e.kind,label:e.label,detail:e.detail};
         };
         const directed=graph.edges.filter(e=>e.directed);
+        if (page.type==='index' && byId.get(page.id)) page.title=byId.get(page.id).title;
         return json(200,{...page,backlinks:graph.backlinks[page.id] || [],outlinks:graph.outlinks[page.id] || [],
           projectName:byId.get(page.id)?.projectName || projectNameFor(row.scope,row.project_id),
           incomingEdges:directed.filter(e=>e.target===page.id).map(e=>peer(e.source,e)),

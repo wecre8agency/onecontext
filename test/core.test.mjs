@@ -228,7 +228,7 @@ test('loopback daemon serves assets, page APIs, telemetry, async ingest, lint an
     assert.equal(daemon.server.address().address,'127.0.0.1');
     assert.equal((await fetch(daemon.url+'/api/brain/discover?q=')).status,400,'discover needs a query');
     assert.equal((await fetch(daemon.url+'/api/brain/discover?q=docx')).status,200);
-    assert.deepEqual(await api('/api/health'),{ok:true,localOnly:true,host:'127.0.0.1',port:daemon.port,pid:process.pid,version:'0.4.6'});
+    assert.deepEqual(await api('/api/health'),{ok:true,localOnly:true,host:'127.0.0.1',port:daemon.port,pid:process.pid,version:'0.4.7'});
     assert.equal((await api('/api/projects')).activeProjectId,getProjectId());
     assert.match(await (await fetch(daemon.url)).text(),/Local wiki/);assert.equal(await (await fetch(daemon.url+'/assets/main.css')).text(),'main{}');
     const p=await api('/api/page','POST',{scope:'personal',title:'API testcase',type:'knowledge',body:'OTP 778899 [[gmail-otp-fetch]]'});
@@ -265,4 +265,16 @@ test('loopback daemon serves assets, page APIs, telemetry, async ingest, lint an
     assert.equal((await api(item,'DELETE')).deleted,true);assert.equal((await fetch(daemon.url+item)).status,404);
     assert.equal((await fetch(daemon.url+'/api/page',{method:'POST',headers:{origin:'https://foreign.test'},body:'{}'})).status,403);
   } finally {await daemon.close();}
+});
+
+test('graph labels each vault index node with the vault name',()=>{
+  add('alpha','note');
+  savePage(getProjectVaultDir(),{scope:'project',projectId:getProjectId(),title:'Proj note',body:'proj'});
+  syncAllVaults(db,project);
+  const idx=buildGraph(db,{vault:'all'}).nodes.filter(n=>n.type==='index');
+  assert.ok(idx.some(n=>n.scope==='personal') && idx.some(n=>n.scope==='project'));
+  for (const n of idx) {
+    assert.notEqual(n.title,'Context Index');
+    if (n.scope==='personal') assert.equal(n.title,'Personal'); else assert.equal(n.title,n.projectName);
+  }
 });
