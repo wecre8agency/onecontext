@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-15T12:30:25.372Z"
+updated_at: "2026-12-15T12:38:25.687Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,7 +35,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `8bb987c232`
+- **Branch:** `main` at `36e22b3082`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
 - **Package:** `@wecre8agency/onecontext` v0.4.10 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=22.5.0
@@ -74,11 +74,12 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - `plugin/` — README.md, hooks/, skills/
 - `src/` — cli/, core/, daemon/, hooks/, mcp/, ui/
 - `test/` — brain.test.mjs, core.test.mjs, e2e-hooks-and-ui.test.mjs, mcp-and-installer.test.mjs, qa-hardening.test.mjs, relations.test.mjs, remote-db.test.mjs, repo-snapshot.test.mjs, update.test.mjs
-- `web/` — evolution-dark.png, evolution.png, favicon.svg, hero-quiet.jpg, index.html, logo-black.svg, logo.svg
+- `web/` — docs/, evolution-dark.png, evolution.png, favicon.svg, hero-quiet.jpg, index.html, logo-black.svg, logo.svg
 - Root files: `CONTRACT.md`, `README.md`, `package.json`
 
 ## Recent commits
 
+- 36e22b3 2026-12-15 Website: add /docs documentation page (install, commands, database support, troubleshooting); link it from the site and README
 - 8bb987c 2026-12-15 README: simple plug-and-play guide (install, commands, database support, troubleshooting)
 - d5ccf36 2026-12-15 README: use the website's logo mark, with light and dark theme variants
 - c3398af 2026-12-15 README: add OneContext logo header
@@ -90,6 +91,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - 9ce495d 2026-12-15 Website: remove em dashes from copy and titles
 - e296dd9 2026-12-15 0.4.8: named relations between memory pages (onecontext_link, teach links, CLI link)
 - 86bd3df 2026-12-15 0.4.7: label each vault's hub node with the vault name instead of Context Index
-- 2787fe9 2026-12-15 0.4.6: knowledge goes into the topic tree; recall walks the graph
 
-<!-- onecontext:repo-head 8bb987c2322667d738ac1e98b60e4797f4a566ba -->
+<!-- onecontext:repo-head 36e22b3082feed60b4ba66ceb6e15ec7eba6b071 -->
