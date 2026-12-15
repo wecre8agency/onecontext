@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-15T15:13:26.102Z"
+updated_at: "2026-12-15T15:25:26.753Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,7 +35,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `2cba3344ee`
+- **Branch:** `main` at `6c2be3a1d6`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
 - **Package:** `@wecre8agency/onecontext` v0.4.11 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=22.5.0
@@ -79,6 +79,8 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- 6c2be3a 2026-12-15 Update project memory snapshot
+- 3a39e77 2026-12-15 Fix Graph and Doc views stuck at the dragged split width
 - 2cba334 2026-12-15 Update project memory snapshot
 - 21bf6eb 2026-12-15 Update project memory snapshot
 - e2acb6c 2026-12-15 Release 0.4.11
@@ -89,7 +91,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - 055457b 2026-12-15 Launch kit: 5 PH gallery slides, /launch/ kit page, live SMTP waitlist API, MIT LICENSE, and BENCHMARKS.md
 - 6825451 2026-12-15 Website: use official SVG brand logos for Claude Code, Codex, Cursor, and OpenCode
 - fb30d81 2026-12-15 Website: dial down particle distortion intensity and calm hover data streams
-- bbe2fd0 2026-12-15 Website: deep volumetric 3D curl-noise particle field with major cursor distortion and hover data streams
-- d1e4fb3 2026-12-15 Website: pure monochrome 3D particle-sphere living memory field
 
-<!-- onecontext:repo-head 2cba3344eead05ad6714d43a8af5653c5b10acd8 -->
+<!-- onecontext:repo-head 6c2be3a1d67209cb9243832d5fc2d01944457015 -->
