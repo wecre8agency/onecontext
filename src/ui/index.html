@@ -11,8 +11,9 @@
   --bg:#050506; --panel:#0b0b0e; --elev:#111116; --hover:#18181f; --line:#22222b; --line2:#2e2e3a;
   --text:#f4f4f8; --text2:#c8c8d4; --muted:#9494a6; --faint:#5e5e70;
   --accent:#34d399; --accent-soft:rgba(52,211,153,.13); --accent-ink:#04120c; --link:#34d399;
-  --index:#fbbf24; --playbook:#34d399; --knowledge:#60a5fa; --raw:#94a3b8; --ghost:#fb7185;
-  --out:#34d399; --in:#60a5fa; --dom:#a78bfa; --tag:#e879f9;
+  /* ProductOS graph palette: OKLCH, equal lightness/chroma, hue = category. */
+  --index:oklch(0.91 0.06 90); --playbook:oklch(0.72 0.13 290); --knowledge:oklch(0.74 0.13 170); --raw:oklch(0.70 0.03 250); --ghost:oklch(0.74 0.12 35);
+  --out:oklch(0.74 0.13 170); --in:oklch(0.70 0.13 245); --dom:oklch(0.72 0.13 290); --tag:oklch(0.74 0.12 35);
   --warn:#fbbf24; --bad:#fb7185; --ok:#34d399;
   --edge:#3a3a49; --edge-arrow:#5c5c70; --grid:#ffffff; --grid-a:.055; --cpill:rgba(10,10,14,.82);
   --topbar:rgba(11,11,14,.86); --float:rgba(11,11,14,.84);
@@ -26,8 +27,8 @@
   --bg:#fbfbfc; --panel:#ffffff; --elev:#ffffff; --hover:#f1f1f4; --line:#e2e2e8; --line2:#d3d3dc;
   --text:#111116; --text2:#34343f; --muted:#6a6a7c; --faint:#a2a2b2;
   --accent:#047857; --accent-soft:rgba(4,120,87,.1); --accent-ink:#ffffff; --link:#047857;
-  --index:#b45309; --playbook:#047857; --knowledge:#2563eb; --raw:#64748b; --ghost:#e11d48;
-  --out:#059669; --in:#2563eb; --dom:#7c3aed; --tag:#a21caf;
+  --index:oklch(0.58 0.11 75); --playbook:oklch(0.52 0.16 290); --knowledge:oklch(0.55 0.12 170); --raw:oklch(0.55 0.03 250); --ghost:oklch(0.58 0.15 35);
+  --out:oklch(0.55 0.12 170); --in:oklch(0.52 0.14 245); --dom:oklch(0.52 0.16 290); --tag:oklch(0.58 0.15 35);
   --warn:#c2410c; --bad:#be123c; --ok:#047857;
   --edge:#c9c9d4; --edge-arrow:#9a9aab; --grid:#111116; --grid-a:.075; --cpill:rgba(255,255,255,.9);
   --topbar:rgba(255,255,255,.9); --float:rgba(255,255,255,.9);
@@ -70,7 +71,9 @@ kbd{font:11px var(--mono);color:var(--muted);border:1px solid var(--line);border
 
 /* ---------- main layout ---------- */
 #main{flex:1;display:flex;min-height:0;position:relative}
-#graphPane{position:relative;flex:1 1 56%;min-width:0;background:var(--bg);overflow:hidden}
+/* Warm-tinted off-black with a soft central vignette (ProductOS wiki graph): ink on parchment, never cold #000. */
+#graphPane{position:relative;flex:1 1 56%;min-width:0;overflow:hidden;
+  background:radial-gradient(ellipse 80% 60% at 50% 45%,oklch(0.16 0.005 70) 0%,oklch(0.11 0.005 70) 70%,oklch(0.08 0.004 70) 100%)}
 #gutter{flex:none;width:5px;margin:0 -2px;cursor:col-resize;z-index:3;position:relative}
 #gutter::after{content:"";position:absolute;left:2px;top:0;bottom:0;width:1px;background:var(--line)}
 #gutter:hover::after,#gutter.drag::after{background:var(--accent);width:2px;left:1.5px}
@@ -788,6 +791,22 @@ const Graph = (() => {
     unresolved: { base: 14, grow: false, glow: 0 },
     tag: { base: 11, grow: true, glow: .14 },
   };
+  /* ProductOS (build3 wiki-graph-panel) look: small solid dots, near-invisible links, ivory text, focus halo + particles. */
+  const PALETTE = {
+    index: 'oklch(0.91 0.06 90)', playbook: 'oklch(0.72 0.13 290)', knowledge: 'oklch(0.74 0.13 170)',
+    raw: 'oklch(0.70 0.03 250)', unresolved: 'oklch(0.74 0.12 35)', tag: 'oklch(0.74 0.12 35)',
+    bg: 'oklch(0.12 0.005 70)', text: 'oklch(0.96 0.012 85 / 0.98)', text2: 'oklch(0.88 0.005 85 / 0.86)',
+    muted: 'oklch(0.78 0.003 85 / 0.55)', faint: 'oklch(0.78 0.003 85 / 0.32)',
+    edge: 'oklch(0.6 0.005 70 / 0.12)', arrow: 'oklch(0.6 0.005 70 / 0.22)', edgeFocus: 'oklch(0.92 0.012 85 / 0.5)',
+    particle: 'oklch(0.92 0.012 85 / 0.85)', pill: 'oklch(0.1 0.004 70 / 0.82)', pillLine: 'oklch(1 0 0 / 0.08)',
+    out: 'oklch(0.92 0.012 85 / 0.7)', in: 'oklch(0.92 0.012 85 / 0.7)', dom: 'oklch(0.72 0.13 290 / 0.7)',
+    warn: 'oklch(0.83 0.15 85)', bad: 'oklch(0.70 0.17 25)',
+  };
+  const FOCUS = {
+    index: 'oklch(0.96 0.06 90)', playbook: 'oklch(0.84 0.13 290)', knowledge: 'oklch(0.86 0.14 170)',
+    raw: 'oklch(0.86 0.03 250)', unresolved: 'oklch(0.86 0.12 35)', tag: 'oklch(0.86 0.12 35)',
+  };
+  const LABEL_FONT = 'Inter, system-ui, -apple-system, sans-serif';
   let W = 1, H = 1, dpr = 1;
   const cam = { x: 0, y: 0, k: 1 };
   const inset = { right: 0, bottom: 0 };
@@ -811,7 +830,8 @@ const Graph = (() => {
   /* deterministic pseudo-random per id, so the same vault lays out the same way every time */
   function hash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % 10000) / 10000; }
   function rgba(hex, a) {
-    const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(hex).trim());
+    if (/^oklch\(/i.test(String(hex).trim())) return String(hex).trim().replace(/\s*(\/[^)]*)?\)$/, ` / ${a})`);
+    const m =/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(hex).trim());
     if (!m) return hex;
     let h = m[1]; if (h.length === 3) h = h.split('').map((c) => c + c).join('');
     const n = parseInt(h, 16);
@@ -833,6 +853,8 @@ const Graph = (() => {
       index: v('--index'), playbook: v('--playbook'), knowledge: v('--knowledge'), raw: v('--raw'), unresolved: v('--ghost'),
       out: v('--out'), in: v('--in'), dom: v('--dom'), warn: v('--warn'), bad: v('--bad'), tag: v('--tag'),
     };
+    // The canvas always sits on the warm-black ProductOS stage, so its palette is fixed regardless of the UI theme.
+    Object.assign(colors, PALETTE);
     fontUI = getComputedStyle(document.body).fontFamily || 'system-ui';
     widths.clear();
     for (const n of nodes) n.lw = labelWidth(n, 12, 500);
@@ -858,7 +880,8 @@ const Graph = (() => {
     const N = nodes.length;
     const vw = Math.max(320, W - inset.right), vh = Math.max(240, H - inset.bottom);
     const aspect = clamp(vw / vh, .6, 2.4);
-    const L0 = N <= 4 ? 250 : N <= 10 ? 232 : N <= 24 ? 178 : N <= 60 ? 140 : N <= 160 ? 112 : 92;
+    // Spacing tuned for ProductOS-size dots (≈5px): a spaced constellation, not a sparse field.
+    const L0 = (N <= 4 ? 250 : N <= 10 ? 232 : N <= 24 ? 178 : N <= 60 ? 140 : N <= 160 ? 112 : 92) * .62;
     const L = L0 * F.distance;
     const G = (N <= 10 ? .055 : N <= 60 ? .03 : .018) * (F.center / .18);
     const charge = L0 * L0 * (N <= 10 ? .13 : .1) * F.repel;
@@ -898,7 +921,8 @@ const Graph = (() => {
     for (const n of nodes) {
       n.deg = nbr.get(n.id).size;
       const st = STYLE[n.kind];
-      n.r = st.base + (st.grow ? Math.min(9, Math.sqrt(n.deg) * 2.1) : 0);
+      // ProductOS sizing: a tight range, hubs only slightly larger; hierarchy comes from focus, not blob size.
+      n.r = (st.grow ? 4.6 + Math.min(n.deg * 0.45, 3) : 4) * (n.kind === 'index' ? 1.12 : 1);
       n.lw = labelWidth(n, 12, 500);
       n.grav = n.id === focusId ? 3.2 : n.kind === 'index' ? 2.2 : n.deg === 0 ? 1.6 : 1;
     }
@@ -1228,7 +1252,6 @@ const Graph = (() => {
   function draw(now) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
-    drawGrid();
     hitLabels = [];
     if (!nodes.length) return false;
     const f0 = focusId(), f = f0 && byId.has(f0) ? f0 : null; // a filtered-out selection must not dim everything
@@ -1256,38 +1279,36 @@ const Graph = (() => {
       e.g = g;
       if (!g) continue;
       if (role) { focusEdges.push([e, role]); continue; }
+      // Resting links: warm-tinted grey, near invisible. Structure, not the headline.
       const faded = (e.a.faded || e.b.faded) ? .4 : 1;
-      ctx.globalAlpha = e.vis * faded * (e.kind === 'domain' ? .75 : 1);
-      if (e.kind === 'domain' || e.kind === 'tag') {
-        ctx.strokeStyle = e.kind === 'tag' ? colors.tag : colors.dom; ctx.lineWidth = 1.1 * lw; ctx.setLineDash(e.kind === 'tag' ? [3, 4] : [5, 5]); ctx.globalAlpha *= e.kind === 'tag' ? .5 : .55;
-        strokeSeg(g, g.t0, g.t1); ctx.setLineDash([]);
-      } else {
-        ctx.strokeStyle = colors.edge; ctx.lineWidth = (e.kind === 'evidence' ? 1 : 1.25) * lw;
-        if (e.kind === 'evidence') ctx.setLineDash([2, 4]);
-        strokeSeg(g, g.t0, g.tl); ctx.setLineDash([]);
-        if (e.directed && D.arrows) { ctx.fillStyle = colors.arrow; arrow(g, arrowS); }
-      }
-      if (e.kind === 'domain' && !(showEdgeLabels && g.len > 70)) { ctx.fillStyle = colors.dom; diamond(g.mx, g.my, 3.2); }
+      ctx.globalAlpha = e.vis * faded;
+      ctx.strokeStyle = colors.edge; ctx.lineWidth = .6 * lw;
+      if (e.kind === 'domain' || e.kind === 'tag') ctx.setLineDash([3, 4]);
+      strokeSeg(g, g.t0, e.directed && D.arrows ? g.tl : g.t1); ctx.setLineDash([]);
+      if (e.directed && D.arrows) { ctx.fillStyle = colors.arrow; arrow(g, arrowS * .7); }
       if (showEdgeLabels && g.len > 70 && e.vis > .5) labels.push(edgeLabel(e, null, 30, 100));
     }
     // 2. focus edges on top, colour-coded by direction
+    // Focused links pick up a faint ivory so the active subgraph reads as one shape.
     for (const [e, role] of focusEdges) {
-      const g = e.g, col = colors[role];
-      ctx.globalAlpha = e.vis; ctx.strokeStyle = col; ctx.fillStyle = col;
-      if (role === 'dom' || role === 'tag') { ctx.lineWidth = 1.7 * lw; ctx.setLineDash(role === 'tag' ? [3, 4] : [6, 4.5]); strokeSeg(g, g.t0, g.t1); ctx.setLineDash([]); }
-      else { ctx.lineWidth = 2.2 * lw; strokeSeg(g, g.t0, g.tl); if (e.directed && D.arrows) arrow(g, arrowS + 1); }
-      labels.push(edgeLabel(e, role, 60, focusEdges.length > 12 ? 4e5 : 7e5));
+      const g = e.g;
+      ctx.globalAlpha = e.vis; ctx.strokeStyle = colors.edgeFocus; ctx.fillStyle = colors.edgeFocus;
+      ctx.lineWidth = 1.2 * lw;
+      if (role === 'dom' || role === 'tag') { ctx.setLineDash([4, 4]); strokeSeg(g, g.t0, g.t1); ctx.setLineDash([]); }
+      else { strokeSeg(g, g.t0, g.tl); if (e.directed && D.arrows) arrow(g, arrowS * .8); }
+      if (showEdgeLabels) labels.push(edgeLabel(e, role, 60, focusEdges.length > 12 ? 4e5 : 7e5));
     }
-    // 3. pulses travelling along outgoing edges for a few seconds after focus changes
-    const pulsing = f && !reduced.matches && now - focusAt < 6400 && focusEdges.length < 120;
+    // 3. directional particles: three ivory dots stream along every focused link, from source to target
+    const pulsing = f && !reduced.matches && focusEdges.length < 160;
     if (pulsing) {
-      for (const [e, role] of focusEdges) {
-        if (role !== 'out') continue;
-        const g = e.g, u = ((now - focusAt) / 1500 + hash(e.target) * .6) % 1, t = g.t0 + (g.tl - g.t0) * u;
-        const x = qp(g.ax, g.cx, g.bx, t), y = qp(g.ay, g.cy, g.by, t);
-        ctx.globalAlpha = Math.sin(u * Math.PI) * .95;
-        ctx.fillStyle = rgba(colors.out, .25); ctx.beginPath(); ctx.arc(x, y, 6, 0, TAU); ctx.fill();
-        ctx.fillStyle = colors.out; ctx.beginPath(); ctx.arc(x, y, 2.6, 0, TAU); ctx.fill();
+      ctx.fillStyle = colors.particle;
+      for (const [e] of focusEdges) {
+        const g = e.g, span = g.tl - g.t0;
+        for (let i = 0; i < 3; i++) {
+          const u = ((now - focusAt) * 0.00036 + i / 3) % 1, t = g.t0 + span * u;
+          ctx.globalAlpha = e.vis;
+          ctx.beginPath(); ctx.arc(qp(g.ax, g.cx, g.bx, t), qp(g.ay, g.cy, g.by, t), 1.4, 0, TAU); ctx.fill();
+        }
       }
       animating = true;
     }
@@ -1347,17 +1368,20 @@ const Graph = (() => {
     return L;
   }
   function nodeLabel(n, prio, strong, f) {
-    const size = n.kind === 'index' || strong ? 12.5 : 12, weight = strong || n.kind === 'index' ? 620 : 500;
-    const text = labelText(n, strong ? 48 : 34), font = labelFont(size, weight);
-    const w = textW(text, font) + 14, h = 21, s = n.s;
-    const L = { id: n.id, x: 0, y: 0, w, h, prio, force: strong, fade: 1, cands: [[s.x - w / 2, s.y + s.r + 6], [s.x - w / 2, s.y - s.r - 6 - h]] };
+    // ProductOS typography: clean text on the canvas (no pill), ivory → bone → soft taupe by focus.
+    const isNb = !!f && n.vis > .9 && !strong;
+    const size = strong ? 11.5 : 11, weight = strong ? 600 : isNb ? 500 : 400;
+    const text = labelText(n, strong ? 40 : 24), font = `${weight} ${size}px ${LABEL_FONT}`;
+    const w = textW(text, font) + 8, h = 16, s = n.s;
+    const L = { id: n.id, x: 0, y: 0, w, h, prio, force: strong, fade: 1, cands: [[s.x - w / 2, s.y + s.r + 5], [s.x - w / 2, s.y - s.r - 5 - h]] };
     L.paint = () => {
-      ctx.globalAlpha = strong ? 1 : n.vis * L.fade;
-      roundRect(L.x, L.y, w, h, 6); ctx.fillStyle = colors.pill; ctx.fill();
-      if (strong) { ctx.lineWidth = 1; ctx.strokeStyle = rgba(colorOf(n), .6); ctx.stroke(); }
+      ctx.globalAlpha = strong ? 1 : Math.max(n.vis, .18) * L.fade;
       ctx.font = font; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillStyle = strong || (n.vis > .9 && f) ? colors.text : n.unresolved ? colors.unresolved : n.kind === 'tag' ? colorOf(n) : colors.text2;
+      if (strong || isNb) { ctx.shadowColor = 'rgba(0,0,0,0.7)'; ctx.shadowBlur = 4; }
+      ctx.fillStyle = strong ? colors.text : isNb || !f ? (n.unresolved ? rgba(colors.unresolved, .75) : colors.text2) : colors.faint;
+      if (!f && !strong) ctx.fillStyle = n.unresolved ? rgba(colors.unresolved, .6) : 'oklch(0.86 0.004 85 / 0.62)';
       ctx.fillText(text, L.x + w / 2, L.y + h / 2 + .5);
+      ctx.shadowBlur = 0;
     };
     return L;
   }
@@ -1365,36 +1389,23 @@ const Graph = (() => {
     const { x, y, r } = n.s, st = STYLE[n.kind], col = colorOf(n);
     if (x + r * 3 < 0 || x - r * 3 > W || y + r * 3 < 0 || y - r * 3 > H) return;
     ctx.globalAlpha = n.vis;
-    if (n.id === f || n.id === selected) {
-      const g = ctx.createRadialGradient(x, y, r * .8, x, y, r * 2.9);
-      g.addColorStop(0, rgba(col, .42)); g.addColorStop(1, rgba(col, 0));
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 2.9, 0, TAU); ctx.fill();
-    } else if (halos && st.glow && r > 5) {
-      const g = ctx.createRadialGradient(x, y, r * .7, x, y, r * 2.1);
-      g.addColorStop(0, rgba(col, st.glow)); g.addColorStop(1, rgba(col, 0));
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 2.1, 0, TAU); ctx.fill();
-    }
-    if (n.kind === 'index' && r > 6) {
-      const R = r + Math.max(4.5, r * .3);
-      ctx.lineWidth = 1; ctx.strokeStyle = rgba(col, .42); ctx.setLineDash([1.5, 3.5]); ctx.beginPath(); ctx.arc(x, y, R, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
-      ctx.lineWidth = 1; ctx.strokeStyle = rgba(col, .22); ctx.beginPath(); ctx.arc(x, y, R + Math.max(4, r * .22), 0, TAU); ctx.stroke();
+    // Glow is reserved for the focused / selected node, in its own lifted hue. At rest the graph is a clean field of dots.
+    const lit = n.id === f || n.id === selected;
+    const hi = n.gc ? col : (FOCUS[n.kind] || col);
+    if (lit) {
+      const outer = r + 14;
+      const g = ctx.createRadialGradient(x, y, r, x, y, outer);
+      g.addColorStop(0, rgba(hi, .42)); g.addColorStop(.55, rgba(hi, .12)); g.addColorStop(1, rgba(hi, 0));
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, outer, 0, TAU); ctx.fill();
     }
     ctx.beginPath(); ctx.arc(x, y, r, 0, TAU);
-    ctx.fillStyle = colors.bg; ctx.fill();
-    ctx.fillStyle = rgba(col, n.kind === 'unresolved' ? .1 : .2); ctx.fill();
-    ctx.lineWidth = clamp(r * .085, 1.1, 2.4); ctx.strokeStyle = col;
-    if (n.kind === 'unresolved') ctx.setLineDash([Math.max(2.5, r * .24), Math.max(2, r * .18)]);
-    ctx.stroke(); ctx.setLineDash([]);
-    if (r >= 6.5) glyph(n.kind, n.type === 'raw', x, y, r, col);
+    if (n.kind === 'unresolved') {
+      ctx.lineWidth = 1.2; ctx.strokeStyle = lit ? hi : col; ctx.setLineDash([2, 2]); ctx.stroke(); ctx.setLineDash([]);
+    } else { ctx.fillStyle = lit ? hi : col; ctx.fill(); }
     if (n.status === 'stale' || n.status === 'drifted') {
-      const a = -Math.PI / 4, dx = x + Math.cos(a) * r, dy = y + Math.sin(a) * r;
-      ctx.beginPath(); ctx.arc(dx, dy, clamp(r * .2, 2.6, 5), 0, TAU);
+      const a = -Math.PI / 4, dx = x + Math.cos(a) * r * 1.05, dy = y + Math.sin(a) * r * 1.05;
+      ctx.beginPath(); ctx.arc(dx, dy, Math.max(1.8, r * .34), 0, TAU);
       ctx.fillStyle = n.status === 'drifted' ? colors.bad : colors.warn; ctx.fill();
-      ctx.lineWidth = 2; ctx.strokeStyle = colors.bg; ctx.stroke();
-    }
-    if (n.id === selected || n.id === hover) {
-      ctx.globalAlpha = n.id === selected ? .95 : .55;
-      ctx.beginPath(); ctx.arc(x, y, r + 5, 0, TAU); ctx.lineWidth = 1.7; ctx.strokeStyle = colors.text; ctx.stroke();
     }
   }
 
