@@ -205,11 +205,11 @@
       <span>OneContext</span><small>Launch kit</small>
     </a>
     <div class="jump">
-      <a href="#status">Status</a><a href="#x-kit">X kit</a><a href="#channels">Channels</a><a href="#gallery">Gallery</a><a href="#listing">Listing</a><a href="#comment">Comment</a><a href="#checklist">Checklist</a><a href="#demo">Demo</a>
+      <a href="#video">Video</a><a href="#status">Status</a><a href="#x-kit">X kit</a><a href="#channels">Channels</a><a href="#gallery">Gallery</a><a href="#listing">Listing</a><a href="#comment">Comment</a><a href="#checklist">Checklist</a>
     </div>
   </div>
   <div class="mjump">
-    <a href="#status">Status</a><a href="#x-kit">X kit</a><a href="#channels">Channels</a><a href="#gallery">Gallery</a><a href="#listing">Listing</a><a href="#comment">Comment</a><a href="#checklist">Checklist</a><a href="#demo">Demo</a>
+    <a href="#video">Video</a><a href="#status">Status</a><a href="#x-kit">X kit</a><a href="#channels">Channels</a><a href="#gallery">Gallery</a><a href="#listing">Listing</a><a href="#comment">Comment</a><a href="#checklist">Checklist</a>
   </div>
 </nav>
 
@@ -221,10 +221,31 @@
     <div class="facts">
       <div class="fact"><div class="k">Goes live</div><div class="v">12:01 AM PT</div></div>
       <div class="fact"><div class="k">In India</div><div class="v calm">1:31 PM IST</div></div>
-      <div class="fact"><div class="k">Live and ready</div><div class="v calm">7 items</div></div>
-      <div class="fact"><div class="k">Human blockers</div><div class="v">4 left</div></div>
+      <div class="fact"><div class="k">Live and ready</div><div class="v calm">8 items</div></div>
+      <div class="fact"><div class="k">Human blockers</div><div class="v">3 left</div></div>
     </div>
   </header>
+
+  <section id="video">
+    <div class="kicker">Launch trailer &middot; 1080p &middot; 60 fps</div>
+    <h2>45-second launch video</h2>
+    <p class="sec-sub">Rendered frame-exact in Obsidian Ledger style with bespoke stereo sound design (-13.9 LUFS). Preview here, then download and upload natively to X and Product Hunt.</p>
+    <figure class="slide" style="margin:0">
+      <video controls playsinline preload="metadata" poster="video-contact-sheet.png" style="display:block;width:100%;height:auto;aspect-ratio:16/9;background:#060607;border-bottom:1px solid var(--line)">
+        <source src="onecontext-launch-1080p.mp4" type="video/mp4" />
+      </video>
+      <figcaption style="flex-wrap:wrap">
+        <div class="cap">
+          <div class="n">1920&times;1080 &middot; 60 fps &middot; 45.0 s &middot; H.264 High &middot; AAC 48 kHz &middot; 29.5 MB</div>
+          <div class="t">onecontext-launch-1080p.mp4</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <a class="btn" href="video-contact-sheet.png" download="onecontext-launch-contact-sheet.png">Contact sheet</a>
+          <a class="btn primary" href="onecontext-launch-1080p.mp4" download="onecontext-launch-1080p.mp4">Download MP4</a>
+        </div>
+      </figcaption>
+    </figure>
+  </section>
 
   <section id="status">
     <div class="kicker">00 &middot; Readiness</div>
@@ -232,28 +253,28 @@
     <p class="sec-sub">Everything on the left is shipped. The right column needs a human with the accounts.</p>
     <div class="ready">
       <div class="ready-col">
-        <div class="ready-h"><span>Live and ready</span><b class="calm">7</b></div>
+        <div class="ready-h"><span>Live and ready</span><b class="calm">8</b></div>
         <ul>
-          <li><span class="dot"></span><span><b>Landing page</b><small>onecontext.wecre8agency.com</small></span></li>
-          <li><span class="dot"></span><span><b>Pricing with Pro and Team waitlist form</b><small>/pricing/ &middot; Pro $9/mo, Team $20/seat/mo</small></span></li>
+          <li><span class="dot"></span><span><b>Landing page + live OG social card</b><small>onecontext.wecre8agency.com</small></span></li>
+          <li><span class="dot"></span><span><b>Pricing with live Pro and Team waitlist form</b><small>/pricing/ &middot; Pro $9/mo, Team $20/seat/mo</small></span></li>
           <li><span class="dot"></span><span><b>Docs</b><small>/docs/</small></span></li>
           <li><span class="dot"></span><span><b>npm 0.4.13 with the Token Meter</b><small><code>onecontext savings</code> ships in the published package</small></span></li>
           <li><span class="dot"></span><span><b>Circular-node graph UI and Token Meter in main</b><small><code>onecontext graph</code> on 127.0.0.1</small></span></li>
           <li><span class="dot"></span><span><b>5 Product Hunt gallery slides</b><small>2540&times;1520 PNGs, section 03</small></span></li>
-          <li><span class="dot"></span><span><b>X brand kit</b><small>Avatar, banner, link card and all copy, section 01</small></span></li>
+          <li><span class="dot"></span><span><b>X brand kit &amp; multi-channel copy</b><small>Avatar, banner, link card and all posts, sections 01 and 02</small></span></li>
+          <li><span class="dot"></span><span><b>45-second 1080p 60fps launch video</b><small>Ready above for native X and Product Hunt upload (listen-QC audio first)</small></span></li>
         </ul>
       </div>
       <div class="ready-col">
-        <div class="ready-h"><span>Human action blockers</span><b>4</b></div>
+        <div class="ready-h"><span>Human action blockers</span><b>3</b></div>
         <ul>
           <li><span class="num">01</span><span><b>Make the GitHub repo public</b><small><code>github.com/wecre8agency/onecontext</code> returns 404 today. Flip Private to Public, or drop GitHub links and the Open Source topic.</small></span></li>
           <li><span class="num">02</span><span><b>Publish 0.4.14 to npm</b><small>0.4.13 is already live with the Token Meter, but the circular-node graph UI landed in main after it. Bump to 0.4.14 and publish so installs match the demo.</small></span></li>
-          <li><span class="num">03</span><span><b>Create and verify the X account</b><small>Email, SMS OTP, X Premium check mark, 2FA, then a 48h warm-up. Steps in section 01.</small></span></li>
-          <li><span class="num">04</span><span><b>Attach the 45s launch video</b><small><code>onecontext-launch-1080p.mp4</code> is still rendering. Upload it natively on X and Product Hunt.</small></span></li>
+          <li><span class="num">03</span><span><b>Create and verify the X account</b><small>Email, SMS OTP, X Premium check mark, 2FA, upload avatar + banner, then 48h warm-up. Steps in section 01.</small></span></li>
         </ul>
       </div>
     </div>
-    <p class="stamp">Checked Dec 16, 2026: site, /pricing/ and /docs/ return 200 &middot; npm latest 0.4.13 &middot; GitHub repo 404</p>
+    <p class="stamp">Checked Dec 16, 2026: site, /pricing/, /docs/, /launch/ and launch MP4 live &middot; npm latest 0.4.13 &middot; GitHub repo 404</p>
   </section>
 
   <section id="x-kit">

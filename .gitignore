@@ -7,5 +7,7 @@ node_modules/
 .onecontext/raw/
 .onecontext/.onecontext-lock
 tmp/
+video/
+web/launch/*.mp4
 
 .vercel
