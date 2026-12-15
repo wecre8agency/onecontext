@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-15T09:36:40.745Z"
+updated_at: "2026-12-15T12:25:25.152Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,7 +35,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `4f6f04604e`
+- **Branch:** `main` at `c3398afcab`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
 - **Package:** `@wecre8agency/onecontext` v0.4.10 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=22.5.0
@@ -45,8 +45,8 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## What it is
 
-**Local context, self-healing procedural playbooks, and a cache-safe token firewall for Claude Code.**
 Everything lives **100% locally on your machine** as plain, Obsidian-compatible Markdown (`[[wikilinks]]`, YAML frontmatter, `index.md`, `log.md`) indexed by Node's built-in SQLite FTS5. Zero cloud storage, zero external npm dependencies, zero CDN calls, and loopback-only (`127.0.0.1`) serving.
+---
 
 ## README sections
 
@@ -73,6 +73,9 @@ Everything lives **100% locally on your machine** as plain, Obsidian-compatible 
 
 ## Recent commits
 
+- c3398af 2026-12-15 README: add OneContext logo header
+- 6d916c5 2026-12-15 Website: boxy 0px architectural UI, calmer muted palette, simpler rectangular memory graph
+- e6e7a82 2026-12-15 Website: horizontal TouchDesigner living memory graph with real multi-CLI example (no scroll hijack)
 - 4f6f046 2026-12-15 Commit project memory vault (wiki pages); keep archive/ out of git by default
 - e18c614 2026-12-15 0.4.10: onecontext update never downgrades while npm's latest tag lags a release
 - 6bfa39d 2026-12-15 0.4.9: onecontext update (also --update, upgrade) and -v/--version
@@ -82,8 +85,5 @@ Everything lives **100% locally on your machine** as plain, Obsidian-compatible 
 - 2787fe9 2026-12-15 0.4.6: knowledge goes into the topic tree; recall walks the graph
 - 0366358 2026-12-15 0.4.5: save only relevant context, named after what the session was about
 - 90f4c17 2026-12-15 0.4.4: lean memory saves
-- 3d5bdfb 2026-12-15 0.4.3: every repo and every CLI keeps project memory current
-- 853f45f 2026-12-15 Do not export auto-captured or pasted playbooks as Claude skills; remove stale copies
-- f5c7fee 2026-12-15 Keep project memory in step with the repo and stop injecting noise
 
-<!-- onecontext:repo-head 4f6f04604ee4350bab10449ebcadbe91e53ea35f -->
+<!-- onecontext:repo-head c3398afcaba5d8ed30669af6f90f2ca4ab76f968 -->

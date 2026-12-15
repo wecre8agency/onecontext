@@ -1,6 +1,9 @@
 <p align="center">
   <a href="https://onecontext.wecre8agency.com">
-    <img src="web/favicon.svg" alt="OneContext logo" width="120" height="120" />
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="web/logo.svg" />
+      <img src="web/logo-black.svg" alt="OneContext logo" width="96" height="96" />
+    </picture>
   </a>
 </p>
 
