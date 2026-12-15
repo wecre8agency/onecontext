@@ -1527,7 +1527,7 @@
     });
   })();
 
-  /* ---- 4. MONOCHROME 3D VOLUMETRIC CURL-NOISE MEMORY FIELD + UNREAL HOVER DATA FLOW (PURE B&W, NO SCROLL HIJACK) ---- */
+  /* ---- 4. MONOCHROME 3D VOLUMETRIC CURL-NOISE MEMORY FIELD + CALM FLUID HOVER FLOW (PURE B&W, NO SCROLL HIJACK) ---- */
   (function initDemoGraph() {
     const cv = document.getElementById('demoGraphCanvas');
     const fx = document.getElementById('demoGraphFx');
@@ -1593,7 +1593,6 @@
       );
     }
 
-    // 3D Curl velocity field: naturally sculpts deep cavernous basins, folded glowing ridges & outer plumes
     function curl3(x, y, z, freq) {
       const e = 0.08;
       const sx = x * freq, sy = y * freq, sz = z * freq;
@@ -1613,13 +1612,13 @@
       return [s * Math.cos(theta), u, s * Math.sin(theta)];
     }
 
-    // Build deep multi-layered volumetric particle cloud (90,000 micro-particles on desktop, 46,000 on mobile)
+    // Build deep multi-layered volumetric particle cloud (pure monochrome, calm contrast, deep 3D relief)
     // Stride = 12 floats: pos(3), randDir(3), lum, size, phase, kind, depthBias, energy
     function buildVolumetricCloud(isWebGL, isMobile) {
-      const nVelvet = isWebGL ? (isMobile ? 24000 : 48000) : 5200;
-      const nCrest  = isWebGL ? (isMobile ? 12000 : 24000) : 3000;
-      const nWisp   = isWebGL ? (isMobile ? 5500 : 11500) : 1600;
-      const nField  = isWebGL ? (isMobile ? 4500 : 9500) : 1400;
+      const nVelvet = isWebGL ? (isMobile ? 22000 : 44000) : 5000;
+      const nCrest  = isWebGL ? (isMobile ? 10500 : 21000) : 2800;
+      const nWisp   = isWebGL ? (isMobile ? 5000 : 10500) : 1500;
+      const nField  = isWebGL ? (isMobile ? 4000 : 8000) : 1200;
 
       const velvetData = new Float32Array(nVelvet * 12);
       const glowData = new Float32Array((nCrest + nWisp + nField) * 12);
@@ -1645,7 +1644,7 @@
           py += cy * stepSize;
           pz += cz * stepSize;
           const curR = Math.hypot(px, py, pz) || 1;
-          const targetR = baseR + radialPush * Math.tanh(mag - 0.88) * 0.20;
+          const targetR = baseR + radialPush * Math.tanh(mag - 0.88) * 0.19;
           const nextR = curR + (targetR - curR) * pullStrength;
           const k = nextR / curR;
           px *= k; py *= k; pz *= k;
@@ -1655,21 +1654,20 @@
         return { px, py, pz, finalR, travel, shear: shearAcc / Math.max(1, steps) };
       }
 
-      // 1. Deep multi-layered volumetric matte charcoal & dark-velvet canyon mass (including deep inner strata)
+      // 1. Deep multi-layered volumetric matte charcoal & shadowed graphite mass
       for (let i = 0; i < nVelvet; i++) {
         const [nx, ny, nz] = randomUnitVec();
-        // Continuous deep volume from 0.45 core dust out to 1.04 canyon ridges so there is NEVER a hollow cutout
         const shellR = rand() < 0.18
-          ? (0.38 + rand() * 0.42)
+          ? (0.40 + rand() * 0.40)
           : (0.76 + Math.pow(rand(), 0.65) * 0.28);
         const ndx = nx - 0.16, ndy = ny + 0.86, ndz = nz - 0.24;
-        const cavity = Math.exp(-(ndx * ndx + ndy * ndy + ndz * ndz) * 8.0) * 0.13;
+        const cavity = Math.exp(-(ndx * ndx + ndy * ndy + ndz * ndz) * 8.0) * 0.12;
 
-        const adv = advectParticle(nx, ny, nz, Math.max(0.28, shellR - cavity), 4, 0.068, 0.78, 0.44);
+        const adv = advectParticle(nx, ny, nz, Math.max(0.30, shellR - cavity), 4, 0.066, 0.76, 0.46);
         const elev01 = Math.max(0, Math.min(1, (adv.finalR - 0.50) / 0.58));
-        const foldEnergy = Math.max(0, Math.min(1, (adv.shear - 0.64) * 0.90));
-        const lum = Math.min(0.76, 0.05 + elev01 * elev01 * 0.26 + foldEnergy * 0.22 + rand() * 0.09);
-        const sz = 1.05 + rand() * 1.12;
+        const foldEnergy = Math.max(0, Math.min(1, (adv.shear - 0.64) * 0.88));
+        const lum = Math.min(0.66, 0.05 + elev01 * elev01 * 0.22 + foldEnergy * 0.20 + rand() * 0.08);
+        const sz = 1.0 + rand() * 1.0;
         const [rdx, rdy, rdz] = randomUnitVec();
 
         writePt(
@@ -1685,23 +1683,23 @@
 
       let gi = 0;
 
-      // 2. Convergent glowing folded ridges, cavernous bright rims & dense turbulent billows
+      // 2. Convergent folded bright crests & dense subtle billows
       for (let i = 0; i < nCrest; i++) {
         const [nx, ny, nz] = randomUnitVec();
-        const baseR = 0.91 + rand() * 0.13;
+        const baseR = 0.91 + rand() * 0.12;
         const ndx = nx - 0.16, ndy = ny + 0.86, ndz = nz - 0.24;
-        const cavity = Math.exp(-(ndx * ndx + ndy * ndy + ndz * ndz) * 8.0) * 0.12;
+        const cavity = Math.exp(-(ndx * ndx + ndy * ndy + ndz * ndz) * 8.0) * 0.11;
 
-        const adv = advectParticle(nx, ny, nz, baseR - cavity, 6, 0.082, 1.05, 0.40);
+        const adv = advectParticle(nx, ny, nz, baseR - cavity, 6, 0.080, 1.0, 0.42);
         const elev01 = Math.max(0, Math.min(1, (adv.finalR - 0.82) / 0.36));
-        const shearN = Math.max(0, Math.min(1, (adv.shear - 0.56) * 0.98));
+        const shearN = Math.max(0, Math.min(1, (adv.shear - 0.56) * 0.95));
         const travelN = Math.max(0, Math.min(1, adv.travel / 0.56));
 
-        const isSpark = rand() < 0.15;
+        const isSpark = rand() < 0.14;
         const lum = isSpark
-          ? (0.74 + rand() * 0.26)
-          : Math.min(1.0, Math.pow(elev01 * 0.52 + shearN * 0.52 + travelN * 0.26, 1.5) * (0.55 + rand() * 0.58));
-        const sz = isSpark ? (1.0 + rand() * 1.1) : (0.88 + rand() * 1.18);
+          ? (0.68 + rand() * 0.30)
+          : Math.min(0.92, Math.pow(elev01 * 0.50 + shearN * 0.50 + travelN * 0.25, 1.55) * (0.48 + rand() * 0.52));
+        const sz = isSpark ? (0.95 + rand() * 0.95) : (0.85 + rand() * 1.05);
         const [rdx, rdy, rdz] = randomUnitVec();
 
         writePt(
@@ -1715,16 +1713,16 @@
         );
       }
 
-      // 3. Frayed misty outer rim halo & wispy dust tongues erupting organically into pitch black
+      // 3. Frayed misty outer rim & delicate wispy plumes
       for (let i = 0; i < nWisp; i++) {
         const [nx, ny, nz] = randomUnitVec();
-        const lift = Math.pow(rand(), 2.1) * 0.34;
+        const lift = Math.pow(rand(), 2.15) * 0.32;
         const baseR = 0.99 + lift;
-        const adv = advectParticle(nx, ny, nz, baseR, 6, 0.095, 1.25, 0.32);
+        const adv = advectParticle(nx, ny, nz, baseR, 6, 0.090, 1.18, 0.34);
         const distOut = Math.max(0, adv.finalR - 0.98);
-        const fadeOut = Math.max(0.10, 1.0 - distOut * 1.55);
-        const lum = (0.36 + rand() * 0.64) * fadeOut;
-        const sz = 0.84 + rand() * 1.08;
+        const fadeOut = Math.max(0.08, 1.0 - distOut * 1.6);
+        const lum = (0.30 + rand() * 0.58) * fadeOut;
+        const sz = 0.82 + rand() * 0.95;
         const [rdx, rdy, rdz] = randomUnitVec();
 
         writePt(
@@ -1734,11 +1732,11 @@
           lum, sz, rand() * 6.28318,
           3.0,
           Math.min(1, distOut * 2.1),
-          0.95
+          0.90
         );
       }
 
-      // 4. Free-moving particles scattered across the ENTIRE black universe ("full of particles here and there and moving")
+      // 4. Delicate free-moving particles drifting across the pitch-black expanse
       for (let i = 0; i < nField; i++) {
         const wide = rand() < 0.72;
         let px, py, pz;
@@ -1748,14 +1746,14 @@
           pz = (rand() * 2 - 1) * 1.6;
         } else {
           const [nx, ny, nz] = randomUnitVec();
-          const r = 1.15 + Math.pow(rand(), 1.15) * 1.55;
-          px = nx * r * 1.40;
-          py = ny * r * 1.06;
+          const r = 1.16 + Math.pow(rand(), 1.2) * 1.5;
+          px = nx * r * 1.38;
+          py = ny * r * 1.05;
           pz = nz * r;
         }
         const depthFactor = Math.max(0.18, Math.min(1.0, (pz + 1.6) / 3.2));
-        const lum = (0.20 + Math.pow(rand(), 1.5) * 0.78) * (0.45 + 0.55 * depthFactor);
-        const sz = 0.80 + rand() * 1.20;
+        const lum = (0.16 + Math.pow(rand(), 1.6) * 0.68) * (0.45 + 0.55 * depthFactor);
+        const sz = 0.78 + rand() * 1.05;
         const [rdx, rdy, rdz] = randomUnitVec();
 
         writePt(
@@ -1769,28 +1767,29 @@
         );
       }
 
-      // Select 40 embedded 3D memory anchor points across the orb for unreal hover synaptic data streams
+      // 32 embedded 3D memory anchor points across the orb for calm synaptic data streams
       const anchors = [];
-      for (let i = 0; i < 40; i++) {
+      for (let i = 0; i < 32; i++) {
         const [nx, ny, nz] = randomUnitVec();
-        const adv = advectParticle(nx, ny, nz, 0.94 + rand() * 0.16, 5, 0.075, 0.95, 0.42);
+        const adv = advectParticle(nx, ny, nz, 0.94 + rand() * 0.14, 5, 0.072, 0.92, 0.44);
         anchors.push({ x: adv.px, y: adv.py, z: adv.pz, phase: rand() * 6.28318 });
       }
 
       return { velvetData, nVelvet, glowData, glowCount: gi, anchors };
     }
 
-    // 16-slot persistent fluid-vortex shockwave trail (ZERO wheel listener, ZERO scroll hijack)
-    const MAX_TRAIL = 16;
+    // 10-slot rate-limited silky fluid distortion trail (ZERO wheel listener, ZERO scroll hijack)
+    const MAX_TRAIL = 10;
     const trailPos = new Float32Array(MAX_TRAIL * 4);
     const trailVel = new Float32Array(MAX_TRAIL * 4);
     let trailHead = 0;
+    let lastDropNx = -99, lastDropNy = -99;
+    let lastDropTime = -1;
 
-    // Unreal Hover Data-Flow overlay state (pure monochrome light streams, flying data sparks & ghostly micro-whispers)
+    // Calm, refined monochrome hover data-flow overlay (lightweight & readable, never noisy)
     const MEMORY_WHISPERS = [
       'recall · 0.4ms', 'rules', 'playbook', 'decision', 'local trace',
-      'fts5', 'context', 'vault', 'session sync', '0x4f9a', 'wiki.md',
-      'redacted', 'memory', 'index', 'diff -> disk', 'shared graph'
+      'fts5', 'context', 'vault', 'wiki.md', 'memory'
     ];
     const fxStreams = [];
     const fxSparks = [];
@@ -1844,83 +1843,83 @@
       if (!fxCtx || reduceMotion) return;
       const speed = Math.hypot(pxVx, pxVy);
 
-      // 1. Spawn high-speed streaking monochrome micro-sparks bursting outward & curving through space
-      const sparkCount = Math.min(22, Math.round(5 + speed * 0.52 * intensity));
+      // 1. Gentle, refined drifting micro-sparks (capped at 48 total so it stays calm and clean)
+      const sparkCount = Math.min(4, Math.round(1 + speed * 0.08 * intensity));
       for (let i = 0; i < sparkCount; i++) {
-        if (fxSparks.length > 280) fxSparks.shift();
-        const ang = Math.atan2(pxVy, pxVx) + (Math.random() - 0.5) * 2.6;
-        const spd = (2.0 + Math.random() * 5.6 + speed * 0.16) * intensity;
+        if (fxSparks.length >= 48) fxSparks.shift();
+        const ang = Math.atan2(pxVy, pxVx) + (Math.random() - 0.5) * 1.8;
+        const spd = (0.7 + Math.random() * 1.8 + Math.min(2.2, speed * 0.05)) * intensity;
         fxSparks.push({
-          x: sx + (Math.random() - 0.5) * 22,
-          y: sy + (Math.random() - 0.5) * 22,
+          x: sx + (Math.random() - 0.5) * 14,
+          y: sy + (Math.random() - 0.5) * 14,
           px: sx,
           py: sy,
-          vx: Math.cos(ang) * spd + (Math.random() - 0.5) * 2.6,
-          vy: Math.sin(ang) * spd + (Math.random() - 0.5) * 2.6,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
           life: 0,
-          maxLife: 0.60 + Math.random() * 0.90,
-          size: 0.95 + Math.random() * 1.45,
-          bright: 0.62 + Math.random() * 0.38
+          maxLife: 0.75 + Math.random() * 0.70,
+          size: 0.8 + Math.random() * 0.8,
+          bright: 0.35 + Math.random() * 0.35
         });
       }
 
-      // 2. Spawn sweeping luminous synaptic data-flow ribbons connecting cursor wake -> deep 3D memory clusters
+      // 2. Calm, ultra-delicate curved synaptic data arcs (max 8 active - graceful, never tangled)
       if (streamCooldown <= 0 && fxAnchors.length) {
-        streamCooldown = 0.032;
+        streamCooldown = 0.13;
         const projAnchors = fxAnchors.map((a) => project3DToScreen(a.x, a.y, a.z, rotY, rotX));
-        const count = speed > 10 ? 4 : 3;
-        for (let k = 0; k < count; k++) {
-          if (fxStreams.length > 48) fxStreams.shift();
-          const pickA = projAnchors[Math.floor(Math.random() * projAnchors.length)];
-          const pickB = projAnchors[Math.floor(Math.random() * projAnchors.length)];
-          const isCrossOrb = Math.random() < 0.35;
-          const ax = isCrossOrb ? pickA.x : sx;
-          const ay = isCrossOrb ? pickA.y : sy;
-          const toVoid = Math.random() < 0.25;
-          const bx = toVoid ? (sx + (Math.random() - 0.5) * Math.min(W * 0.62, 420)) : pickB.x;
-          const by = toVoid ? (sy + (Math.random() - 0.5) * Math.min(H * 0.60, 290)) : pickB.y;
-          const mx = (ax + bx) * 0.5 + (Math.random() - 0.5) * 165 + pxVx * 1.6;
-          const my = (ay + by) * 0.5 + (Math.random() - 0.5) * 165 + pxVy * 1.6;
-          fxStreams.push({
-            ax, ay,
-            cx: mx, cy: my,
-            bx, by,
-            life: 0,
-            maxLife: 0.72 + Math.random() * 0.85,
-            width: 0.55 + Math.random() * 0.75,
-            packets: 1 + (Math.random() < 0.65 ? 1 : 0)
-          });
-        }
+        // Prefer an anchor within a natural visual distance of the cursor
+        projAnchors.sort((a, b) => Math.hypot(a.x - sx, a.y - sy) - Math.hypot(b.x - sx, b.y - sy));
+        const poolSize = Math.min(10, projAnchors.length);
+        const pick = projAnchors[Math.floor(Math.random() * poolSize)];
+        if (fxStreams.length >= 8) fxStreams.shift();
+        const mx = (sx + pick.x) * 0.5 + (Math.random() - 0.5) * 80 + pxVx * 0.5;
+        const my = (sy + pick.y) * 0.5 + (Math.random() - 0.5) * 80 + pxVy * 0.5;
+        fxStreams.push({
+          ax: sx, ay: sy,
+          cx: mx, cy: my,
+          bx: pick.x, by: pick.y,
+          life: 0,
+          maxLife: 1.05 + Math.random() * 0.65,
+          width: 0.55,
+          packets: 1
+        });
       }
 
-      // 3. Ethereal frameless micro-memory whispers drifting cleanly along the hover data flow (NO boxes/cards)
-      if (whisperCooldown <= 0 && (speed > 3 || intensity > 1.2)) {
-        whisperCooldown = 0.16;
-        if (fxWhispers.length > 8) fxWhispers.shift();
+      // 3. Calm, spaced ghostly memory whispers (max 3 on screen at once - crisp & legible)
+      if (whisperCooldown <= 0 && (speed > 2.5 || intensity > 1.1)) {
+        whisperCooldown = 0.45;
+        if (fxWhispers.length >= 3) fxWhispers.shift();
         const label = MEMORY_WHISPERS[Math.floor(Math.random() * MEMORY_WHISPERS.length)];
         const offAng = Math.random() * Math.PI * 2;
-        const offDist = 28 + Math.random() * 62;
+        const offDist = 34 + Math.random() * 36;
         fxWhispers.push({
           text: label,
-          x: sx + Math.cos(offAng) * offDist,
-          y: sy + Math.sin(offAng) * offDist,
-          vx: pxVx * 0.05 + (Math.random() - 0.5) * 0.65,
-          vy: pxVy * 0.05 - 0.42 - Math.random() * 0.35,
+          x: Math.max(64, Math.min(W - 64, sx + Math.cos(offAng) * offDist)),
+          y: Math.max(24, Math.min(H - 24, sy + Math.sin(offAng) * offDist)),
+          vx: pxVx * 0.02 + (Math.random() - 0.5) * 0.25,
+          vy: pxVy * 0.02 - 0.26,
           life: 0,
-          maxLife: 1.05 + Math.random() * 0.60
+          maxLife: 1.35 + Math.random() * 0.45
         });
       }
     }
 
-    function pushDistortionImpulse(nx, ny, vx, vy, boost) {
+    function pushDistortionImpulse(nx, ny, vx, vy, boost, force) {
+      const moved = Math.hypot(nx - lastDropNx, ny - lastDropNy);
+      if (!force && moved < 0.048 && (elapsed - lastDropTime) < 0.065) return;
+      lastDropNx = nx;
+      lastDropNy = ny;
+      lastDropTime = elapsed;
+
       const { aspect, sphereScreenR } = getFitMetrics();
       const cvx = (nx * aspect) / sphereScreenR;
       const cvy = ny / sphereScreenR;
       const cr2 = cvx * cvx + cvy * cvy;
-      const cvz = cr2 < 1.45 ? Math.sqrt(Math.max(0.05, 1.45 - cr2)) : 0.22;
-      const speed = Math.hypot(vx, vy);
-      const strength = Math.min(2.2, (0.65 + speed * 9.5) * boost);
-      const radius = Math.min(1.25, 0.58 + speed * 2.6 + (boost > 1 ? 0.22 : 0));
+      const cvz = cr2 < 1.35 ? Math.sqrt(Math.max(0.08, 1.35 - cr2)) : 0.22;
+      const speed = Math.min(0.14, Math.hypot(vx, vy));
+      // Calibrated silky fluid distortion: clearly felt & sculptural, never blinding or exploding
+      const strength = Math.min(0.95, (0.34 + speed * 4.2) * boost);
+      const radius = Math.min(0.76, 0.44 + speed * 1.8);
 
       const o = trailHead * 4;
       trailPos[o] = cvx;
@@ -1928,8 +1927,8 @@
       trailPos[o + 2] = cvz;
       trailPos[o + 3] = strength;
 
-      trailVel[o] = Math.max(-1.8, Math.min(1.8, vx * 14.5));
-      trailVel[o + 1] = Math.max(-1.8, Math.min(1.8, vy * 14.5));
+      trailVel[o] = Math.max(-0.65, Math.min(0.65, vx * 5.2));
+      trailVel[o + 1] = Math.max(-0.65, Math.min(0.65, vy * 5.2));
       trailVel[o + 2] = 0.0;
       trailVel[o + 3] = radius;
 
@@ -1954,9 +1953,9 @@
       ptr.pxVx = pxVx; ptr.pxVy = pxVy;
       ptr.active = true;
 
-      const boost = isBurst ? 1.75 : (ptr.down ? 1.55 : 1.20);
-      if (isBurst || Math.hypot(vx, vy) > 0.002) {
-        pushDistortionImpulse(nx, ny, vx, vy, boost);
+      const boost = isBurst ? 1.25 : (ptr.down ? 1.15 : 0.92);
+      if (isBurst || Math.hypot(vx, vy) > 0.003) {
+        pushDistortionImpulse(nx, ny, vx, vy, boost, isBurst);
         spawnHoverDataFlow(sx, sy, pxVx, pxVy, boost);
       }
       if (reduceMotion) renderFrame(0);
@@ -1983,14 +1982,13 @@
       whisperCooldown = Math.max(0, whisperCooldown - dt);
       streamCooldown = Math.max(0, streamCooldown - dt);
 
-      if (fxStreams.length === 0 && fxSparks.length === 0 && fxWhispers.length === 0 && ptr.hover < 0.02) {
+      if (fxStreams.length === 0 && fxSparks.length === 0 && fxWhispers.length === 0) {
         return;
       }
 
       fxCtx.save();
-      fxCtx.globalCompositeOperation = 'lighter';
 
-      // 1. Curved luminous monochrome synaptic data streams + high-speed comet packets
+      // 1. Delicate curving monochrome synaptic arcs with a single smooth gliding data pulse
       for (let i = fxStreams.length - 1; i >= 0; i--) {
         const s = fxStreams[i];
         s.life += dt;
@@ -2000,23 +1998,19 @@
         }
         const p = s.life / s.maxLife;
         const fadeEnv = Math.sin(p * Math.PI);
-        const driftX = Math.sin(elapsed * 2.2 + i) * 18 * p;
-        const driftY = Math.cos(elapsed * 1.9 + i * 1.3) * 18 * p;
-        const cx = s.cx + driftX;
-        const cy = s.cy + driftY;
+        const cx = s.cx + Math.sin(elapsed * 1.4 + i) * 10 * p;
+        const cy = s.cy + Math.cos(elapsed * 1.2 + i * 1.3) * 10 * p;
 
         fxCtx.beginPath();
         fxCtx.moveTo(s.ax, s.ay);
         fxCtx.quadraticCurveTo(cx, cy, s.bx, s.by);
-        fxCtx.strokeStyle = `rgba(238, 240, 246, ${(fadeEnv * 0.34).toFixed(3)})`;
+        fxCtx.strokeStyle = `rgba(224, 228, 236, ${(fadeEnv * 0.16).toFixed(3)})`;
         fxCtx.lineWidth = s.width;
         fxCtx.stroke();
 
-        // High-speed streaking data comet packets racing along each stream
-        for (let k = 0; k < s.packets; k++) {
-          const t = Math.min(1, p * 1.5 - k * 0.25);
-          if (t <= 0 || t >= 1) continue;
-          const t0 = Math.max(0, t - 0.11);
+        const t = Math.min(1, p * 1.25);
+        const t0 = Math.max(0, t - 0.08);
+        if (t > 0.02 && t < 0.98) {
           const qx = (u) => (1 - u) * (1 - u) * s.ax + 2 * (1 - u) * u * cx + u * u * s.bx;
           const qy = (u) => (1 - u) * (1 - u) * s.ay + 2 * (1 - u) * u * cy + u * u * s.by;
           const x1 = qx(t), y1 = qy(t);
@@ -2025,16 +2019,16 @@
           fxCtx.beginPath();
           fxCtx.moveTo(x0, y0);
           fxCtx.lineTo(x1, y1);
-          fxCtx.strokeStyle = `rgba(255, 255, 255, ${(fadeEnv * 0.92).toFixed(3)})`;
-          fxCtx.lineWidth = 1.65;
+          fxCtx.strokeStyle = `rgba(255, 255, 255, ${(fadeEnv * 0.58).toFixed(3)})`;
+          fxCtx.lineWidth = 1.1;
           fxCtx.stroke();
 
-          fxCtx.fillStyle = `rgba(255, 255, 255, ${(fadeEnv * 0.98).toFixed(3)})`;
-          fxCtx.fillRect(x1 - 1.3, y1 - 1.3, 2.6, 2.6);
+          fxCtx.fillStyle = `rgba(255, 255, 255, ${(fadeEnv * 0.78).toFixed(3)})`;
+          fxCtx.fillRect(x1 - 1.0, y1 - 1.0, 2.0, 2.0);
         }
       }
 
-      // 2. Flying monochrome micro-sparks with curled fluid trajectories & streak tails
+      // 2. Subtle slow-drifting micro-sparks curling gracefully through the flow
       const cxStage = W * 0.5, cyStage = H * 0.5;
       for (let i = fxSparks.length - 1; i >= 0; i--) {
         const sp = fxSparks[i];
@@ -2045,31 +2039,31 @@
         }
         sp.px = sp.x;
         sp.py = sp.y;
-        const curlAng = Math.sin(sp.x * 0.012 + elapsed * 2.1) * Math.cos(sp.y * 0.012 - elapsed * 1.8) * 3.14;
-        sp.vx += Math.cos(curlAng) * 0.24;
-        sp.vy += Math.sin(curlAng) * 0.24;
+        const curlAng = Math.sin(sp.x * 0.011 + elapsed * 1.5) * Math.cos(sp.y * 0.011 - elapsed * 1.3) * 2.8;
+        sp.vx += Math.cos(curlAng) * 0.10;
+        sp.vy += Math.sin(curlAng) * 0.10;
         if (sp.life > sp.maxLife * 0.45) {
-          sp.vx += (cxStage - sp.x) * 0.0014;
-          sp.vy += (cyStage - sp.y) * 0.0014;
+          sp.vx += (cxStage - sp.x) * 0.0008;
+          sp.vy += (cyStage - sp.y) * 0.0008;
         }
-        sp.vx *= 0.965;
-        sp.vy *= 0.965;
+        sp.vx *= 0.96;
+        sp.vy *= 0.96;
         sp.x += sp.vx;
         sp.y += sp.vy;
 
         const env = Math.sin((sp.life / sp.maxLife) * Math.PI);
-        const alpha = env * sp.bright * 0.88;
+        const alpha = env * sp.bright * 0.55;
         fxCtx.beginPath();
         fxCtx.moveTo(sp.px, sp.py);
         fxCtx.lineTo(sp.x, sp.y);
-        fxCtx.strokeStyle = `rgba(252, 252, 255, ${alpha.toFixed(3)})`;
-        fxCtx.lineWidth = sp.size * 0.9;
+        fxCtx.strokeStyle = `rgba(242, 244, 248, ${alpha.toFixed(3)})`;
+        fxCtx.lineWidth = sp.size;
         fxCtx.stroke();
       }
 
-      // 3. Ethereal frameless micro-memory whispers drifting cleanly along the hover data wake
+      // 3. Calm, spaced frameless micro-memory whispers drifting gently along the current
       if (fxWhispers.length) {
-        fxCtx.font = '400 10px "Geist Mono", ui-monospace, monospace';
+        fxCtx.font = '400 9.5px "Geist Mono", ui-monospace, monospace';
         fxCtx.textAlign = 'center';
         fxCtx.textBaseline = 'middle';
         for (let i = fxWhispers.length - 1; i >= 0; i--) {
@@ -2084,8 +2078,8 @@
           w.vx *= 0.97;
           w.vy *= 0.97;
           const p = w.life / w.maxLife;
-          const alpha = Math.sin(p * Math.PI) * 0.68;
-          fxCtx.fillStyle = `rgba(240, 242, 248, ${alpha.toFixed(3)})`;
+          const alpha = Math.sin(p * Math.PI) * 0.44;
+          fxCtx.fillStyle = `rgba(226, 228, 234, ${alpha.toFixed(3)})`;
           fxCtx.fillText(w.text, w.x, w.y);
         }
       }
@@ -2133,7 +2127,7 @@
         return p;
       }
 
-      // Pure volumetric particle shader (ZERO opaque cutout core, natural 3D Z-depth attenuation + chaotic fluid vortex distortion)
+      // Pure volumetric particle shader with smooth, bounded liquid-silk distortion (never blows out or clips)
       const ptVS = `
         attribute vec3 aPos;
         attribute vec3 aRandDir;
@@ -2152,8 +2146,8 @@
         uniform float uRotY;
         uniform float uTime;
         uniform float uPass;
-        uniform vec4 uImpPos[16];
-        uniform vec4 uImpVel[16];
+        uniform vec4 uImpPos[10];
+        uniform vec4 uImpVel[10];
 
         varying float vLum;
         varying float vAlpha;
@@ -2162,9 +2156,9 @@
         mat2 rot2(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
 
         vec3 liveFlow(vec3 p, float t, float ph) {
-          float sx = sin(p.y * 2.5 + t * 0.85 + ph * 0.5) * cos(p.z * 2.1 - t * 0.62);
-          float sy = sin(p.z * 2.6 - t * 0.74 + ph * 0.4) * cos(p.x * 2.2 + t * 0.55);
-          float sz = sin(p.x * 2.4 + t * 0.68 - ph * 0.6) * cos(p.y * 2.5 + t * 0.70);
+          float sx = sin(p.y * 2.3 + t * 0.58 + ph * 0.5) * cos(p.z * 2.0 - t * 0.44);
+          float sy = sin(p.z * 2.4 - t * 0.52 + ph * 0.4) * cos(p.x * 2.1 + t * 0.40);
+          float sz = sin(p.x * 2.2 + t * 0.48 - ph * 0.6) * cos(p.y * 2.3 + t * 0.50);
           return vec3(sx, sy, sz);
         }
 
@@ -2173,107 +2167,105 @@
           float isField = step(3.5, aKind);
           float isWisp  = step(2.5, aKind) * (1.0 - isField);
 
-          // 1. Continuous living 3D fluid motion across both orb & full-stage ambient dust
+          // 1. Calm continuous living 3D fluid motion across orb & surrounding floating dust
           vec3 flow = liveFlow(p, uTime, aPhase);
           if (isField > 0.5) {
-            p.x += sin(uTime * 0.28 + aPhase) * 0.20 + flow.x * 0.11;
-            p.y += cos(uTime * 0.24 + aPhase * 1.3) * 0.15 + flow.y * 0.09;
-            p.z += sin(uTime * 0.21 - aPhase * 0.8) * 0.16;
-            p.xz = rot2(uRotY * 0.30) * p.xz;
-            p.yz = rot2(uRotX * 0.30) * p.yz;
+            p.x += sin(uTime * 0.22 + aPhase) * 0.16 + flow.x * 0.08;
+            p.y += cos(uTime * 0.19 + aPhase * 1.3) * 0.12 + flow.y * 0.07;
+            p.z += sin(uTime * 0.17 - aPhase * 0.8) * 0.12;
+            p.xz = rot2(uRotY * 0.24) * p.xz;
+            p.yz = rot2(uRotX * 0.24) * p.yz;
           } else {
-            float amp = mix(0.036, 0.105, isWisp) * (0.65 + aEnergy * 0.90);
+            float amp = mix(0.026, 0.078, isWisp) * (0.65 + aEnergy * 0.80);
             p += flow * amp;
             vec3 tang = normalize(cross(p, vec3(0.15, 1.0, 0.1)) + vec3(0.0001));
-            p += tang * (sin(uTime * 0.52 + aPhase) * mix(0.018, 0.060, isWisp));
+            p += tang * (sin(uTime * 0.40 + aPhase) * mix(0.012, 0.044, isWisp));
             p.xz = rot2(uRotY) * p.xz;
             p.yz = rot2(uRotX) * p.yz;
           }
 
-          // 2. ORGANIC MAJOR FLUID DISTORTION (16 decaying 3D curl-vortex impulses)
-          // Heavy swirling turbulence & chaotic directional scatter rather than a hollow circle!
-          vec3 totalShift = vec3(0.0);
-          float totalWake = 0.0;
-          for (int i = 0; i < 16; i++) {
+          // 2. BOUNDED SILKY LIQUID DISTORTION (10 spaced impulses, soft-clamped so shape & depth stay crystal clear)
+          vec3 rawShift = vec3(0.0);
+          float rawWake = 0.0;
+          for (int i = 0; i < 10; i++) {
             vec4 ip = uImpPos[i];
             float strength = ip.w;
             if (strength > 0.004) {
               vec4 iv = uImpVel[i];
               float age = iv.z;
-              float rad = iv.w * (1.0 + age * 0.55);
+              float rad = iv.w * (1.0 + age * 0.35);
               vec3 delta = p - ip.xyz;
-              float dist = isField > 0.5 ? length(vec3(delta.xy, delta.z * 0.30)) : length(delta);
+              float dist = isField > 0.5 ? length(vec3(delta.xy, delta.z * 0.35)) : length(delta);
               if (dist < rad) {
                 float u = 1.0 - dist / rad;
                 float env = u * u * strength;
-                // Multi-frequency organic fluid curl instead of uniform radial donut push
                 vec3 outDir = dist > 0.0001 ? (delta / dist) : aRandDir;
                 vec3 vortex = normalize(cross(outDir, vec3(0.15, -0.1, 1.0)) + vec3(0.0001));
-                vec3 eddy = liveFlow(p * 1.45 + vec3(age * 1.8), uTime * 1.6, aPhase);
-                float scatterScale = mix(0.46, 0.85, max(isWisp, isField));
+                vec3 eddy = liveFlow(p * 1.4 + vec3(age * 1.3), uTime * 1.2, aPhase);
+                float scatterScale = mix(0.20, 0.38, max(isWisp, isField));
 
-                // Organic swirl + turbulent curl dispersion + directional cursor drag + light outward wave
-                totalShift += vortex * (env * scatterScale * 0.72);
-                totalShift += eddy * (env * scatterScale * 0.85);
-                totalShift += aRandDir * (env * scatterScale * 0.62 * sin(aPhase + age * 4.2));
-                totalShift += outDir * (env * scatterScale * 0.28 * (cos(dist * 5.0 - age * 5.2) * 0.45 + 0.55));
-                totalShift.xy += iv.xy * (env * mix(0.42, 0.76, max(isWisp, isField)));
-                totalShift.z += (eddy.z * 0.45 + aRandDir.z * 0.30) * env * scatterScale;
-                totalWake += env;
+                rawShift += vortex * (env * scatterScale * 0.65);
+                rawShift += eddy * (env * scatterScale * 0.72);
+                rawShift += aRandDir * (env * scatterScale * 0.42 * sin(aPhase + age * 3.0));
+                rawShift += outDir * (env * scatterScale * 0.24);
+                rawShift.xy += iv.xy * (env * mix(0.18, 0.34, max(isWisp, isField)));
+                rawShift.z += (eddy.z * 0.28 + aRandDir.z * 0.18) * env * scatterScale;
+                rawWake += env;
               }
             }
           }
-          p += totalShift;
-          float wake = clamp(totalWake * 0.90, 0.0, 1.8);
+          // Smooth hyperbolic soft-clamp prevents stacked mouse sweeps from EVER blowing out the sculpture!
+          float shiftLen = length(rawShift);
+          float maxShift = mix(0.32, 0.52, max(isWisp, isField));
+          vec3 safeShift = shiftLen > 0.0001 ? (rawShift / shiftLen) * (maxShift * (1.0 - exp(-shiftLen / maxShift))) : vec3(0.0);
+          p += safeShift;
+          float wake = 1.0 - exp(-rawWake * 0.65); // smoothly saturates to [0, 1), never explodes!
 
           // 3. Pronounced 3D perspective projection
-          float depth = max(1.05, 3.45 - p.z);
+          float depth = max(1.15, 3.45 - p.z);
           float sc = uScale / depth;
           float ndcZ = clamp((depth - 3.45) / 2.6, -0.98, 0.98);
           gl_Position = vec4((p.x * sc) / uAspect, p.y * sc, ndcZ, 1.0);
 
-          // 4. Deep cavernous monochrome volumetric lighting + natural rear-hemisphere depth attenuation
+          // 4. Deep cavernous monochrome lighting (strictly calm, restrained brightness - zero snowstorm glare)
           vec3 nDir = normalize(p + vec3(0.0001));
           float fresnel = pow(1.0 - clamp(abs(nDir.z), 0.0, 1.0), 1.55);
           float zDepth = clamp((p.z + 1.05) / 2.15, 0.0, 1.0);
-          // Natural deep-volume fog: far-back particles dissolve deep into dark velvet so zero hard cutout is needed!
           float rearAtten = mix(0.18, 1.0, smoothstep(-0.95, 0.35, p.z));
           float keyLight = max(0.0, dot(nDir, normalize(vec3(0.45, 0.52, 0.72))));
           float rimLight = max(0.0, dot(nDir, normalize(vec3(-0.65, -0.42, 0.35))));
-          float twinkle = 0.86 + 0.14 * sin(uTime * 2.1 + aPhase * 3.7);
+          float twinkle = 0.88 + 0.12 * sin(uTime * 1.6 + aPhase * 3.7);
 
           if (uPass < 0.5) {
-            // Pass 1: Deep volumetric charcoal & dark-velvet canyon layers
-            float deepShade = aLum * (0.28 + zDepth * 0.72 + keyLight * 0.34 + rimLight * 0.18 + fresnel * 0.24) * rearAtten;
-            vLum = clamp(deepShade + wake * 0.42, 0.04, 0.96);
-            vAlpha = clamp((0.46 + zDepth * 0.44 + wake * 0.22) * mix(0.45, 1.0, rearAtten), 0.08, 0.94);
+            float deepShade = aLum * (0.28 + zDepth * 0.68 + keyLight * 0.32 + rimLight * 0.16 + fresnel * 0.22) * rearAtten;
+            vLum = clamp(deepShade + wake * 0.16, 0.04, 0.84);
+            vAlpha = clamp((0.46 + zDepth * 0.42 + wake * 0.08) * mix(0.45, 1.0, rearAtten), 0.08, 0.90);
           } else {
-            // Pass 2: Luminous folded ridges, billowing plumes, pinpricks & full-stage moving field dust
             float lum = aLum * twinkle;
-            float alpha = 0.62;
+            float alpha = 0.56;
             if (isField > 0.5) {
-              lum = clamp(lum * (0.56 + 0.54 * zDepth) + wake * 0.62, 0.16, 1.0);
-              alpha = clamp((0.30 + 0.46 * aLum + wake * 0.46) * uDensityGain, 0.07, 0.95);
+              lum = clamp(lum * (0.54 + 0.50 * zDepth) + wake * 0.22, 0.14, 0.88);
+              alpha = clamp((0.26 + 0.42 * aLum + wake * 0.18) * uDensityGain, 0.06, 0.82);
             } else if (isWisp > 0.5) {
-              float rimBoost = 0.34 + fresnel * 1.12;
-              lum = clamp(lum * rimBoost * mix(0.45, 1.0, rearAtten) + wake * 0.52, 0.12, 1.0);
-              alpha = clamp(((0.18 + fresnel * 0.58) * aLum * mix(0.42, 1.0, rearAtten) + wake * 0.36) * uDensityGain, 0.03, 0.92);
+              float rimBoost = 0.32 + fresnel * 1.05;
+              lum = clamp(lum * rimBoost * mix(0.45, 1.0, rearAtten) + wake * 0.20, 0.12, 0.92);
+              alpha = clamp(((0.16 + fresnel * 0.52) * aLum * mix(0.42, 1.0, rearAtten) + wake * 0.14) * uDensityGain, 0.03, 0.82);
             } else if (aKind > 1.75) {
-              lum = clamp(lum * (0.55 + 0.55 * zDepth) * rearAtten + wake * 0.40, 0.28, 1.0);
-              alpha = clamp((0.52 + 0.38 * zDepth + wake * 0.30) * mix(0.35, 1.0, rearAtten) * uDensityGain, 0.10, 0.96);
+              lum = clamp(lum * (0.55 + 0.50 * zDepth) * rearAtten + wake * 0.18, 0.26, 0.94);
+              alpha = clamp((0.48 + 0.34 * zDepth + wake * 0.12) * mix(0.35, 1.0, rearAtten) * uDensityGain, 0.10, 0.88);
             } else {
-              float crestLight = (0.34 + zDepth * 0.74 + fresnel * 0.48 + keyLight * 0.34) * rearAtten;
-              lum = clamp(lum * crestLight + wake * 0.50, 0.10, 1.0);
-              alpha = clamp((0.44 * aLum * mix(0.35, 1.0, rearAtten) + fresnel * 0.22 + wake * 0.36) * uDensityGain, 0.04, 0.92);
+              float crestLight = (0.32 + zDepth * 0.70 + fresnel * 0.44 + keyLight * 0.30) * rearAtten;
+              lum = clamp(lum * crestLight + wake * 0.20, 0.10, 0.94);
+              alpha = clamp((0.40 * aLum * mix(0.35, 1.0, rearAtten) + fresnel * 0.20 + wake * 0.14) * uDensityGain, 0.04, 0.82);
             }
             vLum = lum;
             vAlpha = alpha;
           }
 
           vKind = aKind;
-          float perspSize = clamp(3.55 / depth, 0.68, 1.58);
+          float perspSize = clamp(3.50 / depth, 0.70, 1.42);
           float mobileTrim = mix(0.84, 1.0, uDensityGain);
-          gl_PointSize = clamp((aSize + wake * 0.65) * perspSize * mobileTrim * uDpr, 1.0, 5.2);
+          gl_PointSize = clamp((aSize + wake * 0.18) * perspSize * mobileTrim * uDpr, 1.0, 4.2);
         }
       `;
 
@@ -2354,38 +2346,37 @@
           elapsed += dt;
           const stepDt = dt || 0.016;
 
+          // Smooth, calm decay of distortion ripples over ~1.4s
           for (let i = 0; i < MAX_TRAIL; i++) {
             const o = i * 4;
             if (trailPos[o + 3] > 0.002) {
               trailVel[o + 2] += stepDt;
-              trailPos[o + 3] *= Math.exp(-stepDt * 1.48);
-              trailVel[o] *= Math.exp(-stepDt * 1.95);
-              trailVel[o + 1] *= Math.exp(-stepDt * 1.95);
+              trailPos[o + 3] *= Math.exp(-stepDt * 2.05);
+              trailVel[o] *= Math.exp(-stepDt * 2.6);
+              trailVel[o + 1] *= Math.exp(-stepDt * 2.6);
             } else {
               trailPos[o + 3] = 0;
             }
           }
 
-          if (ptr.active && !reduceMotion) {
-            const lastSlot = ((trailHead - 1 + MAX_TRAIL) % MAX_TRAIL) * 4;
-            if (trailPos[lastSlot + 3] < 0.34) {
-              pushDistortionImpulse(ptr.nx, ptr.ny, ptr.vx * 0.5, ptr.vy * 0.5, ptr.down ? 1.35 : 0.78);
-              spawnHoverDataFlow(ptr.sx, ptr.sy, ptr.pxVx * 0.35, ptr.pxVy * 0.35, 0.90);
-            }
+          // Gentle presence shimmer while hovering calmly
+          if (ptr.active && !reduceMotion && (elapsed - lastDropTime) > 0.24) {
+            pushDistortionImpulse(ptr.nx, ptr.ny, 0, 0, 0.55, true);
+            spawnHoverDataFlow(ptr.sx, ptr.sy, 0, 0, 0.65);
           }
 
           const targetHover = ptr.active ? 1 : 0;
-          ptr.hover += (targetHover - ptr.hover) * 0.08;
-          ptr.smoothNx += (ptr.nx - ptr.smoothNx) * 0.085;
-          ptr.smoothNy += (ptr.ny - ptr.smoothNy) * 0.085;
+          ptr.hover += (targetHover - ptr.hover) * 0.07;
+          ptr.smoothNx += (ptr.nx - ptr.smoothNx) * 0.07;
+          ptr.smoothNy += (ptr.ny - ptr.smoothNy) * 0.07;
 
-          const baseRY = 0.25 + (reduceMotion ? 0 : elapsed * 0.09);
-          const baseRX = -0.10 + (reduceMotion ? 0 : Math.sin(elapsed * 0.26) * 0.08);
-          rotY += ((baseRY + ptr.smoothNx * 0.46 * ptr.hover) - rotY) * 0.085;
-          rotX += ((baseRX - ptr.smoothNy * 0.36 * ptr.hover) - rotX) * 0.085;
+          const baseRY = 0.25 + (reduceMotion ? 0 : elapsed * 0.065);
+          const baseRX = -0.10 + (reduceMotion ? 0 : Math.sin(elapsed * 0.20) * 0.06);
+          rotY += ((baseRY + ptr.smoothNx * 0.30 * ptr.hover) - rotY) * 0.07;
+          rotX += ((baseRX - ptr.smoothNy * 0.24 * ptr.hover) - rotX) * 0.07;
 
           const { aspect, fitScale } = getFitMetrics();
-          const densityGain = Math.max(0.58, Math.min(1.0, Math.min(W, H) / 560));
+          const densityGain = Math.max(0.56, Math.min(1.0, Math.min(W, H) / 560));
 
           gl.viewport(0, 0, cv.width, cv.height);
           gl.clearColor(0.0, 0.0, 0.0, 1.0);
@@ -2409,13 +2400,13 @@
           bindPointAttrs(velvetVbo);
           gl.drawArrays(gl.POINTS, 0, cloud.nVelvet);
 
-          // Pass 2: Luminous folded ridges, billowing plumes, pinpricks & full-stage moving field dust
+          // Pass 2: Luminous folded ridges, billowing plumes, pinpricks & drifting field dust
           gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
           gl.uniform1f(pLoc.uPass, 1.0);
           bindPointAttrs(glowVbo);
           gl.drawArrays(gl.POINTS, 0, cloud.glowCount);
 
-          // Pass 3: Synchronized unreal hover synaptic data streams, streaking sparks & ghostly whispers
+          // Pass 3: Calm refined synaptic data streams & ghostly whispers
           renderFxOverlay(stepDt);
         };
       }
@@ -2429,7 +2420,7 @@
         fxAnchors = cloud.anchors;
         renderFrame = function draw2DFallback(dt) {
           elapsed += dt;
-          rotY += ((0.25 + (reduceMotion ? 0 : elapsed * 0.08)) - rotY) * 0.085;
+          rotY += ((0.25 + (reduceMotion ? 0 : elapsed * 0.06)) - rotY) * 0.07;
           const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
           const radPx = Math.min(W, H) * 0.34;
           const cx = W * 0.5, cy = H * 0.5;
@@ -2448,10 +2439,10 @@
               const sc = 3.45 / Math.max(1.2, 3.45 - rz);
               const sx = cx + rx * radPx * sc;
               const sy = cy - py0 * radPx * sc;
-              const v = Math.round(Math.min(255, Math.max(14, arr[o + 6] * 255)));
-              const alpha = isGlow ? Math.min(0.88, arr[o + 6] * 0.65) : 0.72;
+              const v = Math.round(Math.min(240, Math.max(14, arr[o + 6] * 240)));
+              const alpha = isGlow ? Math.min(0.82, arr[o + 6] * 0.58) : 0.70;
               ctx2d.fillStyle = `rgba(${v},${v},${v},${alpha.toFixed(2)})`;
-              const sz = arr[o + 7] * 0.95;
+              const sz = arr[o + 7] * 0.92;
               ctx2d.fillRect(sx - sz * 0.5, sy - sz * 0.5, sz, sz);
             }
           }
