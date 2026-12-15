@@ -22,17 +22,19 @@
   --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
   --ease-out:cubic-bezier(.23,1,.32,1); --ease-drawer:cubic-bezier(.32,.72,0,1);
   --insp-w:min(388px,calc(100% - 56px));
+  --stage:radial-gradient(ellipse 80% 60% at 50% 45%,oklch(0.16 0.005 70) 0%,oklch(0.11 0.005 70) 70%,oklch(0.08 0.004 70) 100%);
 }
 :root[data-theme="light"]{
   --bg:#fbfbfc; --panel:#ffffff; --elev:#ffffff; --hover:#f1f1f4; --line:#e2e2e8; --line2:#d3d3dc;
   --text:#111116; --text2:#34343f; --muted:#6a6a7c; --faint:#a2a2b2;
   --accent:#047857; --accent-soft:rgba(4,120,87,.1); --accent-ink:#ffffff; --link:#047857;
-  --index:oklch(0.58 0.11 75); --playbook:oklch(0.52 0.16 290); --knowledge:oklch(0.55 0.12 170); --raw:oklch(0.55 0.03 250); --ghost:oklch(0.58 0.15 35);
+  --index:oklch(0.66 0.12 80); --playbook:oklch(0.56 0.15 290); --knowledge:oklch(0.58 0.12 170); --raw:oklch(0.64 0.03 250); --ghost:oklch(0.62 0.14 35);
   --out:oklch(0.55 0.12 170); --in:oklch(0.52 0.14 245); --dom:oklch(0.52 0.16 290); --tag:oklch(0.58 0.15 35);
   --warn:#c2410c; --bad:#be123c; --ok:#047857;
   --edge:#c9c9d4; --edge-arrow:#9a9aab; --grid:#111116; --grid-a:.075; --cpill:rgba(255,255,255,.9);
   --topbar:rgba(255,255,255,.9); --float:rgba(255,255,255,.9);
   --code-bg:#f4f4f6; --shadow:0 14px 36px rgba(17,17,22,.12),0 2px 6px rgba(17,17,22,.06);
+  --stage:radial-gradient(ellipse 80% 60% at 50% 45%,oklch(0.995 0.003 85) 0%,oklch(0.978 0.004 85) 70%,oklch(0.955 0.005 80) 100%);
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
@@ -73,7 +75,7 @@ kbd{font:11px var(--mono);color:var(--muted);border:1px solid var(--line);border
 #main{flex:1;display:flex;min-height:0;position:relative}
 /* Warm-tinted off-black with a soft central vignette (ProductOS wiki graph): ink on parchment, never cold #000. */
 #graphPane{position:relative;flex:1 1 56%;min-width:0;overflow:hidden;
-  background:radial-gradient(ellipse 80% 60% at 50% 45%,oklch(0.16 0.005 70) 0%,oklch(0.11 0.005 70) 70%,oklch(0.08 0.004 70) 100%)}
+  background:var(--stage)}
 #gutter{flex:none;width:5px;margin:0 -2px;cursor:col-resize;z-index:3;position:relative}
 #gutter::after{content:"";position:absolute;left:2px;top:0;bottom:0;width:1px;background:var(--line)}
 #gutter:hover::after,#gutter.drag::after{background:var(--accent);width:2px;left:1.5px}
@@ -112,10 +114,12 @@ canvas#cv.hovering{cursor:pointer}
 #crumbs button.cur{color:var(--text);background:var(--accent-soft)}
 #crumbs .sep{color:var(--faint);font-size:11px}
 
-#legend{position:absolute;left:12px;bottom:12px;z-index:1;pointer-events:none;background:var(--float);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-size:11.5px;color:var(--muted);display:flex;flex-direction:column;gap:3px;max-width:calc(100% - 80px)}
+#legend{position:absolute;left:16px;bottom:14px;z-index:1;pointer-events:none;background:none;border:0;padding:0;font-size:10.5px;letter-spacing:.04em;color:var(--muted);display:flex;flex-direction:column;gap:3px;max-width:calc(100% - 80px)}
 #legend .lg-row{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:center}
 #legend span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;line-height:18px}
-#legend .lg-dot{width:9px;height:9px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 22%,transparent)}
+#legend .lg-dot{width:6px;height:6px;border-radius:50%;background:var(--c)}
+#legend .lg-dot.ring{background:none;box-shadow:inset 0 0 0 1px var(--c)}
+#legend span{gap:6px}
 #legend .lg-q{font-family:var(--mono);font-size:11px;color:var(--text2);max-width:160px;overflow:hidden;text-overflow:ellipsis}
 .dock{position:absolute;right:calc(var(--io) + var(--go) + 12px);bottom:12px;z-index:2;display:flex;flex-direction:column;gap:2px;background:var(--float);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:10px;padding:3px;transition:right .26s var(--ease-drawer)}
 .dock button{width:30px;height:30px;border:0;background:transparent;color:var(--text2);border-radius:7px;display:grid;place-items:center;transition:background-color .15s ease,color .15s ease,transform .12s var(--ease-out)}
@@ -792,19 +796,30 @@ const Graph = (() => {
     tag: { base: 11, grow: true, glow: .14 },
   };
   /* ProductOS (build3 wiki-graph-panel) look: small solid dots, near-invisible links, ivory text, focus halo + particles. */
-  const PALETTE = {
-    index: 'oklch(0.91 0.06 90)', playbook: 'oklch(0.72 0.13 290)', knowledge: 'oklch(0.74 0.13 170)',
-    raw: 'oklch(0.70 0.03 250)', unresolved: 'oklch(0.74 0.12 35)', tag: 'oklch(0.74 0.12 35)',
-    bg: 'oklch(0.12 0.005 70)', text: 'oklch(0.96 0.012 85 / 0.98)', text2: 'oklch(0.88 0.005 85 / 0.86)',
-    muted: 'oklch(0.78 0.003 85 / 0.55)', faint: 'oklch(0.78 0.003 85 / 0.32)',
-    edge: 'oklch(0.6 0.005 70 / 0.12)', arrow: 'oklch(0.6 0.005 70 / 0.22)', edgeFocus: 'oklch(0.92 0.012 85 / 0.5)',
-    particle: 'oklch(0.92 0.012 85 / 0.85)', pill: 'oklch(0.1 0.004 70 / 0.82)', pillLine: 'oklch(1 0 0 / 0.08)',
-    out: 'oklch(0.92 0.012 85 / 0.7)', in: 'oklch(0.92 0.012 85 / 0.7)', dom: 'oklch(0.72 0.13 290 / 0.7)',
-    warn: 'oklch(0.83 0.15 85)', bad: 'oklch(0.70 0.17 25)',
-  };
-  const FOCUS = {
-    index: 'oklch(0.96 0.06 90)', playbook: 'oklch(0.84 0.13 290)', knowledge: 'oklch(0.86 0.14 170)',
-    raw: 'oklch(0.86 0.03 250)', unresolved: 'oklch(0.86 0.12 35)', tag: 'oklch(0.86 0.12 35)',
+  const PALETTES = {
+    dark: {
+      index: 'oklch(0.91 0.06 90)', playbook: 'oklch(0.72 0.13 290)', knowledge: 'oklch(0.74 0.13 170)',
+      raw: 'oklch(0.70 0.03 250)', unresolved: 'oklch(0.74 0.12 35)', tag: 'oklch(0.74 0.12 35)',
+      bg: 'oklch(0.12 0.005 70)', text: 'oklch(0.96 0.012 85 / 0.98)', text2: 'oklch(0.88 0.005 85 / 0.86)',
+      muted: 'oklch(0.78 0.003 85 / 0.55)', faint: 'oklch(0.78 0.003 85 / 0.32)', rest: 'oklch(0.86 0.004 85 / 0.62)',
+      edge: 'oklch(0.6 0.005 70 / 0.14)', arrow: 'oklch(0.6 0.005 70 / 0.24)', edgeFocus: 'oklch(0.92 0.012 85 / 0.5)',
+      particle: 'oklch(0.92 0.012 85 / 0.85)', pill: 'oklch(0.1 0.004 70 / 0.82)', pillLine: 'oklch(1 0 0 / 0.08)',
+      out: 'oklch(0.92 0.012 85 / 0.7)', in: 'oklch(0.92 0.012 85 / 0.7)', dom: 'oklch(0.72 0.13 290 / 0.7)',
+      warn: 'oklch(0.83 0.15 85)', bad: 'oklch(0.70 0.17 25)', shadow: 'rgba(0,0,0,0.7)',
+      focus: { index: 'oklch(0.96 0.06 90)', playbook: 'oklch(0.84 0.13 290)', knowledge: 'oklch(0.86 0.14 170)', raw: 'oklch(0.86 0.03 250)', unresolved: 'oklch(0.86 0.12 35)', tag: 'oklch(0.86 0.12 35)' },
+    },
+    /* Same composition on warm paper: deeper hues, ink labels, white text halo. */
+    light: {
+      index: 'oklch(0.66 0.12 80)', playbook: 'oklch(0.56 0.15 290)', knowledge: 'oklch(0.58 0.12 170)',
+      raw: 'oklch(0.64 0.03 250)', unresolved: 'oklch(0.62 0.14 35)', tag: 'oklch(0.62 0.14 35)',
+      bg: 'oklch(0.98 0.004 85)', text: 'oklch(0.2 0.01 70 / 0.98)', text2: 'oklch(0.3 0.008 70 / 0.88)',
+      muted: 'oklch(0.45 0.005 70 / 0.62)', faint: 'oklch(0.45 0.005 70 / 0.34)', rest: 'oklch(0.36 0.006 70 / 0.66)',
+      edge: 'oklch(0.45 0.005 70 / 0.16)', arrow: 'oklch(0.45 0.005 70 / 0.3)', edgeFocus: 'oklch(0.3 0.01 70 / 0.5)',
+      particle: 'oklch(0.3 0.01 70 / 0.8)', pill: 'oklch(1 0 0 / 0.92)', pillLine: 'oklch(0 0 0 / 0.08)',
+      out: 'oklch(0.3 0.01 70 / 0.7)', in: 'oklch(0.3 0.01 70 / 0.7)', dom: 'oklch(0.56 0.15 290 / 0.7)',
+      warn: 'oklch(0.66 0.16 60)', bad: 'oklch(0.56 0.2 25)', shadow: 'rgba(255,255,255,0.95)',
+      focus: { index: 'oklch(0.58 0.14 80)', playbook: 'oklch(0.48 0.18 290)', knowledge: 'oklch(0.5 0.14 170)', raw: 'oklch(0.52 0.04 250)', unresolved: 'oklch(0.54 0.16 35)', tag: 'oklch(0.54 0.16 35)' },
+    },
   };
   const LABEL_FONT = 'Inter, system-ui, -apple-system, sans-serif';
   let W = 1, H = 1, dpr = 1;
@@ -853,11 +868,11 @@ const Graph = (() => {
       index: v('--index'), playbook: v('--playbook'), knowledge: v('--knowledge'), raw: v('--raw'), unresolved: v('--ghost'),
       out: v('--out'), in: v('--in'), dom: v('--dom'), warn: v('--warn'), bad: v('--bad'), tag: v('--tag'),
     };
-    // The canvas always sits on the warm-black ProductOS stage, so its palette is fixed regardless of the UI theme.
-    Object.assign(colors, PALETTE);
+    // ProductOS stage palette: warm black in dark mode, warm paper in light mode.
+    Object.assign(colors, PALETTES[document.documentElement.dataset.theme === 'light' ? 'light' : 'dark']);
     fontUI = getComputedStyle(document.body).fontFamily || 'system-ui';
     widths.clear();
-    for (const n of nodes) n.lw = labelWidth(n, 12, 500);
+    for (const n of nodes) n.lw = labelWidth(n, 11, 400);
     kick();
   }
   function resize() {
@@ -875,13 +890,13 @@ const Graph = (() => {
   /* ---------- data & layout ---------- */
   const labelText = (n, max = 34) => { const t = n.title || n.slug || n.id; return t.length > max ? t.slice(0, max - 1) + '…' : t; };
   const labelFont = (size, weight) => `${weight} ${size}px ${fontUI}`;
-  function labelWidth(n, size, weight) { return textW(labelText(n), labelFont(size, weight)) + 14; }
+  function labelWidth(n, size, weight) { return textW(labelText(n, 24), labelFont(size, weight)) + 10; }
   function params() {
     const N = nodes.length;
     const vw = Math.max(320, W - inset.right), vh = Math.max(240, H - inset.bottom);
     const aspect = clamp(vw / vh, .6, 2.4);
     // Spacing tuned for ProductOS-size dots (≈5px): a spaced constellation, not a sparse field.
-    const L0 = (N <= 4 ? 250 : N <= 10 ? 232 : N <= 24 ? 178 : N <= 60 ? 140 : N <= 160 ? 112 : 92) * .62;
+    const L0 = N <= 4 ? 130 : N <= 10 ? 115 : N <= 60 ? 100 : 95; // ProductOS link distance
     const L = L0 * F.distance;
     const G = (N <= 10 ? .055 : N <= 60 ? .03 : .018) * (F.center / .18);
     const charge = L0 * L0 * (N <= 10 ? .13 : .1) * F.repel;
@@ -923,7 +938,7 @@ const Graph = (() => {
       const st = STYLE[n.kind];
       // ProductOS sizing: a tight range, hubs only slightly larger; hierarchy comes from focus, not blob size.
       n.r = (st.grow ? 4.6 + Math.min(n.deg * 0.45, 3) : 4) * (n.kind === 'index' ? 1.12 : 1);
-      n.lw = labelWidth(n, 12, 500);
+      n.lw = labelWidth(n, 11, 400);
       n.grav = n.id === focusId ? 3.2 : n.kind === 'index' ? 2.2 : n.deg === 0 ? 1.6 : 1;
     }
     for (const e of edges) {
@@ -1073,9 +1088,9 @@ const Graph = (() => {
   /** Position-based collision on each node's box including its label pill, so labels never stack. */
   function collide() {
     const N = nodes.length; if (N < 2) return;
-    const labels = N <= 240;
+    const labels = N <= 600;
     const ns = D.nodeSize;
-    for (const n of nodes) { const r = n.r * ns; n.hw = Math.max(r + 10, labels ? n.lw / 2 + 8 : 0); n.top = r + 10; n.bot = r + (labels ? 34 : 10); }
+    for (const n of nodes) { const r = n.r * ns; n.hw = Math.max(r + 10, labels ? n.lw / 2 + 8 : 0); n.top = r + 10; n.bot = r + (labels ? 24 : 10); }
     eachPair((a, b) => {
       const dx = b.x - a.x, dy = b.y - a.y;
       const ox = a.hw + b.hw - Math.abs(dx); if (ox <= 0) return;
@@ -1260,7 +1275,7 @@ const Graph = (() => {
     let animating = false;
     // project nodes, ease focus dimming (and the time-lapse pop-in)
     for (const n of nodes) {
-      const target = (f ? (n.id === f || fn.has(n.id) ? 1 : .16) : 1) * (n.faded ? .38 : 1);
+      const target = (f ? (n.id === f || fn.has(n.id) ? 1 : .26) : 1) * (n.faded ? .38 : 1);
       if (Math.abs(n.vis - target) > .01) { n.vis += (target - n.vis) * (reduced.matches ? 1 : .24); animating = true; } else { n.vis = target; n.born = false; }
       const sr = Math.max(2.4, n.r * zr) * (n.born ? .45 + .55 * Math.min(1, n.vis) : 1);
       n.s = { x: n.x * k + cam.x, y: n.y * k + cam.y, r: sr };
@@ -1323,7 +1338,7 @@ const Graph = (() => {
     for (const n of nodes) {
       const isF = n.id === f, isSel = n.id === selected, isNb = fn && fn.has(n.id);
       const important = isF || isSel || isNb;
-      if (!important && f && n.vis < .5) continue;
+      if (!important && f && n.vis < .2 && nodes.length > 90) continue; // small graphs keep soft taupe labels on every node (ProductOS)
       const fade = important ? 1 : ramp(n.kind === 'index' || n.deg >= 4 ? kFade * .55 : kFade) * Math.min(1, n.vis * 1.6);
       if (fade < .03) continue;
       const prio = isF ? 1e6 : isSel ? 9e5 : isNb ? 5e5 + n.deg : (n.kind === 'index' ? 1e4 : 0) + n.deg * 10 + (n.kind === 'playbook' ? 5 : 0);
@@ -1375,11 +1390,11 @@ const Graph = (() => {
     const w = textW(text, font) + 8, h = 16, s = n.s;
     const L = { id: n.id, x: 0, y: 0, w, h, prio, force: strong, fade: 1, cands: [[s.x - w / 2, s.y + s.r + 5], [s.x - w / 2, s.y - s.r - 5 - h]] };
     L.paint = () => {
-      ctx.globalAlpha = strong ? 1 : Math.max(n.vis, .18) * L.fade;
+      ctx.globalAlpha = strong ? 1 : Math.max(n.vis, .6) * L.fade;
       ctx.font = font; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      if (strong || isNb) { ctx.shadowColor = 'rgba(0,0,0,0.7)'; ctx.shadowBlur = 4; }
+      if (strong || isNb) { ctx.shadowColor = colors.shadow; ctx.shadowBlur = 4; }
       ctx.fillStyle = strong ? colors.text : isNb || !f ? (n.unresolved ? rgba(colors.unresolved, .75) : colors.text2) : colors.faint;
-      if (!f && !strong) ctx.fillStyle = n.unresolved ? rgba(colors.unresolved, .6) : 'oklch(0.86 0.004 85 / 0.62)';
+      if (!f && !strong) ctx.fillStyle = n.unresolved ? rgba(colors.unresolved, .6) : colors.rest;
       ctx.fillText(text, L.x + w / 2, L.y + h / 2 + .5);
       ctx.shadowBlur = 0;
     };
@@ -1391,7 +1406,7 @@ const Graph = (() => {
     ctx.globalAlpha = n.vis;
     // Glow is reserved for the focused / selected node, in its own lifted hue. At rest the graph is a clean field of dots.
     const lit = n.id === f || n.id === selected;
-    const hi = n.gc ? col : (FOCUS[n.kind] || col);
+    const hi = n.gc ? col : (colors.focus[n.kind] || col);
     if (lit) {
       const outer = r + 14;
       const g = ctx.createRadialGradient(x, y, r, x, y, outer);
@@ -1762,13 +1777,11 @@ function renderLegend() {
   if (GS.s.tags) kinds.push(['tag', 'Tag']);
   const sample = (k) => (k === 'unresolved' ? { unresolved: true, type: 'unresolved', status: 'unresolved' } : { type: k });
   const custom = GS.s.groups.filter((g) => g.q.trim() && !/^type:(index|playbook|knowledge|raw|unresolved|tag)$/i.test(g.q.trim()));
-  const arrowKey = (col, dashed, rev) => `<svg width="26" height="10" viewBox="0 0 26 10" aria-hidden="true">${rev ? '<path d="M1 5l6-3.6v7.2z" fill="' + col + '"/>' : ''}<path d="M${rev ? 6 : 1} 5H${rev ? 25 : 19}" stroke="${col}" stroke-width="1.8" ${dashed ? 'stroke-dasharray="3.5 3"' : ''}/>${!rev && !dashed ? '<path d="M25 5l-6-3.6v7.2z" fill="' + col + '"/>' : ''}${dashed ? '<path d="M13 2l3 3-3 3-3-3z" fill="' + col + '"/>' : ''}</svg>`;
+  const _unusedArrowKey = (col, dashed, rev) => `<svg width="26" height="10" viewBox="0 0 26 10" aria-hidden="true">${rev ? '<path d="M1 5l6-3.6v7.2z" fill="' + col + '"/>' : ''}<path d="M${rev ? 6 : 1} 5H${rev ? 25 : 19}" stroke="${col}" stroke-width="1.8" ${dashed ? 'stroke-dasharray="3.5 3"' : ''}/>${!rev && !dashed ? '<path d="M25 5l-6-3.6v7.2z" fill="' + col + '"/>' : ''}${dashed ? '<path d="M13 2l3 3-3 3-3-3z" fill="' + col + '"/>' : ''}</svg>`;
   $('#legend').innerHTML = '<div class="lg-row">' + kinds.map(([k, label]) => {
     const c = colorVar(GS.colorOf(sample(k)), k);
-    return `<span><span style="color:${esc(c)};display:inline-flex">${nodeIcon(sample(k)).replace('<svg', '<svg width="15" height="15"')}</span>${label}</span>`;
-  }).join('') + custom.slice(0, 4).map((g) => `<span><i class="lg-dot" style="--c:${esc(g.c)}"></i><span class="lg-q">${esc(g.q)}</span></span>`).join('') +
-    '</div><div class="lg-row">' + [['var(--out)', false, false, 'Outgoing'], ['var(--in)', false, true, 'Incoming'], ['var(--dom)', true, false, 'Same domain']]
-    .map((d) => `<span>${arrowKey(d[0], d[1], d[2])}${d[3]}</span>`).join('') + '</div>';
+    return `<span><i class="lg-dot${k === 'unresolved' ? ' ring' : ''}" style="--c:${esc(c)}"></i>${label}</span>`;
+  }).join('') + custom.slice(0, 4).map((g) => `<span><i class="lg-dot" style="--c:${esc(g.c)}"></i><span class="lg-q">${esc(g.q)}</span></span>`).join('') + '</div>';
 }
 
 /* ----- history / breadcrumb trail ----- */
