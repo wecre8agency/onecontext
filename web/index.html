@@ -306,46 +306,159 @@
   @media (max-width: 420px) { .met .big { font-size: 30px; } .mb { grid-template-columns: 112px minmax(0, 1fr) 56px; font-size: 10px; } .f { padding: 0 14px; font-size: 12.5px; } .vh { padding: 16px 14px 12px; } }
 
   /* ---------- 04 graph ---------- */
-  .gr { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 56px; align-items: stretch; }
-  .gr-l { display: flex; flex-direction: column; padding-top: 6px; }
-  .gr-l .sub { font-size: 16px; line-height: 1.5; margin-top: 18px; }
-  .chip { margin-top: 28px; align-self: flex-start; display: inline-flex; align-items: stretch; padding: 0; border: 1px solid var(--line-strong); background: var(--surface-2); font-family: var(--font-mono); font-size: 14px; color: var(--ink); cursor: pointer; transition: border-color .15s, transform .12s var(--ease-out); -webkit-tap-highlight-color: transparent; }
+  .gr-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 32px; flex-wrap: wrap; }
+  .gr-head-l { max-width: 600px; }
+  .gr-head-r { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+  .chip { display: inline-flex; align-items: stretch; padding: 0; border: 1px solid var(--line-strong); background: var(--surface-2); font-family: var(--font-mono); font-size: 13.5px; color: var(--ink); cursor: pointer; transition: border-color .15s, transform .12s var(--ease-out); -webkit-tap-highlight-color: transparent; }
   .chip:hover { border-color: rgba(255, 255, 255, 0.34); }
   .chip:active { transform: scale(0.98); }
-  .chip .cmd { padding: 12px 16px; }
+  .chip .cmd { padding: 11px 15px; }
   .chip .p { color: var(--faint); margin-right: 10px; }
   .chip .cs { display: flex; align-items: center; padding: 0 12px; border-left: 1px solid var(--line-strong); font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); min-width: 72px; justify-content: center; }
   .chip.done { border-color: var(--calm-line); }
   .chip.done .cs { color: var(--calm); background: var(--calm-soft); }
-  .serve { margin-top: 14px; font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
-  .serve b { display: inline-block; width: 6px; height: 6px; background: var(--calm); margin-right: 9px; vertical-align: 1px; }
-  .legend { margin-top: auto; padding-top: 48px; display: grid; grid-template-columns: auto auto; justify-content: start; gap: 12px 32px; font-family: var(--font-mono); font-size: 11px; letter-spacing: .1em; color: var(--muted); text-transform: uppercase; }
-  .legend span { display: flex; align-items: center; gap: 10px; }
-  .legend i { display: inline-block; width: 8px; height: 8px; }
-  .win { position: relative; border: 1px solid rgba(255, 255, 255, 0.13); background: #060607; min-width: 0; }
-  .wh { height: 36px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0 16px; font-family: var(--font-mono); font-size: 11px; color: var(--muted); letter-spacing: .06em; background: #08080a; white-space: nowrap; }
-  .wh .l { display: flex; gap: 10px; align-items: center; color: var(--ink-soft); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  .wh .l .logo { width: 13px; height: 13px; }
-  .gwrap { position: relative; }
-  #graphSvg { display: block; width: 100%; height: auto; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
-  #graphSvg .node { cursor: pointer; outline: none; }
-  #graphSvg .node:focus-visible .ring { stroke: var(--calm); stroke-opacity: 1; }
-  #graphSvg .dust { transform-box: view-box; animation: orbit var(--dur, 220s) linear infinite; }
-  @keyframes orbit { to { transform: rotate(360deg); } }
-  .insp { position: absolute; right: 16px; top: 16px; width: 224px; border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(8, 8, 10, 0.94); padding: 14px 16px; z-index: 3; }
-  .insp .k { font-family: var(--font-mono); font-size: 9.5px; letter-spacing: .16em; color: var(--faint); text-transform: uppercase; display: flex; justify-content: space-between; }
-  .insp .t { font-family: var(--font-mono); font-size: 13px; color: var(--calm); margin-top: 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .insp dl { margin: 12px 0 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 7px 12px; font-family: var(--font-mono); font-size: 10.5px; }
-  .insp dt { color: var(--faint); }
-  .insp dd { margin: 0; color: var(--ink-soft); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .gfoot { display: flex; justify-content: space-between; gap: 12px; padding: 10px 16px; border-top: 1px solid rgba(255, 255, 255, 0.08); font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .06em; color: var(--faint); }
-  @media (max-width: 959px) {
-    .gr { grid-template-columns: minmax(0, 1fr); gap: 40px; }
-    .legend { padding-top: 28px; }
+  .serve { font-family: var(--font-mono); font-size: 11px; letter-spacing: .08em; color: var(--faint); text-transform: uppercase; }
+  .serve b { display: inline-block; width: 6px; height: 6px; background: var(--calm); margin-right: 8px; vertical-align: 1px; }
+
+  .win { margin-top: 36px; position: relative; border: 1px solid rgba(255, 255, 255, 0.14); background: #060607; min-width: 0; }
+  .wh {
+    min-height: 44px; border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+    padding: 6px 14px; font-family: var(--font-mono); font-size: 11px; color: var(--muted);
+    letter-spacing: .04em; background: #09090b;
   }
-  @media (max-width: 619px) {
-    .insp { position: static; width: auto; border: 0; border-top: 1px solid rgba(255, 255, 255, 0.08); background: #08080a; }
-    .wh .r { display: none; }
+  .wh-l { display: flex; align-items: center; gap: 12px; min-width: 0; flex-wrap: wrap; }
+  .wh-brand { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); padding-right: 12px; border-right: 1px solid var(--line); }
+  .wh-brand .logo { width: 14px; height: 14px; }
+  .vtabs { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; }
+  .vtab {
+    appearance: none; border: 1px solid transparent; background: transparent; color: var(--muted);
+    font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .06em; padding: 4px 8px;
+    cursor: pointer; transition: color .15s, border-color .15s, background .15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .vtab:hover { color: var(--ink); }
+  .vtab[aria-pressed="true"] { color: var(--ink); border-color: var(--line-strong); background: #101013; }
+  .wh-r { display: flex; align-items: center; gap: 10px; }
+  .gstats { font-size: 10.5px; color: var(--faint); letter-spacing: .06em; white-space: nowrap; }
+  .meter-btn {
+    appearance: none; display: inline-flex; align-items: center; gap: 7px;
+    border: 1px solid var(--calm-line); background: var(--calm-soft); color: var(--calm);
+    font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .06em; padding: 4px 10px;
+    cursor: pointer; white-space: nowrap; transition: background .15s, border-color .15s, color .15s;
+  }
+  .meter-btn i { width: 5px; height: 5px; background: var(--calm); display: inline-block; }
+  .meter-btn[aria-pressed="false"] { border-color: var(--line-strong); background: transparent; color: var(--ink-soft); }
+  .meter-btn[aria-pressed="false"]:hover { border-color: rgba(255, 255, 255, 0.34); color: var(--ink); }
+
+  .gwrap { position: relative; height: 580px; background: #060607; overflow: hidden; }
+  #graphCanvas { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+  #graphCanvas.drag { cursor: grabbing; }
+  #graphCanvas.over { cursor: pointer; }
+
+  .gpanel {
+    position: absolute; right: 14px; top: 14px; width: 278px;
+    border: 1px solid rgba(255, 255, 255, 0.13); background: rgba(9, 9, 11, 0.94);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    z-index: 3; font-family: var(--font-mono);
+  }
+  .gp-tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--line); }
+  .gp-tab {
+    appearance: none; border: 0; border-right: 1px solid var(--line); background: transparent;
+    padding: 9px 10px; font-family: var(--font-mono); font-size: 9.5px; letter-spacing: .14em;
+    text-transform: uppercase; color: var(--faint); cursor: pointer; transition: color .15s, background .15s;
+  }
+  .gp-tab:last-child { border-right: 0; }
+  .gp-tab:hover { color: var(--ink-soft); }
+  .gp-tab[aria-selected="true"] { color: var(--calm); background: rgba(126, 168, 149, 0.06); }
+  .gp-body { padding: 14px 15px; }
+  .gp-body[hidden] { display: none; }
+
+  /* Token Meter inside preview panel */
+  .tm-big { display: flex; align-items: baseline; gap: 8px; }
+  .tm-big strong { font-family: var(--font-sans); font-size: 32px; font-weight: 300; letter-spacing: -0.04em; color: var(--calm); line-height: 1; font-variant-numeric: tabular-nums; }
+  .tm-big span { font-size: 10.5px; color: var(--muted); }
+  .tm-sub { margin-top: 6px; font-size: 10px; line-height: 1.45; color: var(--faint); }
+  .tm-bars { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+  .tm-bar-r { display: flex; justify-content: space-between; font-size: 10px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+  .tm-bar-r span:first-child { color: var(--muted); }
+  .tm-track { height: 4px; background: rgba(255, 255, 255, 0.06); margin-top: 4px; position: relative; }
+  .tm-fill { position: absolute; left: 0; top: 0; bottom: 0; }
+  .tm-ledger { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 7px; font-size: 10.5px; font-variant-numeric: tabular-nums; }
+  .tm-lr { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); }
+  .tm-lr b { font-weight: 400; color: var(--ink-soft); }
+  .tm-lr.net { padding-top: 6px; border-top: 1px solid var(--line); color: var(--ink); }
+  .tm-lr.net b { color: var(--calm); }
+  .tm-chart { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .tm-hist { display: grid; grid-template-columns: repeat(14, 1fr); gap: 3px; height: 34px; align-items: end; }
+  .tm-hist span { display: block; background: rgba(126, 168, 149, 0.62); }
+  .tm-hist span.hi { background: var(--calm); }
+  .tm-hcap { margin-top: 6px; display: flex; justify-content: space-between; font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
+  .tm-note { margin-top: 10px; font-size: 9.5px; line-height: 1.45; color: var(--faint); }
+
+  /* Selected Node Inspector inside preview panel */
+  .insp-meta { display: flex; justify-content: space-between; font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--faint); }
+  .insp-title { margin-top: 7px; font-size: 13.5px; color: var(--calm); line-height: 1.3; word-break: break-word; }
+  .insp-scope { margin-top: 4px; font-size: 10.5px; color: var(--muted); }
+  .insp-dl { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--line); display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; font-size: 10px; }
+  .insp-dl dt { color: var(--faint); }
+  .insp-dl dd { margin: 0; color: var(--ink-soft); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .insp-sec { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .insp-sh { font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--faint); display: flex; justify-content: space-between; margin-bottom: 6px; }
+  .insp-links { display: flex; flex-direction: column; gap: 3px; max-height: 112px; overflow-y: auto; }
+  .insp-lnk {
+    appearance: none; border: 0; background: transparent; padding: 3px 0; width: 100%;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: left;
+    font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-soft); cursor: pointer;
+    transition: color .12s;
+  }
+  .insp-lnk:hover { color: var(--calm); }
+  .insp-lnk span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .insp-lnk span:last-child { font-size: 9.5px; color: var(--faint); flex-shrink: 0; }
+
+  .gctrls {
+    position: absolute; right: 14px; bottom: 14px; z-index: 3;
+    display: flex; flex-direction: column; border: 1px solid var(--line-strong); background: rgba(9, 9, 11, 0.92);
+  }
+  .gctrl {
+    appearance: none; border: 0; border-bottom: 1px solid var(--line); background: transparent;
+    width: 30px; height: 30px; display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-mono); font-size: 13px; color: var(--muted); cursor: pointer;
+    transition: color .15s, background .15s;
+  }
+  .gctrl:last-child { border-bottom: 0; }
+  .gctrl:hover { color: var(--ink); background: rgba(255, 255, 255, 0.04); }
+
+  .glegend {
+    position: absolute; left: 14px; bottom: 14px; z-index: 3; pointer-events: none;
+    display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px;
+    padding: 6px 11px; border: 1px solid var(--line); background: rgba(9, 9, 11, 0.88);
+    font-family: var(--font-mono); font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted);
+  }
+  .glegend span { display: inline-flex; align-items: center; gap: 7px; }
+  .glegend i { display: inline-block; width: 7px; height: 7px; flex-shrink: 0; }
+  .glegend i.pb { border: 1px solid #b8bac2; background: #060607; box-shadow: inset 0 0 0 1.5px #060607, inset 0 0 0 2.5px #b8bac2; }
+  .glegend i.rw { border: 1px solid #787b84; background: #060607; }
+  .glegend i.sel { background: var(--calm); outline: 1px solid rgba(126, 168, 149, 0.55); outline-offset: 2px; }
+
+  .gfoot { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 14px; border-top: 1px solid rgba(255, 255, 255, 0.08); font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .06em; color: var(--faint); background: #08080a; }
+  @media (max-width: 900px) {
+    .gr-head { align-items: flex-start; }
+    .gr-head-r { align-items: flex-start; }
+    .gwrap { height: 500px; }
+  }
+  @media (max-width: 780px) {
+    .gwrap { height: auto; }
+    #graphCanvas { height: 400px; }
+    .gpanel { position: static; width: auto; border: 0; border-top: 1px solid rgba(255, 255, 255, 0.08); background: #09090b; }
+    .gctrls { bottom: auto; top: 12px; right: 12px; }
+    .glegend { position: static; border: 0; border-top: 1px solid var(--line); background: #08080a; padding: 9px 14px; }
+    .gstats { display: none; }
+    .wh { padding: 8px 12px; gap: 8px; }
+    .wh-l { width: 100%; justify-content: space-between; flex-wrap: nowrap; }
+    .vtabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; }
+    .vtabs::-webkit-scrollbar { display: none; }
+    .vtab { white-space: nowrap; flex-shrink: 0; }
     .gfoot span:last-child { display: none; }
   }
 
@@ -678,31 +791,102 @@
 
   <!-- 04 graph -->
   <section class="sec" id="graph" aria-labelledby="gr-h">
-    <div class="wrap gr">
-      <div class="gr-l">
-        <div class="kicker"><i>04</i>Living knowledge graph</div>
-        <h2 id="gr-h">Your memory,<br>mapped live.</h2>
-        <p class="sub">See every rule, decision and playbook your agents saved, and how they connect. It never leaves your machine.</p>
-        <button class="chip" type="button" data-copy="graph" aria-label="Copy command: onecontext graph"><span class="cmd"><span class="p" aria-hidden="true">$</span>onecontext graph</span><span class="cs">Copy</span></button>
-        <div class="serve"><b></b>serving on 127.0.0.1 only</div>
-        <div class="legend" aria-label="Legend">
-          <span><i style="background:#ececef"></i>Index</span>
-          <span><i style="background:#9a9da5"></i>Page</span>
-          <span><i style="border:1px solid #9a9da5"></i>Evidence</span>
-          <span><i style="background:#7ea895"></i>Active</span>
+    <div class="wrap">
+      <div class="gr-head">
+        <div class="gr-head-l">
+          <div class="kicker"><i>04</i>Living knowledge graph</div>
+          <h2 id="gr-h">Your memory, mapped live.</h2>
+          <p class="sub">Every project vault, rule, playbook and trace connected on your machine. Drag any node, hover connections, or filter by vault.</p>
+        </div>
+        <div class="gr-head-r">
+          <button class="chip" type="button" data-copy="graph" aria-label="Copy command: onecontext graph"><span class="cmd"><span class="p" aria-hidden="true">$</span>onecontext graph</span><span class="cs">Copy</span></button>
+          <div class="serve"><b></b>127.0.0.1 &middot; Local only</div>
         </div>
       </div>
-      <div class="win">
-        <div class="wh"><span class="l"><span class="logo"><svg viewBox="0 0 100 100" fill="none" aria-hidden="true"><path d="M 82 10 L 64 10 C 47 10, 38 15, 36 24 C 34 29, 28 31, 19 31 Q 16 31 16 34 L 16 42.5 Q 16 45.5 19 45.5 L 36 45.5 L 36 74 L 19 74 Q 16 74 16 77 L 16 87 Q 16 90 19 90 L 82 90 Q 85 90 85 87 L 85 77 Q 85 74 82 74 L 65 74 C 57 74, 53 69, 53 60 L 53 40 C 53 31, 57 26, 65 26 L 82 26 Q 85 26 85 23 L 85 13 Q 85 10 82 10 Z" fill="currentColor"/></svg></span>onecontext graph &middot; .onecontext/wiki/</span><span class="r">127.0.0.1 &middot; local only</span></div>
-        <div class="gwrap">
-          <svg id="graphSvg" role="group" aria-label="Local knowledge graph. Select a node to inspect it."></svg>
-          <div class="insp" id="insp" aria-live="polite">
-            <div class="k"><span>Selected</span><span id="inspKind">decision</span></div>
-            <div class="t" id="inspT">decision-log.md</div>
-            <dl id="inspDl"></dl>
+
+      <div class="win" id="graphStage">
+        <div class="wh">
+          <div class="wh-l">
+            <span class="wh-brand"><span class="logo"><svg viewBox="0 0 100 100" fill="none" aria-hidden="true"><path d="M 82 10 L 64 10 C 47 10, 38 15, 36 24 C 34 29, 28 31, 19 31 Q 16 31 16 34 L 16 42.5 Q 16 45.5 19 45.5 L 36 45.5 L 36 74 L 19 74 Q 16 74 16 77 L 16 87 Q 16 90 19 90 L 82 90 Q 85 90 85 87 L 85 77 Q 85 74 82 74 L 65 74 C 57 74, 53 69, 53 60 L 53 40 C 53 31, 57 26, 65 26 L 82 26 Q 85 26 85 23 L 85 13 Q 85 10 82 10 Z" fill="currentColor"/></svg></span>onecontext</span>
+            <div class="vtabs" role="group" aria-label="Filter by vault">
+              <button class="vtab" type="button" data-vault="all" aria-pressed="true">All vaults</button>
+              <button class="vtab" type="button" data-vault="onecontext" aria-pressed="false">onecontext</button>
+              <button class="vtab" type="button" data-vault="personal" aria-pressed="false">Personal</button>
+              <button class="vtab" type="button" data-vault="wecre8" aria-pressed="false">wecre8</button>
+              <button class="vtab" type="button" data-vault="atlas" aria-pressed="false">atlas</button>
+              <button class="vtab" type="button" data-vault="infra" aria-pressed="false">infra</button>
+            </div>
+          </div>
+          <div class="wh-r">
+            <span class="gstats" id="gStats">34 nodes &middot; 54 links</span>
+            <button class="meter-btn" id="gMeterBtn" type="button" aria-pressed="true"><i aria-hidden="true"></i><span>157k saved</span></button>
           </div>
         </div>
-        <div class="gfoot"><span>Hover, tap or tab to a node</span><span>Example vault</span></div>
+
+        <div class="gwrap">
+          <canvas id="graphCanvas" aria-label="Interactive multi-vault knowledge graph. Drag nodes, hover to trace links, or click to inspect."></canvas>
+
+          <aside class="gpanel" id="gPanel" aria-live="polite">
+            <div class="gp-tabs" role="tablist">
+              <button class="gp-tab" type="button" role="tab" id="gpt-meter" aria-selected="true" data-panel="meter">Token meter</button>
+              <button class="gp-tab" type="button" role="tab" id="gpt-insp" aria-selected="false" data-panel="insp">Inspector</button>
+            </div>
+
+            <div class="gp-body" id="gpMeter">
+              <div class="tm-big"><strong>157k</strong><span>tokens net saved</span></div>
+              <div class="tm-sub">94.3% fewer tokens on tool outputs OneContext handled</div>
+              <div class="tm-bars">
+                <div>
+                  <div class="tm-bar-r"><span>Without OneContext</span><span>166,450</span></div>
+                  <div class="tm-track"><div class="tm-fill" style="width:100%;background:#565963"></div></div>
+                </div>
+                <div>
+                  <div class="tm-bar-r"><span>With OneContext</span><span>9,559</span></div>
+                  <div class="tm-track"><div class="tm-fill" style="width:6%;background:var(--calm)"></div></div>
+                </div>
+              </div>
+              <div class="tm-ledger">
+                <div class="tm-lr"><span>Trimmed by firewall</span><b>-157,292</b></div>
+                <div class="tm-lr"><span>Added as recall</span><b>+417</b></div>
+                <div class="tm-lr net"><span>Net saved</span><b>-156,875</b></div>
+              </div>
+              <div class="tm-chart">
+                <div class="tm-hist" aria-hidden="true">
+                  <span style="height:26%"></span><span style="height:44%"></span><span style="height:38%"></span><span style="height:64%"></span><span style="height:52%"></span><span style="height:46%"></span><span style="height:34%"></span><span style="height:58%"></span><span style="height:72%"></span><span style="height:48%"></span><span style="height:62%"></span><span style="height:42%"></span><span style="height:78%"></span><span class="hi" style="height:100%"></span>
+                </div>
+                <div class="tm-hcap"><span>14 days ago</span><span>Today</span></div>
+              </div>
+              <div class="tm-note">Sample local session &middot; click any node to inspect links</div>
+            </div>
+
+            <div class="gp-body" id="gpInsp" hidden>
+              <div class="insp-meta"><span id="inspVault">onecontext</span><span id="inspKind">knowledge</span></div>
+              <div class="insp-title" id="inspT">Decision log</div>
+              <div class="insp-scope" id="inspPath">.onecontext/wiki/knowledge/decision-log.md</div>
+              <dl class="insp-dl" id="inspDl"></dl>
+              <div class="insp-sec">
+                <div class="insp-sh"><span>Connections</span><span id="inspCount">0</span></div>
+                <div class="insp-links" id="inspLinks"></div>
+              </div>
+            </div>
+          </aside>
+
+          <div class="gctrls" aria-label="Graph zoom controls">
+            <button class="gctrl" type="button" id="gFit" title="Fit graph" aria-label="Fit graph to view">&square;</button>
+            <button class="gctrl" type="button" id="gZoomIn" title="Zoom in" aria-label="Zoom in">+</button>
+            <button class="gctrl" type="button" id="gZoomOut" title="Zoom out" aria-label="Zoom out">&minus;</button>
+          </div>
+
+          <div class="glegend" aria-label="Node legend">
+            <span><i style="background:#ececef"></i>Vault hub</span>
+            <span><i class="pb"></i>Playbook</span>
+            <span><i style="background:#8e919a"></i>Knowledge</span>
+            <span><i class="rw"></i>Raw context</span>
+            <span><i class="sel"></i>Selected</span>
+          </div>
+        </div>
+
+        <div class="gfoot"><span>Drag nodes &middot; hover to trace links &middot; click to inspect</span><span>Illustrative multi-vault workspace &middot; 127.0.0.1</span></div>
       </div>
     </div>
   </section>
@@ -918,7 +1102,7 @@
     if (!ctx) return;
     const heroStage = document.getElementById('heroStage');
     const dotStage = document.getElementById('dotStage');
-    const graphSvg = document.getElementById('graphSvg');
+    const graphStage = document.getElementById('graphStage');
 
     let W = window.innerWidth || 1440;
     let H = window.innerHeight || 900;
@@ -973,7 +1157,7 @@
         const r = el.getBoundingClientRect();
         return cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom;
       };
-      return check(heroStage) || check(dotStage) || check(graphSvg);
+      return check(heroStage) || check(dotStage) || check(graphStage);
     }
 
     function dotPos(d, scrollY) {
@@ -2448,151 +2632,650 @@
     });
   })();
 
-  /* ---- 04 living knowledge graph ---- */
+  /* ---- 04 living multi-vault knowledge graph (Obsidian Ledger canvas) ---- */
   (function initGraph() {
-    const svg = document.getElementById('graphSvg');
-    const wrap = svg.parentElement;
+    const cv = document.getElementById('graphCanvas');
+    const stage = document.getElementById('graphStage');
+    if (!cv || !stage) return;
+    const ctx = cv.getContext('2d');
+    if (!ctx) return;
+
+    const statsEl = document.getElementById('gStats');
+    const meterBtn = document.getElementById('gMeterBtn');
+    const tabMeter = document.getElementById('gpt-meter');
+    const tabInsp = document.getElementById('gpt-insp');
+    const bodyMeter = document.getElementById('gpMeter');
+    const bodyInsp = document.getElementById('gpInsp');
+    const inspVault = document.getElementById('inspVault');
     const inspKind = document.getElementById('inspKind');
     const inspT = document.getElementById('inspT');
+    const inspPath = document.getElementById('inspPath');
     const inspDl = document.getElementById('inspDl');
-    const NODES = {
-      idx: { l: 'index.md', type: 'index', c: '#ececef' },
-      arc: { l: 'architecture-overview.md', type: 'page', c: '#9a9da5' },
-      run: { l: 'dev-runbook.md', type: 'playbook', c: '#9a9da5' },
-      dec: { l: 'decision-log.md', type: 'decision', c: '#9a9da5' },
-      snap: { l: 'project-snapshot.md', type: 'page', c: '#9a9da5' },
-      rot: { l: 'rotate auth tokens', type: 'decision entry', c: '#6a6d75' },
-      evd: { l: 'raw/traces/event-4060.json', type: 'evidence', c: 'hollow' }
-    };
-    const EDGES = [
-      ['idx', 'arc', 'indexes'], ['idx', 'run', 'indexes'], ['idx', 'dec', 'indexes'], ['idx', 'snap', 'indexes'],
-      ['run', 'arc', 'follows'], ['rot', 'dec', 'records in'], ['dec', 'evd', 'evidence on disk']
-    ];
-    const LAYOUTS = {
-      wide: {
-        w: 784, h: 574, fs: 11.5, fi: 13, el: 10, dust: 44, dmin: 44, dmax: 150,
-        p: { idx: [240, 248, 14, 'b'], arc: [430, 150, 10, 'a'], run: [506, 392, 10, 'b'], dec: [206, 444, 11, 'b'], snap: [104, 112, 9, 'a'], rot: [78, 318, 7, 'a'], evd: [486, 506, 8, 'b'] }
-      },
-      compact: {
-        w: 380, h: 500, fs: 11, fi: 12, el: 9.5, dust: 26, dmin: 26, dmax: 92,
-        flip: ['rot-dec'], p: { idx: [150, 200, 12, 'b'], arc: [276, 104, 9, 'a'], run: [296, 300, 9, 'b'], dec: [132, 372, 10, 'b'], snap: [84, 60, 8, 'a'], rot: [72, 296, 6, 'a'], evd: [250, 458, 7, 'b'] }
-      }
-    };
-    let layoutKey = '', pinned = 'dec', shown = '';
-    const refs = { nodes: {}, edges: [] };
-    const el = (n, a, p) => { const e = document.createElementNS(SVGNS, n); for (const k in a) e.setAttribute(k, a[k]); (p || svg).appendChild(e); return e; };
-    let seed = 77;
-    const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    const inspCount = document.getElementById('inspCount');
+    const inspLinks = document.getElementById('inspLinks');
+    const vtabs = Array.from(document.querySelectorAll('.vtab[data-vault]'));
 
-    function build(key) {
-      layoutKey = key;
-      const L = LAYOUTS[key];
-      seed = 77;
-      svg.replaceChildren();
-      refs.nodes = {}; refs.edges = [];
-      svg.setAttribute('viewBox', '0 0 ' + L.w + ' ' + L.h);
-      const defs = el('defs', {});
-      const mk = (id, c) => { const m = el('marker', { id, viewBox: '0 0 8 8', refX: 8, refY: 4, markerWidth: 7, markerHeight: 7, orient: 'auto' }, defs); el('path', { d: 'M0 0L8 4L0 8Z', fill: c }, m); };
-      mk('gm-w', '#9a9da5'); mk('gm-s', '#7ea895');
-      const P = (k) => L.p[k];
-      // fine memory dust radiating around each node, slowly orbiting
-      ['idx', 'arc', 'run', 'dec', 'snap'].forEach((k, ni) => {
-        const [nx, ny] = P(k);
-        const g = el('g', { class: 'dust', style: 'transform-origin:' + nx + 'px ' + ny + 'px;--dur:' + (180 + ni * 47) + 's;animation-direction:' + (ni % 2 ? 'reverse' : 'normal') });
-        for (let i = 0; i < L.dust; i++) {
-          const a = rnd() * Math.PI * 2, d = L.dmin + Math.pow(rnd(), 0.8) * (L.dmax - L.dmin);
-          const x = nx + Math.cos(a) * d, y = ny + Math.sin(a) * d * 0.82;
-          el('line', { x1: nx, y1: ny, x2: x.toFixed(1), y2: y.toFixed(1), stroke: 'rgba(255,255,255,' + (0.022 + rnd() * 0.028).toFixed(3) + ')', 'stroke-width': 1 }, g);
-          const sz = 1.2 + rnd() * 1.8;
-          el('rect', { x: (x - sz / 2).toFixed(1), y: (y - sz / 2).toFixed(1), width: sz.toFixed(2), height: sz.toFixed(2), fill: 'rgba(236,236,239,' + (0.16 + rnd() * 0.38).toFixed(2) + ')' }, g);
-        }
-      });
-      const eg = el('g', {});
-      const lg = el('g', {});
-      EDGES.forEach(([a, b, lab]) => {
-        const [ax, ay, as] = P(a), [bx, by, bs] = P(b);
-        const dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;
-        const x1 = ax + ux * (as + 4), y1 = ay + uy * (as + 4), x2 = bx - ux * (bs + 6), y2 = by - uy * (bs + 6);
-        const line = el('line', { x1: x1.toFixed(1), y1: y1.toFixed(1), x2: x2.toFixed(1), y2: y2.toFixed(1), stroke: 'rgba(200,202,208,.5)', 'stroke-width': 1, 'stroke-dasharray': lab === 'evidence on disk' ? '3 3' : 'none', 'marker-end': 'url(#gm-w)' }, eg);
-        const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
-        let ox = -uy, oy = ux;
-        if (oy > 0.001 || (Math.abs(oy) < 0.2 && ox < 0)) { ox = -ox; oy = -oy; }
-        if (L.flip && L.flip.indexOf(a + '-' + b) >= 0) { ox = -ox; oy = -oy; }
-        const anchor = Math.abs(ox) > 0.55 ? (ox > 0 ? 'start' : 'end') : 'middle';
-        const lx = mx + ox * 8, ly = my + oy * 8 + (anchor === 'middle' ? 0 : 3.5);
-        const t = el('text', { x: lx.toFixed(1), y: ly.toFixed(1), 'text-anchor': anchor, 'font-family': 'Geist Mono, ui-monospace, monospace', 'font-size': L.el, 'letter-spacing': '.06em', fill: '#82858e', 'paint-order': 'stroke', stroke: '#060607', 'stroke-width': 5 }, lg);
-        t.textContent = lab;
-        refs.edges.push({ a, b, line, t });
-      });
-      const ng = el('g', {});
-      Object.keys(NODES).forEach((k) => {
-        const n = NODES[k];
-        const [x, y, s, side] = P(k);
-        const g = el('g', { class: 'node', tabindex: '0', role: 'button', 'aria-label': n.l + ', ' + n.type, 'data-k': k }, ng);
-        el('rect', { x: x - 22, y: y - 22, width: 44, height: 44, fill: 'transparent' }, g);
-        const ring = el('rect', { class: 'ring', x: x - s - 7 + 0.5, y: y - s - 7 + 0.5, width: (s + 7) * 2 - 1, height: (s + 7) * 2 - 1, fill: 'none', stroke: '#7ea895', 'stroke-opacity': 0 }, g);
-        const body = n.c === 'hollow'
-          ? el('rect', { x: x - s + 0.5, y: y - s + 0.5, width: s * 2 - 1, height: s * 2 - 1, fill: '#060607', stroke: '#9a9da5' }, g)
-          : el('rect', { x: x - s, y: y - s, width: s * 2, height: s * 2, fill: n.c }, g);
-        const ty = side === 'b' ? y + s + 20 : y - s - 12;
-        const label = el('text', { x, y: ty, 'text-anchor': 'middle', 'font-family': 'Geist Mono, ui-monospace, monospace', 'font-size': k === 'idx' ? L.fi : L.fs, fill: k === 'idx' ? '#ececef' : '#b6b8bf', 'paint-order': 'stroke', stroke: '#060607', 'stroke-width': 5 }, g);
-        label.textContent = n.l;
-        refs.nodes[k] = { g, ring, body, label, s, side, y };
-        g.addEventListener('pointerenter', () => show(k));
-        g.addEventListener('pointerleave', () => show(pinned));
-        g.addEventListener('click', () => { pinned = k; show(k, true); });
-        g.addEventListener('focus', () => show(k));
-        g.addEventListener('blur', () => show(pinned));
-        g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pinned = k; show(k, true); } });
-      });
-      shown = '';
-      show(pinned, true);
+    // 5 real-world project vault constellations (34 nodes, 54 directed links)
+    const RAW_NODES = [
+      // Cluster 1: onecontext (upper-left)
+      { id: 'oc-hub',   label: 'onecontext',            vault: 'onecontext', type: 'hub',       path: '.onecontext/wiki/index.md',                x: -290, y: -56 },
+      { id: 'oc-arch',  label: 'Architecture overview', vault: 'onecontext', type: 'knowledge', path: '.onecontext/wiki/knowledge/arch.md',        x: -272, y: -190 },
+      { id: 'oc-fw',    label: 'Token firewall',        vault: 'onecontext', type: 'knowledge', path: '.onecontext/wiki/knowledge/firewall.md',    x: -386, y: -136 },
+      { id: 'oc-hooks', label: 'Hook pipeline',         vault: 'onecontext', type: 'playbook',  path: '.onecontext/wiki/playbooks/hooks.md',       x: -398, y: -44 },
+      { id: 'oc-ui',    label: 'Local graph UI',        vault: 'onecontext', type: 'knowledge', path: '.onecontext/wiki/knowledge/graph-ui.md',    x: -186, y: -118 },
+      { id: 'oc-plug',  label: 'Plugin manifest',       vault: 'onecontext', type: 'knowledge', path: '.onecontext/wiki/knowledge/plugin.md',      x: -206, y: -16 },
+      { id: 'oc-rel',   label: 'Release npm runbook',   vault: 'onecontext', type: 'playbook',  path: '.onecontext/wiki/playbooks/release.md',     x: -362, y: 36 },
+      { id: 'oc-dec',   label: 'Decision log',          vault: 'onecontext', type: 'knowledge', path: '.onecontext/wiki/knowledge/decisions.md',   x: -242, y: 52 },
+      { id: 'oc-raw',   label: 'raw/test-4060.json',    vault: 'onecontext', type: 'raw',       path: '.onecontext/raw/traces/test-4060.json',     x: -140, y: 42 },
+
+      // Cluster 2: Personal (upper-center)
+      { id: 'per-hub',  label: 'Personal',              vault: 'personal',   type: 'hub',       path: '~/.onecontext/wiki/index.md',               x: 12,   y: -116 },
+      { id: 'per-nav',  label: 'Browser rules',         vault: 'personal',   type: 'playbook',  path: '~/.onecontext/wiki/playbooks/browser.md',   x: 44,   y: -216 },
+      { id: 'per-sec',  label: 'Secret redaction',      vault: 'personal',   type: 'playbook',  path: '~/.onecontext/wiki/playbooks/secrets.md',   x: -76,  y: -180 },
+      { id: 'per-rev',  label: 'Code review checks',    vault: 'personal',   type: 'playbook',  path: '~/.onecontext/wiki/playbooks/review.md',    x: 112,  y: -158 },
+      { id: 'per-stk',  label: 'Preferred stack',       vault: 'personal',   type: 'knowledge', path: '~/.onecontext/wiki/knowledge/stack.md',     x: 78,   y: -66 },
+      { id: 'per-auth', label: 'Rotate auth tokens',    vault: 'personal',   type: 'knowledge', path: '~/.onecontext/wiki/knowledge/auth.md',      x: -88,  y: -76 },
+      { id: 'per-ship', label: 'Ship checklist',        vault: 'personal',   type: 'playbook',  path: '~/.onecontext/wiki/playbooks/ship.md',      x: -44,  y: -8 },
+      { id: 'per-log',  label: 'Session decisions',     vault: 'personal',   type: 'knowledge', path: '~/.onecontext/wiki/knowledge/sessions.md',  x: 42,   y: 8 },
+
+      // Cluster 3: wecre8 (middle-right)
+      { id: 'wc-hub',   label: 'wecre8',                vault: 'wecre8',     type: 'hub',       path: 'wecre8/.onecontext/wiki/index.md',          x: 266,  y: 26 },
+      { id: 'wc-snap',  label: 'Project snapshot',      vault: 'wecre8',     type: 'knowledge', path: 'wecre8/.onecontext/wiki/snapshot.md',       x: 204,  y: -52 },
+      { id: 'wc-arch',  label: 'API overview',          vault: 'wecre8',     type: 'knowledge', path: 'wecre8/.onecontext/wiki/api-overview.md',   x: 298,  y: -86 },
+      { id: 'wc-bill',  label: 'Billing schema',        vault: 'wecre8',     type: 'knowledge', path: 'wecre8/.onecontext/wiki/billing.md',        x: 372,  y: -20 },
+      { id: 'wc-run',   label: 'Dev runbook',           vault: 'wecre8',     type: 'playbook',  path: 'wecre8/.onecontext/wiki/dev-runbook.md',    x: 356,  y: 88 },
+      { id: 'wc-pg',    label: 'Postgres sync',         vault: 'wecre8',     type: 'knowledge', path: 'wecre8/.onecontext/wiki/postgres.md',       x: 244,  y: 122 },
+      { id: 'wc-raw',   label: 'raw/ci-812.log',        vault: 'wecre8',     type: 'raw',       path: 'wecre8/.onecontext/raw/ci-812.log',         x: 156,  y: 78 },
+
+      // Cluster 4: atlas (lower-left)
+      { id: 'at-hub',   label: 'atlas',                 vault: 'atlas',      type: 'hub',       path: 'atlas/.onecontext/wiki/index.md',           x: -290, y: 162 },
+      { id: 'at-run',   label: 'Dev runbook',           vault: 'atlas',      type: 'playbook',  path: 'atlas/.onecontext/wiki/dev-runbook.md',     x: -368, y: 118 },
+      { id: 'at-dec',   label: 'Decision log',          vault: 'atlas',      type: 'knowledge', path: 'atlas/.onecontext/wiki/decision-log.md',    x: -372, y: 206 },
+      { id: 'at-arch',  label: 'Architecture overview', vault: 'atlas',      type: 'knowledge', path: 'atlas/.onecontext/wiki/architecture.md',    x: -228, y: 218 },
+      { id: 'at-cache', label: 'Caching layer',         vault: 'atlas',      type: 'knowledge', path: 'atlas/.onecontext/wiki/caching.md',         x: -202, y: 126 },
+
+      // Cluster 5: infra (lower-center)
+      { id: 'in-hub',   label: 'infra',                 vault: 'infra',      type: 'hub',       path: 'infra/.onecontext/wiki/index.md',           x: -14,  y: 166 },
+      { id: 'in-dep',   label: 'Deploy runbook',        vault: 'infra',      type: 'playbook',  path: 'infra/.onecontext/wiki/deploy.md',          x: -90,  y: 118 },
+      { id: 'in-rb',    label: 'Rollback steps',        vault: 'infra',      type: 'playbook',  path: 'infra/.onecontext/wiki/rollback.md',        x: 72,   y: 124 },
+      { id: 'in-dns',   label: 'DNS & TLS notes',       vault: 'infra',      type: 'knowledge', path: 'infra/.onecontext/wiki/dns-tls.md',         x: 68,   y: 214 },
+      { id: 'in-env',   label: 'Secrets vault',         vault: 'infra',      type: 'knowledge', path: 'infra/.onecontext/wiki/secrets-vault.md',   x: -92,  y: 214 }
+    ];
+
+    const RAW_EDGES = [
+      // onecontext
+      ['oc-hub', 'oc-arch', 'indexes'], ['oc-hub', 'oc-fw', 'indexes'], ['oc-hub', 'oc-hooks', 'indexes'],
+      ['oc-hub', 'oc-ui', 'indexes'], ['oc-hub', 'oc-plug', 'indexes'], ['oc-hub', 'oc-rel', 'indexes'],
+      ['oc-hub', 'oc-dec', 'indexes'], ['oc-hooks', 'oc-fw', 'uses'], ['oc-ui', 'oc-arch', 'references'],
+      ['oc-fw', 'oc-arch', 'references'], ['oc-rel', 'oc-plug', 'uses'], ['oc-rel', 'oc-dec', 'references'],
+      ['oc-dec', 'oc-raw', 'evidence'], ['oc-ui', 'oc-plug', 'uses'],
+      // personal
+      ['per-hub', 'per-nav', 'indexes'], ['per-hub', 'per-sec', 'indexes'], ['per-hub', 'per-rev', 'indexes'],
+      ['per-hub', 'per-stk', 'indexes'], ['per-hub', 'per-auth', 'indexes'], ['per-hub', 'per-ship', 'indexes'],
+      ['per-hub', 'per-log', 'indexes'], ['per-ship', 'per-sec', 'uses'], ['per-ship', 'per-rev', 'uses'],
+      ['per-nav', 'per-sec', 'calls'], ['per-log', 'per-auth', 'references'], ['per-rev', 'per-stk', 'references'],
+      // wecre8
+      ['wc-hub', 'wc-snap', 'indexes'], ['wc-hub', 'wc-arch', 'indexes'], ['wc-hub', 'wc-bill', 'indexes'],
+      ['wc-hub', 'wc-run', 'indexes'], ['wc-hub', 'wc-pg', 'indexes'], ['wc-run', 'wc-pg', 'uses'],
+      ['wc-arch', 'wc-bill', 'references'], ['wc-bill', 'wc-snap', 'references'], ['wc-run', 'wc-arch', 'uses'],
+      ['wc-pg', 'wc-raw', 'evidence'], ['wc-snap', 'wc-raw', 'evidence'],
+      // atlas
+      ['at-hub', 'at-run', 'indexes'], ['at-hub', 'at-dec', 'indexes'], ['at-hub', 'at-arch', 'indexes'],
+      ['at-hub', 'at-cache', 'indexes'], ['at-run', 'at-dec', 'uses'], ['at-cache', 'at-arch', 'references'],
+      ['at-dec', 'at-arch', 'references'], ['at-run', 'at-cache', 'uses'],
+      // infra
+      ['in-hub', 'in-dep', 'indexes'], ['in-hub', 'in-rb', 'indexes'], ['in-hub', 'in-dns', 'indexes'],
+      ['in-hub', 'in-env', 'indexes'], ['in-dep', 'in-env', 'uses'], ['in-dep', 'in-rb', 'calls'],
+      ['in-rb', 'in-dns', 'references'], ['in-env', 'in-dns', 'references'],
+      // cross-vault link
+      ['per-auth', 'oc-dec', 'references']
+    ];
+
+    // Seeded PRNG for deterministic hub micro-dust rays (zero flicker)
+    function hashStr(str) {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+      return h >>> 0;
+    }
+    function makeDust(id, count, minR, maxR) {
+      let s = hashStr(id) || 1;
+      const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+      const out = [];
+      for (let i = 0; i < count; i++) {
+        const a = rnd() * Math.PI * 2;
+        const d = minR + Math.pow(rnd(), 0.82) * (maxR - minR);
+        out.push({ dx: Math.cos(a) * d, dy: Math.sin(a) * d * 0.88, sz: 1.0 + rnd() * 1.2, alpha: 0.12 + rnd() * 0.24, ray: 0.025 + rnd() * 0.03 });
+      }
+      return out;
     }
 
-    function show(k, force) {
-      if (k === shown && !force) return;
-      shown = k;
-      Object.keys(refs.nodes).forEach((key) => {
-        const r = refs.nodes[key], n = NODES[key], on = key === k;
-        r.ring.setAttribute('stroke-opacity', on ? 0.6 : 0);
-        if (n.c === 'hollow') r.body.setAttribute('stroke', on ? '#7ea895' : '#9a9da5');
-        else r.body.setAttribute('fill', on ? '#7ea895' : n.c);
-        r.label.setAttribute('fill', on ? '#7ea895' : (key === 'idx' ? '#ececef' : '#b6b8bf'));
-        r.label.setAttribute('y', r.side === 'b' ? r.y + r.s + (on ? 27 : 20) : r.y - r.s - (on ? 17 : 12));
-      });
-      refs.edges.forEach((e) => {
-        const on = e.a === k || e.b === k;
-        e.line.setAttribute('stroke', on ? '#7ea895' : 'rgba(200,202,208,.5)');
-        e.line.setAttribute('marker-end', on ? 'url(#gm-s)' : 'url(#gm-w)');
-        e.t.setAttribute('fill', on ? '#7ea895' : '#82858e');
-      });
-      const n = NODES[k];
-      const from = EDGES.filter((e) => e[1] === k).map((e) => NODES[e[0]].l);
-      const to = EDGES.filter((e) => e[0] === k).map((e) => NODES[e[1]].l);
-      inspKind.textContent = n.type;
-      inspT.textContent = n.l;
+    const nodes = RAW_NODES.map((n, i) => ({
+      ...n,
+      hx: n.x, hy: n.y,
+      vx: 0, vy: 0,
+      phase: i * 0.73,
+      r: n.type === 'hub' ? 7 : (n.type === 'playbook' ? 5.5 : 4.8),
+      dust: n.type === 'hub' ? makeDust(n.id, 22, 24, 96) : (n.type === 'playbook' ? makeDust(n.id, 7, 16, 46) : null)
+    }));
+    const byId = new Map(nodes.map((n) => [n.id, n]));
+    const edges = RAW_EDGES.map(([a, b, label]) => ({ a: byId.get(a), b: byId.get(b), label })).filter((e) => e.a && e.b);
+
+    let W = 1140, H = 580;
+    let camX = 0, camY = 0, camZ = 1;
+    let targetX = 0, targetY = 0, targetZ = 1;
+    let activeVault = 'all';
+    let hovered = null;
+    let selected = null;
+    let dragged = null;
+    let panning = false, panStart = null, pointerDownPos = null, movedDuringDrag = false;
+    let panelMode = 'meter';
+    let rafId = 0, visible = true, elapsed = 0, lastTs = 0;
+
+    function setPanel(mode) {
+      panelMode = mode;
+      const isMeter = mode === 'meter';
+      bodyMeter.hidden = !isMeter;
+      bodyInsp.hidden = isMeter;
+      tabMeter.setAttribute('aria-selected', String(isMeter));
+      tabInsp.setAttribute('aria-selected', String(!isMeter));
+      meterBtn.setAttribute('aria-pressed', String(isMeter));
+    }
+
+    function updateInspector(node) {
+      if (!node) return;
+      inspVault.textContent = node.vault;
+      inspKind.textContent = node.type;
+      inspT.textContent = node.label;
+      inspPath.textContent = node.path;
+
+      const inc = edges.filter((e) => e.b === node);
+      const out = edges.filter((e) => e.a === node);
       const rows = [
-        ['linked from', from.length ? (from.length > 1 ? from.length + ' pages' : from[0]) : 'vault root'],
-        ['links to', to.length ? (to.length > 1 ? to.length + ' pages' : to[0]) : 'none'],
-        ['stored', k === 'evd' ? 'raw trace on disk' : 'Markdown on disk'],
+        ['incoming', String(inc.length)],
+        ['outgoing', String(out.length)],
+        ['stored', node.type === 'raw' ? 'raw trace on disk' : 'Markdown on disk'],
         ['secrets', 'redacted']
       ];
       inspDl.replaceChildren();
-      rows.forEach(([a, b]) => {
-        const dt = document.createElement('dt'); dt.textContent = a;
-        const dd = document.createElement('dd'); dd.textContent = b; dd.title = b;
+      rows.forEach(([k, v]) => {
+        const dt = document.createElement('dt'); dt.textContent = k;
+        const dd = document.createElement('dd'); dd.textContent = v;
         inspDl.append(dt, dd);
+      });
+
+      const rels = [
+        ...inc.map((e) => ({ target: e.a, tag: '← ' + e.label })),
+        ...out.map((e) => ({ target: e.b, tag: '→ ' + e.label }))
+      ];
+      inspCount.textContent = String(rels.length);
+      inspLinks.replaceChildren();
+      rels.forEach(({ target, tag }) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'insp-lnk';
+        const s1 = document.createElement('span'); s1.textContent = target.label;
+        const s2 = document.createElement('span'); s2.textContent = tag;
+        btn.append(s1, s2);
+        btn.addEventListener('click', () => {
+          selected = target;
+          updateInspector(target);
+          setPanel('insp');
+          focusPoint(target.x, target.y, Math.max(targetZ, 1.18));
+        });
+        inspLinks.appendChild(btn);
       });
     }
 
-    function pick() {
-      const w = wrap.getBoundingClientRect().width;
-      const key = w < 620 ? 'compact' : 'wide';
-      if (key !== layoutKey) build(key);
+    function visibleNodes() {
+      return activeVault === 'all' ? nodes : nodes.filter((n) => n.vault === activeVault);
+    }
+    function visibleEdges() {
+      if (activeVault === 'all') return edges;
+      return edges.filter((e) => e.a.vault === activeVault && e.b.vault === activeVault);
+    }
+
+    function computeFit(vaultKey, immediate) {
+      const list = vaultKey === 'all' ? nodes : nodes.filter((n) => n.vault === vaultKey);
+      if (!list.length) return;
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (let i = 0; i < list.length; i++) {
+        minX = Math.min(minX, list[i].hx);
+        maxX = Math.max(maxX, list[i].hx);
+        minY = Math.min(minY, list[i].hy);
+        maxY = Math.max(maxY, list[i].hy);
+      }
+      const padX = W > 780 ? 116 : 86;
+      const padY = W > 780 ? 104 : 74;
+      const bw = Math.max(180, (maxX - minX) + padX * 2);
+      const bh = Math.max(160, (maxY - minY) + padY * 2);
+      const panelReserve = W > 780 ? 304 : 0;
+      const availW = Math.max(260, W - panelReserve);
+      const availH = Math.max(240, H - (W > 780 ? 52 : 24));
+      const z = Math.max(0.38, Math.min(1.42, Math.min(availW / bw, availH / bh)));
+      const midX = (minX + maxX) * 0.5;
+      const midY = (minY + maxY) * 0.5;
+      const screenCenterX = availW * 0.5;
+      const screenCenterY = (H - (W > 780 ? 44 : 10)) * 0.5;
+      targetZ = z;
+      targetX = screenCenterX - midX * z;
+      targetY = screenCenterY - midY * z;
+      if (immediate) { camX = targetX; camY = targetY; camZ = targetZ; }
+    }
+
+    function focusPoint(wx, wy, z) {
+      const panelReserve = W > 780 ? 296 : 0;
+      const availW = Math.max(260, W - panelReserve);
+      targetZ = Math.max(0.6, Math.min(1.85, z));
+      targetX = availW * 0.5 - wx * targetZ;
+      targetY = H * 0.5 - wy * targetZ;
+    }
+
+    function worldToScreen(wx, wy) { return { x: wx * camZ + camX, y: wy * camZ + camY }; }
+    function screenToWorld(sx, sy) { return { x: (sx - camX) / camZ, y: (sy - camY) / camZ }; }
+
+    function hitNode(sx, sy) {
+      const w = screenToWorld(sx, sy);
+      const list = visibleNodes();
+      let best = null, bestD = 22 / camZ;
+      for (let i = 0; i < list.length; i++) {
+        const n = list[i];
+        const d = Math.hypot(n.x - w.x, n.y - w.y);
+        if (d < bestD) { bestD = d; best = n; }
+      }
+      return best;
+    }
+
+    function stepPhysics(dt) {
+      // Soft home-tether + elastic edge springs so dragging pulls neighbors organically
+      for (let i = 0; i < nodes.length; i++) {
+        const n = nodes[i];
+        if (n === dragged) continue;
+        const bx = n.hx + (reduceMotion ? 0 : Math.sin(elapsed * 0.55 + n.phase) * 2.2);
+        const by = n.hy + (reduceMotion ? 0 : Math.cos(elapsed * 0.48 + n.phase * 1.2) * 2.0);
+        n.vx += (bx - n.x) * 3.8 * dt;
+        n.vy += (by - n.y) * 3.8 * dt;
+      }
+      if (dragged) {
+        for (let i = 0; i < edges.length; i++) {
+          const e = edges[i];
+          if (e.a === dragged || e.b === dragged) {
+            const other = e.a === dragged ? e.b : e.a;
+            const rest = Math.hypot(e.a.hx - e.b.hx, e.a.hy - e.b.hy) || 85;
+            const dx = dragged.x - other.x, dy = dragged.y - other.y;
+            const d = Math.hypot(dx, dy) || 1;
+            const pull = (d - rest) * 4.5 * dt;
+            other.vx += (dx / d) * pull;
+            other.vy += (dy / d) * pull;
+          }
+        }
+      }
+      for (let i = 0; i < nodes.length; i++) {
+        const n = nodes[i];
+        if (n === dragged) continue;
+        n.vx *= Math.exp(-5.5 * dt);
+        n.vy *= Math.exp(-5.5 * dt);
+        n.x += n.vx * dt * 60 * 0.16;
+        n.y += n.vy * dt * 60 * 0.16;
+      }
+
+      // Smooth camera interpolation
+      const k = 1 - Math.exp(-9 * dt);
+      camX += (targetX - camX) * k;
+      camY += (targetY - camY) * k;
+      camZ += (targetZ - camZ) * k;
+    }
+
+    function drawArrow(x1, y1, x2, y2, color, dashed) {
+      const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy);
+      if (len < 12) return;
+      const ux = dx / len, uy = dy / len;
+      ctx.save();
+      ctx.beginPath();
+      if (dashed) ctx.setLineDash([3, 3]);
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.setLineDash([]);
+      const ah = 5.5, aw = 2.7;
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - ux * ah - uy * aw, y2 - uy * ah + ux * aw);
+      ctx.lineTo(x2 - ux * ah + uy * aw, y2 - uy * ah - ux * aw);
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function render(dt) {
+      elapsed += dt;
+      if (dt > 0) stepPhysics(dt);
+
+      const curDpr = Math.min(2, window.devicePixelRatio || 1);
+      ctx.setTransform(curDpr, 0, 0, curDpr, 0, 0);
+      ctx.fillStyle = '#060607';
+      ctx.fillRect(0, 0, W, H);
+
+      const vNodes = visibleNodes();
+      const vEdges = visibleEdges();
+      const focus = hovered || selected;
+      const connected = new Set();
+      if (focus) {
+        connected.add(focus.id);
+        for (let i = 0; i < vEdges.length; i++) {
+          if (vEdges[i].a === focus) connected.add(vEdges[i].b.id);
+          else if (vEdges[i].b === focus) connected.add(vEdges[i].a.id);
+        }
+      }
+
+      // 1. Subtle hub & playbook micro-dust rays (matches Obsidian Ledger local app)
+      for (let i = 0; i < vNodes.length; i++) {
+        const n = vNodes[i];
+        if (!n.dust) continue;
+        const dim = focus && !connected.has(n.id) ? 0.22 : 1;
+        const p = worldToScreen(n.x, n.y);
+        for (let j = 0; j < n.dust.length; j++) {
+          const d = n.dust[j];
+          const px = p.x + d.dx * camZ;
+          const py = p.y + d.dy * camZ;
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(px, py);
+          ctx.strokeStyle = `rgba(255,255,255,${(d.ray * dim).toFixed(3)})`;
+          ctx.lineWidth = 0.7;
+          ctx.stroke();
+          ctx.fillStyle = `rgba(230,232,238,${(d.alpha * dim).toFixed(3)})`;
+          ctx.fillRect(px - d.sz * 0.5, py - d.sz * 0.5, d.sz, d.sz);
+        }
+      }
+
+      // 2. Directed edges + arrowheads
+      for (let i = 0; i < vEdges.length; i++) {
+        const e = vEdges[i];
+        const isHit = focus && (e.a === focus || e.b === focus);
+        const dim = focus && !isHit;
+        const pa = worldToScreen(e.a.x, e.a.y);
+        const pb = worldToScreen(e.b.x, e.b.y);
+        const dx = pb.x - pa.x, dy = pb.y - pa.y, len = Math.hypot(dx, dy);
+        if (len < 16) continue;
+        const ux = dx / len, uy = dy / len;
+        const padA = (e.a.r + 4) * camZ;
+        const padB = (e.b.r + 6) * camZ;
+        const x1 = pa.x + ux * padA, y1 = pa.y + uy * padA;
+        const x2 = pb.x - ux * padB, y2 = pb.y - uy * padB;
+        const col = isHit
+          ? 'rgba(126, 168, 149, 0.88)'
+          : (dim ? 'rgba(180, 184, 194, 0.09)' : 'rgba(204, 208, 218, 0.25)');
+        drawArrow(x1, y1, x2, y2, col, e.label === 'evidence');
+
+        // Subtle animated pulse dot gliding along active edge
+        if (isHit && !reduceMotion) {
+          const t = (elapsed * 0.55 + i * 0.19) % 1;
+          const qx = x1 + (x2 - x1) * t;
+          const qy = y1 + (y2 - y1) * t;
+          ctx.fillStyle = '#7ea895';
+          ctx.fillRect(qx - 1.5, qy - 1.5, 3, 3);
+        }
+      }
+
+      // 3. Monospace edge labels with background knockout (only on active edges or uncrowded long edges)
+      ctx.font = '400 8px "Geist Mono", ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (let i = 0; i < vEdges.length; i++) {
+        const e = vEdges[i];
+        const isHit = focus && (e.a === focus || e.b === focus);
+        const pa = worldToScreen(e.a.x, e.a.y);
+        const pb = worldToScreen(e.b.x, e.b.y);
+        const edgeLen = Math.hypot(pb.x - pa.x, pb.y - pa.y);
+        const showQuiet = !focus && camZ >= 0.78 && edgeLen > 86 && (e.label !== 'indexes' || i % 3 === 0);
+        if (!isHit && !showQuiet) continue;
+        const mx = (pa.x + pb.x) * 0.5;
+        const my = (pa.y + pb.y) * 0.5;
+        const tw = ctx.measureText(e.label).width + 6;
+        ctx.fillStyle = 'rgba(6, 6, 7, 0.88)';
+        ctx.fillRect(mx - tw * 0.5, my - 5, tw, 10);
+        ctx.fillStyle = isHit ? '#7ea895' : 'rgba(120, 124, 134, 0.68)';
+        ctx.fillText(e.label, mx, my);
+      }
+
+      // 4. Square Obsidian Ledger nodes
+      for (let i = 0; i < vNodes.length; i++) {
+        const n = vNodes[i];
+        const p = worldToScreen(n.x, n.y);
+        const isFocus = focus === n;
+        const isNbr = focus && connected.has(n.id);
+        const dim = focus && !isNbr;
+        const s = n.r * Math.max(0.82, Math.min(1.25, camZ));
+
+        ctx.save();
+        if (dim) ctx.globalAlpha = 0.24;
+
+        if (isFocus) {
+          ctx.strokeStyle = 'rgba(126, 168, 149, 0.80)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(Math.round(p.x - s - 4) + 0.5, Math.round(p.y - s - 4) + 0.5, Math.round((s + 4) * 2), Math.round((s + 4) * 2));
+        }
+
+        if (n.type === 'raw') {
+          ctx.fillStyle = '#060607';
+          ctx.strokeStyle = isFocus ? '#7ea895' : (isNbr ? '#ececef' : '#787b84');
+          ctx.lineWidth = 1.2;
+          ctx.fillRect(p.x - s, p.y - s, s * 2, s * 2);
+          ctx.strokeRect(p.x - s + 0.5, p.y - s + 0.5, s * 2 - 1, s * 2 - 1);
+        } else if (n.type === 'playbook') {
+          const stroke = isFocus ? '#7ea895' : (isNbr ? '#ececef' : '#b8bac2');
+          ctx.fillStyle = '#060607';
+          ctx.fillRect(p.x - s, p.y - s, s * 2, s * 2);
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = 1.1;
+          ctx.strokeRect(p.x - s + 0.5, p.y - s + 0.5, s * 2 - 1, s * 2 - 1);
+          const inner = Math.max(2, s * 0.48);
+          ctx.fillStyle = stroke;
+          ctx.fillRect(p.x - inner, p.y - inner, inner * 2, inner * 2);
+        } else {
+          ctx.fillStyle = isFocus ? '#7ea895' : (n.type === 'hub' ? '#ececef' : (isNbr ? '#d2d4dc' : '#8e919a'));
+          ctx.fillRect(p.x - s, p.y - s, s * 2, s * 2);
+        }
+        ctx.restore();
+      }
+
+      // 5. Crisp monospace node labels with dark mask
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      for (let i = 0; i < vNodes.length; i++) {
+        const n = vNodes[i];
+        const p = worldToScreen(n.x, n.y);
+        const isFocus = focus === n;
+        const isNbr = focus && connected.has(n.id);
+        const dim = focus && !isNbr;
+        const s = n.r * Math.max(0.82, Math.min(1.25, camZ));
+        const showLabel = isFocus || isNbr || n.type === 'hub' || camZ >= 0.72;
+        if (!showLabel) continue;
+
+        ctx.font = (n.type === 'hub' ? '500 10.5px' : '400 9.5px') + ' "Geist Mono", ui-monospace, monospace';
+        const ly = p.y + s + (isFocus ? 8 : 5);
+        const tw = ctx.measureText(n.label).width + 6;
+        ctx.save();
+        if (dim) ctx.globalAlpha = 0.20;
+        ctx.fillStyle = 'rgba(6, 6, 7, 0.78)';
+        ctx.fillRect(p.x - tw * 0.5, ly - 1, tw, 13);
+        ctx.fillStyle = isFocus ? '#7ea895' : (n.type === 'hub' || isNbr ? '#ececef' : '#a8abb4');
+        ctx.fillText(n.label, p.x, ly);
+        ctx.restore();
+      }
+    }
+
+    function updateStats() {
+      const vn = visibleNodes().length;
+      const ve = visibleEdges().length;
+      statsEl.textContent = vn + ' nodes \u00B7 ' + ve + ' links';
+    }
+
+    function resize() {
+      const r = cv.getBoundingClientRect();
+      W = Math.max(300, Math.round(r.width));
+      H = Math.max(320, Math.round(r.height || 580));
+      const curDpr = Math.min(2, window.devicePixelRatio || 1);
+      cv.width = Math.round(W * curDpr);
+      cv.height = Math.round(H * curDpr);
+      computeFit(activeVault, true);
+      render(0);
+    }
+
+    function loop(ts) {
+      rafId = 0;
+      if (!visible || document.hidden) return;
+      const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+      lastTs = ts;
+      render(dt);
+      if (!reduceMotion) rafId = requestAnimationFrame(loop);
+    }
+    function start() {
+      lastTs = 0;
+      if (reduceMotion) { render(0); return; }
+      if (visible && !document.hidden && !rafId) rafId = requestAnimationFrame(loop);
+    }
+    function stop() { if (rafId) { cancelAnimationFrame(rafId); rafId = 0; } }
+
+    // Pointer interactions (hover, drag node, pan canvas, click inspect; scroll stays native)
+    cv.addEventListener('pointerdown', (e) => {
+      const r = cv.getBoundingClientRect();
+      const sx = e.clientX - r.left, sy = e.clientY - r.top;
+      pointerDownPos = { x: sx, y: sy };
+      movedDuringDrag = false;
+      const hit = hitNode(sx, sy);
+      if (hit) {
+        dragged = hit;
+        cv.classList.add('drag');
+        cv.setPointerCapture(e.pointerId);
+      } else {
+        panning = true;
+        panStart = { x: sx, y: sy, tx: targetX, ty: targetY };
+        cv.classList.add('drag');
+        cv.setPointerCapture(e.pointerId);
+      }
+    });
+
+    cv.addEventListener('pointermove', (e) => {
+      const r = cv.getBoundingClientRect();
+      const sx = e.clientX - r.left, sy = e.clientY - r.top;
+      if (pointerDownPos && Math.hypot(sx - pointerDownPos.x, sy - pointerDownPos.y) > 4) movedDuringDrag = true;
+      if (dragged) {
+        const w = screenToWorld(sx, sy);
+        dragged.x = w.x; dragged.y = w.y;
+        dragged.hx = w.x; dragged.hy = w.y;
+        dragged.vx = 0; dragged.vy = 0;
+        if (reduceMotion) render(0);
+        return;
+      }
+      if (panning && panStart) {
+        targetX = panStart.tx + (sx - panStart.x);
+        targetY = panStart.ty + (sy - panStart.y);
+        camX = targetX; camY = targetY;
+        if (reduceMotion) render(0);
+        return;
+      }
+      const hit = hitNode(sx, sy);
+      if (hit !== hovered) {
+        hovered = hit;
+        cv.classList.toggle('over', !!hit);
+        if (hit && panelMode === 'insp') updateInspector(hit);
+        if (reduceMotion) render(0);
+      }
+    });
+
+    function endDrag(e) {
+      if (dragged && !movedDuringDrag) {
+        selected = dragged;
+        updateInspector(selected);
+        setPanel('insp');
+      } else if (panning && !movedDuringDrag) {
+        selected = null;
+        if (reduceMotion) render(0);
+      }
+      dragged = null; panning = false; panStart = null; pointerDownPos = null;
+      cv.classList.remove('drag');
+      if (e && cv.hasPointerCapture && cv.hasPointerCapture(e.pointerId)) cv.releasePointerCapture(e.pointerId);
+    }
+    cv.addEventListener('pointerup', endDrag);
+    cv.addEventListener('pointercancel', endDrag);
+    cv.addEventListener('pointerleave', () => {
+      if (!dragged && !panning) { hovered = null; cv.classList.remove('over'); if (reduceMotion) render(0); }
+    });
+
+    // Vault filter pills
+    vtabs.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeVault = btn.dataset.vault;
+        vtabs.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+        if (selected && activeVault !== 'all' && selected.vault !== activeVault) selected = null;
+        updateStats();
+        computeFit(activeVault, reduceMotion);
+        if (reduceMotion) render(0);
+      });
+    });
+
+    // Panel tab & Token Meter toggle
+    tabMeter.addEventListener('click', () => setPanel('meter'));
+    tabInsp.addEventListener('click', () => {
+      if (!selected) selected = byId.get('oc-dec') || nodes[0];
+      updateInspector(selected);
+      setPanel('insp');
+    });
+    meterBtn.addEventListener('click', () => {
+      if (panelMode === 'meter') {
+        if (!selected) selected = byId.get('oc-dec') || nodes[0];
+        updateInspector(selected);
+        setPanel('insp');
+      } else {
+        setPanel('meter');
+      }
+    });
+
+    // Zoom / Fit controls
+    document.getElementById('gFit').addEventListener('click', () => {
+      selected = null;
+      computeFit(activeVault, reduceMotion);
+      if (reduceMotion) render(0);
+    });
+    document.getElementById('gZoomIn').addEventListener('click', () => {
+      const panelReserve = W > 780 ? 296 : 0;
+      const cx = (W - panelReserve) * 0.5, cy = H * 0.5;
+      const nz = Math.min(1.9, targetZ * 1.24);
+      const scale = nz / targetZ;
+      targetX = cx - (cx - targetX) * scale;
+      targetY = cy - (cy - targetY) * scale;
+      targetZ = nz;
+      if (reduceMotion) { camX = targetX; camY = targetY; camZ = targetZ; render(0); }
+    });
+    document.getElementById('gZoomOut').addEventListener('click', () => {
+      const panelReserve = W > 780 ? 296 : 0;
+      const cx = (W - panelReserve) * 0.5, cy = H * 0.5;
+      const nz = Math.max(0.55, targetZ / 1.24);
+      const scale = nz / targetZ;
+      targetX = cx - (cx - targetX) * scale;
+      targetY = cy - (cy - targetY) * scale;
+      targetZ = nz;
+      if (reduceMotion) { camX = targetX; camY = targetY; camZ = targetZ; render(0); }
+    });
+
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver((entries) => {
+        visible = entries[0] ? entries[0].isIntersecting : true;
+        visible ? start() : stop();
+      }, { threshold: 0.02 }).observe(stage);
     }
     let rt = 0;
-    window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(pick, 120); });
-    pick();
+    window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(resize, 120); });
+    document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
+
+    updateInspector(byId.get('oc-dec') || nodes[0]);
+    updateStats();
+    resize();
+    start();
   })();
 
   /* ---- footer: monumental interactive particle ONECONTEXT ---- */
