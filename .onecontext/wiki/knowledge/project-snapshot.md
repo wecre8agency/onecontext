@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-15T15:29:26.912Z"
+updated_at: "2026-12-15T15:34:09.014Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,7 +35,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `6076047a27`
+- **Branch:** `main` at `257c7c3288`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
 - **Package:** `@wecre8agency/onecontext` v0.4.12 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=22.5.0
@@ -79,6 +79,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- 257c7c3 2026-12-15 Update project memory snapshot
 - 6076047 2026-12-15 Update project memory snapshot
 - 7c07991 2026-12-15 Release 0.4.12
 - e9b3680 2026-12-15 Update project memory snapshot
@@ -90,6 +91,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - 21bf6eb 2026-12-15 Update project memory snapshot
 - e2acb6c 2026-12-15 Release 0.4.11
 - a32320c 2026-12-15 Update project memory snapshot
-- 27a721a 2026-12-15 Replace badge icons with Obsidian-style line icons
 
-<!-- onecontext:repo-head 6076047a2794e5987226ab93f9196a863bc8fb48 -->
+<!-- onecontext:repo-head 257c7c3288f97d026001cea3e3d9590320613c7d -->
