@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>OneContext — Local memory so your AI stops burning tokens.</title>
+<title>OneContext: local memory so your AI stops burning tokens.</title>
 <meta name="description" content="A local memory layer for Claude Code, Codex, Cursor, and OpenCode. Remember project context, filter noisy tool logs, and explore your local knowledge graph on 127.0.0.1." />
 <link rel="canonical" href="https://onecontext.wecre8agency.com/" />
 <link rel="icon" type="image/svg+xml" href="favicon.svg" />
@@ -12,11 +12,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://onecontext.wecre8agency.com/" />
-<meta property="og:title" content="OneContext — Local memory so your AI stops burning tokens." />
+<meta property="og:title" content="OneContext: local memory so your AI stops burning tokens." />
 <meta property="og:description" content="Persistent local memory, noisy log filtering, reusable playbooks, and an interactive local knowledge graph for Claude Code, Codex, Cursor, and OpenCode." />
 <meta property="og:image" content="https://onecontext.wecre8agency.com/hero-quiet.jpg" />
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="OneContext — Local Memory for AI Agents" />
+<meta name="twitter:title" content="OneContext: Local Memory for AI Agents" />
 <meta name="twitter:description" content="Install once. Keep project memory locally, filter giant logs off your context window, and inspect your knowledge graph on 127.0.0.1." />
 <style>
   :root {
@@ -1013,7 +1013,7 @@
     color: var(--ink);
   }
   .tier-list li::before {
-    content: "—";
+    content: "·";
     color: var(--faint);
     font-family: var(--font-mono);
     flex-shrink: 0;
@@ -1205,7 +1205,7 @@
         <span class="soft">your AI stops burning tokens.</span>
       </h1>
       <p class="hero-sub">
-        A local memory layer for Claude Code, Codex, Cursor, and OpenCode — keeping giant logs off your context window and project knowledge ready on the first shot.
+        A local memory layer for Claude Code, Codex, Cursor, and OpenCode. It keeps giant logs off your context window and project knowledge ready on the first shot.
       </p>
       <div class="hero-actions">
         <button class="cmd-btn" type="button" id="heroCopyBtn" data-copy-install aria-label="Copy install command">
@@ -1361,7 +1361,7 @@
   <section class="section" id="graph">
     <div class="wrap">
       <div class="section-head">
-        <h2>See what your AI pulls — and what stays on disk.</h2>
+        <h2>See what your AI pulls, and what stays on disk.</h2>
         <p>Pick a task below or click any memory bubble. OneContext links your rules, workflows, and logs locally so your AI only reads what it needs.</p>
       </div>
 
@@ -1457,7 +1457,7 @@
     </div>
     <div class="wrap-narrow">
       <p class="metrics-note">
-        Real total savings depend on how log-heavy your workflow is. Works across Claude Code, Codex, Cursor, and OpenCode — run <code>onecontext graph</code> anytime to inspect your vault.
+        Real total savings depend on how log-heavy your workflow is. Works across Claude Code, Codex, Cursor, and OpenCode. Run <code>onecontext graph</code> anytime to inspect your vault.
       </p>
     </div>
   </section>
@@ -1787,19 +1787,19 @@
     const HUBS = [
       { id: 'index', title: 'Project Memory', type: 'index', status: 'Loaded in 0.4 ms', fx: 0.50, fy: 0.23, r: 19, rings: [32, 48],
         body: 'A compact local map of your project rules, past decisions, and workflows. Every new AI chat reads this first instead of scanning your whole repo.',
-        payoff: '<strong>~76% less re-reading</strong> — new chats start oriented without scanning 12 project files.' },
+        payoff: '<strong>~76% less re-reading</strong>: new chats start oriented without scanning 12 project files.' },
       { id: 'deploy', title: 'Deploy Steps', type: 'playbook', status: 'Sent to AI', fx: 0.24, fy: 0.49, r: 15, rings: [26, 39],
         body: 'Your exact release routine saved once: run tests, check secrets, publish, and verify health. One short prompt runs all 4 steps.',
-        payoff: '<strong>Teach once, run in 1 line</strong> — no re-explaining your checklist in every chat.' },
+        payoff: '<strong>Teach once, run in 1 line</strong>: no re-explaining your checklist in every chat.' },
       { id: 'rules', title: 'Project Rules', type: 'memory', status: 'Sent to AI', fx: 0.77, fy: 0.46, r: 15, rings: [26, 38],
         body: 'Your standing preferences: never leak API keys or OTPs, keep changes minimal, and match your repo conventions automatically.',
-        payoff: '<strong>Shared across tools</strong> — Claude Code, Codex, Cursor, and OpenCode all follow the same rules.' },
+        payoff: '<strong>Shared across tools</strong>: Claude Code, Codex, Cursor, and OpenCode all follow the same rules.' },
       { id: 'fixes', title: 'Past Fix Notes', type: 'memory', status: 'Sent to AI', fx: 0.36, fy: 0.75, r: 15, rings: [25],
-        body: 'Remembers why tests broke before and how you solved them — so your AI skips dead ends and fixes issues on the first try.',
-        payoff: '<strong>Fewer retries</strong> — past bugs and decisions carry into every new session.' },
+        body: 'Remembers why tests broke before and how you solved them, so your AI skips dead ends and fixes issues on the first try.',
+        payoff: '<strong>Fewer retries</strong>: past bugs and decisions carry into every new session.' },
       { id: 'rawlog', title: '45 KB Test Log', type: 'disk', status: 'Stayed on disk', fx: 0.72, fy: 0.75, r: 13, rings: [22],
-        body: 'Giant raw terminal output stays safely on your laptop. Only the 516-byte failure summary goes to the AI — full log is 1 click away if needed.',
-        payoff: '<strong>45 KB kept off your bill</strong> — only the failure line reached the model.' }
+        body: 'Giant raw terminal output stays safely on your laptop. Only the 516-byte failure summary goes to the AI. The full log is 1 click away if needed.',
+        payoff: '<strong>45 KB kept off your bill</strong>: only the failure line reached the model.' }
     ];
 
     const HUB_EDGES = [
@@ -1940,7 +1940,7 @@
           const dx = s.x - wPtr.x, dy = s.y - wPtr.y;
           const d = Math.hypot(dx, dy);
           if (d > 1 && d < 165) {
-            // Smooth magnetic ripple — stars part gently right under cursor and tighten around the aura ring
+            // Smooth magnetic ripple: stars part gently right under cursor and tighten around the aura ring
             const f = (1 - d / 165);
             const push = d < 68 ? (1 - d / 68) * 28 : -f * 10;
             tx += (dx / d) * push;
