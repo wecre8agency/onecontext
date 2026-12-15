@@ -609,10 +609,10 @@
     flex-wrap: wrap;
   }
 
-  /* ==================== BOXY ARCHITECTURAL LIVING MEMORY GRAPH ==================== */
+  /* ==================== MONOCHROME LIVING MEMORY GRAPH (ZERO COLOR, WAVY/SPIRAL WAVES) ==================== */
   .graph-shell {
-    background: #080809;
-    border: 1px solid var(--line-strong);
+    background: #060607;
+    border: 1px solid rgba(255, 255, 255, 0.16);
     border-radius: 0;
     overflow: hidden;
   }
@@ -620,8 +620,8 @@
     display: flex;
     align-items: stretch;
     justify-content: space-between;
-    border-bottom: 1px solid var(--line);
-    background: #0d0d0f;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+    background: #0c0c0e;
     flex-wrap: wrap;
   }
   .graph-bar-left {
@@ -631,11 +631,11 @@
     padding: 12px 18px;
     font-family: var(--font-mono);
     font-size: 12px;
-    color: var(--muted);
-    border-right: 1px solid var(--line);
+    color: #82858e;
+    border-right: 1px solid rgba(255, 255, 255, 0.09);
   }
   .graph-bar-left strong {
-    color: var(--ink);
+    color: #ececef;
     font-weight: 500;
   }
   .graph-tabs {
@@ -647,20 +647,20 @@
   .g-tab {
     padding: 12px 18px;
     border-radius: 0;
-    border-left: 1px solid var(--line);
+    border-left: 1px solid rgba(255, 255, 255, 0.09);
     font-size: 12.5px;
-    color: var(--muted);
+    color: #7c7f88;
     background: transparent;
     position: relative;
     white-space: nowrap;
   }
   .g-tab:hover {
-    color: var(--ink);
+    color: #ececef;
     background: rgba(255, 255, 255, 0.025);
   }
   .g-tab[aria-pressed="true"] {
-    color: var(--ink);
-    background: #141518;
+    color: #ffffff;
+    background: #141416;
   }
   .g-tab[aria-pressed="true"]::after {
     content: "";
@@ -669,29 +669,29 @@
     right: 0;
     bottom: 0;
     height: 1.5px;
-    background: var(--calm);
+    background: #ececef;
   }
   .g-tab-num {
     font-family: var(--font-mono);
     font-size: 11px;
-    color: var(--faint);
+    color: #555860;
     margin-right: 7px;
   }
   .g-tab[aria-pressed="true"] .g-tab-num {
-    color: var(--calm);
+    color: #d4d6dc;
   }
 
   .graph-stage-wrap {
     position: relative;
     width: 100%;
-    height: 456px;
-    background: #070708;
+    height: 468px;
+    background: #060607;
     overflow: hidden;
   }
   #demoGraphCanvas {
     display: block;
     width: 100%;
-    height: 456px;
+    height: 468px;
     cursor: crosshair;
     touch-action: pan-y;
   }
@@ -710,7 +710,7 @@
     flex-wrap: wrap;
     font-family: var(--font-mono);
     font-size: 10.5px;
-    color: var(--faint);
+    color: #666972;
   }
   .graph-legend {
     display: inline-flex;
@@ -727,19 +727,19 @@
     font-variant-numeric: tabular-nums;
   }
   .graph-telemetry strong {
-    color: var(--calm);
+    color: #d4d6dc;
     font-weight: 500;
   }
 
   .graph-readout {
     display: grid;
     grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr);
-    border-top: 1px solid var(--line);
-    background: #0d0d0f;
+    border-top: 1px solid rgba(255, 255, 255, 0.09);
+    background: #0c0c0e;
   }
   .gr-cell {
     padding: 18px 20px;
-    border-right: 1px solid var(--line);
+    border-right: 1px solid rgba(255, 255, 255, 0.09);
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -756,31 +756,31 @@
   .gr-label {
     font-family: var(--font-mono);
     font-size: 11px;
-    color: var(--muted);
+    color: #7c7f88;
   }
   .gr-stat {
     font-family: var(--font-mono);
     font-size: 11px;
-    color: var(--calm);
+    color: #c8cacf;
     font-variant-numeric: tabular-nums;
   }
   .gr-prompt {
     margin: 0;
     font-size: 14.5px;
     font-weight: 450;
-    color: var(--ink);
+    color: #ececef;
     letter-spacing: -0.015em;
   }
   .gr-prompt-mark {
     font-family: var(--font-mono);
-    color: var(--faint);
+    color: #5d6068;
     margin-right: 6px;
   }
   .gr-desc {
     margin: 0;
     font-size: 13px;
     line-height: 1.55;
-    color: var(--muted);
+    color: #848790;
   }
   .gr-foot {
     margin-top: auto;
@@ -803,28 +803,28 @@
     padding: 4px 8px;
     border-radius: 0;
     background: #121215;
-    border: 1px solid var(--line);
+    border: 1px solid rgba(255, 255, 255, 0.10);
     font-size: 11.5px;
-    color: var(--ink-soft);
+    color: #b6b8bf;
   }
   .gi-link:hover {
-    background: #191a1e;
-    border-color: var(--line-strong);
-    color: var(--ink);
+    background: #1a1a1e;
+    border-color: rgba(255, 255, 255, 0.24);
+    color: #ffffff;
   }
   .gi-link-edge {
     font-family: var(--font-mono);
     font-size: 10px;
-    color: var(--faint);
+    color: #62656e;
   }
   .gr-cmd {
     font-family: var(--font-mono);
     font-size: 11px;
-    color: var(--ink-soft);
+    color: #b6b8bf;
     background: #121215;
     padding: 3px 8px;
     border-radius: 0;
-    border: 1px solid var(--line);
+    border: 1px solid rgba(255, 255, 255, 0.10);
     white-space: nowrap;
   }
 
@@ -1154,7 +1154,7 @@
       <a href="#top" class="active">Overview</a>
       <a href="#how">How it works</a>
       <a href="#graph">Graph</a>
-      <a href="#pricing">Pricing</a>
+      <a href="pricing/">Pricing</a>
     </nav>
 
     <div class="nav-actions">
@@ -1326,12 +1326,12 @@
     </div>
   </section>
 
-  <!-- BOXY ARCHITECTURAL LIVING MEMORY GRAPH -->
+  <!-- MONOCHROME REAL LIVING MEMORY GRAPH -->
   <section class="section" id="graph">
     <div class="wrap">
       <div class="section-head">
         <h2>See your agent's memory as a living memory graph.</h2>
-        <p>Follow one real repo across Claude Code, Codex, Cursor, and OpenCode. Every fix and rule saves once, links automatically, and travels to your next chat without losing context.</p>
+        <p>Live map of this repository's real <code>.onecontext/wiki/</code> vault shared across Claude Code, Codex, Cursor, and OpenCode. Every decision and runbook saves once and links automatically.</p>
       </div>
 
       <div class="graph-shell">
@@ -1340,9 +1340,9 @@
             <svg class="brand-mark" style="width:15px;height:15px;" viewBox="0 0 100 100" fill="none" aria-hidden="true">
               <path d="M 82 10 L 64 10 C 47 10, 38 15, 36 24 C 34 29, 28 31, 19 31 Q 16 31 16 34 L 16 42.5 Q 16 45.5 19 45.5 L 36 45.5 L 36 74 L 19 74 Q 16 74 16 77 L 16 87 Q 16 90 19 90 L 82 90 Q 85 90 85 87 L 85 77 Q 85 74 82 74 L 65 74 C 57 74, 53 69, 53 60 L 53 40 C 53 31, 57 26, 65 26 L 82 26 Q 85 26 85 23 L 85 13 Q 85 10 82 10 Z" fill="#ECECEF"/>
             </svg>
-            <span>vault / <strong>checkout-api</strong></span>
+            <span>live vault / <strong>onecontext</strong></span>
           </div>
-          <div class="graph-tabs" role="group" aria-label="Real session handoffs">
+          <div class="graph-tabs" role="group" aria-label="Real session handoffs in onecontext repo">
             <button class="g-tab" type="button" data-gscene="save" aria-pressed="true"><span class="g-tab-num">01</span>Claude Code saves</button>
             <button class="g-tab" type="button" data-gscene="recall" aria-pressed="false"><span class="g-tab-num">02</span>Codex recalls</button>
             <button class="g-tab" type="button" data-gscene="ship" aria-pressed="false"><span class="g-tab-num">03</span>Cursor &amp; OpenCode ship</button>
@@ -1350,40 +1350,40 @@
         </div>
 
         <div class="graph-stage-wrap">
-          <canvas id="demoGraphCanvas" aria-label="Interactive horizontal boxy memory graph reacting to cursor movement"></canvas>
+          <canvas id="demoGraphCanvas" aria-label="Interactive monochrome wavy and spiral living memory graph of the OneContext vault"></canvas>
           <div class="graph-hud-top" aria-hidden="true">
             <div class="graph-legend">
-              <span class="gl-item"><span class="gl-sq" style="background:var(--amber)"></span>Vault</span>
-              <span class="gl-item"><span class="gl-sq" style="background:var(--calm)"></span>Playbook</span>
-              <span class="gl-item"><span class="gl-sq" style="background:var(--blue)"></span>Memory</span>
-              <span class="gl-item"><span class="gl-sq" style="border:1px dashed var(--faint)"></span>On disk</span>
+              <span class="gl-item"><span class="gl-sq" style="background:#ececef"></span>Vault</span>
+              <span class="gl-item"><span class="gl-sq" style="border:1px solid #c8cacf"></span>Knowledge</span>
+              <span class="gl-item"><span class="gl-sq" style="background:#8a8d96"></span>Playbook</span>
+              <span class="gl-item"><span class="gl-sq" style="border:1px dashed #666972"></span>Raw on disk</span>
             </div>
             <div class="graph-telemetry" id="graphTelemetry">
               <span id="graphCoord">x: 0.500  y: 0.480</span>
               <span>·</span>
               <strong>0.4 ms</strong>
               <span>·</span>
-              <span>Move cursor to trace</span>
+              <span>Move cursor across waves</span>
             </div>
           </div>
         </div>
 
-        <div class="graph-readout" aria-label="Real project walkthrough and inspected memory">
+        <div class="graph-readout" aria-label="Real repository walkthrough and inspected vault page">
           <div class="gr-cell">
             <div class="gr-head">
               <span class="gr-label" id="gsAgentBadge">Session 1 · Claude Code</span>
-              <span class="gr-stat" id="gsTokStat">516 B sent / 45 KB on disk</span>
+              <span class="gr-stat" id="gsTokStat">7 real wiki pages · raw logs on disk</span>
             </div>
-            <p class="gr-prompt"><span class="gr-prompt-mark">$</span><span id="gsPromptText">Fix Stripe webhook 401 and save our release steps</span></p>
-            <p class="gr-desc" id="gsSessionSummary">Claude Code solves the raw-body bug, keeps the 45 KB test log on disk, and writes linked Markdown pages into checkout-api.</p>
+            <p class="gr-prompt"><span class="gr-prompt-mark">$</span><span id="gsPromptText">Redesign local graph UI and record architecture decisions</span></p>
+            <p class="gr-desc" id="gsSessionSummary">Claude Code updates the graph UI, keeps raw trace JSON locally on disk, and writes real linked Markdown pages into .onecontext/wiki/.</p>
           </div>
 
           <div class="gr-cell">
             <div class="gr-head">
-              <span class="gr-label" id="giFile">.onecontext/wiki/stripe-webhook-fix.md</span>
-              <span class="gr-stat" id="giStatus">Saved &amp; linked</span>
+              <span class="gr-label" id="giFile">.onecontext/wiki/knowledge/architecture-overview.md</span>
+              <span class="gr-stat" id="giStatus">verified · knowledge</span>
             </div>
-            <p class="gr-prompt" id="giTitle">Stripe Webhook Fix</p>
+            <p class="gr-prompt" id="giTitle">Architecture overview</p>
             <p class="gr-desc" id="giBody"></p>
             <div class="gr-foot">
               <div class="gr-links" id="giLinks"></div>
@@ -1417,68 +1417,8 @@
     </div>
     <div class="wrap-narrow">
       <p class="metrics-note">
-        Real total savings depend on how log-heavy your workflow is. Works across Claude Code, Codex, Cursor, and OpenCode. Run <code>onecontext graph</code> anytime to inspect your vault.
+        Real total savings depend on how log-heavy your workflow is. Works across Claude Code, Codex, Cursor, and OpenCode. Run <code>onecontext graph</code> anytime to inspect your vault, or view <a href="pricing/" style="color:var(--ink);text-decoration:underline;text-underline-offset:3px;">Pricing</a>.
       </p>
-    </div>
-  </section>
-
-  <!-- REFINED PRICING -->
-  <section class="section" id="pricing">
-    <div class="wrap-narrow">
-      <div class="section-head">
-        <h2>Start free. Stay local.</h2>
-        <p>Local memory, log filtering, and the knowledge graph are free forever. Pay only if you want sync or shared team vaults.</p>
-      </div>
-
-      <div class="pricing-matrix">
-        <div class="tier">
-          <div class="tier-head">
-            <span class="tier-name">Free</span>
-            <span class="tier-tag">Local forever</span>
-          </div>
-          <div class="tier-price"><strong>$0</strong><span>/ month</span></div>
-          <p class="tier-note">Everything runs on your laptop with zero cloud account required.</p>
-          <ul class="tier-list">
-            <li><span>Persistent local memory &amp; Token Filter</span></li>
-            <li><span>Interactive local graph (<code>onecontext graph</code>)</span></li>
-            <li><span>Reusable playbooks &amp; secret redaction</span></li>
-            <li><span>Claude Code, Codex, Cursor &amp; OpenCode</span></li>
-          </ul>
-          <button class="tier-cta" type="button" data-copy-install>Copy install command</button>
-        </div>
-
-        <div class="tier is-pro">
-          <div class="tier-head">
-            <span class="tier-name">Pro</span>
-            <span class="tier-tag">Recommended</span>
-          </div>
-          <div class="tier-price"><strong>$9</strong><span>/ month</span></div>
-          <p class="tier-note">For builders working across laptops, repos, and multiple AI tools.</p>
-          <ul class="tier-list">
-            <li>Everything in Free</li>
-            <li>Encrypted multi-device vault sync</li>
-            <li>Auto-skill discovery &amp; curated packs</li>
-            <li>Long-term token savings history</li>
-          </ul>
-          <a class="tier-cta" href="mailto:hello@wecre8agency.com?subject=OneContext%20Pro">Get Pro access</a>
-        </div>
-
-        <div class="tier">
-          <div class="tier-head">
-            <span class="tier-name">Team</span>
-            <span class="tier-tag">Shared memory</span>
-          </div>
-          <div class="tier-price"><strong>$20</strong><span>/ seat / mo</span></div>
-          <p class="tier-note">Shared architecture decisions and workflows across your engineering team.</p>
-          <ul class="tier-list">
-            <li>Everything in Pro</li>
-            <li>Git-synced repo knowledge vaults</li>
-            <li>Shared playbooks across every member</li>
-            <li>Strict secret-redaction guardrails</li>
-          </ul>
-          <a class="tier-cta" href="mailto:hello@wecre8agency.com?subject=OneContext%20Team">Contact team</a>
-        </div>
-      </div>
     </div>
   </section>
 </main>
@@ -1502,7 +1442,7 @@
     <div class="foot-links">
       <a href="#how">How it works</a>
       <a href="#graph">Graph</a>
-      <a href="#pricing">Pricing</a>
+      <a href="pricing/">Pricing</a>
       <a href="docs/">Docs</a>
       <a href="https://www.npmjs.com/package/@wecre8agency/onecontext" target="_blank" rel="noopener">npm</a>
       <a href="https://github.com/wecre8agency/onecontext" target="_blank" rel="noopener">GitHub</a>
@@ -1736,108 +1676,205 @@
     });
   })();
 
-  /* ---- 4. BOXY ARCHITECTURAL HORIZONTAL LIVING MEMORY GRAPH (CURSOR-REACTIVE, NO SCROLL HIJACK) ---- */
+  /* ---- 4. MONOCHROME REAL VAULT GRAPH WITH SPIRAL & WAVY WAVES + REAL CLI LOGOS (NO COLOR, NO SCROLL HIJACK) ---- */
   (function initDemoGraph() {
     const cv = document.getElementById('demoGraphCanvas');
     if (!cv) return;
     const gctx = cv.getContext('2d');
     const coordEl = document.getElementById('graphCoord');
 
-    // Subtle, calm, desaturated architectural palette (no piercing neon!)
-    const COLORS = {
-      hub: '#bfa986',
-      playbook: '#7ea895',
-      memory: '#899db3',
-      rules: '#9b96ab',
-      disk: '#686b73'
-    };
+    // Authentic monochrome brand logos (strictly grayscale, zero color)
+    const OPENAI_PATH = typeof Path2D !== 'undefined'
+      ? new Path2D('M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z')
+      : null;
+
+    function drawAgentLogo(id, cx, cy, sz, active) {
+      gctx.save();
+      gctx.translate(cx, cy);
+      const bright = active ? '#f4f4f6' : '#858892';
+      const mid = active ? '#a1a4ad' : '#565961';
+      const dim = active ? '#565961' : '#32343a';
+
+      if (id === 'claude') {
+        // Real Claude radiating starburst mark (12 rays)
+        gctx.strokeStyle = bright;
+        gctx.lineCap = 'round';
+        const rays = 12;
+        for (let i = 0; i < rays; i++) {
+          const ang = (i / rays) * Math.PI * 2 - Math.PI / 2;
+          const rIn = sz * 0.16;
+          const rOut = sz * (i % 2 === 0 ? 0.52 : 0.41);
+          gctx.lineWidth = i % 2 === 0 ? 1.45 : 1.15;
+          gctx.beginPath();
+          gctx.moveTo(Math.cos(ang) * rIn, Math.sin(ang) * rIn);
+          gctx.lineTo(Math.cos(ang) * rOut, Math.sin(ang) * rOut);
+          gctx.stroke();
+        }
+        gctx.fillStyle = bright;
+        gctx.beginPath();
+        gctx.arc(0, 0, sz * 0.14, 0, Math.PI * 2);
+        gctx.fill();
+      } else if (id === 'codex') {
+        // Real OpenAI knot logo
+        const s = sz / 24;
+        gctx.scale(s, s);
+        gctx.translate(-12, -12);
+        gctx.fillStyle = bright;
+        if (OPENAI_PATH) gctx.fill(OPENAI_PATH);
+      } else if (id === 'cursor') {
+        // Real Cursor isometric 3D cube-arrow mark in pure monochrome facets
+        const r = sz * 0.50;
+        const pts = [
+          [0, -r],
+          [r * 0.88, -r * 0.48],
+          [r * 0.88, r * 0.48],
+          [0, r],
+          [-r * 0.88, r * 0.48],
+          [-r * 0.88, -r * 0.48]
+        ];
+        // Left-bottom shaded face
+        gctx.fillStyle = dim;
+        gctx.beginPath();
+        gctx.moveTo(0, 0);
+        gctx.lineTo(pts[3][0], pts[3][1]);
+        gctx.lineTo(pts[4][0], pts[4][1]);
+        gctx.lineTo(pts[5][0], pts[5][1]);
+        gctx.closePath();
+        gctx.fill();
+        // Top-left mid face
+        gctx.fillStyle = mid;
+        gctx.beginPath();
+        gctx.moveTo(0, 0);
+        gctx.lineTo(pts[5][0], pts[5][1]);
+        gctx.lineTo(pts[0][0], pts[0][1]);
+        gctx.lineTo(pts[1][0], pts[1][1]);
+        gctx.closePath();
+        gctx.fill();
+        // Right-front bright pointer facet
+        gctx.fillStyle = bright;
+        gctx.beginPath();
+        gctx.moveTo(0, 0);
+        gctx.lineTo(pts[1][0], pts[1][1]);
+        gctx.lineTo(pts[2][0], pts[2][1]);
+        gctx.lineTo(pts[3][0], pts[3][1]);
+        gctx.closePath();
+        gctx.fill();
+        // Crisp outer hex edge
+        gctx.strokeStyle = bright;
+        gctx.lineWidth = 0.7;
+        gctx.beginPath();
+        gctx.moveTo(pts[0][0], pts[0][1]);
+        for (let k = 1; k < pts.length; k++) gctx.lineTo(pts[k][0], pts[k][1]);
+        gctx.closePath();
+        gctx.stroke();
+      } else if (id === 'opencode') {
+        // Real OpenCode nested geometric square block O
+        const w = sz * 0.84;
+        const h = sz * 0.94;
+        gctx.strokeStyle = bright;
+        gctx.lineWidth = 2.0;
+        gctx.strokeRect(-w / 2, -h / 2, w, h);
+        gctx.fillStyle = mid;
+        gctx.fillRect(-w * 0.22, -h * 0.16, w * 0.44, h * 0.44);
+      }
+      gctx.restore();
+    }
 
     const AGENTS = [
-      { id: 'claude', name: 'Claude Code', short: 'Claude', color: '#bfa986', fx: 0.095, fy: 0.24, scene: 'save' },
-      { id: 'codex', name: 'Codex', short: 'Codex', color: '#7ea895', fx: 0.095, fy: 0.42, scene: 'recall' },
-      { id: 'cursor', name: 'Cursor', short: 'Cursor', color: '#899db3', fx: 0.095, fy: 0.60, scene: 'ship' },
-      { id: 'opencode', name: 'OpenCode', short: 'OpenCode', color: '#9b96ab', fx: 0.095, fy: 0.78, scene: 'ship' }
+      { id: 'claude', name: 'Claude Code', short: 'Claude', fx: 0.095, fy: 0.23, scene: 'save' },
+      { id: 'codex', name: 'Codex', short: 'Codex', fx: 0.095, fy: 0.41, scene: 'recall' },
+      { id: 'cursor', name: 'Cursor', short: 'Cursor', fx: 0.095, fy: 0.59, scene: 'ship' },
+      { id: 'opencode', name: 'OpenCode', short: 'OpenCode', fx: 0.095, fy: 0.77, scene: 'ship' }
     ];
 
+    // REAL nodes extracted verbatim from this repository's live .onecontext/wiki/ vault!
     const HUBS = [
       {
-        id: 'vault', title: 'checkout-api', shortTitle: 'checkout-api', type: 'hub',
-        file: '.onecontext/checkout-api/index.md', status: 'Synced · 0.4 ms', tag: 'VAULT',
-        fx: 0.33, fy: 0.50,
-        body: 'The local hub for checkout-api. Every connected CLI reads this compact map first instead of scanning 25 repo files from scratch.'
+        id: 'vault', title: 'onecontext', shortTitle: 'onecontext', type: 'vault',
+        file: '.onecontext/wiki/index.md', status: 'live hub · 7 pages', tag: 'VAULT',
+        fx: 0.31, fy: 0.50,
+        body: 'The real local index for this repository. Every CLI reads this map first instead of scanning every source file from scratch.'
       },
       {
-        id: 'webhook', title: 'Stripe Webhook Fix', shortTitle: 'Webhook Fix', type: 'memory',
-        file: '.onecontext/wiki/stripe-webhook-fix.md', status: 'Saved & linked', tag: 'MEMORY',
-        fx: 0.56, fy: 0.24,
-        body: 'Verified root cause of Stripe 401 failures: signature check needs the raw request buffer before express.json() parses the body.'
+        id: 'snapshot', title: 'Project snapshot', shortTitle: 'Snapshot', type: 'knowledge',
+        file: '.onecontext/wiki/knowledge/project-snapshot.md', status: 'verified · auto', tag: 'KNOWLEDGE',
+        fx: 0.53, fy: 0.21,
+        body: 'Auto-generated from @wecre8agency/onecontext. Refreshes whenever git HEAD changes so fresh chats know the exact repo layout and commands.'
       },
       {
-        id: 'rules', title: 'Auth & Secret Rules', shortTitle: 'Auth Rules', type: 'rules',
-        file: '.onecontext/wiki/auth-secret-rules.md', status: 'Shared across CLIs', tag: 'RULES',
-        fx: 0.56, fy: 0.76,
-        body: 'Standing repo rules: redact API keys and webhook secrets automatically, verify HMAC before parsing JSON, and never touch live billing tables.'
+        id: 'arch', title: 'Architecture overview', shortTitle: 'Architecture', type: 'knowledge',
+        file: '.onecontext/wiki/knowledge/architecture-overview.md', status: 'verified · knowledge', tag: 'KNOWLEDGE',
+        fx: 0.55, fy: 0.50,
+        body: 'Markdown is the source of truth and SQLite indexes can be rebuilt anytime. Links directly to Development runbook and Decision log.'
       },
       {
-        id: 'refund', title: 'Refund Retry Logic', shortTitle: 'Refund Retry', type: 'memory',
-        file: '.onecontext/wiki/refund-retry-logic.md', status: 'Added by Codex', tag: 'MEMORY',
-        fx: 0.77, fy: 0.50,
-        body: 'Codex added exponential backoff with idempotency keys using the saved webhook fix, then linked this page straight back into checkout-api.'
+        id: 'decisions', title: 'Decision log', shortTitle: 'Decision log', type: 'knowledge',
+        file: '.onecontext/wiki/knowledge/decision-log.md', status: 'verified · knowledge', tag: 'KNOWLEDGE',
+        fx: 0.54, fy: 0.79,
+        body: 'Keeps raw evidence locally and versions reviewed wiki pages, including the Postgres memory store decision shipped in v0.4.0.'
       },
       {
-        id: 'playbook', title: 'Release Playbook', shortTitle: 'Release Steps', type: 'playbook',
-        file: '.onecontext/playbooks/release-prod.md', status: 'Reusable playbook', tag: 'PLAYBOOK',
-        fx: 0.83, fy: 0.24,
-        body: 'Your 4-step deploy routine taught once in Claude Code: run webhook tests, scan for secrets, tag release, and verify health endpoint.'
+        id: 'runbook', title: 'Development runbook', shortTitle: 'Dev runbook', type: 'playbook',
+        file: '.onecontext/wiki/playbooks/dev-runbook.md', status: 'verified · playbook', tag: 'PLAYBOOK',
+        fx: 0.82, fy: 0.23,
+        body: 'Verified 3-step workflow: read the project manifest, run the local test suite, and record the outcome back into Decision log.'
       },
       {
-        id: 'rawlog', title: '45 KB Test Log', shortTitle: '45 KB Log', type: 'disk',
-        file: '.onecontext/raw/jest-run-45kb.log', status: 'Stayed on disk', tag: 'ON DISK',
-        fx: 0.83, fy: 0.76,
-        body: 'Full 45 KB terminal stack trace stays safely on your laptop. Only the 516-byte failure summary enters the AI context window.'
+        id: 'graphui', title: 'Local graph UI', shortTitle: 'Graph UI flow', type: 'playbook',
+        file: '.onecontext/wiki/playbooks/workflow-onecontext-local-graph-ui.md', status: 'captured · playbook', tag: 'PLAYBOOK',
+        fx: 0.82, fy: 0.52,
+        body: 'Auto-captured workflow covering core.test, repo-snapshot.test, mcp-and-installer.test, and brain.test across OneContext graph updates.'
+      },
+      {
+        id: 'rawtrace', title: 'raw/traces/event-4060', shortTitle: 'raw trace', type: 'disk',
+        file: '.onecontext/raw/traces/event-4060901c5818372ce3078222.json', status: 'evidence · on disk', tag: 'ON DISK',
+        fx: 0.82, fy: 0.79,
+        body: 'Real raw trace JSON referenced in page frontmatter. Stays safely on your laptop disk while only compact summaries reach the AI.'
       }
     ];
 
+    // REAL relations matching .onecontext/wiki/ [[wikilinks]] and frontmatter evidence
     const HUB_EDGES = [
-      { source: 'vault', target: 'webhook', label: 'indexes' },
-      { source: 'vault', target: 'rules', label: 'indexes' },
-      { source: 'vault', target: 'refund', label: 'links' },
-      { source: 'webhook', target: 'refund', label: 'informs' },
-      { source: 'webhook', target: 'playbook', label: 'requires' },
-      { source: 'playbook', target: 'rules', label: 'follows' },
-      { source: 'refund', target: 'playbook', label: 'verified by' },
-      { source: 'webhook', target: 'rawlog', label: 'summarizes', disk: true }
+      { source: 'vault', target: 'snapshot', label: 'indexes', amp: 13, freq: 2.0, phase: 0.2 },
+      { source: 'vault', target: 'arch', label: 'indexes', amp: 10, freq: 2.4, phase: 1.1 },
+      { source: 'vault', target: 'decisions', label: 'indexes', amp: 13, freq: 2.0, phase: 2.2 },
+      { source: 'arch', target: 'runbook', label: 'follows', amp: 14, freq: 2.2, phase: 0.8 },
+      { source: 'arch', target: 'decisions', label: 'records in', amp: 10, freq: 1.8, phase: 1.9 },
+      { source: 'runbook', target: 'decisions', label: 'updates', amp: 18, freq: 2.6, phase: 0.4 },
+      { source: 'decisions', target: 'graphui', label: 'informs', amp: 12, freq: 2.2, phase: 2.7 },
+      { source: 'snapshot', target: 'runbook', label: 'guides', amp: 11, freq: 2.1, phase: 1.4 },
+      { source: 'decisions', target: 'rawtrace', label: 'evidence on disk', amp: 11, freq: 2.0, phase: 0.9, disk: true }
     ];
 
     const SCENES = {
       save: {
         agents: ['claude'],
-        focusNode: 'webhook',
-        activeNodes: ['vault', 'webhook', 'playbook', 'rawlog'],
-        activeEdges: [0, 4, 7],
+        focusNode: 'arch',
+        activeNodes: ['vault', 'arch', 'decisions', 'graphui', 'rawtrace'],
+        activeEdges: [1, 2, 4, 6, 8],
         badge: 'Session 1 · Claude Code',
-        prompt: 'Fix Stripe webhook 401 and save our release steps',
-        summary: 'Claude Code solves the raw-body bug, keeps the 45 KB test log on disk, and writes linked Markdown pages into checkout-api.',
-        tokStat: '516 B sent / 45 KB on disk'
+        prompt: 'Redesign local graph UI and record architecture decisions',
+        summary: 'Claude Code updates the graph UI, keeps raw trace JSON locally on disk, and writes real linked Markdown pages into .onecontext/wiki/.',
+        tokStat: '7 real wiki pages · raw logs on disk'
       },
       recall: {
         agents: ['codex'],
-        focusNode: 'refund',
-        activeNodes: ['vault', 'webhook', 'rules', 'refund'],
-        activeEdges: [0, 1, 2, 3],
+        focusNode: 'runbook',
+        activeNodes: ['vault', 'snapshot', 'arch', 'runbook', 'decisions'],
+        activeEdges: [0, 1, 3, 5, 7],
         badge: 'Session 2 · Codex (fresh chat)',
-        prompt: 'Add refund retry logic matching our webhook rules',
-        summary: 'Codex opens cold in a new chat and walks the checkout-api graph in 0.4 ms, pulling the saved fix and auth rules without re-explaining.',
-        tokStat: '2.8k tok recalled vs 12.2k scan'
+        prompt: 'Run tests and wire Postgres memory store',
+        summary: 'Codex opens cold in a fresh chat and walks .onecontext/wiki/ in 0.4 ms, recalling Project snapshot, Architecture overview, and Development runbook.',
+        tokStat: '2.8k tok recalled vs 12.2k repo scan'
       },
       ship: {
         agents: ['cursor', 'opencode'],
-        focusNode: 'playbook',
-        activeNodes: ['vault', 'playbook', 'rules', 'refund'],
-        activeEdges: [1, 5, 6],
+        focusNode: 'graphui',
+        activeNodes: ['vault', 'snapshot', 'runbook', 'graphui'],
+        activeEdges: [0, 3, 6, 7],
         badge: 'Session 3 · Cursor & OpenCode',
-        prompt: 'Deploy checkout-api to prod',
-        summary: 'Cursor and OpenCode pull the exact Release Playbook Claude saved earlier, follow your Auth Rules, and skip raw logs automatically.',
+        prompt: 'Add repo logo and publish v0.4.10 to npm',
+        summary: 'Cursor and OpenCode inherit the exact saved playbooks and snapshot from the same shared local vault with zero repeated prompting.',
         tokStat: '4 CLIs synced · 1 local vault'
       }
     };
@@ -1845,150 +1882,74 @@
     const byId = Object.fromEntries(HUBS.map((n) => [n.id, n]));
     const agentById = Object.fromEntries(AGENTS.map((a) => [a.id, a]));
 
-    // Deterministic seeded TouchDesigner boxy wiring & micro-square field (calm monochrome/graphite)
-    let seed = 4291;
+    // Subtle monochrome ambient wave-field dust & micro-squares
+    let seed = 7319;
     const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-
-    const MICRO_TONES = ['#d4d6dc', '#9ea1ab', '#7a7d87', '#7ea895', '#899db3', '#bfa986'];
-    const STARS = [];
-    const WEB_LINKS = [];
-    const CLUSTER_BOXES = [];
-    const AMBIENT_PULSES = [];
-    const SIGNAL_PULSES = [];
-
-    for (let i = 0; i < 118; i++) {
-      const hub = HUBS[i % HUBS.length];
-      let bx, by;
-      if (i < 84) {
-        const ang = rand() * Math.PI * 2;
-        const distX = 0.04 + rand() * 0.14;
-        const distY = 0.05 + rand() * 0.17;
-        bx = Math.max(0.20, Math.min(0.96, hub.fx + Math.cos(ang) * distX));
-        by = Math.max(0.11, Math.min(0.89, hub.fy + Math.sin(ang) * distY));
-      } else {
-        bx = 0.19 + rand() * 0.77;
-        by = 0.12 + rand() * 0.76;
-      }
-      const isChip = i % 9 === 0;
-      STARS.push({
-        hubId: hub.id,
-        fx: bx, fy: by,
-        hx: 0, hy: 0, x: 0, y: 0, vx: 0, vy: 0,
-        size: 1.8 + rand() * 2.0,
-        chipW: 7 + Math.floor(rand() * 8),
-        chipH: 3 + Math.floor(rand() * 3),
-        isChip,
-        depth: 0.25 + rand() * 0.85,
+    const FIELD_DOTS = [];
+    for (let i = 0; i < 68; i++) {
+      FIELD_DOTS.push({
+        fx: 0.20 + rand() * 0.77,
+        fy: 0.10 + rand() * 0.82,
+        sz: 1.4 + rand() * 1.6,
         phase: rand() * Math.PI * 2,
-        color: MICRO_TONES[i % MICRO_TONES.length]
+        alpha: 0.12 + rand() * 0.24
       });
     }
 
-    for (let i = 0; i < STARS.length; i++) {
-      const s = STARS[i];
-      if (i % 2 === 0) {
-        WEB_LINKS.push({
-          aType: 'star', a: i, bType: 'hub', b: s.hubId,
-          ortho: true,
-          flip: rand() > 0.5
-        });
-      }
-      let linksForI = 0;
-      for (let j = i + 1; j < STARS.length && linksForI < 3; j++) {
-        const d = Math.hypot((STARS[i].fx - STARS[j].fx) * 0.85, STARS[i].fy - STARS[j].fy);
-        if (d < 0.112 && rand() < 0.42) {
-          WEB_LINKS.push({
-            aType: 'star', a: i, bType: 'star', b: j,
-            ortho: (i + j) % 3 !== 0,
-            flip: rand() > 0.5
-          });
-          linksForI++;
-        }
-      }
-      if (i % 10 === 0) {
-        const nextHub = HUBS[(i + 2) % HUBS.length];
-        WEB_LINKS.push({
-          aType: 'star', a: i, bType: 'hub', b: nextHub.id,
-          ortho: true,
-          flip: i % 2 === 0
-        });
-      }
+    const PULSES = [];
+    for (let i = 0; i < 14; i++) {
+      PULSES.push({ slot: i, t: i / 14, speed: 0.0058 + (i % 4) * 0.0014 });
     }
 
-    // Subtle TouchDesigner wireframe bounding boxes framing regions
-    [
-      { fx: 0.24, fy: 0.34, fw: 0.18, fh: 0.32, label: '0.25', hubId: 'vault' },
-      { fx: 0.46, fy: 0.12, fw: 0.20, fh: 0.26, label: '0.50', hubId: 'webhook' },
-      { fx: 0.46, fy: 0.62, fw: 0.20, fh: 0.26, label: '0.375', hubId: 'rules' },
-      { fx: 0.71, fy: 0.12, fw: 0.23, fh: 0.26, label: '0.75', hubId: 'playbook' },
-      { fx: 0.71, fy: 0.62, fw: 0.23, fh: 0.26, label: '0.875', hubId: 'rawlog' }
-    ].forEach((b) => CLUSTER_BOXES.push(b));
-
-    for (let i = 0; i < 20; i++) {
-      AMBIENT_PULSES.push({
-        linkIdx: Math.floor(rand() * WEB_LINKS.length),
-        t: rand(),
-        speed: 0.004 + rand() * 0.005
-      });
-    }
-    for (let i = 0; i < 10; i++) {
-      SIGNAL_PULSES.push({
-        slot: i,
-        t: i / 10,
-        speed: 0.0075 + (i % 3) * 0.0018
-      });
-    }
-
-    let W = 1060, H = 456;
+    let W = 1060, H = 468;
     let sceneKey = 'save';
-    let selectedNode = 'webhook';
+    let selectedNode = 'arch';
     let hoveredNode = null;
     let hoveredAgent = null;
     let ptr = { x: -999, y: -999, active: false };
-    let ret = { x: 530, y: 228 };
+    let ret = { x: 530, y: 234 };
     let rafId = 0, visible = true, tick = 0;
     let autoTimer = null, userTookControl = false;
 
     function isCompact() { return W < 640; }
 
     function nodeBoxSize(n, compact) {
-      const w = compact ? 84 : (n.id === 'vault' ? 124 : 138);
-      const h = compact ? 35 : 42;
+      const w = compact ? 76 : (n.id === 'vault' ? 118 : 144);
+      const h = compact ? 33 : 40;
       return { w, h };
     }
 
     function agentBoxSize(compact) {
-      return { w: compact ? 68 : 112, h: compact ? 27 : 32 };
+      return { w: compact ? 74 : 122, h: compact ? 27 : 34 };
     }
 
     function layoutPositions() {
       const compact = isCompact();
       AGENTS.forEach((a) => {
-        a.hx = (compact ? 0.11 : a.fx) * W;
+        a.hx = (compact ? 0.115 : a.fx) * W;
         a.hy = a.fy * H;
         a.x = a.hx; a.y = a.hy;
       });
       HUBS.forEach((h) => {
-        const fx = compact ? (0.33 + (h.fx - 0.33) * 1.03) : h.fx;
-        h.hx = Math.max(0.32, Math.min(0.86, fx)) * W;
+        let fx = h.fx;
+        if (compact) {
+          if (h.id === 'vault') fx = 0.34;
+          else if (h.id === 'snapshot' || h.id === 'arch' || h.id === 'decisions') fx = 0.59;
+          else fx = 0.85;
+        }
+        h.hx = fx * W;
         h.hy = h.fy * H;
         h.x = h.hx; h.y = h.hy;
         h.vx = 0; h.vy = 0;
       });
-      STARS.forEach((s) => {
-        s.hx = s.fx * W;
-        s.hy = s.fy * H;
-        s.x = s.hx; s.y = s.hy;
-        s.vx = 0; s.vy = 0;
-      });
       ret.x = W * 0.55;
-      ret.y = H * 0.44;
+      ret.y = H * 0.50;
     }
 
     function resizeGraph() {
       const r = cv.parentElement.getBoundingClientRect();
       W = Math.max(300, Math.round(r.width));
-      H = Math.round(r.height || 456);
+      H = Math.round(r.height || 468);
       cv.width = Math.round(W * dpr);
       cv.height = Math.round(H * dpr);
       gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1999,8 +1960,8 @@
     function stepPhysics() {
       tick++;
       const activePtr = ptr.active;
-      const parX = activePtr ? ((ptr.x / W) - 0.5) * 12 : Math.sin(tick * 0.007) * 3;
-      const parY = activePtr ? ((ptr.y / H) - 0.5) * 9 : Math.cos(tick * 0.006) * 2.5;
+      const parX = activePtr ? ((ptr.x / W) - 0.5) * 10 : Math.sin(tick * 0.007) * 2.5;
+      const parY = activePtr ? ((ptr.y / H) - 0.5) * 8 : Math.cos(tick * 0.006) * 2;
 
       const targetRx = activePtr ? ptr.x : (byId[selectedNode]?.x || W * 0.5);
       const targetRy = activePtr ? ptr.y : (byId[selectedNode]?.y || H * 0.5);
@@ -2008,13 +1969,13 @@
       ret.y += (targetRy - ret.y) * 0.2;
 
       for (const h of HUBS) {
-        let tx = h.hx - parX * 0.25;
-        let ty = h.hy - parY * 0.25;
+        let tx = h.hx - parX * 0.22;
+        let ty = h.hy - parY * 0.22;
         if (activePtr) {
           const dx = ptr.x - h.x, dy = ptr.y - h.y;
           const d = Math.hypot(dx, dy);
-          if (d > 1 && d < 150) {
-            const pull = (1 - d / 150) * 6;
+          if (d > 1 && d < 145) {
+            const pull = (1 - d / 145) * 5;
             tx += (dx / d) * pull;
             ty += (dy / d) * pull;
           }
@@ -2025,89 +1986,109 @@
         h.y += h.vy;
       }
 
-      for (const s of STARS) {
-        const parent = byId[s.hubId];
-        const offX = (parent.x - parent.hx) * 0.55;
-        const offY = (parent.y - parent.hy) * 0.55;
-        let tx = s.hx + offX - parX * s.depth + Math.sin(tick * 0.011 + s.phase) * 2.2;
-        let ty = s.hy + offY - parY * s.depth + Math.cos(tick * 0.010 + s.phase) * 2.2;
-        if (activePtr) {
-          const dx = s.x - ptr.x, dy = s.y - ptr.y;
-          const d = Math.hypot(dx, dy);
-          if (d > 1 && d < 185) {
-            const f = 1 - d / 185;
-            const wave = d < 64 ? (1 - d / 64) * 20 : -f * 9;
-            tx += (dx / d) * wave;
-            ty += (dy / d) * wave;
-          }
-        }
-        s.vx = (s.vx + (tx - s.x) * 0.10) * 0.76;
-        s.vy = (s.vy + (ty - s.y) * 0.10) * 0.76;
-        s.x += s.vx;
-        s.y += s.vy;
-      }
-
-      for (const p of AMBIENT_PULSES) {
-        p.t += p.speed;
-        if (p.t >= 1) { p.t = 0; p.linkIdx = (p.linkIdx + 11) % WEB_LINKS.length; }
-      }
-      for (const p of SIGNAL_PULSES) {
+      for (const p of PULSES) {
         p.t += p.speed;
         if (p.t >= 1) p.t -= 1;
       }
     }
 
-    // Orthogonal 3-segment stepped polyline helper: (ax, ay) -> (mx, ay) -> (mx, by) -> (bx, by)
-    function steppedPoints(ax, ay, bx, by, ratio) {
-      const mx = ax + (bx - ax) * (ratio || 0.5);
-      return [{ x: ax, y: ay }, { x: mx, y: ay }, { x: mx, y: by }, { x: bx, y: by }];
-    }
+    // Evaluate a flowing sinusoidal wave point between (ax, ay) and (bx, by) with cursor wave interference!
+    function wavePoint(ax, ay, bx, by, t, amp, freq, phaseOffset) {
+      const dx = bx - ax, dy = by - ay;
+      const len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len, ny = dx / len;
+      const bxPt = ax + dx * t;
+      const byPt = ay + dy * t;
 
-    function polyPointAt(pts, t) {
-      const segs = [];
-      let total = 0;
-      for (let i = 0; i < pts.length - 1; i++) {
-        const len = Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y);
-        segs.push(len);
-        total += len;
-      }
-      if (!total) return pts[0];
-      let target = t * total;
-      for (let i = 0; i < segs.length; i++) {
-        if (target <= segs[i] || i === segs.length - 1) {
-          const k = segs[i] > 0 ? target / segs[i] : 0;
-          return {
-            x: pts[i].x + (pts[i + 1].x - pts[i].x) * k,
-            y: pts[i].y + (pts[i + 1].y - pts[i].y) * k
-          };
+      // Envelope fades smoothly to 0 at endpoints so waves anchor cleanly into space boxes
+      const env = Math.sin(t * Math.PI);
+      const flow = reduceMotion ? 0 : tick * 0.032;
+      let offset = Math.sin(t * Math.PI * 2 * freq - flow + phaseOffset) * amp * env;
+
+      // Cursor interference: waves subtly ripple & amplify when the cursor sweeps across them!
+      if (ptr.active) {
+        const md = Math.hypot(bxPt - ptr.x, byPt - ptr.y);
+        if (md < 175) {
+          const inf = (1 - md / 175);
+          const sign = ((bxPt - ptr.x) * nx + (byPt - ptr.y) * ny) >= 0 ? 1 : -1;
+          offset += sign * inf * inf * 16 * env;
         }
-        target -= segs[i];
       }
-      return pts[pts.length - 1];
+      return { x: bxPt + nx * offset, y: byPt + ny * offset };
     }
 
-    function orthoPt(ax, ay, bx, by, flip, t) {
-      const mx = flip ? bx : ax;
-      const my = flip ? ay : by;
-      const d1 = Math.hypot(mx - ax, my - ay);
-      const d2 = Math.hypot(bx - mx, by - my);
-      const total = d1 + d2 || 1;
-      const split = d1 / total;
-      if (t <= split) {
-        const k = split > 0 ? t / split : 0;
-        return { x: ax + (mx - ax) * k, y: ay + (my - ay) * k };
-      }
-      const k = (1 - split) > 0 ? (t - split) / (1 - split) : 1;
-      return { x: mx + (bx - mx) * k, y: my + (by - my) * k };
-    }
-
-    function drawCornerBox(x, y, w, h, len, color, alpha) {
+    function drawWavyConnection(ax, ay, bx, by, amp, freq, phase, isHot, isDisk, strandCount) {
+      const steps = 42;
       gctx.save();
-      gctx.strokeStyle = color;
-      gctx.globalAlpha = alpha;
-      gctx.lineWidth = 0.85;
+      for (let s = 0; s < strandCount; s++) {
+        const sShift = (s - (strandCount - 1) / 2);
+        const sAmp = amp + sShift * 5.2;
+        const sPhase = phase + sShift * 0.65;
+        const isMain = s === Math.floor(strandCount / 2);
+
+        gctx.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const pt = wavePoint(ax, ay, bx, by, t, sAmp, freq, sPhase);
+          if (i === 0) gctx.moveTo(pt.x, pt.y);
+          else gctx.lineTo(pt.x, pt.y);
+        }
+
+        let alpha = isHot ? (isMain ? 0.82 : 0.24) : (isMain ? 0.16 : 0.065);
+        if (ptr.active) {
+          const midD = Math.hypot((ax + bx) / 2 - ptr.x, (ay + by) / 2 - ptr.y);
+          if (midD < 190) alpha = Math.min(0.95, alpha + (1 - midD / 190) * (isMain ? 0.34 : 0.14));
+        }
+        if (isDisk) gctx.setLineDash([4, 4]);
+        gctx.strokeStyle = isDisk
+          ? `rgba(148, 151, 160, ${alpha.toFixed(3)})`
+          : `rgba(236, 236, 239, ${alpha.toFixed(3)})`;
+        gctx.lineWidth = isHot ? (isMain ? 1.35 : 0.65) : (isMain ? 0.85 : 0.5);
+        gctx.stroke();
+        gctx.setLineDash([]);
+      }
+      gctx.restore();
+    }
+
+    // Monochrome logarithmic spiral resonance orbits radiating softly around each memory space
+    function drawSpaceSpiral(cx, cy, maxR, isFocus, phaseSeed) {
+      gctx.save();
+      const rot = (reduceMotion ? 0 : tick * 0.0045) + phaseSeed;
+      let cursorBoost = 0;
+      if (ptr.active) {
+        const d = Math.hypot(cx - ptr.x, cy - ptr.y);
+        if (d < 190) cursorBoost = 1 - d / 190;
+      }
+      const turns = isFocus ? 2.35 : 1.75;
+      const pts = 72;
+      const alpha = (isFocus ? 0.22 : 0.08) + cursorBoost * 0.18;
+
+      // Twin opposing spiral arms (pure white/silver monochrome)
+      for (let arm = 0; arm < 2; arm++) {
+        gctx.beginPath();
+        for (let i = 6; i <= pts; i++) {
+          const frac = i / pts;
+          const ang = rot + arm * Math.PI + frac * Math.PI * 2 * turns;
+          const r = 16 + frac * maxR;
+          const x = cx + Math.cos(ang) * r * 1.25;
+          const y = cy + Math.sin(ang) * r * 0.72;
+          if (i === 6) gctx.moveTo(x, y);
+          else gctx.lineTo(x, y);
+        }
+        gctx.strokeStyle = `rgba(236, 236, 239, ${(alpha * (arm === 0 ? 1 : 0.55)).toFixed(3)})`;
+        gctx.lineWidth = isFocus ? 0.8 : 0.55;
+        gctx.stroke();
+      }
+      gctx.restore();
+    }
+
+    function drawCornerBox(x, y, w, h, len, alpha) {
+      gctx.save();
+      gctx.strokeStyle = '#ececef';
+      gctx.globalAlpha = alpha * 0.45;
+      gctx.lineWidth = 0.75;
       gctx.strokeRect(x, y, w, h);
-      gctx.globalAlpha = Math.min(0.85, alpha * 2.2);
+      gctx.globalAlpha = Math.min(0.95, alpha);
       gctx.lineWidth = 1.1;
       gctx.beginPath();
       gctx.moveTo(x, y + len); gctx.lineTo(x, y); gctx.lineTo(x + len, y);
@@ -2128,30 +2109,39 @@
 
       gctx.clearRect(0, 0, W, H);
 
-      // Subtle architectural grid & calibration rule (matte, zero glare)
+      // 0. Subtle horizontal background carrier waves spanning the full canvas (monochrome)
       gctx.save();
-      const railX = (compact ? 0.22 : 0.195) * W;
-      gctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+      const flowBg = reduceMotion ? 0 : tick * 0.016;
+      for (let wIdx = 0; wIdx < 4; wIdx++) {
+        const baseY = H * (0.22 + wIdx * 0.19);
+        gctx.beginPath();
+        for (let x = 0; x <= W; x += 18) {
+          const t = x / W;
+          let y = baseY + Math.sin(t * Math.PI * 4 + flowBg + wIdx * 1.4) * 14;
+          if (ptr.active) {
+            const d = Math.hypot(x - ptr.x, y - ptr.y);
+            if (d < 160) y += (1 - d / 160) * ((y >= ptr.y ? 1 : -1) * 14);
+          }
+          if (x === 0) gctx.moveTo(x, y);
+          else gctx.lineTo(x, y);
+        }
+        gctx.strokeStyle = 'rgba(255, 255, 255, 0.032)';
+        gctx.lineWidth = 0.7;
+        gctx.stroke();
+      }
+      gctx.restore();
+
+      // Subtle monochrome divider rail + bottom calibration axis
+      const railX = (compact ? 0.235 : 0.20) * W;
+      gctx.save();
+      gctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
       gctx.lineWidth = 1;
       gctx.beginPath();
       gctx.moveTo(railX, 36);
       gctx.lineTo(railX, H - 16);
       gctx.stroke();
 
-      // Faint subtle cursor illumination (monochrome neutral, easy on the eyes)
-      if (ptr.active) {
-        const aura = gctx.createRadialGradient(ptr.x, ptr.y, 4, ptr.x, ptr.y, 190);
-        aura.addColorStop(0, 'rgba(255, 255, 255, 0.045)');
-        aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        gctx.fillStyle = aura;
-        gctx.beginPath();
-        gctx.arc(ptr.x, ptr.y, 190, 0, Math.PI * 2);
-        gctx.fill();
-      }
-
-      // Bottom calibration ticks
       const calY = H - 14;
-      gctx.strokeStyle = 'rgba(255, 255, 255, 0.055)';
       gctx.beginPath();
       gctx.moveTo(railX + 12, calY);
       gctx.lineTo(W - 16, calY);
@@ -2166,129 +2156,52 @@
         gctx.moveTo(tx, calY - 3);
         gctx.lineTo(tx, calY + 3);
         gctx.stroke();
-        if (!compact || val === 0.5 || val === 0.75) {
-          gctx.fillText(String(val), tx, calY - 6);
-        }
+        if (!compact || val === 0.5 || val === 0.75) gctx.fillText(String(val), tx, calY - 6);
       });
       gctx.restore();
 
-      // 1. TouchDesigner boxy cluster wireframe rectangles
-      for (const box of CLUSTER_BOXES) {
-        const hub = byId[box.hubId];
-        const bx = box.fx * W + (hub.x - hub.hx) * 0.4;
-        const by = box.fy * H + (hub.y - hub.hy) * 0.4;
-        const bw = box.fw * W;
-        const bh = box.fh * H;
+      // 1. Subtle monochrome field dust squares reacting to cursor
+      for (const d of FIELD_DOTS) {
+        const x = d.fx * W;
+        const y = d.fy * H + Math.sin((reduceMotion ? 0 : tick * 0.015) + d.phase) * 3;
         let boost = 0;
         if (ptr.active) {
-          const d = Math.hypot((bx + bw / 2) - ptr.x, (by + bh / 2) - ptr.y);
-          if (d < 200) boost = 1 - d / 200;
+          const dist = Math.hypot(x - ptr.x, y - ptr.y);
+          if (dist < 160) boost = 1 - dist / 160;
         }
-        const alpha = (box.hubId === focusId ? 0.14 : 0.06) + boost * 0.16;
-        drawCornerBox(bx, by, bw, bh, 5, '#d4d6dc', alpha);
-        gctx.save();
-        gctx.font = '400 8.5px "Geist Mono", ui-monospace, monospace';
-        gctx.fillStyle = '#a0a3ad';
-        gctx.globalAlpha = Math.min(0.65, alpha * 2.5);
-        gctx.textAlign = 'left';
-        gctx.fillText(box.label, bx + 4, by - 4);
-        gctx.restore();
+        gctx.fillStyle = `rgba(220, 222, 228, ${Math.min(0.75, d.alpha + boost * 0.45).toFixed(3)})`;
+        const s = d.sz + boost * 1.2;
+        gctx.fillRect(x - s / 2, y - s / 2, s, s);
       }
 
-      // 2. Dense horizontal monochrome orthogonal + diagonal TouchDesigner wiring
-      for (let i = 0; i < WEB_LINKS.length; i++) {
-        const l = WEB_LINKS[i];
-        const a = l.aType === 'star' ? STARS[l.a] : byId[l.a];
-        const b = l.bType === 'star' ? STARS[l.b] : byId[l.b];
-        let alpha = 0.085;
-        if (ptr.active) {
-          const midD = Math.hypot((a.x + b.x) / 2 - ptr.x, (a.y + b.y) / 2 - ptr.y);
-          if (midD < 195) alpha += (1 - midD / 195) * 0.30;
-        }
-        if ((l.aType === 'star' && a.hubId === focusId) || (l.bType === 'hub' && l.b === focusId)) {
-          alpha += 0.06;
-        }
-        gctx.beginPath();
-        gctx.moveTo(a.x, a.y);
-        if (l.ortho) {
-          const mx = l.flip ? b.x : a.x;
-          const my = l.flip ? a.y : b.y;
-          gctx.lineTo(mx, my);
-          gctx.lineTo(b.x, b.y);
-        } else {
-          gctx.lineTo(b.x, b.y);
-        }
-        gctx.strokeStyle = '#d4d6dc';
-        gctx.globalAlpha = Math.min(0.45, alpha);
-        gctx.lineWidth = 0.7;
-        gctx.stroke();
-      }
-      gctx.globalAlpha = 1;
+      // 2. Monochrome spiral wave resonances surrounding every real vault space
+      HUBS.forEach((n, idx) => {
+        const isFocus = n.id === focusId;
+        const maxR = compact ? (isFocus ? 44 : 30) : (isFocus ? 76 : 48);
+        drawSpaceSpiral(n.x, n.y, maxR, isFocus, idx * 1.1);
+      });
 
-      // 3. Quiet ambient square telemetry pulses
-      for (const p of AMBIENT_PULSES) {
-        const l = WEB_LINKS[p.linkIdx];
-        const a = l.aType === 'star' ? STARS[l.a] : byId[l.a];
-        const b = l.bType === 'star' ? STARS[l.b] : byId[l.b];
-        const pt = l.ortho
-          ? orthoPt(a.x, a.y, b.x, b.y, l.flip, p.t)
-          : { x: a.x + (b.x - a.x) * p.t, y: a.y + (b.y - a.y) * p.t };
-        gctx.fillStyle = '#d4d6dc';
-        gctx.globalAlpha = 0.5;
-        gctx.fillRect(pt.x - 1.2, pt.y - 1.2, 2.4, 2.4);
-      }
-      gctx.globalAlpha = 1;
-
-      // 4. Crisp boxy micro-squares & tiny data chips (zero circular glows)
-      for (const s of STARS) {
-        let boost = 0;
-        if (ptr.active) {
-          const d = Math.hypot(s.x - ptr.x, s.y - ptr.y);
-          if (d < 185) boost = 1 - d / 185;
-        }
-        const nearHot = activeNodeSet.has(s.hubId);
-        gctx.save();
-        gctx.globalAlpha = Math.min(0.92, (nearHot ? 0.50 : 0.28) + boost * 0.45);
-        gctx.fillStyle = s.color;
-        if (s.isChip) {
-          gctx.fillRect(s.x - s.chipW / 2, s.y - s.chipH / 2, s.chipW, s.chipH);
-        } else {
-          const sz = s.size + boost * 1.4;
-          gctx.fillRect(s.x - sz / 2, s.y - sz / 2, sz, sz);
-        }
-        gctx.restore();
-      }
-
-      // 5. Orthogonal bus wires connecting all 4 CLI Agent boxes -> checkout-api vault
+      // 3. Wavy harmonic waves connecting the 4 CLI Agent spaces -> real onecontext vault hub
       const activeAgentSet = new Set(hoveredAgent ? [hoveredAgent] : sc.agents);
       const agSz = agentBoxSize(compact);
       const vaultSz = nodeBoxSize(byId.vault, compact);
-      const activePaths = [];
+      const activeWavePaths = [];
 
       AGENTS.forEach((ag, idx) => {
         const isActiveAg = activeAgentSet.has(ag.id);
-        const startX = ag.x + agSz.w / 2;
-        const endX = byId.vault.x - vaultSz.w / 2;
-        const busRatio = 0.36 + idx * 0.08;
-        const pts = steppedPoints(startX, ag.y, endX, byId.vault.y, busRatio);
+        const ax = ag.x + agSz.w / 2;
+        const ay = ag.y;
+        const bx = byId.vault.x - vaultSz.w / 2;
+        const by = byId.vault.y;
+        const amp = 11 + idx * 2;
+        const freq = 1.9 + idx * 0.18;
+        const phase = idx * 1.15;
 
-        gctx.save();
-        gctx.beginPath();
-        gctx.moveTo(pts[0].x, pts[0].y);
-        for (let k = 1; k < pts.length; k++) gctx.lineTo(pts[k].x, pts[k].y);
-        gctx.strokeStyle = isActiveAg ? '#7ea895' : 'rgba(255, 255, 255, 0.14)';
-        gctx.lineWidth = isActiveAg ? 1.5 : 0.9;
-        gctx.stroke();
-
-        // Crisp square port pin at agent output
-        gctx.fillStyle = isActiveAg ? '#7ea895' : 'rgba(255,255,255,0.28)';
-        gctx.fillRect(startX - 1.5, ag.y - 1.5, 3, 3);
-        gctx.restore();
-
-        if (isActiveAg) activePaths.push({ pts, color: '#7ea895' });
+        drawWavyConnection(ax, ay, bx, by, amp, freq, phase, isActiveAg, false, isActiveAg ? 3 : 2);
+        if (isActiveAg) activeWavePaths.push({ ax, ay, bx, by, amp, freq, phase });
       });
 
-      // 6. Clean stepped orthogonal directional relations between memory boxes
+      // 4. Multi-strand sinusoidal waves connecting the real .onecontext/wiki/ pages
       HUB_EDGES.forEach((e, idx) => {
         const a = byId[e.source], b = byId[e.target];
         const aSz = nodeBoxSize(a, compact);
@@ -2298,63 +2211,50 @@
         const isHot = hoveredNode ? isFocusEdge : (isSceneEdge || isFocusEdge);
         const isDisk = Boolean(e.disk);
 
-        // Anchor cleanly on box edges
-        const horizontal = Math.abs(b.x - a.x) > Math.abs(b.y - a.y) * 0.7;
-        let ax, ay, bx, by, pts;
-        if (horizontal) {
+        const horiz = Math.abs(b.x - a.x) > Math.abs(b.y - a.y) * 0.65;
+        let ax, ay, bx, by;
+        if (horiz) {
           const dir = b.x >= a.x ? 1 : -1;
           ax = a.x + dir * (aSz.w / 2);
           ay = a.y;
           bx = b.x - dir * (bSz.w / 2);
           by = b.y;
-          const ratio = (e.source === 'webhook' && e.target === 'rawlog') ? 0.30 : 0.5;
-          pts = steppedPoints(ax, ay, bx, by, ratio);
         } else {
           const dir = b.y >= a.y ? 1 : -1;
           ax = a.x;
           ay = a.y + dir * (aSz.h / 2);
           bx = b.x;
           by = b.y - dir * (bSz.h / 2);
-          const my = (ay + by) / 2;
-          pts = [{ x: ax, y: ay }, { x: ax, y: my }, { x: bx, y: my }, { x: bx, y: by }];
         }
 
-        const stroke = isHot ? (isDisk ? '#7d808a' : '#7ea895') : 'rgba(255, 255, 255, 0.14)';
-        if (isHot && !isDisk) activePaths.push({ pts, color: '#b6d1c4' });
+        drawWavyConnection(ax, ay, bx, by, e.amp, e.freq, e.phase, isHot, isDisk, isHot ? 3 : 1);
+        if (isHot && !isDisk) activeWavePaths.push({ ax, ay, bx, by, amp: e.amp, freq: e.freq, phase: e.phase });
 
+        // Crisp monochrome arrowhead at wave destination
+        const pEnd = wavePoint(ax, ay, bx, by, 0.99, e.amp, e.freq, e.phase);
+        const pPrev = wavePoint(ax, ay, bx, by, 0.92, e.amp, e.freq, e.phase);
+        const ang = Math.atan2(pEnd.y - pPrev.y, pEnd.x - pPrev.x);
+        const hl = isHot ? 6.5 : 4.5;
         gctx.save();
         gctx.beginPath();
-        if (isDisk) gctx.setLineDash([4, 4]);
-        gctx.moveTo(pts[0].x, pts[0].y);
-        for (let k = 1; k < pts.length; k++) gctx.lineTo(pts[k].x, pts[k].y);
-        gctx.strokeStyle = stroke;
-        gctx.lineWidth = isHot ? 1.45 : 0.9;
-        gctx.stroke();
-        gctx.setLineDash([]);
-
-        // Tiny crisp arrowhead
-        const pPrev = pts[pts.length - 2], pLast = pts[pts.length - 1];
-        const ang = Math.atan2(pLast.y - pPrev.y, pLast.x - pPrev.x);
-        const hl = isHot ? 6.5 : 5;
-        gctx.beginPath();
-        gctx.moveTo(pLast.x, pLast.y);
-        gctx.lineTo(pLast.x - hl * Math.cos(ang - 0.42), pLast.y - hl * Math.sin(ang - 0.42));
-        gctx.lineTo(pLast.x - hl * Math.cos(ang + 0.42), pLast.y - hl * Math.sin(ang + 0.42));
+        gctx.moveTo(pEnd.x, pEnd.y);
+        gctx.lineTo(pEnd.x - hl * Math.cos(ang - 0.42), pEnd.y - hl * Math.sin(ang - 0.42));
+        gctx.lineTo(pEnd.x - hl * Math.cos(ang + 0.42), pEnd.y - hl * Math.sin(ang + 0.42));
         gctx.closePath();
-        gctx.fillStyle = stroke;
+        gctx.fillStyle = isHot ? (isDisk ? '#8a8d96' : '#ececef') : 'rgba(255,255,255,0.22)';
         gctx.fill();
 
-        // Sharp 0px boxy relation tag on hot edges (desktop/tablet)
-        if (isHot && !compact) {
-          const mid = polyPointAt(pts, isDisk ? 0.66 : 0.5);
+        // Sharp 0px monochrome relation label on active waves (desktop/tablet)
+        if (isHot && !compact && (isFocusEdge || idx < 4)) {
+          const mid = wavePoint(ax, ay, bx, by, 0.5, e.amp, e.freq, e.phase);
           gctx.font = '400 9.5px "Geist Mono", ui-monospace, monospace';
           const tw = gctx.measureText(e.label).width + 10;
-          gctx.fillStyle = '#09090b';
+          gctx.fillStyle = '#070709';
           gctx.fillRect(mid.x - tw / 2, mid.y - 8, tw, 16);
-          gctx.strokeStyle = isDisk ? 'rgba(125,128,138,0.45)' : 'rgba(126,168,149,0.45)';
-          gctx.lineWidth = 1;
+          gctx.strokeStyle = isDisk ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.34)';
+          gctx.lineWidth = 0.85;
           gctx.strokeRect(mid.x - tw / 2, mid.y - 8, tw, 16);
-          gctx.fillStyle = isDisk ? '#9fa2ac' : '#a8c9ba';
+          gctx.fillStyle = isDisk ? '#9fa2ac' : '#ececef';
           gctx.textAlign = 'center';
           gctx.textBaseline = 'middle';
           gctx.fillText(e.label, mid.x, mid.y + 0.5);
@@ -2362,35 +2262,22 @@
         gctx.restore();
       });
 
-      // 7. Calm square data pulses traveling along active orthogonal paths (zero neon glare)
-      if (activePaths.length) {
-        for (const p of SIGNAL_PULSES) {
-          const pathObj = activePaths[p.slot % activePaths.length];
-          const pt = polyPointAt(pathObj.pts, p.t);
-          gctx.fillStyle = pathObj.color;
-          gctx.fillRect(pt.x - 2, pt.y - 2, 4, 4);
+      // 5. Crisp white square signal packets surfing live along the wavy waves!
+      if (activeWavePaths.length) {
+        for (const p of PULSES) {
+          const wp = activeWavePaths[p.slot % activeWavePaths.length];
+          const pt = wavePoint(wp.ax, wp.ay, wp.bx, wp.by, p.t, wp.amp, wp.freq, wp.phase);
+          gctx.fillStyle = '#ffffff';
+          gctx.fillRect(pt.x - 1.9, pt.y - 1.9, 3.8, 3.8);
         }
       }
 
-      // 8. Cursor magnetic hairline tethers + sharp boxy TouchDesigner reticle
+      // 6. Monochrome cursor interference reticle (0px sharp corners, zero color)
       if (ptr.active) {
-        let tethered = 0;
-        for (const s of STARS) {
-          const d = Math.hypot(s.x - ptr.x, s.y - ptr.y);
-          if (d < 125 && tethered < 7) {
-            gctx.beginPath();
-            gctx.moveTo(ptr.x, ptr.y);
-            gctx.lineTo(s.x, s.y);
-            gctx.strokeStyle = `rgba(212, 214, 220, ${((1 - d / 125) * 0.35).toFixed(3)})`;
-            gctx.lineWidth = 0.75;
-            gctx.stroke();
-            tethered++;
-          }
-        }
-        drawCornerBox(ret.x - 13, ret.y - 13, 26, 26, 5, '#7ea895', 0.36);
+        drawCornerBox(ret.x - 13, ret.y - 13, 26, 26, 5, 0.55);
         gctx.save();
-        gctx.strokeStyle = 'rgba(126, 168, 149, 0.5)';
-        gctx.lineWidth = 0.8;
+        gctx.strokeStyle = 'rgba(236, 236, 239, 0.45)';
+        gctx.lineWidth = 0.75;
         gctx.beginPath();
         gctx.moveTo(ret.x - 4, ret.y); gctx.lineTo(ret.x + 4, ret.y);
         gctx.moveTo(ret.x, ret.y - 4); gctx.lineTo(ret.x, ret.y + 4);
@@ -2398,74 +2285,89 @@
         gctx.restore();
       }
 
-      // 9. Left Rail: 4 Sharp Boxy CLI Agent Blocks (0px radius)
+      // 7. Left Rail: 4 Boxy CLI Agent Blocks with REAL monochrome logos (Claude, Codex, Cursor, OpenCode)
       AGENTS.forEach((ag) => {
         const isActive = activeAgentSet.has(ag.id);
         const bx = ag.x - agSz.w / 2;
         const by = ag.y - agSz.h / 2;
 
         gctx.save();
-        gctx.fillStyle = isActive ? '#141518' : '#0b0b0d';
+        gctx.fillStyle = isActive ? '#141417' : '#0a0a0c';
         gctx.fillRect(bx, by, agSz.w, agSz.h);
-        gctx.strokeStyle = isActive ? '#7ea895' : 'rgba(255, 255, 255, 0.14)';
-        gctx.lineWidth = isActive ? 1.2 : 1;
+        gctx.strokeStyle = isActive ? '#ececef' : 'rgba(255, 255, 255, 0.16)';
+        gctx.lineWidth = isActive ? 1.25 : 0.9;
         gctx.strokeRect(bx, by, agSz.w, agSz.h);
 
-        // Crisp square status marker
-        gctx.fillStyle = isActive ? '#7ea895' : 'rgba(255, 255, 255, 0.22)';
-        gctx.fillRect(bx + (compact ? 8 : 11), ag.y - 2.5, 5, 5);
+        // Real monochrome brand logo inside box!
+        const logoX = bx + (compact ? 14 : 18);
+        const logoSz = compact ? 13 : 15;
+        drawAgentLogo(ag.id, logoX, ag.y, logoSz, isActive);
 
         gctx.font = (isActive ? '500 ' : '400 ') + (compact ? '10.5px' : '11.5px') + ' "Geist", -apple-system, sans-serif';
-        gctx.fillStyle = isActive ? '#ececef' : '#8b8e97';
+        gctx.fillStyle = isActive ? '#ffffff' : '#8d9099';
         gctx.textAlign = 'left';
         gctx.textBaseline = 'middle';
-        gctx.fillText(compact ? ag.short : ag.name, bx + (compact ? 18 : 23), ag.y + 0.5);
+        gctx.fillText(compact ? ag.short : ag.name, bx + (compact ? 25 : 32), ag.y + 0.5);
         gctx.restore();
       });
 
-      // 10. 6 Boxy Architectural Memory Nodes (0px radius, zero circular AI glow bubbles!)
+      // 8. 7 Real .onecontext/wiki/ Space Boxes (100% pure monochrome, 0px boxy frames)
       HUBS.forEach((n) => {
         const isFocus = n.id === focusId;
         const isInScene = activeNodeSet.has(n.id);
-        const col = COLORS[n.type];
         const sz = nodeBoxSize(n, compact);
         const bx = n.x - sz.w / 2;
         const by = n.y - sz.h / 2;
 
         gctx.save();
-        gctx.globalAlpha = isInScene ? 1 : 0.62;
+        gctx.globalAlpha = isInScene ? 1 : 0.56;
 
-        // Crisp outer TouchDesigner bracket frame on focused box
         if (isFocus) {
-          drawCornerBox(bx - 5, by - 5, sz.w + 10, sz.h + 10, 6, col, 0.45);
+          drawCornerBox(bx - 5, by - 5, sz.w + 10, sz.h + 10, 5, 0.72);
         }
 
-        gctx.fillStyle = isFocus ? '#141518' : '#0b0b0d';
+        gctx.fillStyle = isFocus ? '#151518' : '#0a0a0c';
         gctx.fillRect(bx, by, sz.w, sz.h);
 
-        gctx.strokeStyle = isFocus ? col : (isInScene ? 'rgba(255, 255, 255, 0.24)' : 'rgba(255, 255, 255, 0.13)');
-        gctx.lineWidth = isFocus ? 1.25 : 1;
+        gctx.strokeStyle = isFocus
+          ? '#ffffff'
+          : (isInScene ? 'rgba(255, 255, 255, 0.30)' : 'rgba(255, 255, 255, 0.14)');
+        gctx.lineWidth = isFocus ? 1.3 : 0.95;
         if (n.type === 'disk') gctx.setLineDash([4, 3]);
         gctx.strokeRect(bx, by, sz.w, sz.h);
         gctx.setLineDash([]);
 
-        // Tiny square type indicator + mono micro-tag on top row inside box
-        gctx.fillStyle = col;
-        gctx.fillRect(bx + 8, by + 8, 4.5, 4.5);
+        // Pure monochrome geometric type indicator (filled = vault, outlined = knowledge, grey fill = playbook, dashed = disk)
+        const sqX = bx + 8, sqY = by + 7.5;
+        if (n.type === 'vault') {
+          gctx.fillStyle = '#ffffff';
+          gctx.fillRect(sqX, sqY, 5, 5);
+        } else if (n.type === 'playbook') {
+          gctx.fillStyle = '#9fa2ac';
+          gctx.fillRect(sqX, sqY, 5, 5);
+        } else if (n.type === 'disk') {
+          gctx.strokeStyle = '#757882';
+          gctx.setLineDash([2, 1.5]);
+          gctx.strokeRect(sqX, sqY, 5, 5);
+          gctx.setLineDash([]);
+        } else {
+          gctx.strokeStyle = isFocus ? '#ececef' : '#8a8d96';
+          gctx.lineWidth = 1;
+          gctx.strokeRect(sqX, sqY, 5, 5);
+        }
 
-        gctx.font = '400 8.5px "Geist Mono", ui-monospace, monospace';
-        gctx.fillStyle = isFocus ? col : '#787b85';
+        gctx.font = '400 8px "Geist Mono", ui-monospace, monospace';
+        gctx.fillStyle = isFocus ? '#d4d6dc' : '#71747e';
         gctx.textAlign = 'left';
         gctx.textBaseline = 'top';
-        gctx.fillText(n.tag, bx + 16, by + 6.5);
+        gctx.fillText(n.tag, bx + 17, by + 6);
 
-        // Crisp node title
         const labelText = compact ? n.shortTitle : n.title;
-        gctx.font = (isFocus ? '500 ' : '400 ') + (compact ? '10.5px' : '11.5px') + ' "Geist", -apple-system, sans-serif';
-        gctx.fillStyle = isFocus ? '#ececef' : '#c4c6cd';
+        gctx.font = (isFocus ? '500 ' : '400 ') + (compact ? '10px' : '11.5px') + ' "Geist", -apple-system, sans-serif';
+        gctx.fillStyle = isFocus ? '#ffffff' : '#c8cacf';
         gctx.textAlign = 'left';
         gctx.textBaseline = 'bottom';
-        gctx.fillText(labelText, bx + 8, by + sz.h - 7);
+        gctx.fillText(labelText, bx + 8, by + sz.h - 6.5);
         gctx.restore();
       });
     }
@@ -2496,7 +2398,7 @@
 
       const statusEl = document.getElementById('giStatus');
       statusEl.textContent = n.status;
-      statusEl.style.color = n.type === 'disk' ? '#82858e' : '#7ea895';
+      statusEl.style.color = n.type === 'disk' ? '#7c7f88' : '#d4d6dc';
 
       document.getElementById('giTitle').textContent = n.title;
       document.getElementById('giFile').textContent = n.file;
@@ -2511,7 +2413,10 @@
         b.type = 'button';
         b.className = 'gi-link';
         const relText = isOut ? e.label : (e.label === 'indexes' ? 'indexed by' : e.label);
-        b.innerHTML = `<span class="gl-sq" style="background:${COLORS[other.type]}"></span><span>${other.shortTitle}</span><span class="gi-link-edge">${relText}</span>`;
+        const sqStyle = other.type === 'vault'
+          ? 'background:#ececef'
+          : (other.type === 'disk' ? 'border:1px dashed #71747e' : 'border:1px solid #9fa2ac');
+        b.innerHTML = `<span class="gl-sq" style="${sqStyle}"></span><span>${other.shortTitle}</span><span class="gi-link-edge">${relText}</span>`;
         b.addEventListener('click', () => {
           userTookControl = true;
           clearInterval(autoTimer);
@@ -2554,7 +2459,7 @@
       return null;
     }
 
-    // Pure cursor reactivity: NO wheel listener, NO scroll blocking!
+    // Pure cursor wave reactivity: ZERO wheel listener, ZERO scroll hijacking!
     cv.addEventListener('pointermove', (ev) => {
       const r = cv.getBoundingClientRect();
       const sx = ev.clientX - r.left;
