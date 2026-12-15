@@ -609,222 +609,86 @@
     flex-wrap: wrap;
   }
 
-  /* ==================== MONOCHROME LIVING MEMORY GRAPH (ZERO COLOR, WAVY/SPIRAL WAVES) ==================== */
+  /* ==================== MONOCHROME LIVING MEMORY FIELD (PURE B&W PARTICLE SPHERE) ==================== */
   .graph-shell {
-    background: #060607;
-    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: #000000;
+    border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 0;
     overflow: hidden;
   }
-  .graph-bar {
-    display: flex;
-    align-items: stretch;
-    justify-content: space-between;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.09);
-    background: #0c0c0e;
-    flex-wrap: wrap;
-  }
-  .graph-bar-left {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 12px 18px;
-    font-family: var(--font-mono);
-    font-size: 12px;
-    color: #82858e;
-    border-right: 1px solid rgba(255, 255, 255, 0.09);
-  }
-  .graph-bar-left strong {
-    color: #ececef;
-    font-weight: 500;
-  }
-  .graph-tabs {
-    display: flex;
-    align-items: stretch;
-    margin-left: auto;
-    flex-wrap: wrap;
-  }
-  .g-tab {
-    padding: 12px 18px;
-    border-radius: 0;
-    border-left: 1px solid rgba(255, 255, 255, 0.09);
-    font-size: 12.5px;
-    color: #7c7f88;
-    background: transparent;
-    position: relative;
-    white-space: nowrap;
-  }
-  .g-tab:hover {
-    color: #ececef;
-    background: rgba(255, 255, 255, 0.025);
-  }
-  .g-tab[aria-pressed="true"] {
-    color: #ffffff;
-    background: #141416;
-  }
-  .g-tab[aria-pressed="true"]::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 1.5px;
-    background: #ececef;
-  }
-  .g-tab-num {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: #555860;
-    margin-right: 7px;
-  }
-  .g-tab[aria-pressed="true"] .g-tab-num {
-    color: #d4d6dc;
-  }
-
   .graph-stage-wrap {
     position: relative;
     width: 100%;
-    height: 468px;
-    background: #060607;
+    height: 620px;
+    background: #000000;
     overflow: hidden;
   }
   #demoGraphCanvas {
     display: block;
     width: 100%;
-    height: 468px;
+    height: 620px;
     cursor: crosshair;
     touch-action: pan-y;
   }
-  .graph-hud-top {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 0;
+  .graph-meta-bar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    padding: 10px 18px;
-    pointer-events: none;
-    z-index: 3;
-    flex-wrap: wrap;
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-    color: #666972;
-  }
-  .graph-legend {
-    display: inline-flex;
-    align-items: center;
-    gap: 14px;
-    flex-wrap: wrap;
-  }
-  .gl-item { display: inline-flex; align-items: center; gap: 6px; }
-  .gl-sq { width: 6px; height: 6px; border-radius: 0; flex-shrink: 0; display: inline-block; }
-  .graph-telemetry {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    font-variant-numeric: tabular-nums;
-  }
-  .graph-telemetry strong {
-    color: #d4d6dc;
-    font-weight: 500;
-  }
-
-  .graph-readout {
-    display: grid;
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr);
-    border-top: 1px solid rgba(255, 255, 255, 0.09);
-    background: #0c0c0e;
-  }
-  .gr-cell {
-    padding: 18px 20px;
-    border-right: 1px solid rgba(255, 255, 255, 0.09);
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    min-width: 0;
-  }
-  .gr-cell:last-child { border-right: none; }
-  .gr-head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-  }
-  .gr-label {
+    gap: 16px;
+    padding: 13px 20px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    background: #040405;
     font-family: var(--font-mono);
     font-size: 11px;
     color: #7c7f88;
+    flex-wrap: wrap;
   }
-  .gr-stat {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: #c8cacf;
-    font-variant-numeric: tabular-nums;
-  }
-  .gr-prompt {
-    margin: 0;
-    font-size: 14.5px;
-    font-weight: 450;
-    color: #ececef;
-    letter-spacing: -0.015em;
-  }
-  .gr-prompt-mark {
-    font-family: var(--font-mono);
-    color: #5d6068;
-    margin-right: 6px;
-  }
-  .gr-desc {
-    margin: 0;
-    font-size: 13px;
-    line-height: 1.55;
-    color: #848790;
-  }
-  .gr-foot {
-    margin-top: auto;
-    padding-top: 8px;
-    display: flex;
+  .graph-meta-copy {
+    display: inline-flex;
     align-items: center;
-    justify-content: space-between;
     gap: 10px;
+    color: #8c8f98;
+  }
+  .graph-meta-dot {
+    width: 5px;
+    height: 5px;
+    background: #ececef;
+    border-radius: 0;
+    flex-shrink: 0;
+  }
+  .graph-meta-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 16px;
     flex-wrap: wrap;
   }
-  .gr-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
+  .graph-meta-clis {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    color: #9c9fa8;
   }
-  .gi-link {
+  .g-cli-item {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 4px 8px;
-    border-radius: 0;
-    background: #121215;
-    border: 1px solid rgba(255, 255, 255, 0.10);
-    font-size: 11.5px;
-    color: #b6b8bf;
+    font-size: 11px;
+    color: #9c9fa8;
   }
-  .gi-link:hover {
-    background: #1a1a1e;
-    border-color: rgba(255, 255, 255, 0.24);
-    color: #ffffff;
-  }
-  .gi-link-edge {
-    font-family: var(--font-mono);
-    font-size: 10px;
-    color: #62656e;
+  .g-cli-item svg {
+    width: 12px;
+    height: 12px;
+    flex-shrink: 0;
+    display: block;
   }
   .gr-cmd {
     font-family: var(--font-mono);
     font-size: 11px;
-    color: #b6b8bf;
-    background: #121215;
+    color: #d4d6dc;
+    background: #0d0d10;
     padding: 3px 8px;
     border-radius: 0;
-    border: 1px solid rgba(255, 255, 255, 0.10);
+    border: 1px solid rgba(255, 255, 255, 0.12);
     white-space: nowrap;
   }
 
@@ -1086,15 +950,8 @@
     .nav-inner { grid-template-columns: auto 1fr; }
     .nav-links { display: none; }
     .unified-grid { grid-template-columns: 1fr; gap: 28px; }
-    .graph-bar-left { border-right: none; border-bottom: 1px solid var(--line); width: 100%; }
-    .graph-tabs { margin-left: 0; width: 100%; }
-    .g-tab { flex: 1 1 auto; border-left: none; border-right: 1px solid var(--line); text-align: center; padding: 11px 12px; }
-    .g-tab:last-child { border-right: none; }
-    .graph-stage-wrap { height: 370px; }
-    #demoGraphCanvas { height: 370px; }
-    .graph-readout { grid-template-columns: 1fr; }
-    .gr-cell { border-right: none; border-bottom: 1px solid var(--line); padding: 16px 18px; }
-    .gr-cell:last-child { border-bottom: none; }
+    .graph-stage-wrap { height: 500px; }
+    #demoGraphCanvas { height: 500px; }
     .metrics-grid { grid-template-columns: 1fr; }
     .metric-cell { border-right: none; border-bottom: 1px solid var(--line); padding: 28px 16px; }
     .metric-cell:last-child { border-bottom: none; }
@@ -1121,13 +978,10 @@
     .flow-strip { grid-template-columns: 1fr; }
     .flow-arrow { transform: rotate(90deg); }
     .section { padding-top: 76px; }
-    .graph-stage-wrap { height: 330px; }
-    #demoGraphCanvas { height: 330px; }
-    .graph-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .g-tab { font-size: 11px; padding: 9px 6px; white-space: normal; line-height: 1.25; }
-    .g-tab-num { display: block; margin-right: 0; margin-bottom: 2px; font-size: 9.5px; }
-    .graph-hud-top { padding: 8px 12px; }
-    .graph-telemetry { display: none; }
+    .graph-stage-wrap { height: 410px; }
+    #demoGraphCanvas { height: 410px; }
+    .graph-meta-bar { padding: 12px 14px; gap: 10px; }
+    .graph-meta-clis { gap: 10px; }
     .dot-stage, .dot-stage canvas { height: 210px; }
     .dot-hud { left: 12px; right: 12px; }
     .foot-bar { padding: 18px; }
@@ -1326,69 +1180,56 @@
     </div>
   </section>
 
-  <!-- MONOCHROME REAL LIVING MEMORY GRAPH -->
+  <!-- MONOCHROME LIVING MEMORY SPHERE -->
   <section class="section" id="graph">
     <div class="wrap">
       <div class="section-head">
-        <h2>See your agent's memory as a living memory graph.</h2>
-        <p>Live map of this repository's real <code>.onecontext/wiki/</code> vault shared across Claude Code, Codex, Cursor, and OpenCode. Every decision and runbook saves once and links automatically.</p>
+        <h2>See your agent's memory as one living graph.</h2>
+        <p>Every particle is a piece of saved memory: rules, past fixes, playbooks, and local traces unified into one field across every AI tool you use. Move your cursor through it.</p>
       </div>
 
       <div class="graph-shell">
-        <div class="graph-bar">
-          <div class="graph-bar-left">
-            <svg class="brand-mark" style="width:15px;height:15px;" viewBox="0 0 100 100" fill="none" aria-hidden="true">
-              <path d="M 82 10 L 64 10 C 47 10, 38 15, 36 24 C 34 29, 28 31, 19 31 Q 16 31 16 34 L 16 42.5 Q 16 45.5 19 45.5 L 36 45.5 L 36 74 L 19 74 Q 16 74 16 77 L 16 87 Q 16 90 19 90 L 82 90 Q 85 90 85 87 L 85 77 Q 85 74 82 74 L 65 74 C 57 74, 53 69, 53 60 L 53 40 C 53 31, 57 26, 65 26 L 82 26 Q 85 26 85 23 L 85 13 Q 85 10 82 10 Z" fill="#ECECEF"/>
-            </svg>
-            <span>live vault / <strong>onecontext</strong></span>
-          </div>
-          <div class="graph-tabs" role="group" aria-label="Real session handoffs in onecontext repo">
-            <button class="g-tab" type="button" data-gscene="save" aria-pressed="true"><span class="g-tab-num">01</span>Claude Code saves</button>
-            <button class="g-tab" type="button" data-gscene="recall" aria-pressed="false"><span class="g-tab-num">02</span>Codex recalls</button>
-            <button class="g-tab" type="button" data-gscene="ship" aria-pressed="false"><span class="g-tab-num">03</span>Cursor &amp; OpenCode ship</button>
-          </div>
-        </div>
-
         <div class="graph-stage-wrap">
-          <canvas id="demoGraphCanvas" aria-label="Interactive monochrome wavy and spiral living memory graph of the OneContext vault"></canvas>
-          <div class="graph-hud-top" aria-hidden="true">
-            <div class="graph-legend">
-              <span class="gl-item"><span class="gl-sq" style="background:#ececef"></span>Vault</span>
-              <span class="gl-item"><span class="gl-sq" style="border:1px solid #c8cacf"></span>Knowledge</span>
-              <span class="gl-item"><span class="gl-sq" style="background:#8a8d96"></span>Playbook</span>
-              <span class="gl-item"><span class="gl-sq" style="border:1px dashed #666972"></span>Raw on disk</span>
-            </div>
-            <div class="graph-telemetry" id="graphTelemetry">
-              <span id="graphCoord">x: 0.500  y: 0.480</span>
-              <span>·</span>
-              <strong>0.4 ms</strong>
-              <span>·</span>
-              <span>Move cursor across waves</span>
-            </div>
-          </div>
+          <canvas id="demoGraphCanvas" aria-label="Interactive monochrome particle sphere representing OneContext unified local memory"></canvas>
         </div>
 
-        <div class="graph-readout" aria-label="Real repository walkthrough and inspected vault page">
-          <div class="gr-cell">
-            <div class="gr-head">
-              <span class="gr-label" id="gsAgentBadge">Session 1 · Claude Code</span>
-              <span class="gr-stat" id="gsTokStat">7 real wiki pages · raw logs on disk</span>
-            </div>
-            <p class="gr-prompt"><span class="gr-prompt-mark">$</span><span id="gsPromptText">Redesign local graph UI and record architecture decisions</span></p>
-            <p class="gr-desc" id="gsSessionSummary">Claude Code updates the graph UI, keeps raw trace JSON locally on disk, and writes real linked Markdown pages into .onecontext/wiki/.</p>
+        <div class="graph-meta-bar">
+          <div class="graph-meta-copy">
+            <span class="graph-meta-dot" aria-hidden="true"></span>
+            <span>Every particle is local memory · rules, decisions, playbooks, traces</span>
           </div>
-
-          <div class="gr-cell">
-            <div class="gr-head">
-              <span class="gr-label" id="giFile">.onecontext/wiki/knowledge/architecture-overview.md</span>
-              <span class="gr-stat" id="giStatus">verified · knowledge</span>
+          <div class="graph-meta-right">
+            <div class="graph-meta-clis" aria-label="Supported AI coding tools">
+              <span class="g-cli-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                  <path d="M12 2.5v4.5M12 17v4.5M2.5 12H7M17 12h4.5M5.3 5.3l3.2 3.2M15.5 15.5l3.2 3.2M18.7 5.3l-3.2 3.2M8.5 15.5l-3.2 3.2"/>
+                  <circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none"/>
+                </svg>
+                <span>Claude Code</span>
+              </span>
+              <span class="g-cli-item">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/>
+                </svg>
+                <span>Codex</span>
+              </span>
+              <span class="g-cli-item">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M12 2L21 7.1V16.9L12 22L3 16.9V7.1L12 2Z" stroke="currentColor" stroke-width="1.5"/>
+                  <path d="M12 12L21 7.1V16.9L12 22V12Z" fill="currentColor"/>
+                  <path d="M12 12L3 7.1L12 2L21 7.1L12 12Z" fill="currentColor" opacity="0.5"/>
+                </svg>
+                <span>Cursor</span>
+              </span>
+              <span class="g-cli-item">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <rect x="4" y="3" width="16" height="18" stroke="currentColor" stroke-width="2.2"/>
+                  <rect x="8.5" y="9" width="7" height="7" fill="currentColor" opacity="0.65"/>
+                </svg>
+                <span>OpenCode</span>
+              </span>
             </div>
-            <p class="gr-prompt" id="giTitle">Architecture overview</p>
-            <p class="gr-desc" id="giBody"></p>
-            <div class="gr-foot">
-              <div class="gr-links" id="giLinks"></div>
-              <code class="gr-cmd">onecontext graph</code>
-            </div>
+            <code class="gr-cmd">onecontext graph</code>
           </div>
         </div>
       </div>
@@ -1676,850 +1517,772 @@
     });
   })();
 
-  /* ---- 4. MONOCHROME REAL VAULT GRAPH WITH SPIRAL & WAVY WAVES + REAL CLI LOGOS (NO COLOR, NO SCROLL HIJACK) ---- */
+  /* ---- 4. MONOCHROME 3D PARTICLE-SPHERE LIVING MEMORY FIELD (PURE B&W, NO SCROLL HIJACK) ---- */
   (function initDemoGraph() {
     const cv = document.getElementById('demoGraphCanvas');
     if (!cv) return;
-    const gctx = cv.getContext('2d');
-    const coordEl = document.getElementById('graphCoord');
 
-    // Authentic monochrome brand logos (strictly grayscale, zero color)
-    const OPENAI_PATH = typeof Path2D !== 'undefined'
-      ? new Path2D('M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z')
-      : null;
-
-    function drawAgentLogo(id, cx, cy, sz, active) {
-      gctx.save();
-      gctx.translate(cx, cy);
-      const bright = active ? '#f4f4f6' : '#858892';
-      const mid = active ? '#a1a4ad' : '#565961';
-      const dim = active ? '#565961' : '#32343a';
-
-      if (id === 'claude') {
-        // Real Claude radiating starburst mark (12 rays)
-        gctx.strokeStyle = bright;
-        gctx.lineCap = 'round';
-        const rays = 12;
-        for (let i = 0; i < rays; i++) {
-          const ang = (i / rays) * Math.PI * 2 - Math.PI / 2;
-          const rIn = sz * 0.16;
-          const rOut = sz * (i % 2 === 0 ? 0.52 : 0.41);
-          gctx.lineWidth = i % 2 === 0 ? 1.45 : 1.15;
-          gctx.beginPath();
-          gctx.moveTo(Math.cos(ang) * rIn, Math.sin(ang) * rIn);
-          gctx.lineTo(Math.cos(ang) * rOut, Math.sin(ang) * rOut);
-          gctx.stroke();
-        }
-        gctx.fillStyle = bright;
-        gctx.beginPath();
-        gctx.arc(0, 0, sz * 0.14, 0, Math.PI * 2);
-        gctx.fill();
-      } else if (id === 'codex') {
-        // Real OpenAI knot logo
-        const s = sz / 24;
-        gctx.scale(s, s);
-        gctx.translate(-12, -12);
-        gctx.fillStyle = bright;
-        if (OPENAI_PATH) gctx.fill(OPENAI_PATH);
-      } else if (id === 'cursor') {
-        // Real Cursor isometric 3D cube-arrow mark in pure monochrome facets
-        const r = sz * 0.50;
-        const pts = [
-          [0, -r],
-          [r * 0.88, -r * 0.48],
-          [r * 0.88, r * 0.48],
-          [0, r],
-          [-r * 0.88, r * 0.48],
-          [-r * 0.88, -r * 0.48]
-        ];
-        // Left-bottom shaded face
-        gctx.fillStyle = dim;
-        gctx.beginPath();
-        gctx.moveTo(0, 0);
-        gctx.lineTo(pts[3][0], pts[3][1]);
-        gctx.lineTo(pts[4][0], pts[4][1]);
-        gctx.lineTo(pts[5][0], pts[5][1]);
-        gctx.closePath();
-        gctx.fill();
-        // Top-left mid face
-        gctx.fillStyle = mid;
-        gctx.beginPath();
-        gctx.moveTo(0, 0);
-        gctx.lineTo(pts[5][0], pts[5][1]);
-        gctx.lineTo(pts[0][0], pts[0][1]);
-        gctx.lineTo(pts[1][0], pts[1][1]);
-        gctx.closePath();
-        gctx.fill();
-        // Right-front bright pointer facet
-        gctx.fillStyle = bright;
-        gctx.beginPath();
-        gctx.moveTo(0, 0);
-        gctx.lineTo(pts[1][0], pts[1][1]);
-        gctx.lineTo(pts[2][0], pts[2][1]);
-        gctx.lineTo(pts[3][0], pts[3][1]);
-        gctx.closePath();
-        gctx.fill();
-        // Crisp outer hex edge
-        gctx.strokeStyle = bright;
-        gctx.lineWidth = 0.7;
-        gctx.beginPath();
-        gctx.moveTo(pts[0][0], pts[0][1]);
-        for (let k = 1; k < pts.length; k++) gctx.lineTo(pts[k][0], pts[k][1]);
-        gctx.closePath();
-        gctx.stroke();
-      } else if (id === 'opencode') {
-        // Real OpenCode nested geometric square block O
-        const w = sz * 0.84;
-        const h = sz * 0.94;
-        gctx.strokeStyle = bright;
-        gctx.lineWidth = 2.0;
-        gctx.strokeRect(-w / 2, -h / 2, w, h);
-        gctx.fillStyle = mid;
-        gctx.fillRect(-w * 0.22, -h * 0.16, w * 0.44, h * 0.44);
-      }
-      gctx.restore();
+    // Deterministic seeded PRNG for consistent sculptural form
+    let seed = 42197;
+    function rand() {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
     }
 
-    const AGENTS = [
-      { id: 'claude', name: 'Claude Code', short: 'Claude', fx: 0.095, fy: 0.23, scene: 'save' },
-      { id: 'codex', name: 'Codex', short: 'Codex', fx: 0.095, fy: 0.41, scene: 'recall' },
-      { id: 'cursor', name: 'Cursor', short: 'Cursor', fx: 0.095, fy: 0.59, scene: 'ship' },
-      { id: 'opencode', name: 'OpenCode', short: 'OpenCode', fx: 0.095, fy: 0.77, scene: 'ship' }
-    ];
+    // Fast deterministic 3D gradient noise for sculptural organic folds & swells
+    const PERM = new Uint8Array(512);
+    const baseP = new Uint8Array(256);
+    for (let i = 0; i < 256; i++) baseP[i] = i;
+    for (let i = 255; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      const tmp = baseP[i]; baseP[i] = baseP[j]; baseP[j] = tmp;
+    }
+    for (let i = 0; i < 512; i++) PERM[i] = baseP[i & 255];
 
-    // REAL nodes extracted verbatim from this repository's live .onecontext/wiki/ vault!
-    const HUBS = [
-      {
-        id: 'vault', title: 'onecontext', shortTitle: 'onecontext', type: 'vault',
-        file: '.onecontext/wiki/index.md', status: 'live hub · 7 pages', tag: 'VAULT',
-        fx: 0.31, fy: 0.50,
-        body: 'The real local index for this repository. Every CLI reads this map first instead of scanning every source file from scratch.'
-      },
-      {
-        id: 'snapshot', title: 'Project snapshot', shortTitle: 'Snapshot', type: 'knowledge',
-        file: '.onecontext/wiki/knowledge/project-snapshot.md', status: 'verified · auto', tag: 'KNOWLEDGE',
-        fx: 0.53, fy: 0.21,
-        body: 'Auto-generated from @wecre8agency/onecontext. Refreshes whenever git HEAD changes so fresh chats know the exact repo layout and commands.'
-      },
-      {
-        id: 'arch', title: 'Architecture overview', shortTitle: 'Architecture', type: 'knowledge',
-        file: '.onecontext/wiki/knowledge/architecture-overview.md', status: 'verified · knowledge', tag: 'KNOWLEDGE',
-        fx: 0.55, fy: 0.50,
-        body: 'Markdown is the source of truth and SQLite indexes can be rebuilt anytime. Links directly to Development runbook and Decision log.'
-      },
-      {
-        id: 'decisions', title: 'Decision log', shortTitle: 'Decision log', type: 'knowledge',
-        file: '.onecontext/wiki/knowledge/decision-log.md', status: 'verified · knowledge', tag: 'KNOWLEDGE',
-        fx: 0.54, fy: 0.79,
-        body: 'Keeps raw evidence locally and versions reviewed wiki pages, including the Postgres memory store decision shipped in v0.4.0.'
-      },
-      {
-        id: 'runbook', title: 'Development runbook', shortTitle: 'Dev runbook', type: 'playbook',
-        file: '.onecontext/wiki/playbooks/dev-runbook.md', status: 'verified · playbook', tag: 'PLAYBOOK',
-        fx: 0.82, fy: 0.23,
-        body: 'Verified 3-step workflow: read the project manifest, run the local test suite, and record the outcome back into Decision log.'
-      },
-      {
-        id: 'graphui', title: 'Local graph UI', shortTitle: 'Graph UI flow', type: 'playbook',
-        file: '.onecontext/wiki/playbooks/workflow-onecontext-local-graph-ui.md', status: 'captured · playbook', tag: 'PLAYBOOK',
-        fx: 0.82, fy: 0.52,
-        body: 'Auto-captured workflow covering core.test, repo-snapshot.test, mcp-and-installer.test, and brain.test across OneContext graph updates.'
-      },
-      {
-        id: 'rawtrace', title: 'raw/traces/event-4060', shortTitle: 'raw trace', type: 'disk',
-        file: '.onecontext/raw/traces/event-4060901c5818372ce3078222.json', status: 'evidence · on disk', tag: 'ON DISK',
-        fx: 0.82, fy: 0.79,
-        body: 'Real raw trace JSON referenced in page frontmatter. Stays safely on your laptop disk while only compact summaries reach the AI.'
+    function fade(t) { return t * t * t * (t * (t * 6 - 15) + 10); }
+    function lerp(a, b, t) { return a + (b - a) * t; }
+    function grad(h, x, y, z) {
+      const g = h & 15;
+      const u = g < 8 ? x : y;
+      const v = g < 4 ? y : (g === 12 || g === 14 ? x : z);
+      return ((g & 1) === 0 ? u : -u) + ((g & 2) === 0 ? v : -v);
+    }
+
+    function noise3(x, y, z) {
+      const X = Math.floor(x) & 255;
+      const Y = Math.floor(y) & 255;
+      const Z = Math.floor(z) & 255;
+      const xf = x - Math.floor(x);
+      const yf = y - Math.floor(y);
+      const zf = z - Math.floor(z);
+      const u = fade(xf), v = fade(yf), w = fade(zf);
+      const A = PERM[X] + Y, AA = PERM[A] + Z, AB = PERM[A + 1] + Z;
+      const B = PERM[X + 1] + Y, BA = PERM[B] + Z, BB = PERM[B + 1] + Z;
+      return lerp(
+        lerp(
+          lerp(grad(PERM[AA], xf, yf, zf), grad(PERM[BA], xf - 1, yf, zf), u),
+          lerp(grad(PERM[AB], xf, yf - 1, zf), grad(PERM[BB], xf - 1, yf - 1, zf), u),
+          v
+        ),
+        lerp(
+          lerp(grad(PERM[AA + 1], xf, yf, zf - 1), grad(PERM[BA + 1], xf - 1, yf, zf - 1), u),
+          lerp(grad(PERM[AB + 1], xf, yf - 1, zf - 1), grad(PERM[BB + 1], xf - 1, yf - 1, zf - 1), u),
+          v
+        ),
+        w
+      );
+    }
+
+    function fbm3(x, y, z) {
+      return (
+        noise3(x, y, z) * 0.56 +
+        noise3(x * 2.07 + 4.1, y * 2.07 - 2.3, z * 2.07 + 1.7) * 0.29 +
+        noise3(x * 4.18 - 1.9, y * 4.18 + 3.4, z * 4.18 - 2.8) * 0.15
+      );
+    }
+
+    // Majestic spherical contour with subtle organic swells and lower-right notch
+    function organicRadius(nx, ny, nz) {
+      const swell = fbm3(nx * 1.35 + 1.15, ny * 1.35 - 0.85, nz * 1.35 + 0.65) * 0.052;
+      const dx = nx - 0.18, dy = ny + 0.90, dz = nz - 0.24;
+      const notch = Math.exp(-(dx * dx + dy * dy + dz * dz) * 9.5) * 0.11;
+      const tx = nx - 0.42, ty = ny - 0.58, tz = nz - 0.48;
+      const crest = Math.exp(-(tx * tx + ty * ty + tz * tz) * 5.2) * 0.048;
+      return 1.0 + swell + crest - notch;
+    }
+
+    // Sculpted monochrome memory topology:
+    // Smooth organic crescent fold + turbulent stippled memory billows vs. deep quiet charcoal velvet
+    function evalTerrain(nx, ny, nz) {
+      const wx = fbm3(nx * 1.85 + 2.3, ny * 1.85 - 1.4, nz * 1.85 + 0.9);
+      const wy = fbm3(nx * 1.85 - 2.1, ny * 1.85 + 3.6, nz * 1.85 - 1.5);
+      const wz = fbm3(nx * 1.85 + 0.7, ny * 1.85 + 2.2, nz * 1.85 + 4.1);
+
+      // 1. Primary sculpted curved ridge fold: arcs cleanly from upper-right across center, then hooks downward
+      const arcR = Math.hypot(nx - 0.52 + wx * 0.16, ny + 0.36 + wy * 0.16);
+      const arcDist = arcR - 0.72;
+      const arcMask = (nz > 0.08 && nx > -0.14 && ny > -0.68 && ny < 0.76)
+        ? 1.0
+        : Math.exp(-Math.pow(Math.max(0, 0.08 - nz, -0.14 - nx, -0.68 - ny, ny - 0.76), 2) * 18.0);
+      const sharpFold = Math.exp(-(arcDist * arcDist) * 260.0) * arcMask;
+
+      // 2. Organic strongly domain-warped global filament ridges (curling across all sides of the sphere)
+      const qx = nx + wx * 0.68;
+      const qy = ny + wy * 0.68;
+      const qz = nz + wz * 0.68;
+      const nGlobal = noise3(qx * 1.45 + 0.6, qy * 1.45 - 0.3, qz * 1.45 + 0.8);
+      const curlRidge = Math.pow(1.0 - Math.min(1.0, Math.abs(nGlobal)), 6.8);
+
+      // 3. Turbulent billowing stippled memory clouds (lower-left swell, mid-right fold spray, top-right crown)
+      const cLowerLeft = Math.exp(-((nx + 0.24) * (nx + 0.24) * 3.0 + (ny + 0.54) * (ny + 0.54) * 4.2 + (nz - 0.62) * (nz - 0.62) * 2.2));
+      const cMidRight = Math.exp(-((nx - 0.34) * (nx - 0.34) * 3.6 + (ny + 0.08) * (ny + 0.08) * 3.4 + (nz - 0.72) * (nz - 0.72) * 2.4));
+      const cTopRight = Math.exp(-((nx - 0.42) * (nx - 0.42) * 5.2 + (ny - 0.60) * (ny - 0.60) * 5.0 + (nz - 0.48) * (nz - 0.48) * 2.8));
+      const cTopLeft = Math.exp(-((nx + 0.36) * (nx + 0.36) * 8.0 + (ny - 0.74) * (ny - 0.74) * 8.0 + (nz - 0.36) * (nz - 0.36) * 3.5));
+      const turb = Math.pow(Math.max(0, fbm3(qx * 2.3 + 1.4, qy * 2.3 - 0.9, qz * 2.3 + 1.9) * 0.62 + 0.50), 1.65);
+      const billow = Math.min(1.0, (cLowerLeft * 1.25 + cMidRight * 1.15 + cTopRight * 1.10 + cTopLeft * 0.85) * turb);
+
+      // 4. Deep quiet velvet pockets (upper-left broad dark expanse + lower-right dark curve)
+      const quietUL = Math.exp(-((nx + 0.42) * (nx + 0.42) * 3.2 + (ny - 0.16) * (ny - 0.16) * 3.4 + (nz - 0.72) * (nz - 0.72) * 2.2));
+      const quietLR = Math.exp(-((nx - 0.50) * (nx - 0.50) * 4.5 + (ny + 0.50) * (ny + 0.50) * 4.5 + (nz - 0.55) * (nz - 0.55) * 2.8));
+      const velvetQuiet = Math.min(0.92, (quietUL * 1.05 + quietLR * 0.90));
+
+      const seam = Math.min(1.0, Math.max(sharpFold, curlRidge * 0.86 * (1.0 - velvetQuiet * 0.85)));
+      const grain = fbm3(nx * 9.0 + 0.5, ny * 9.0 - 0.9, nz * 9.0 + 1.3) * 0.5 + 0.5;
+      return { seam, sharpFold, billow: billow * (1.0 - velvetQuiet * 0.72), velvetQuiet, grain };
+    }
+
+    function randomUnitVec() {
+      const u = rand() * 2 - 1;
+      const theta = rand() * Math.PI * 2;
+      const s = Math.sqrt(Math.max(0, 1 - u * u));
+      return [s * Math.cos(theta), u, s * Math.sin(theta)];
+    }
+
+    // Build ultra-dense monochrome particle buffers once (~86,000 tiny micro-particles in WebGL)
+    function buildParticleCloud(isWebGL) {
+      const nBody = isWebGL ? 48000 : 6200;
+      const nRidge = isWebGL ? 22000 : 3400;
+      const nSpeck = isWebGL ? 3400 : 650;
+      const nHalo = isWebGL ? 14500 : 2200;
+
+      const bodyData = new Float32Array(nBody * 10);
+      const glowData = new Float32Array((nRidge + nSpeck + nHalo) * 10);
+
+      // 1. Plush velvety matte charcoal sand body
+      const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+      for (let i = 0; i < nBody; i++) {
+        const y0 = 1 - ((i + rand()) / nBody) * 2;
+        const r0 = Math.sqrt(Math.max(0, 1 - y0 * y0));
+        const th = goldenAngle * i + (rand() - 0.5) * 0.14;
+        const nx = Math.cos(th) * r0;
+        const ny = y0;
+        const nz = Math.sin(th) * r0;
+
+        const t = evalTerrain(nx, ny, nz);
+        const rad = organicRadius(nx, ny, nz) + (rand() - 0.5) * 0.016 + t.seam * 0.028;
+        // Plush dark charcoal sand grain, richer contrast in quiet pockets
+        const baseVelvet = 0.13 + t.grain * 0.14 + rand() * 0.10;
+        const quietFactor = 1.0 - t.velvetQuiet * 0.30;
+        const lum = Math.min(0.86, baseVelvet * quietFactor + t.seam * 0.42 + t.billow * 0.20);
+        const sz = 1.10 + rand() * 0.92;
+
+        const o = i * 10;
+        bodyData[o] = nx * rad;
+        bodyData[o + 1] = ny * rad;
+        bodyData[o + 2] = nz * rad;
+        bodyData[o + 3] = nx;
+        bodyData[o + 4] = ny;
+        bodyData[o + 5] = nz;
+        bodyData[o + 6] = lum;
+        bodyData[o + 7] = sz;
+        bodyData[o + 8] = rand() * 6.28318;
+        bodyData[o + 9] = 0.0;
       }
-    ];
 
-    // REAL relations matching .onecontext/wiki/ [[wikilinks]] and frontmatter evidence
-    const HUB_EDGES = [
-      { source: 'vault', target: 'snapshot', label: 'indexes', amp: 13, freq: 2.0, phase: 0.2 },
-      { source: 'vault', target: 'arch', label: 'indexes', amp: 10, freq: 2.4, phase: 1.1 },
-      { source: 'vault', target: 'decisions', label: 'indexes', amp: 13, freq: 2.0, phase: 2.2 },
-      { source: 'arch', target: 'runbook', label: 'follows', amp: 14, freq: 2.2, phase: 0.8 },
-      { source: 'arch', target: 'decisions', label: 'records in', amp: 10, freq: 1.8, phase: 1.9 },
-      { source: 'runbook', target: 'decisions', label: 'updates', amp: 18, freq: 2.6, phase: 0.4 },
-      { source: 'decisions', target: 'graphui', label: 'informs', amp: 12, freq: 2.2, phase: 2.7 },
-      { source: 'snapshot', target: 'runbook', label: 'guides', amp: 11, freq: 2.1, phase: 1.4 },
-      { source: 'decisions', target: 'rawtrace', label: 'evidence on disk', amp: 11, freq: 2.0, phase: 0.9, disk: true }
-    ];
-
-    const SCENES = {
-      save: {
-        agents: ['claude'],
-        focusNode: 'arch',
-        activeNodes: ['vault', 'arch', 'decisions', 'graphui', 'rawtrace'],
-        activeEdges: [1, 2, 4, 6, 8],
-        badge: 'Session 1 · Claude Code',
-        prompt: 'Redesign local graph UI and record architecture decisions',
-        summary: 'Claude Code updates the graph UI, keeps raw trace JSON locally on disk, and writes real linked Markdown pages into .onecontext/wiki/.',
-        tokStat: '7 real wiki pages · raw logs on disk'
-      },
-      recall: {
-        agents: ['codex'],
-        focusNode: 'runbook',
-        activeNodes: ['vault', 'snapshot', 'arch', 'runbook', 'decisions'],
-        activeEdges: [0, 1, 3, 5, 7],
-        badge: 'Session 2 · Codex (fresh chat)',
-        prompt: 'Run tests and wire Postgres memory store',
-        summary: 'Codex opens cold in a fresh chat and walks .onecontext/wiki/ in 0.4 ms, recalling Project snapshot, Architecture overview, and Development runbook.',
-        tokStat: '2.8k tok recalled vs 12.2k repo scan'
-      },
-      ship: {
-        agents: ['cursor', 'opencode'],
-        focusNode: 'graphui',
-        activeNodes: ['vault', 'snapshot', 'runbook', 'graphui'],
-        activeEdges: [0, 3, 6, 7],
-        badge: 'Session 3 · Cursor & OpenCode',
-        prompt: 'Add repo logo and publish v0.4.10 to npm',
-        summary: 'Cursor and OpenCode inherit the exact saved playbooks and snapshot from the same shared local vault with zero repeated prompting.',
-        tokStat: '4 CLIs synced · 1 local vault'
+      let gi = 0;
+      function pushGlow(px, py, pz, nx, ny, nz, lum, sz, phase, kind) {
+        const o = gi * 10;
+        glowData[o] = px;
+        glowData[o + 1] = py;
+        glowData[o + 2] = pz;
+        glowData[o + 3] = nx;
+        glowData[o + 4] = ny;
+        glowData[o + 5] = nz;
+        glowData[o + 6] = lum;
+        glowData[o + 7] = sz;
+        glowData[o + 8] = phase;
+        glowData[o + 9] = kind;
+        gi++;
       }
+
+      // 2. Densely clustered luminous white folded crest & stippled billowing clouds
+      let placed = 0;
+      let guard = 0;
+      const maxGuard = nRidge * 44;
+      while (placed < nRidge && guard < maxGuard) {
+        guard++;
+        const [nx, ny, nz] = randomUnitVec();
+        const t = evalTerrain(nx, ny, nz);
+        const density = t.sharpFold * 2.4 + t.seam * 1.15 + t.billow * 1.05;
+        if (rand() > Math.min(1.0, density * 0.88)) continue;
+
+        const isRazorCrease = t.sharpFold > 0.28 || t.seam > 0.52;
+        const lift = isRazorCrease
+          ? (0.016 + rand() * 0.024)
+          : (0.008 + Math.pow(rand(), 1.4) * 0.055);
+        const rad = organicRadius(nx, ny, nz) + lift;
+        const jit = isRazorCrease ? 0.010 : 0.030;
+
+        const lum = isRazorCrease
+          ? (0.78 + rand() * 0.22)
+          : (0.42 + Math.pow(rand(), 1.1) * 0.58);
+        const sz = isRazorCrease ? (1.08 + rand() * 1.12) : (0.95 + rand() * 1.15);
+
+        pushGlow(
+          nx * rad + (rand() - 0.5) * jit,
+          ny * rad + (rand() - 0.5) * jit,
+          nz * rad + (rand() - 0.5) * jit,
+          nx, ny, nz,
+          lum, sz, rand() * 6.28318,
+          isRazorCrease ? 1.0 : 1.5
+        );
+        placed++;
+      }
+
+      // 3. Crisp scattered white star-specks embedded cleanly across the dark velvet zones
+      for (let i = 0; i < nSpeck; i++) {
+        const [nx, ny, nz] = randomUnitVec();
+        const rad = organicRadius(nx, ny, nz) + 0.015 + rand() * 0.016;
+        const lum = 0.68 + Math.pow(rand(), 0.7) * 0.32;
+        const sz = 1.0 + rand() * 1.10;
+        pushGlow(
+          nx * rad, ny * rad, nz * rad,
+          nx, ny, nz,
+          lum, sz, rand() * 6.28318,
+          2.0
+        );
+      }
+
+      // 4. Frayed misty outer rim & wispy tendrils drifting delicately into pure pitch black
+      for (let i = 0; i < nHalo; i++) {
+        const [nx, ny, nz] = randomUnitVec();
+        const plume = fbm3(nx * 2.6 - 1.1, ny * 2.6 + 0.9, nz * 2.6 - 0.4) * 0.5 + 0.5;
+        const distPow = Math.pow(rand(), 2.25);
+        const lift = 0.002 + distPow * (0.14 + plume * 0.26);
+        const rad = organicRadius(nx, ny, nz) + lift;
+
+        const curlAmt = distPow * (0.055 + plume * 0.07);
+        const cx = noise3(nx * 3.1 + 2.1, ny * 3.1, nz * 3.1) * curlAmt;
+        const cy = noise3(nx * 3.1, ny * 3.1 + 3.7, nz * 3.1) * curlAmt;
+        const cz = noise3(nx * 3.1, ny * 3.1, nz * 3.1 + 5.1) * curlAmt;
+
+        const falloff = Math.max(0.10, 1.0 - distPow * 0.76);
+        const lum = (0.38 + rand() * 0.62) * falloff;
+        const sz = 0.85 + rand() * 1.05;
+        pushGlow(
+          nx * rad + cx, ny * rad + cy, nz * rad + cz,
+          nx, ny, nz,
+          lum, sz, rand() * 6.28318,
+          3.0
+        );
+      }
+
+      return { bodyData, nBody, glowData, glowCount: gi };
+    }
+
+    // Build sculpted matte charcoal depth-occluder core mesh
+    function buildDepthCore() {
+      const segU = 48, segV = 34;
+      const verts = [];
+      const indices = [];
+      for (let iv = 0; iv <= segV; iv++) {
+        const v = iv / segV;
+        const phi = v * Math.PI;
+        const sinP = Math.sin(phi), cosP = Math.cos(phi);
+        for (let iu = 0; iu <= segU; iu++) {
+          const u = iu / segU;
+          const theta = u * Math.PI * 2;
+          const nx = sinP * Math.cos(theta);
+          const ny = cosP;
+          const nz = sinP * Math.sin(theta);
+          const rad = organicRadius(nx, ny, nz) * 0.974;
+          verts.push(nx * rad, ny * rad, nz * rad, nx, ny, nz);
+        }
+      }
+      const stride = segU + 1;
+      for (let iv = 0; iv < segV; iv++) {
+        for (let iu = 0; iu < segU; iu++) {
+          const a = iv * stride + iu;
+          const b = a + stride;
+          indices.push(a, b, a + 1, b, b + 1, a + 1);
+        }
+      }
+      return {
+        verts: new Float32Array(verts),
+        indices: new Uint16Array(indices)
+      };
+    }
+
+    // Shared interaction state (ZERO wheel listener, ZERO scroll hijack)
+    let W = 1060, H = 620;
+    let rafId = 0, visible = true, elapsed = 0;
+    let lastTs = 0;
+    const ptr = {
+      active: false,
+      nx: 0, ny: 0,
+      smoothNx: 0, smoothNy: 0,
+      vx: 0, vy: 0,
+      hover: 0
     };
+    let rotY = 0.04, rotX = -0.04;
 
-    const byId = Object.fromEntries(HUBS.map((n) => [n.id, n]));
-    const agentById = Object.fromEntries(AGENTS.map((a) => [a.id, a]));
-
-    // Subtle monochrome ambient wave-field dust & micro-squares
-    let seed = 7319;
-    const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-    const FIELD_DOTS = [];
-    for (let i = 0; i < 68; i++) {
-      FIELD_DOTS.push({
-        fx: 0.20 + rand() * 0.77,
-        fy: 0.10 + rand() * 0.82,
-        sz: 1.4 + rand() * 1.6,
-        phase: rand() * Math.PI * 2,
-        alpha: 0.12 + rand() * 0.24
-      });
+    function updatePointerFromEvent(ev) {
+      const r = cv.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      const nx = ((ev.clientX - r.left) / r.width) * 2 - 1;
+      const ny = -(((ev.clientY - r.top) / r.height) * 2 - 1);
+      ptr.vx = Math.max(-0.25, Math.min(0.25, (nx - ptr.nx) * 1.8));
+      ptr.vy = Math.max(-0.25, Math.min(0.25, (ny - ptr.ny) * 1.8));
+      ptr.nx = nx;
+      ptr.ny = ny;
+      ptr.active = true;
     }
 
-    const PULSES = [];
-    for (let i = 0; i < 14; i++) {
-      PULSES.push({ slot: i, t: i / 14, speed: 0.0058 + (i % 4) * 0.0014 });
-    }
+    cv.addEventListener('pointermove', (ev) => {
+      updatePointerFromEvent(ev);
+      if (reduceMotion) renderFrame(0);
+    });
+    cv.addEventListener('pointerenter', (ev) => {
+      updatePointerFromEvent(ev);
+      if (reduceMotion) renderFrame(0);
+    });
+    cv.addEventListener('pointerleave', () => {
+      ptr.active = false;
+      if (reduceMotion) renderFrame(0);
+    });
 
-    let W = 1060, H = 468;
-    let sceneKey = 'save';
-    let selectedNode = 'arch';
-    let hoveredNode = null;
-    let hoveredAgent = null;
-    let ptr = { x: -999, y: -999, active: false };
-    let ret = { x: 530, y: 234 };
-    let rafId = 0, visible = true, tick = 0;
-    let autoTimer = null, userTookControl = false;
+    const gl = cv.getContext('webgl', {
+      alpha: false,
+      antialias: true,
+      depth: true,
+      powerPreference: 'high-performance',
+      preserveDrawingBuffer: true
+    }) || cv.getContext('experimental-webgl', {
+      alpha: false,
+      antialias: true,
+      depth: true,
+      preserveDrawingBuffer: true
+    });
 
-    function isCompact() { return W < 640; }
+    let renderFrame = () => {};
 
-    function nodeBoxSize(n, compact) {
-      const w = compact ? 76 : (n.id === 'vault' ? 118 : 144);
-      const h = compact ? 33 : 40;
-      return { w, h };
-    }
+    if (gl) {
+      const cloud = buildParticleCloud(true);
+      const core = buildDepthCore();
 
-    function agentBoxSize(compact) {
-      return { w: compact ? 74 : 122, h: compact ? 27 : 34 };
-    }
-
-    function layoutPositions() {
-      const compact = isCompact();
-      AGENTS.forEach((a) => {
-        a.hx = (compact ? 0.115 : a.fx) * W;
-        a.hy = a.fy * H;
-        a.x = a.hx; a.y = a.hy;
-      });
-      HUBS.forEach((h) => {
-        let fx = h.fx;
-        if (compact) {
-          if (h.id === 'vault') fx = 0.34;
-          else if (h.id === 'snapshot' || h.id === 'arch' || h.id === 'decisions') fx = 0.59;
-          else fx = 0.85;
+      function compile(type, srcText) {
+        const sh = gl.createShader(type);
+        gl.shaderSource(sh, srcText);
+        gl.compileShader(sh);
+        if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+          throw new Error(gl.getShaderInfoLog(sh) || 'shader error');
         }
-        h.hx = fx * W;
-        h.hy = h.fy * H;
-        h.x = h.hx; h.y = h.hy;
-        h.vx = 0; h.vy = 0;
-      });
-      ret.x = W * 0.55;
-      ret.y = H * 0.50;
+        return sh;
+      }
+      function makeProg(vs, fs) {
+        const p = gl.createProgram();
+        gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
+        gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+        gl.linkProgram(p);
+        if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+          throw new Error(gl.getProgramInfoLog(p) || 'link error');
+        }
+        return p;
+      }
+
+      // Pass 1: Tactile dark charcoal velvet depth core with micro-grain
+      const coreVS = `
+        attribute vec3 aPos;
+        attribute vec3 aNorm;
+        uniform float uAspect;
+        uniform float uScale;
+        uniform float uRotX;
+        uniform float uRotY;
+        uniform float uTime;
+        varying vec3 vNorm;
+        varying vec3 vObj;
+        mat2 rot2(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+        void main() {
+          vec3 p = aPos;
+          vObj = aPos;
+          float breathe = 1.0 + sin(uTime * 0.52 + p.y * 2.1 + p.x * 1.7) * 0.006;
+          p *= breathe;
+          p.xz = rot2(uRotY) * p.xz;
+          p.yz = rot2(uRotX) * p.yz;
+          vec3 n = aNorm;
+          n.xz = rot2(uRotY) * n.xz;
+          n.yz = rot2(uRotX) * n.yz;
+          vNorm = normalize(n);
+          float depth = 3.45 - p.z;
+          float sc = uScale / depth;
+          float ndcZ = (depth - 3.45) / 2.25;
+          gl_Position = vec4((p.x * sc) / uAspect, p.y * sc, ndcZ, 1.0);
+        }
+      `;
+      const coreFS = `
+        precision mediump float;
+        varying vec3 vNorm;
+        varying vec3 vObj;
+        float hash31(vec3 p) {
+          p = fract(p * vec3(443.897, 441.423, 437.195));
+          p += dot(p, p.yzx + 19.19);
+          return fract((p.x + p.y) * p.z);
+        }
+        void main() {
+          vec3 n = normalize(vNorm);
+          // Deep obsidian-charcoal velvety lighting with fine micro-grain
+          float litA = max(0.0, dot(n, normalize(vec3(-0.38, 0.42, 0.82))));
+          float litB = max(0.0, dot(n, normalize(vec3(0.45, -0.35, 0.60))));
+          float rimFade = smoothstep(0.05, 0.34, abs(n.z));
+          float grain = hash31(floor(vObj * 180.0)) * 0.055;
+          float v = (0.028 + litA * 0.075 + litB * 0.024 + grain) * rimFade;
+          gl_FragColor = vec4(v, v, v, 1.0);
+        }
+      `;
+
+      // Pass 2 & 3: Ultra-fine monochrome micro-particles with organic curl drift & fluid cursor wake
+      const ptVS = `
+        attribute vec3 aPos;
+        attribute vec3 aNorm;
+        attribute float aLum;
+        attribute float aSize;
+        attribute float aPhase;
+        attribute float aKind;
+
+        uniform float uAspect;
+        uniform float uScale;
+        uniform float uDpr;
+        uniform float uDensityGain;
+        uniform float uRotX;
+        uniform float uRotY;
+        uniform float uTime;
+        uniform vec3 uCursorView;
+        uniform vec2 uCursorVel;
+        uniform float uHover;
+        uniform float uPass;
+
+        varying float vLum;
+        varying float vAlpha;
+        varying float vKind;
+
+        mat2 rot2(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+
+        void main() {
+          vec3 p = aPos;
+          vec3 n = aNorm;
+
+          float haloFactor = step(2.5, aKind);
+          float w1 = sin(uTime * 0.56 + p.y * 3.1 + aPhase);
+          float w2 = cos(uTime * 0.46 + p.x * 2.9 - aPhase * 0.7);
+          float w3 = sin(uTime * 0.40 + p.z * 3.3 + aPhase * 1.1);
+          float driftAmp = mix(0.007, 0.025, haloFactor);
+          p += vec3(w1, w2, w3) * driftAmp;
+
+          p.xz = rot2(uRotY) * p.xz;
+          p.yz = rot2(uRotX) * p.yz;
+          n.xz = rot2(uRotY) * n.xz;
+          n.yz = rot2(uRotX) * n.yz;
+          n = normalize(n);
+
+          // Fluid weightless dust cursor interaction in 3D view space
+          float wake = 0.0;
+          if (uHover > 0.001) {
+            vec3 toPt = p - uCursorView;
+            float dist = length(toPt);
+            float rad = mix(0.46, 0.58, haloFactor);
+            if (dist < rad) {
+              float inf = 1.0 - dist / rad;
+              float ease = inf * inf;
+              vec3 dir = dist > 0.0001 ? (toPt / dist) : vec3(0.0, 0.0, 1.0);
+              vec3 swirl = normalize(cross(dir, vec3(0.0, 0.0, 1.0)) + vec3(0.0001));
+              float wave = sin(aPhase + uTime * 2.6) * 0.5 + 0.5;
+              p += dir * (ease * uHover * mix(0.052, 0.12, haloFactor));
+              p += swirl * (ease * uHover * mix(0.04, 0.09, haloFactor) * (0.4 + 0.6 * wave));
+              p.xy += uCursorVel * (ease * uHover * mix(0.30, 0.65, haloFactor));
+              wake = ease * uHover;
+            }
+          }
+
+          float depth = 3.45 - p.z;
+          float sc = uScale / depth;
+          float ndcZ = (depth - 3.45) / 2.25;
+          gl_Position = vec4((p.x * sc) / uAspect, p.y * sc, ndcZ, 1.0);
+
+          float fresnel = pow(1.0 - clamp(abs(n.z), 0.0, 1.0), 1.75);
+          float topLeftVelvet = max(0.0, dot(n, normalize(vec3(-0.35, 0.45, 0.80))));
+          float rightRim = max(0.0, dot(n, normalize(vec3(0.65, 0.35, 0.55))));
+          float twinkle = 0.90 + 0.10 * sin(uTime * 1.45 + aPhase * 3.0);
+
+          if (uPass < 0.5) {
+            // Pass 2: Plush velvety charcoal sand micro-particles (normal alpha)
+            float shade = aLum * (0.62 + topLeftVelvet * 0.36 + rightRim * 0.22 + fresnel * 0.28);
+            vLum = clamp(shade + wake * 0.36, 0.07, 0.94);
+            vAlpha = clamp(0.84 + fresnel * 0.12 + wake * 0.14, 0.0, 0.96);
+          } else {
+            // Pass 3: Luminous sculpted fold, stippled memory billows, star specks & frayed outer mist
+            float lum = aLum * twinkle;
+            float alpha = 0.72;
+            if (aKind > 2.5) {
+              // Frayed outer halo mist & wispy plumes around silhouette edge
+              float rimBoost = 0.22 + fresnel * 1.10;
+              lum = clamp(lum * rimBoost + wake * 0.44, 0.12, 1.0);
+              alpha = clamp(((0.13 + fresnel * 0.58) * aLum + wake * 0.26) * uDensityGain, 0.025, 0.86);
+            } else if (aKind > 1.75) {
+              // Crisp white memory pinprick stars across velvet face
+              lum = clamp(lum + wake * 0.32, 0.58, 1.0);
+              alpha = clamp((0.74 + wake * 0.26) * uDensityGain, 0.25, 0.98);
+            } else if (aKind < 1.25) {
+              // Razor-crisp bright curved memory fold crest
+              lum = clamp(lum * (0.96 + fresnel * 0.25) + wake * 0.28, 0.58, 1.0);
+              alpha = clamp((0.68 * aLum + 0.24 + wake * 0.20) * uDensityGain, 0.18, 0.96);
+            } else {
+              // Turbulent billowing memory cloud particles
+              lum = clamp(lum * (0.82 + fresnel * 0.30 + rightRim * 0.24) + wake * 0.36, 0.28, 1.0);
+              alpha = clamp((0.46 * aLum + fresnel * 0.14 + wake * 0.24) * uDensityGain, 0.08, 0.86);
+            }
+            vLum = lum;
+            vAlpha = alpha;
+          }
+
+          vKind = aKind;
+          float depthScale = clamp(3.35 / depth, 0.78, 1.22);
+          float mobileTrim = mix(0.84, 1.0, uDensityGain);
+          gl_PointSize = clamp((aSize + wake * 0.40) * depthScale * mobileTrim * uDpr, 1.0, 4.4);
+        }
+      `;
+
+      const ptFS = `
+        precision mediump float;
+        varying float vLum;
+        varying float vAlpha;
+        varying float vKind;
+        void main() {
+          vec2 c = gl_PointCoord - 0.5;
+          float r2 = dot(c, c);
+          if (r2 > 0.25) discard;
+          float edge = vKind > 2.5 ? smoothstep(0.25, 0.02, r2) : smoothstep(0.25, 0.055, r2);
+          float a = edge * vAlpha;
+          // Pure monochrome grayscale with zero color channel divergence
+          gl_FragColor = vec4(vLum, vLum, vLum, a);
+        }
+      `;
+
+      let coreProg, ptProg;
+      try {
+        coreProg = makeProg(coreVS, coreFS);
+        ptProg = makeProg(ptVS, ptFS);
+      } catch (e) {
+        coreProg = null;
+        ptProg = null;
+      }
+
+      if (coreProg && ptProg) {
+        const coreVbo = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, coreVbo);
+        gl.bufferData(gl.ARRAY_BUFFER, core.verts, gl.STATIC_DRAW);
+
+        const coreIbo = gl.createBuffer();
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, coreIbo);
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, core.indices, gl.STATIC_DRAW);
+
+        const bodyVbo = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, bodyVbo);
+        gl.bufferData(gl.ARRAY_BUFFER, cloud.bodyData, gl.STATIC_DRAW);
+
+        const glowVbo = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, glowVbo);
+        gl.bufferData(gl.ARRAY_BUFFER, cloud.glowData, gl.STATIC_DRAW);
+
+        const cLoc = {
+          aPos: gl.getAttribLocation(coreProg, 'aPos'),
+          aNorm: gl.getAttribLocation(coreProg, 'aNorm'),
+          uAspect: gl.getUniformLocation(coreProg, 'uAspect'),
+          uScale: gl.getUniformLocation(coreProg, 'uScale'),
+          uRotX: gl.getUniformLocation(coreProg, 'uRotX'),
+          uRotY: gl.getUniformLocation(coreProg, 'uRotY'),
+          uTime: gl.getUniformLocation(coreProg, 'uTime')
+        };
+
+        const pLoc = {
+          aPos: gl.getAttribLocation(ptProg, 'aPos'),
+          aNorm: gl.getAttribLocation(ptProg, 'aNorm'),
+          aLum: gl.getAttribLocation(ptProg, 'aLum'),
+          aSize: gl.getAttribLocation(ptProg, 'aSize'),
+          aPhase: gl.getAttribLocation(ptProg, 'aPhase'),
+          aKind: gl.getAttribLocation(ptProg, 'aKind'),
+          uAspect: gl.getUniformLocation(ptProg, 'uAspect'),
+          uScale: gl.getUniformLocation(ptProg, 'uScale'),
+          uDpr: gl.getUniformLocation(ptProg, 'uDpr'),
+          uDensityGain: gl.getUniformLocation(ptProg, 'uDensityGain'),
+          uRotX: gl.getUniformLocation(ptProg, 'uRotX'),
+          uRotY: gl.getUniformLocation(ptProg, 'uRotY'),
+          uTime: gl.getUniformLocation(ptProg, 'uTime'),
+          uCursorView: gl.getUniformLocation(ptProg, 'uCursorView'),
+          uCursorVel: gl.getUniformLocation(ptProg, 'uCursorVel'),
+          uHover: gl.getUniformLocation(ptProg, 'uHover'),
+          uPass: gl.getUniformLocation(ptProg, 'uPass')
+        };
+
+        function bindPointAttrs(vbo) {
+          gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+          const stride = 10 * 4;
+          gl.enableVertexAttribArray(pLoc.aPos);
+          gl.vertexAttribPointer(pLoc.aPos, 3, gl.FLOAT, false, stride, 0);
+          gl.enableVertexAttribArray(pLoc.aNorm);
+          gl.vertexAttribPointer(pLoc.aNorm, 3, gl.FLOAT, false, stride, 12);
+          gl.enableVertexAttribArray(pLoc.aLum);
+          gl.vertexAttribPointer(pLoc.aLum, 1, gl.FLOAT, false, stride, 24);
+          gl.enableVertexAttribArray(pLoc.aSize);
+          gl.vertexAttribPointer(pLoc.aSize, 1, gl.FLOAT, false, stride, 28);
+          gl.enableVertexAttribArray(pLoc.aPhase);
+          gl.vertexAttribPointer(pLoc.aPhase, 1, gl.FLOAT, false, stride, 32);
+          gl.enableVertexAttribArray(pLoc.aKind);
+          gl.vertexAttribPointer(pLoc.aKind, 1, gl.FLOAT, false, stride, 36);
+        }
+
+        renderFrame = function drawWebGL(dt) {
+          elapsed += dt;
+          const targetHover = ptr.active ? 1 : 0;
+          ptr.hover += (targetHover - ptr.hover) * 0.085;
+          ptr.smoothNx += (ptr.nx - ptr.smoothNx) * 0.09;
+          ptr.smoothNy += (ptr.ny - ptr.smoothNy) * 0.09;
+          ptr.vx *= 0.88;
+          ptr.vy *= 0.88;
+
+          // Slow meditative ambient sway + smooth cursor gimbal tilt
+          const baseRotY = 0.04 + (reduceMotion ? 0 : Math.sin(elapsed * 0.22) * 0.16 + elapsed * 0.022);
+          const baseRotX = -0.04 + (reduceMotion ? 0 : Math.cos(elapsed * 0.18) * 0.06);
+          const targetRY = baseRotY + ptr.smoothNx * 0.38 * ptr.hover;
+          const targetRX = baseRotX - ptr.smoothNy * 0.28 * ptr.hover;
+          rotY += (targetRY - rotY) * 0.09;
+          rotX += (targetRX - rotX) * 0.09;
+
+          const aspect = W / Math.max(1, H);
+          const fitScale = Math.min(2.74, aspect * 2.18);
+          const sphereScreenR = fitScale / 3.45;
+          const densityGain = Math.max(0.54, Math.min(1.0, Math.min(W, H) / 560));
+
+          const cvx = (ptr.smoothNx * aspect) / sphereScreenR;
+          const cvy = ptr.smoothNy / sphereScreenR;
+          const cr2 = cvx * cvx + cvy * cvy;
+          const cvz = Math.sqrt(Math.max(0.04, 1.28 - Math.min(1.24, cr2)));
+
+          gl.viewport(0, 0, cv.width, cv.height);
+          gl.clearColor(0.0, 0.0, 0.0, 1.0);
+          gl.depthMask(true);
+          gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+          gl.enable(gl.DEPTH_TEST);
+          gl.depthFunc(gl.LEQUAL);
+
+          // Pass 1: Matte obsidian-charcoal velvet depth core
+          gl.disable(gl.BLEND);
+          gl.useProgram(coreProg);
+          gl.bindBuffer(gl.ARRAY_BUFFER, coreVbo);
+          gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, coreIbo);
+          gl.enableVertexAttribArray(cLoc.aPos);
+          gl.vertexAttribPointer(cLoc.aPos, 3, gl.FLOAT, false, 24, 0);
+          gl.enableVertexAttribArray(cLoc.aNorm);
+          gl.vertexAttribPointer(cLoc.aNorm, 3, gl.FLOAT, false, 24, 12);
+          gl.uniform1f(cLoc.uAspect, aspect);
+          gl.uniform1f(cLoc.uScale, fitScale);
+          gl.uniform1f(cLoc.uRotX, rotX);
+          gl.uniform1f(cLoc.uRotY, rotY);
+          gl.uniform1f(cLoc.uTime, elapsed);
+          gl.drawElements(gl.TRIANGLES, core.indices.length, gl.UNSIGNED_SHORT, 0);
+
+          // Pass 2: Dense velvety charcoal sand micro-particles
+          gl.depthMask(false);
+          gl.enable(gl.BLEND);
+          gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+          gl.useProgram(ptProg);
+          gl.uniform1f(pLoc.uAspect, aspect);
+          gl.uniform1f(pLoc.uScale, fitScale);
+          gl.uniform1f(pLoc.uDpr, Math.min(2, window.devicePixelRatio || 1));
+          gl.uniform1f(pLoc.uDensityGain, densityGain);
+          gl.uniform1f(pLoc.uRotX, rotX);
+          gl.uniform1f(pLoc.uRotY, rotY);
+          gl.uniform1f(pLoc.uTime, elapsed);
+          gl.uniform3f(pLoc.uCursorView, cvx, cvy, cvz);
+          gl.uniform2f(pLoc.uCursorVel, ptr.vx, ptr.vy);
+          gl.uniform1f(pLoc.uHover, ptr.hover);
+          gl.uniform1f(pLoc.uPass, 0.0);
+          bindPointAttrs(bodyVbo);
+          gl.drawArrays(gl.POINTS, 0, cloud.nBody);
+
+          // Pass 3: Luminous curved fold, billowing memory clouds, pinpricks & frayed outer mist
+          gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+          gl.uniform1f(pLoc.uPass, 1.0);
+          bindPointAttrs(glowVbo);
+          gl.drawArrays(gl.POINTS, 0, cloud.glowCount);
+          gl.depthMask(true);
+        };
+      }
+    }
+
+    // Crisp 2D Canvas fallback if WebGL is unavailable
+    if (renderFrame.name !== 'drawWebGL') {
+      const ctx2d = cv.getContext('2d');
+      if (ctx2d) {
+        const cloud = buildParticleCloud(false);
+        renderFrame = function draw2DFallback(dt) {
+          elapsed += dt;
+          const targetHover = ptr.active ? 1 : 0;
+          ptr.hover += (targetHover - ptr.hover) * 0.085;
+          ptr.smoothNx += (ptr.nx - ptr.smoothNx) * 0.09;
+          ptr.smoothNy += (ptr.ny - ptr.smoothNy) * 0.09;
+          rotY += ((0.04 + (reduceMotion ? 0 : elapsed * 0.025) + ptr.smoothNx * 0.34 * ptr.hover) - rotY) * 0.09;
+          rotX += ((-0.04 - ptr.smoothNy * 0.24 * ptr.hover) - rotX) * 0.09;
+
+          const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+          const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+          const radPx = Math.min(W, H) * 0.39;
+          const cx = W * 0.5, cy = H * 0.5;
+
+          ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx2d.fillStyle = '#000000';
+          ctx2d.fillRect(0, 0, W, H);
+
+          function paintSet(arr, count, isGlow) {
+            ctx2d.globalCompositeOperation = isGlow ? 'lighter' : 'source-over';
+            for (let i = 0; i < count; i++) {
+              const o = i * 10;
+              const px0 = arr[o], py0 = arr[o + 1], pz0 = arr[o + 2];
+              const kind = arr[o + 9];
+              const rx = px0 * cosY - pz0 * sinY;
+              const rz1 = px0 * sinY + pz0 * cosY;
+              const ry = py0 * cosX - rz1 * sinX;
+              const rz = py0 * sinX + rz1 * cosX;
+              if (rz < -0.15 && kind < 2.5) continue;
+              const sc = 3.45 / (3.45 - rz);
+              const sx = cx + rx * radPx * sc;
+              const sy = cy - ry * radPx * sc;
+              const v = Math.round(Math.min(255, Math.max(18, arr[o + 6] * 255)));
+              const alpha = isGlow ? Math.min(0.88, arr[o + 6] * 0.68) : 0.82;
+              ctx2d.fillStyle = `rgba(${v},${v},${v},${alpha.toFixed(2)})`;
+              const sz = arr[o + 7] * 0.95;
+              ctx2d.fillRect(sx - sz * 0.5, sy - sz * 0.5, sz, sz);
+            }
+          }
+          paintSet(cloud.bodyData, cloud.nBody, false);
+          paintSet(cloud.glowData, cloud.glowCount, true);
+          ctx2d.globalCompositeOperation = 'source-over';
+        };
+      }
     }
 
     function resizeGraph() {
       const r = cv.parentElement.getBoundingClientRect();
       W = Math.max(300, Math.round(r.width));
-      H = Math.round(r.height || 468);
-      cv.width = Math.round(W * dpr);
-      cv.height = Math.round(H * dpr);
-      gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      layoutPositions();
-      drawGraph(false);
+      H = Math.round(r.height || 620);
+      const curDpr = Math.min(2, window.devicePixelRatio || 1);
+      cv.width = Math.round(W * curDpr);
+      cv.height = Math.round(H * curDpr);
+      renderFrame(0);
     }
 
-    function stepPhysics() {
-      tick++;
-      const activePtr = ptr.active;
-      const parX = activePtr ? ((ptr.x / W) - 0.5) * 10 : Math.sin(tick * 0.007) * 2.5;
-      const parY = activePtr ? ((ptr.y / H) - 0.5) * 8 : Math.cos(tick * 0.006) * 2;
-
-      const targetRx = activePtr ? ptr.x : (byId[selectedNode]?.x || W * 0.5);
-      const targetRy = activePtr ? ptr.y : (byId[selectedNode]?.y || H * 0.5);
-      ret.x += (targetRx - ret.x) * 0.2;
-      ret.y += (targetRy - ret.y) * 0.2;
-
-      for (const h of HUBS) {
-        let tx = h.hx - parX * 0.22;
-        let ty = h.hy - parY * 0.22;
-        if (activePtr) {
-          const dx = ptr.x - h.x, dy = ptr.y - h.y;
-          const d = Math.hypot(dx, dy);
-          if (d > 1 && d < 145) {
-            const pull = (1 - d / 145) * 5;
-            tx += (dx / d) * pull;
-            ty += (dy / d) * pull;
-          }
-        }
-        h.vx = (h.vx + (tx - h.x) * 0.1) * 0.78;
-        h.vy = (h.vy + (ty - h.y) * 0.1) * 0.78;
-        h.x += h.vx;
-        h.y += h.vy;
-      }
-
-      for (const p of PULSES) {
-        p.t += p.speed;
-        if (p.t >= 1) p.t -= 1;
-      }
-    }
-
-    // Evaluate a flowing sinusoidal wave point between (ax, ay) and (bx, by) with cursor wave interference!
-    function wavePoint(ax, ay, bx, by, t, amp, freq, phaseOffset) {
-      const dx = bx - ax, dy = by - ay;
-      const len = Math.hypot(dx, dy) || 1;
-      const nx = -dy / len, ny = dx / len;
-      const bxPt = ax + dx * t;
-      const byPt = ay + dy * t;
-
-      // Envelope fades smoothly to 0 at endpoints so waves anchor cleanly into space boxes
-      const env = Math.sin(t * Math.PI);
-      const flow = reduceMotion ? 0 : tick * 0.032;
-      let offset = Math.sin(t * Math.PI * 2 * freq - flow + phaseOffset) * amp * env;
-
-      // Cursor interference: waves subtly ripple & amplify when the cursor sweeps across them!
-      if (ptr.active) {
-        const md = Math.hypot(bxPt - ptr.x, byPt - ptr.y);
-        if (md < 175) {
-          const inf = (1 - md / 175);
-          const sign = ((bxPt - ptr.x) * nx + (byPt - ptr.y) * ny) >= 0 ? 1 : -1;
-          offset += sign * inf * inf * 16 * env;
-        }
-      }
-      return { x: bxPt + nx * offset, y: byPt + ny * offset };
-    }
-
-    function drawWavyConnection(ax, ay, bx, by, amp, freq, phase, isHot, isDisk, strandCount) {
-      const steps = 42;
-      gctx.save();
-      for (let s = 0; s < strandCount; s++) {
-        const sShift = (s - (strandCount - 1) / 2);
-        const sAmp = amp + sShift * 5.2;
-        const sPhase = phase + sShift * 0.65;
-        const isMain = s === Math.floor(strandCount / 2);
-
-        gctx.beginPath();
-        for (let i = 0; i <= steps; i++) {
-          const t = i / steps;
-          const pt = wavePoint(ax, ay, bx, by, t, sAmp, freq, sPhase);
-          if (i === 0) gctx.moveTo(pt.x, pt.y);
-          else gctx.lineTo(pt.x, pt.y);
-        }
-
-        let alpha = isHot ? (isMain ? 0.82 : 0.24) : (isMain ? 0.16 : 0.065);
-        if (ptr.active) {
-          const midD = Math.hypot((ax + bx) / 2 - ptr.x, (ay + by) / 2 - ptr.y);
-          if (midD < 190) alpha = Math.min(0.95, alpha + (1 - midD / 190) * (isMain ? 0.34 : 0.14));
-        }
-        if (isDisk) gctx.setLineDash([4, 4]);
-        gctx.strokeStyle = isDisk
-          ? `rgba(148, 151, 160, ${alpha.toFixed(3)})`
-          : `rgba(236, 236, 239, ${alpha.toFixed(3)})`;
-        gctx.lineWidth = isHot ? (isMain ? 1.35 : 0.65) : (isMain ? 0.85 : 0.5);
-        gctx.stroke();
-        gctx.setLineDash([]);
-      }
-      gctx.restore();
-    }
-
-    // Monochrome logarithmic spiral resonance orbits radiating softly around each memory space
-    function drawSpaceSpiral(cx, cy, maxR, isFocus, phaseSeed) {
-      gctx.save();
-      const rot = (reduceMotion ? 0 : tick * 0.0045) + phaseSeed;
-      let cursorBoost = 0;
-      if (ptr.active) {
-        const d = Math.hypot(cx - ptr.x, cy - ptr.y);
-        if (d < 190) cursorBoost = 1 - d / 190;
-      }
-      const turns = isFocus ? 2.35 : 1.75;
-      const pts = 72;
-      const alpha = (isFocus ? 0.22 : 0.08) + cursorBoost * 0.18;
-
-      // Twin opposing spiral arms (pure white/silver monochrome)
-      for (let arm = 0; arm < 2; arm++) {
-        gctx.beginPath();
-        for (let i = 6; i <= pts; i++) {
-          const frac = i / pts;
-          const ang = rot + arm * Math.PI + frac * Math.PI * 2 * turns;
-          const r = 16 + frac * maxR;
-          const x = cx + Math.cos(ang) * r * 1.25;
-          const y = cy + Math.sin(ang) * r * 0.72;
-          if (i === 6) gctx.moveTo(x, y);
-          else gctx.lineTo(x, y);
-        }
-        gctx.strokeStyle = `rgba(236, 236, 239, ${(alpha * (arm === 0 ? 1 : 0.55)).toFixed(3)})`;
-        gctx.lineWidth = isFocus ? 0.8 : 0.55;
-        gctx.stroke();
-      }
-      gctx.restore();
-    }
-
-    function drawCornerBox(x, y, w, h, len, alpha) {
-      gctx.save();
-      gctx.strokeStyle = '#ececef';
-      gctx.globalAlpha = alpha * 0.45;
-      gctx.lineWidth = 0.75;
-      gctx.strokeRect(x, y, w, h);
-      gctx.globalAlpha = Math.min(0.95, alpha);
-      gctx.lineWidth = 1.1;
-      gctx.beginPath();
-      gctx.moveTo(x, y + len); gctx.lineTo(x, y); gctx.lineTo(x + len, y);
-      gctx.moveTo(x + w - len, y); gctx.lineTo(x + w, y); gctx.lineTo(x + w, y + len);
-      gctx.moveTo(x, y + h - len); gctx.lineTo(x, y + h); gctx.lineTo(x + len, y + h);
-      gctx.moveTo(x + w - len, y + h); gctx.lineTo(x + w, y + h); gctx.lineTo(x + w, y + h - len);
-      gctx.stroke();
-      gctx.restore();
-    }
-
-    function drawGraph(advance) {
-      if (advance) stepPhysics();
-      const compact = isCompact();
-      const sc = SCENES[sceneKey];
-      const focusId = hoveredNode || selectedNode;
-      const activeNodeSet = new Set(sc.activeNodes);
-      activeNodeSet.add(focusId);
-
-      gctx.clearRect(0, 0, W, H);
-
-      // 0. Subtle horizontal background carrier waves spanning the full canvas (monochrome)
-      gctx.save();
-      const flowBg = reduceMotion ? 0 : tick * 0.016;
-      for (let wIdx = 0; wIdx < 4; wIdx++) {
-        const baseY = H * (0.22 + wIdx * 0.19);
-        gctx.beginPath();
-        for (let x = 0; x <= W; x += 18) {
-          const t = x / W;
-          let y = baseY + Math.sin(t * Math.PI * 4 + flowBg + wIdx * 1.4) * 14;
-          if (ptr.active) {
-            const d = Math.hypot(x - ptr.x, y - ptr.y);
-            if (d < 160) y += (1 - d / 160) * ((y >= ptr.y ? 1 : -1) * 14);
-          }
-          if (x === 0) gctx.moveTo(x, y);
-          else gctx.lineTo(x, y);
-        }
-        gctx.strokeStyle = 'rgba(255, 255, 255, 0.032)';
-        gctx.lineWidth = 0.7;
-        gctx.stroke();
-      }
-      gctx.restore();
-
-      // Subtle monochrome divider rail + bottom calibration axis
-      const railX = (compact ? 0.235 : 0.20) * W;
-      gctx.save();
-      gctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
-      gctx.lineWidth = 1;
-      gctx.beginPath();
-      gctx.moveTo(railX, 36);
-      gctx.lineTo(railX, H - 16);
-      gctx.stroke();
-
-      const calY = H - 14;
-      gctx.beginPath();
-      gctx.moveTo(railX + 12, calY);
-      gctx.lineTo(W - 16, calY);
-      gctx.stroke();
-      gctx.font = '400 9px "Geist Mono", ui-monospace, monospace';
-      gctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
-      gctx.textAlign = 'center';
-      [0.25, 0.375, 0.5, 0.625, 0.75, 0.875].forEach((val) => {
-        const tx = val * W;
-        if (tx <= railX + 18 || tx >= W - 22) return;
-        gctx.beginPath();
-        gctx.moveTo(tx, calY - 3);
-        gctx.lineTo(tx, calY + 3);
-        gctx.stroke();
-        if (!compact || val === 0.5 || val === 0.75) gctx.fillText(String(val), tx, calY - 6);
-      });
-      gctx.restore();
-
-      // 1. Subtle monochrome field dust squares reacting to cursor
-      for (const d of FIELD_DOTS) {
-        const x = d.fx * W;
-        const y = d.fy * H + Math.sin((reduceMotion ? 0 : tick * 0.015) + d.phase) * 3;
-        let boost = 0;
-        if (ptr.active) {
-          const dist = Math.hypot(x - ptr.x, y - ptr.y);
-          if (dist < 160) boost = 1 - dist / 160;
-        }
-        gctx.fillStyle = `rgba(220, 222, 228, ${Math.min(0.75, d.alpha + boost * 0.45).toFixed(3)})`;
-        const s = d.sz + boost * 1.2;
-        gctx.fillRect(x - s / 2, y - s / 2, s, s);
-      }
-
-      // 2. Monochrome spiral wave resonances surrounding every real vault space
-      HUBS.forEach((n, idx) => {
-        const isFocus = n.id === focusId;
-        const maxR = compact ? (isFocus ? 44 : 30) : (isFocus ? 76 : 48);
-        drawSpaceSpiral(n.x, n.y, maxR, isFocus, idx * 1.1);
-      });
-
-      // 3. Wavy harmonic waves connecting the 4 CLI Agent spaces -> real onecontext vault hub
-      const activeAgentSet = new Set(hoveredAgent ? [hoveredAgent] : sc.agents);
-      const agSz = agentBoxSize(compact);
-      const vaultSz = nodeBoxSize(byId.vault, compact);
-      const activeWavePaths = [];
-
-      AGENTS.forEach((ag, idx) => {
-        const isActiveAg = activeAgentSet.has(ag.id);
-        const ax = ag.x + agSz.w / 2;
-        const ay = ag.y;
-        const bx = byId.vault.x - vaultSz.w / 2;
-        const by = byId.vault.y;
-        const amp = 11 + idx * 2;
-        const freq = 1.9 + idx * 0.18;
-        const phase = idx * 1.15;
-
-        drawWavyConnection(ax, ay, bx, by, amp, freq, phase, isActiveAg, false, isActiveAg ? 3 : 2);
-        if (isActiveAg) activeWavePaths.push({ ax, ay, bx, by, amp, freq, phase });
-      });
-
-      // 4. Multi-strand sinusoidal waves connecting the real .onecontext/wiki/ pages
-      HUB_EDGES.forEach((e, idx) => {
-        const a = byId[e.source], b = byId[e.target];
-        const aSz = nodeBoxSize(a, compact);
-        const bSz = nodeBoxSize(b, compact);
-        const isSceneEdge = sc.activeEdges.includes(idx);
-        const isFocusEdge = e.source === focusId || e.target === focusId;
-        const isHot = hoveredNode ? isFocusEdge : (isSceneEdge || isFocusEdge);
-        const isDisk = Boolean(e.disk);
-
-        const horiz = Math.abs(b.x - a.x) > Math.abs(b.y - a.y) * 0.65;
-        let ax, ay, bx, by;
-        if (horiz) {
-          const dir = b.x >= a.x ? 1 : -1;
-          ax = a.x + dir * (aSz.w / 2);
-          ay = a.y;
-          bx = b.x - dir * (bSz.w / 2);
-          by = b.y;
-        } else {
-          const dir = b.y >= a.y ? 1 : -1;
-          ax = a.x;
-          ay = a.y + dir * (aSz.h / 2);
-          bx = b.x;
-          by = b.y - dir * (bSz.h / 2);
-        }
-
-        drawWavyConnection(ax, ay, bx, by, e.amp, e.freq, e.phase, isHot, isDisk, isHot ? 3 : 1);
-        if (isHot && !isDisk) activeWavePaths.push({ ax, ay, bx, by, amp: e.amp, freq: e.freq, phase: e.phase });
-
-        // Crisp monochrome arrowhead at wave destination
-        const pEnd = wavePoint(ax, ay, bx, by, 0.99, e.amp, e.freq, e.phase);
-        const pPrev = wavePoint(ax, ay, bx, by, 0.92, e.amp, e.freq, e.phase);
-        const ang = Math.atan2(pEnd.y - pPrev.y, pEnd.x - pPrev.x);
-        const hl = isHot ? 6.5 : 4.5;
-        gctx.save();
-        gctx.beginPath();
-        gctx.moveTo(pEnd.x, pEnd.y);
-        gctx.lineTo(pEnd.x - hl * Math.cos(ang - 0.42), pEnd.y - hl * Math.sin(ang - 0.42));
-        gctx.lineTo(pEnd.x - hl * Math.cos(ang + 0.42), pEnd.y - hl * Math.sin(ang + 0.42));
-        gctx.closePath();
-        gctx.fillStyle = isHot ? (isDisk ? '#8a8d96' : '#ececef') : 'rgba(255,255,255,0.22)';
-        gctx.fill();
-
-        // Sharp 0px monochrome relation label on active waves (desktop/tablet)
-        if (isHot && !compact && (isFocusEdge || idx < 4)) {
-          const mid = wavePoint(ax, ay, bx, by, 0.5, e.amp, e.freq, e.phase);
-          gctx.font = '400 9.5px "Geist Mono", ui-monospace, monospace';
-          const tw = gctx.measureText(e.label).width + 10;
-          gctx.fillStyle = '#070709';
-          gctx.fillRect(mid.x - tw / 2, mid.y - 8, tw, 16);
-          gctx.strokeStyle = isDisk ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.34)';
-          gctx.lineWidth = 0.85;
-          gctx.strokeRect(mid.x - tw / 2, mid.y - 8, tw, 16);
-          gctx.fillStyle = isDisk ? '#9fa2ac' : '#ececef';
-          gctx.textAlign = 'center';
-          gctx.textBaseline = 'middle';
-          gctx.fillText(e.label, mid.x, mid.y + 0.5);
-        }
-        gctx.restore();
-      });
-
-      // 5. Crisp white square signal packets surfing live along the wavy waves!
-      if (activeWavePaths.length) {
-        for (const p of PULSES) {
-          const wp = activeWavePaths[p.slot % activeWavePaths.length];
-          const pt = wavePoint(wp.ax, wp.ay, wp.bx, wp.by, p.t, wp.amp, wp.freq, wp.phase);
-          gctx.fillStyle = '#ffffff';
-          gctx.fillRect(pt.x - 1.9, pt.y - 1.9, 3.8, 3.8);
-        }
-      }
-
-      // 6. Monochrome cursor interference reticle (0px sharp corners, zero color)
-      if (ptr.active) {
-        drawCornerBox(ret.x - 13, ret.y - 13, 26, 26, 5, 0.55);
-        gctx.save();
-        gctx.strokeStyle = 'rgba(236, 236, 239, 0.45)';
-        gctx.lineWidth = 0.75;
-        gctx.beginPath();
-        gctx.moveTo(ret.x - 4, ret.y); gctx.lineTo(ret.x + 4, ret.y);
-        gctx.moveTo(ret.x, ret.y - 4); gctx.lineTo(ret.x, ret.y + 4);
-        gctx.stroke();
-        gctx.restore();
-      }
-
-      // 7. Left Rail: 4 Boxy CLI Agent Blocks with REAL monochrome logos (Claude, Codex, Cursor, OpenCode)
-      AGENTS.forEach((ag) => {
-        const isActive = activeAgentSet.has(ag.id);
-        const bx = ag.x - agSz.w / 2;
-        const by = ag.y - agSz.h / 2;
-
-        gctx.save();
-        gctx.fillStyle = isActive ? '#141417' : '#0a0a0c';
-        gctx.fillRect(bx, by, agSz.w, agSz.h);
-        gctx.strokeStyle = isActive ? '#ececef' : 'rgba(255, 255, 255, 0.16)';
-        gctx.lineWidth = isActive ? 1.25 : 0.9;
-        gctx.strokeRect(bx, by, agSz.w, agSz.h);
-
-        // Real monochrome brand logo inside box!
-        const logoX = bx + (compact ? 14 : 18);
-        const logoSz = compact ? 13 : 15;
-        drawAgentLogo(ag.id, logoX, ag.y, logoSz, isActive);
-
-        gctx.font = (isActive ? '500 ' : '400 ') + (compact ? '10.5px' : '11.5px') + ' "Geist", -apple-system, sans-serif';
-        gctx.fillStyle = isActive ? '#ffffff' : '#8d9099';
-        gctx.textAlign = 'left';
-        gctx.textBaseline = 'middle';
-        gctx.fillText(compact ? ag.short : ag.name, bx + (compact ? 25 : 32), ag.y + 0.5);
-        gctx.restore();
-      });
-
-      // 8. 7 Real .onecontext/wiki/ Space Boxes (100% pure monochrome, 0px boxy frames)
-      HUBS.forEach((n) => {
-        const isFocus = n.id === focusId;
-        const isInScene = activeNodeSet.has(n.id);
-        const sz = nodeBoxSize(n, compact);
-        const bx = n.x - sz.w / 2;
-        const by = n.y - sz.h / 2;
-
-        gctx.save();
-        gctx.globalAlpha = isInScene ? 1 : 0.56;
-
-        if (isFocus) {
-          drawCornerBox(bx - 5, by - 5, sz.w + 10, sz.h + 10, 5, 0.72);
-        }
-
-        gctx.fillStyle = isFocus ? '#151518' : '#0a0a0c';
-        gctx.fillRect(bx, by, sz.w, sz.h);
-
-        gctx.strokeStyle = isFocus
-          ? '#ffffff'
-          : (isInScene ? 'rgba(255, 255, 255, 0.30)' : 'rgba(255, 255, 255, 0.14)');
-        gctx.lineWidth = isFocus ? 1.3 : 0.95;
-        if (n.type === 'disk') gctx.setLineDash([4, 3]);
-        gctx.strokeRect(bx, by, sz.w, sz.h);
-        gctx.setLineDash([]);
-
-        // Pure monochrome geometric type indicator (filled = vault, outlined = knowledge, grey fill = playbook, dashed = disk)
-        const sqX = bx + 8, sqY = by + 7.5;
-        if (n.type === 'vault') {
-          gctx.fillStyle = '#ffffff';
-          gctx.fillRect(sqX, sqY, 5, 5);
-        } else if (n.type === 'playbook') {
-          gctx.fillStyle = '#9fa2ac';
-          gctx.fillRect(sqX, sqY, 5, 5);
-        } else if (n.type === 'disk') {
-          gctx.strokeStyle = '#757882';
-          gctx.setLineDash([2, 1.5]);
-          gctx.strokeRect(sqX, sqY, 5, 5);
-          gctx.setLineDash([]);
-        } else {
-          gctx.strokeStyle = isFocus ? '#ececef' : '#8a8d96';
-          gctx.lineWidth = 1;
-          gctx.strokeRect(sqX, sqY, 5, 5);
-        }
-
-        gctx.font = '400 8px "Geist Mono", ui-monospace, monospace';
-        gctx.fillStyle = isFocus ? '#d4d6dc' : '#71747e';
-        gctx.textAlign = 'left';
-        gctx.textBaseline = 'top';
-        gctx.fillText(n.tag, bx + 17, by + 6);
-
-        const labelText = compact ? n.shortTitle : n.title;
-        gctx.font = (isFocus ? '500 ' : '400 ') + (compact ? '10px' : '11.5px') + ' "Geist", -apple-system, sans-serif';
-        gctx.fillStyle = isFocus ? '#ffffff' : '#c8cacf';
-        gctx.textAlign = 'left';
-        gctx.textBaseline = 'bottom';
-        gctx.fillText(labelText, bx + 8, by + sz.h - 6.5);
-        gctx.restore();
-      });
-    }
-
-    function loop() {
+    function loop(ts) {
       rafId = 0;
       if (!visible || document.hidden || reduceMotion) return;
-      drawGraph(true);
+      const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+      lastTs = ts;
+      renderFrame(dt);
       rafId = requestAnimationFrame(loop);
     }
+
     function startLoop() {
-      if (reduceMotion) { drawGraph(false); return; }
+      lastTs = 0;
+      if (reduceMotion) { renderFrame(0); return; }
       if (visible && !document.hidden && !rafId) rafId = requestAnimationFrame(loop);
-    }
-
-    function renderStory() {
-      const sc = SCENES[sceneKey];
-      const n = byId[hoveredNode || selectedNode] || HUBS[0];
-
-      document.querySelectorAll('[data-gscene]').forEach((b) => {
-        b.setAttribute('aria-pressed', String(b.dataset.gscene === sceneKey));
-      });
-
-      document.getElementById('gsAgentBadge').textContent = sc.badge;
-      document.getElementById('gsPromptText').textContent = sc.prompt;
-      document.getElementById('gsSessionSummary').textContent = sc.summary;
-      document.getElementById('gsTokStat').textContent = sc.tokStat;
-
-      const statusEl = document.getElementById('giStatus');
-      statusEl.textContent = n.status;
-      statusEl.style.color = n.type === 'disk' ? '#7c7f88' : '#d4d6dc';
-
-      document.getElementById('giTitle').textContent = n.title;
-      document.getElementById('giFile').textContent = n.file;
-      document.getElementById('giBody').textContent = n.body;
-
-      const list = document.getElementById('giLinks');
-      list.innerHTML = '';
-      HUB_EDGES.filter((e) => e.source === n.id || e.target === n.id).forEach((e) => {
-        const isOut = e.source === n.id;
-        const other = byId[isOut ? e.target : e.source];
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'gi-link';
-        const relText = isOut ? e.label : (e.label === 'indexes' ? 'indexed by' : e.label);
-        const sqStyle = other.type === 'vault'
-          ? 'background:#ececef'
-          : (other.type === 'disk' ? 'border:1px dashed #71747e' : 'border:1px solid #9fa2ac');
-        b.innerHTML = `<span class="gl-sq" style="${sqStyle}"></span><span>${other.shortTitle}</span><span class="gi-link-edge">${relText}</span>`;
-        b.addEventListener('click', () => {
-          userTookControl = true;
-          clearInterval(autoTimer);
-          selectedNode = other.id;
-          hoveredNode = null;
-          renderStory();
-          drawGraph(false);
-        });
-        list.appendChild(b);
-      });
-    }
-
-    function setScene(key, manual) {
-      if (!SCENES[key]) return;
-      sceneKey = key;
-      selectedNode = SCENES[key].focusNode;
-      if (manual) {
-        userTookControl = true;
-        clearInterval(autoTimer);
-      }
-      renderStory();
-      if (reduceMotion) drawGraph(false);
-    }
-
-    function hitHub(sx, sy) {
-      const compact = isCompact();
-      for (let i = HUBS.length - 1; i >= 0; i--) {
-        const n = HUBS[i];
-        const sz = nodeBoxSize(n, compact);
-        if (Math.abs(sx - n.x) <= sz.w / 2 + 6 && Math.abs(sy - n.y) <= sz.h / 2 + 6) return n;
-      }
-      return null;
-    }
-
-    function hitAgent(sx, sy) {
-      const sz = agentBoxSize(isCompact());
-      for (const ag of AGENTS) {
-        if (Math.abs(sx - ag.x) <= sz.w / 2 + 6 && Math.abs(sy - ag.y) <= sz.h / 2 + 6) return ag;
-      }
-      return null;
-    }
-
-    // Pure cursor wave reactivity: ZERO wheel listener, ZERO scroll hijacking!
-    cv.addEventListener('pointermove', (ev) => {
-      const r = cv.getBoundingClientRect();
-      const sx = ev.clientX - r.left;
-      const sy = ev.clientY - r.top;
-      ptr = { x: sx, y: sy, active: true };
-      if (coordEl) {
-        coordEl.textContent = `x: ${(sx / W).toFixed(3)}  y: ${(sy / H).toFixed(3)}`;
-      }
-      const hNode = hitHub(sx, sy);
-      const hAg = hNode ? null : hitAgent(sx, sy);
-      const changed = (hoveredNode !== (hNode ? hNode.id : null)) || (hoveredAgent !== (hAg ? hAg.id : null));
-      hoveredNode = hNode ? hNode.id : null;
-      hoveredAgent = hAg ? hAg.id : null;
-      cv.style.cursor = (hNode || hAg) ? 'pointer' : 'crosshair';
-      if (changed) {
-        if (hoveredAgent && agentById[hoveredAgent]) {
-          sceneKey = agentById[hoveredAgent].scene;
-        }
-        renderStory();
-      }
-      if (reduceMotion) drawGraph(false);
-    });
-
-    cv.addEventListener('click', (ev) => {
-      const r = cv.getBoundingClientRect();
-      const sx = ev.clientX - r.left;
-      const sy = ev.clientY - r.top;
-      const hNode = hitHub(sx, sy);
-      if (hNode) {
-        userTookControl = true;
-        clearInterval(autoTimer);
-        selectedNode = hNode.id;
-        renderStory();
-        drawGraph(false);
-        return;
-      }
-      const hAg = hitAgent(sx, sy);
-      if (hAg) setScene(hAg.scene, true);
-    });
-
-    cv.addEventListener('pointerleave', () => {
-      ptr.active = false;
-      hoveredNode = null;
-      hoveredAgent = null;
-      cv.style.cursor = 'crosshair';
-      renderStory();
-      if (reduceMotion) drawGraph(false);
-    });
-
-    document.querySelectorAll('[data-gscene]').forEach((b) => {
-      b.addEventListener('click', () => setScene(b.dataset.gscene, true));
-    });
-
-    const sceneOrder = ['save', 'recall', 'ship'];
-    if (!reduceMotion) {
-      autoTimer = setInterval(() => {
-        if (!visible || document.hidden || ptr.active || userTookControl) return;
-        const nextIdx = (sceneOrder.indexOf(sceneKey) + 1) % sceneOrder.length;
-        setScene(sceneOrder[nextIdx], false);
-      }, 6500);
     }
 
     if ('IntersectionObserver' in window) {
@@ -2532,10 +2295,8 @@
 
     window.addEventListener('resize', resizeGraph);
     resizeGraph();
-    renderStory();
     startLoop();
   })();
-
   /* ---- 5. APPROVED LUMINOUS DOTTED-MATRIX FOOTER ("ONECONTEXT") ---- */
   (function initDotFooter() {
     const stage = document.getElementById('dotStage');
