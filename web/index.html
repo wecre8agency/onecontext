@@ -20,23 +20,23 @@
 <meta name="twitter:description" content="Install once. Keep project memory locally, filter giant logs off your context window, and inspect your knowledge graph on 127.0.0.1." />
 <style>
   :root {
-    --bg: #0b0b0c;
+    --bg: #0a0a0b;
     --surface: #101012;
-    --surface-2: #161619;
-    --ink: #f3f3f4;
-    --ink-soft: #c9cacf;
-    --muted: #8e9098;
-    --faint: #676972;
-    --line: rgba(255, 255, 255, 0.08);
-    --line-strong: rgba(255, 255, 255, 0.16);
-    --calm: #34d399;
-    --calm-bright: #10b981;
-    --calm-soft: rgba(52, 211, 153, 0.12);
-    --calm-line: rgba(52, 211, 153, 0.30);
-    --blue: #60a5fa;
-    --amber: #fbbf24;
-    --burn: #e38c61;
-    --burn-soft: rgba(227, 140, 97, 0.14);
+    --surface-2: #151518;
+    --ink: #ececef;
+    --ink-soft: #b6b8bf;
+    --muted: #82858e;
+    --faint: #5e616a;
+    --line: rgba(255, 255, 255, 0.09);
+    --line-strong: rgba(255, 255, 255, 0.18);
+    --calm: #7ea895;
+    --calm-bright: #6f9a87;
+    --calm-soft: rgba(126, 168, 149, 0.08);
+    --calm-line: rgba(126, 168, 149, 0.28);
+    --blue: #899db3;
+    --amber: #bfa986;
+    --burn: #b88874;
+    --burn-soft: rgba(184, 136, 116, 0.11);
     --ease: cubic-bezier(0.22, 1, 0.36, 1);
     --font-sans: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
@@ -60,7 +60,7 @@
     overflow-x: hidden;
   }
   ::selection {
-    background: rgba(52, 211, 153, 0.22);
+    background: rgba(126, 168, 149, 0.22);
     color: var(--ink);
   }
   a { color: inherit; text-decoration: none; }
@@ -75,9 +75,9 @@
   }
   button:active { transform: scale(0.98); }
   a:focus-visible, button:focus-visible {
-    outline: 2px solid var(--calm);
+    outline: 1.5px solid var(--calm);
     outline-offset: 3px;
-    border-radius: 6px;
+    border-radius: 0;
   }
 
   .wrap {
@@ -150,8 +150,8 @@
   .nav-text-link:hover { color: var(--ink); }
   .nav-btn {
     padding: 7px 14px;
-    border-radius: 6px;
-    background: #1b1b1e;
+    border-radius: 0;
+    background: #17171a;
     border: 1px solid var(--line-strong);
     color: var(--ink);
     font-size: 13px;
@@ -211,9 +211,9 @@
     align-items: center;
     gap: 10px;
     padding: 10px 16px;
-    border-radius: 6px;
-    background: #2f3033;
-    border: 1px solid rgba(255, 255, 255, 0.11);
+    border-radius: 0;
+    background: #1a1b1e;
+    border: 1px solid rgba(255, 255, 255, 0.14);
     color: var(--ink);
     font-family: var(--font-mono);
     font-size: 12.5px;
@@ -364,14 +364,12 @@
   .vf-dot {
     width: 6px;
     height: 6px;
-    border-radius: 50%;
+    border-radius: 0;
     background: var(--calm);
-    box-shadow: 0 0 10px rgba(52, 211, 153, 0.65);
-    transition: background 320ms ease, box-shadow 320ms ease;
+    transition: background 320ms ease;
   }
   .stage.is-raw .vf-dot {
     background: var(--burn);
-    box-shadow: 0 0 10px rgba(227, 140, 97, 0.7);
   }
   .vf-delta {
     font-size: 11px;
@@ -389,16 +387,16 @@
     display: inline-flex;
     align-items: center;
     padding: 3px;
-    border-radius: 999px;
-    background: rgba(14, 14, 16, 0.80);
-    border: 1px solid rgba(255, 255, 255, 0.13);
+    border-radius: 0;
+    background: rgba(14, 14, 16, 0.84);
+    border: 1px solid rgba(255, 255, 255, 0.14);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     pointer-events: auto;
   }
   .vf-toggle {
     padding: 6px 14px;
-    border-radius: 999px;
+    border-radius: 0;
     font-size: 12px;
     font-weight: 450;
     color: var(--muted);
@@ -410,8 +408,8 @@
     color: var(--ink);
   }
   .stage.is-raw .vf-toggle[data-mode="raw"][aria-pressed="true"] {
-    background: rgba(227, 140, 97, 0.22);
-    color: #ffd7c2;
+    background: rgba(184, 136, 116, 0.22);
+    color: #edd8ce;
   }
   .stage-caption {
     margin: 14px auto 0;
@@ -474,17 +472,16 @@
     border-bottom-color: rgba(255, 255, 255, 0.16);
   }
   .pillar-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
+    width: 6px;
+    height: 6px;
+    border-radius: 0;
     margin-top: 8px;
     flex-shrink: 0;
     background: var(--faint);
-    transition: background 220ms ease, box-shadow 220ms ease;
+    transition: background 220ms ease;
   }
   .pillar-btn[aria-selected="true"] .pillar-dot {
     background: var(--calm);
-    box-shadow: 0 0 12px rgba(52, 211, 153, 0.55);
   }
   .pillar-title {
     display: flex;
@@ -517,7 +514,7 @@
   .proof-panel {
     background: var(--surface);
     border: 1px solid var(--line);
-    border-radius: 14px;
+    border-radius: 0;
     padding: 30px 28px;
   }
   .proof-title {
@@ -536,8 +533,8 @@
   .flow-strip {
     margin-top: 24px;
     padding: 18px 16px;
-    border-radius: 10px;
-    background: #0b0b0c;
+    border-radius: 0;
+    background: #0a0a0b;
     border: 1px solid var(--line);
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.05fr) auto minmax(0, 1fr);
@@ -546,14 +543,14 @@
   }
   .flow-node {
     padding: 12px 11px;
-    border-radius: 8px;
+    border-radius: 0;
     border: 1px solid var(--line);
     background: rgba(255, 255, 255, 0.015);
     min-width: 0;
   }
   .flow-node.center {
     border-color: var(--calm-line);
-    background: rgba(52, 211, 153, 0.05);
+    background: rgba(126, 168, 149, 0.05);
   }
   .flow-node-k { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
   .flow-node.center .flow-node-k { color: var(--calm); }
@@ -587,17 +584,17 @@
   .meter-val.calm { color: var(--calm); }
   .meter-val.burn { color: var(--burn); }
   .meter-track {
-    height: 5px;
-    border-radius: 999px;
+    height: 4px;
+    border-radius: 0;
     background: rgba(255, 255, 255, 0.06);
     overflow: hidden;
   }
   .meter-fill {
     height: 100%;
-    border-radius: 999px;
+    border-radius: 0;
     transition: width 460ms var(--ease);
   }
-  .meter-fill.burn { background: rgba(227, 140, 97, 0.72); }
+  .meter-fill.burn { background: rgba(184, 136, 116, 0.65); }
   .meter-fill.calm { background: var(--calm); }
   .proof-foot {
     margin-top: 22px;
@@ -612,286 +609,221 @@
     flex-wrap: wrap;
   }
 
-  /* ==================== HORIZONTAL LIVING MEMORY GRAPH ==================== */
+  /* ==================== BOXY ARCHITECTURAL LIVING MEMORY GRAPH ==================== */
   .graph-shell {
-    background: #050507;
-    border: 1px solid var(--line);
-    border-radius: 14px;
+    background: #080809;
+    border: 1px solid var(--line-strong);
+    border-radius: 0;
     overflow: hidden;
   }
   .graph-bar {
     display: flex;
-    align-items: center;
+    align-items: stretch;
     justify-content: space-between;
-    gap: 12px 18px;
-    padding: 13px 20px;
     border-bottom: 1px solid var(--line);
-    background: #0b0b0e;
+    background: #0d0d0f;
     flex-wrap: wrap;
   }
   .graph-bar-left {
     display: flex;
     align-items: center;
     gap: 10px;
-    font-size: 13px;
+    padding: 12px 18px;
+    font-family: var(--font-mono);
+    font-size: 12px;
     color: var(--muted);
-    min-width: 0;
+    border-right: 1px solid var(--line);
   }
   .graph-bar-left strong {
     color: var(--ink);
     font-weight: 500;
   }
-  .graph-live-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    padding: 3px 10px;
-    border-radius: 999px;
-    background: rgba(52, 211, 153, 0.08);
-    border: 1px solid rgba(52, 211, 153, 0.24);
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--calm);
-    white-space: nowrap;
-  }
-  .graph-live-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--calm);
-    box-shadow: 0 0 8px rgba(52, 211, 153, 0.8);
-  }
-  .graph-pills {
+  .graph-tabs {
     display: flex;
-    align-items: center;
-    gap: 6px;
+    align-items: stretch;
+    margin-left: auto;
     flex-wrap: wrap;
   }
-  .g-pill {
-    padding: 6px 13px;
-    border-radius: 999px;
+  .g-tab {
+    padding: 12px 18px;
+    border-radius: 0;
+    border-left: 1px solid var(--line);
     font-size: 12.5px;
     color: var(--muted);
-    border: 1px solid var(--line);
     background: transparent;
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
+    position: relative;
+    white-space: nowrap;
   }
-  .g-pill:hover {
+  .g-tab:hover {
     color: var(--ink);
-    border-color: var(--line-strong);
-    background: rgba(255, 255, 255, 0.03);
+    background: rgba(255, 255, 255, 0.025);
   }
-  .g-pill[aria-pressed="true"] {
+  .g-tab[aria-pressed="true"] {
     color: var(--ink);
-    background: rgba(52, 211, 153, 0.12);
-    border-color: var(--calm-line);
+    background: #141518;
   }
-  .g-pill-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    flex-shrink: 0;
+  .g-tab[aria-pressed="true"]::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1.5px;
+    background: var(--calm);
+  }
+  .g-tab-num {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--faint);
+    margin-right: 7px;
+  }
+  .g-tab[aria-pressed="true"] .g-tab-num {
+    color: var(--calm);
   }
 
   .graph-stage-wrap {
     position: relative;
     width: 100%;
-    height: 472px;
-    background: #050507;
+    height: 456px;
+    background: #070708;
     overflow: hidden;
   }
   #demoGraphCanvas {
     display: block;
     width: 100%;
-    height: 472px;
+    height: 456px;
     cursor: crosshair;
     touch-action: pan-y;
   }
   .graph-hud-top {
     position: absolute;
-    left: 16px;
-    right: 16px;
-    top: 14px;
+    left: 0;
+    right: 0;
+    top: 0;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
+    padding: 10px 18px;
     pointer-events: none;
     z-index: 3;
     flex-wrap: wrap;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--faint);
   }
   .graph-legend {
     display: inline-flex;
     align-items: center;
-    gap: 12px;
+    gap: 14px;
     flex-wrap: wrap;
-    padding: 5px 11px;
-    border-radius: 7px;
-    background: rgba(9, 9, 12, 0.78);
-    border: 1px solid var(--line);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    font-size: 11px;
-    color: var(--ink-soft);
   }
-  .gl-item { display: inline-flex; align-items: center; gap: 5px; }
-  .gl-dot { width: 6.5px; height: 6.5px; border-radius: 50%; flex-shrink: 0; }
+  .gl-item { display: inline-flex; align-items: center; gap: 6px; }
+  .gl-sq { width: 6px; height: 6px; border-radius: 0; flex-shrink: 0; display: inline-block; }
   .graph-telemetry {
     display: inline-flex;
     align-items: center;
     gap: 10px;
-    padding: 5px 11px;
-    border-radius: 7px;
-    background: rgba(9, 9, 12, 0.78);
-    border: 1px solid var(--line);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    font-family: var(--font-mono);
-    font-size: 11px;
     font-variant-numeric: tabular-nums;
-    color: var(--muted);
   }
   .graph-telemetry strong {
     color: var(--calm);
     font-weight: 500;
   }
 
-  .graph-story {
+  .graph-readout {
     display: grid;
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.25fr) minmax(0, 0.95fr);
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr);
     border-top: 1px solid var(--line);
-    background: #0b0b0e;
+    background: #0d0d0f;
   }
-  .gs-col {
-    padding: 20px 22px;
+  .gr-cell {
+    padding: 18px 20px;
     border-right: 1px solid var(--line);
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
     min-width: 0;
   }
-  .gs-col:last-child { border-right: none; }
-  .gs-meta-row {
+  .gr-cell:last-child { border-right: none; }
+  .gr-head {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     justify-content: space-between;
-    gap: 8px;
+    gap: 12px;
     flex-wrap: wrap;
   }
-  .gs-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 11.5px;
-    padding: 2px 9px;
-    border-radius: 999px;
-    border: 1px solid var(--line-strong);
-    color: var(--ink-soft);
-  }
-  .gs-status {
-    font-size: 11.5px;
-    color: var(--calm);
+  .gr-label {
     font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .gr-stat {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--calm);
     font-variant-numeric: tabular-nums;
   }
-  .gs-prompt {
+  .gr-prompt {
     margin: 0;
-    font-family: var(--font-mono);
-    font-size: 12.5px;
+    font-size: 14.5px;
+    font-weight: 450;
     color: var(--ink);
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 9px 11px;
-    line-height: 1.45;
+    letter-spacing: -0.015em;
   }
-  .gs-prompt-prefix {
-    color: var(--calm);
+  .gr-prompt-mark {
+    font-family: var(--font-mono);
+    color: var(--faint);
     margin-right: 6px;
   }
-  .gs-text {
+  .gr-desc {
     margin: 0;
     font-size: 13px;
     line-height: 1.55;
     color: var(--muted);
   }
-  .gs-title {
-    margin: 0;
-    font-size: 16.5px;
-    font-weight: 500;
-    letter-spacing: -0.02em;
-    color: var(--ink);
+  .gr-foot {
+    margin-top: auto;
+    padding-top: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
   }
-  .gs-file {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--faint);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .gs-links {
+  .gr-links {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-    margin-top: 2px;
   }
   .gi-link {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 5px 9px;
-    border-radius: 7px;
-    background: rgba(255, 255, 255, 0.03);
+    padding: 4px 8px;
+    border-radius: 0;
+    background: #121215;
     border: 1px solid var(--line);
-    font-size: 12px;
+    font-size: 11.5px;
     color: var(--ink-soft);
-    text-align: left;
   }
   .gi-link:hover {
-    background: rgba(255, 255, 255, 0.07);
+    background: #191a1e;
     border-color: var(--line-strong);
     color: var(--ink);
   }
   .gi-link-edge {
     font-family: var(--font-mono);
-    font-size: 10.5px;
+    font-size: 10px;
     color: var(--faint);
   }
-  .gs-payoff {
-    padding: 10px 12px;
-    border-radius: 8px;
-    background: rgba(52, 211, 153, 0.06);
-    border: 1px solid var(--calm-line);
-    font-size: 12.5px;
-    color: var(--ink-soft);
-    line-height: 1.48;
-  }
-  .gs-payoff strong {
-    color: var(--calm);
-    font-weight: 500;
-  }
-  .gs-cli-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    flex-wrap: wrap;
-    margin-top: auto;
-    padding-top: 10px;
-    border-top: 1px solid var(--line);
-    font-size: 12px;
-    color: var(--muted);
-  }
-  .gs-cli-row code {
+  .gr-cmd {
     font-family: var(--font-mono);
-    font-size: 11.5px;
+    font-size: 11px;
     color: var(--ink-soft);
-    background: var(--surface);
-    padding: 2px 7px;
-    border-radius: 5px;
+    background: #121215;
+    padding: 3px 8px;
+    border-radius: 0;
     border: 1px solid var(--line);
     white-space: nowrap;
   }
@@ -940,14 +872,14 @@
     color: var(--ink-soft);
     background: var(--surface);
     padding: 2px 6px;
-    border-radius: 4px;
+    border-radius: 0;
     border: 1px solid var(--line);
   }
 
   /* ==================== REFINED EDITORIAL PRICING ==================== */
   .pricing-matrix {
     border: 1px solid var(--line);
-    border-radius: 14px;
+    border-radius: 0;
     overflow: hidden;
     background: var(--surface);
     display: grid;
@@ -962,7 +894,7 @@
   }
   .tier:last-child { border-right: none; }
   .tier.is-pro {
-    background: linear-gradient(180deg, rgba(52, 211, 153, 0.05) 0%, rgba(16, 16, 18, 0) 48%);
+    background: linear-gradient(180deg, rgba(126, 168, 149, 0.045) 0%, rgba(16, 16, 18, 0) 48%);
   }
   .tier.is-pro::before {
     content: "";
@@ -1049,7 +981,7 @@
     justify-content: center;
     width: 100%;
     padding: 10px 14px;
-    border-radius: 8px;
+    border-radius: 0;
     font-size: 13px;
     font-weight: 500;
     background: transparent;
@@ -1063,7 +995,7 @@
   }
   .tier.is-pro .tier-cta {
     background: var(--ink);
-    color: #0b0b0c;
+    color: #0a0a0b;
     border-color: transparent;
   }
   .tier.is-pro .tier-cta:hover { background: #ffffff; }
@@ -1079,7 +1011,7 @@
     width: 100%;
     height: 256px;
     background-color: #060607;
-    background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+    background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
     background-size: 18px 18px;
     border-bottom: 1px solid var(--line);
     overflow: hidden;
@@ -1110,23 +1042,22 @@
     gap: 7px;
     color: var(--calm);
     font-weight: 500;
-    background: rgba(10, 10, 13, 0.92);
+    background: rgba(10, 10, 12, 0.92);
     padding: 3px 9px;
     border: 1px solid var(--calm-line);
-    border-radius: 4px;
+    border-radius: 0;
   }
   .dot-pulse {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--calm-bright);
-    box-shadow: 0 0 8px var(--calm-bright);
+    width: 5px;
+    height: 5px;
+    border-radius: 0;
+    background: var(--calm);
   }
   .dot-coords-pill {
-    background: rgba(10, 10, 13, 0.92);
+    background: rgba(10, 10, 12, 0.92);
     padding: 3px 9px;
     border: 1px solid var(--line-strong);
-    border-radius: 4px;
+    border-radius: 0;
     color: var(--muted);
   }
   .foot-bar {
@@ -1155,11 +1086,15 @@
     .nav-inner { grid-template-columns: auto 1fr; }
     .nav-links { display: none; }
     .unified-grid { grid-template-columns: 1fr; gap: 28px; }
-    .graph-stage-wrap { height: 390px; }
-    #demoGraphCanvas { height: 390px; }
-    .graph-story { grid-template-columns: 1fr; }
-    .gs-col { border-right: none; border-bottom: 1px solid var(--line); padding: 16px 18px; }
-    .gs-col:last-child { border-bottom: none; }
+    .graph-bar-left { border-right: none; border-bottom: 1px solid var(--line); width: 100%; }
+    .graph-tabs { margin-left: 0; width: 100%; }
+    .g-tab { flex: 1 1 auto; border-left: none; border-right: 1px solid var(--line); text-align: center; padding: 11px 12px; }
+    .g-tab:last-child { border-right: none; }
+    .graph-stage-wrap { height: 370px; }
+    #demoGraphCanvas { height: 370px; }
+    .graph-readout { grid-template-columns: 1fr; }
+    .gr-cell { border-right: none; border-bottom: 1px solid var(--line); padding: 16px 18px; }
+    .gr-cell:last-child { border-bottom: none; }
     .metrics-grid { grid-template-columns: 1fr; }
     .metric-cell { border-right: none; border-bottom: 1px solid var(--line); padding: 28px 16px; }
     .metric-cell:last-child { border-bottom: none; }
@@ -1186,12 +1121,12 @@
     .flow-strip { grid-template-columns: 1fr; }
     .flow-arrow { transform: rotate(90deg); }
     .section { padding-top: 76px; }
-    .graph-stage-wrap { height: 340px; }
-    #demoGraphCanvas { height: 340px; }
-    .graph-bar { padding: 12px 14px; gap: 10px; }
-    .graph-bar-left { flex-wrap: wrap; gap: 6px 8px; }
-    .graph-live-pill { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 10.5px; }
-    .graph-hud-top { left: 10px; right: 10px; top: 10px; }
+    .graph-stage-wrap { height: 330px; }
+    #demoGraphCanvas { height: 330px; }
+    .graph-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .g-tab { font-size: 11px; padding: 9px 6px; white-space: normal; line-height: 1.25; }
+    .g-tab-num { display: block; margin-right: 0; margin-bottom: 2px; font-size: 9.5px; }
+    .graph-hud-top { padding: 8px 12px; }
     .graph-telemetry { display: none; }
     .dot-stage, .dot-stage canvas { height: 210px; }
     .dot-hud { left: 12px; right: 12px; }
@@ -1390,7 +1325,7 @@
     </div>
   </section>
 
-  <!-- HORIZONTAL LIVING MEMORY GRAPH -->
+  <!-- BOXY ARCHITECTURAL LIVING MEMORY GRAPH -->
   <section class="section" id="graph">
     <div class="wrap">
       <div class="section-head">
@@ -1401,77 +1336,57 @@
       <div class="graph-shell">
         <div class="graph-bar">
           <div class="graph-bar-left">
-            <svg class="brand-mark" style="width:16px;height:16px;" viewBox="0 0 100 100" fill="none" aria-hidden="true">
-              <path d="M 82 10 L 64 10 C 47 10, 38 15, 36 24 C 34 29, 28 31, 19 31 Q 16 31 16 34 L 16 42.5 Q 16 45.5 19 45.5 L 36 45.5 L 36 74 L 19 74 Q 16 74 16 77 L 16 87 Q 16 90 19 90 L 82 90 Q 85 90 85 87 L 85 77 Q 85 74 82 74 L 65 74 C 57 74, 53 69, 53 60 L 53 40 C 53 31, 57 26, 65 26 L 82 26 Q 85 26 85 23 L 85 13 Q 85 10 82 10 Z" fill="#FFFFFF"/>
+            <svg class="brand-mark" style="width:15px;height:15px;" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+              <path d="M 82 10 L 64 10 C 47 10, 38 15, 36 24 C 34 29, 28 31, 19 31 Q 16 31 16 34 L 16 42.5 Q 16 45.5 19 45.5 L 36 45.5 L 36 74 L 19 74 Q 16 74 16 77 L 16 87 Q 16 90 19 90 L 82 90 Q 85 90 85 87 L 85 77 Q 85 74 82 74 L 65 74 C 57 74, 53 69, 53 60 L 53 40 C 53 31, 57 26, 65 26 L 82 26 Q 85 26 85 23 L 85 13 Q 85 10 82 10 Z" fill="#ECECEF"/>
             </svg>
-            <span>Real example: <strong>checkout-api</strong></span>
-            <span class="graph-live-pill" id="graphLivePill"><span class="graph-live-dot" aria-hidden="true"></span><span id="graphLiveText">Claude Code saving fix</span></span>
+            <span>vault / <strong>checkout-api</strong></span>
           </div>
-          <div class="graph-pills" role="group" aria-label="Real session handoffs">
-            <button class="g-pill" type="button" data-gscene="save" aria-pressed="true">
-              <span class="g-pill-dot" style="background:#e8a87c" aria-hidden="true"></span>
-              <span>1. Claude Code saves</span>
-            </button>
-            <button class="g-pill" type="button" data-gscene="recall" aria-pressed="false">
-              <span class="g-pill-dot" style="background:#34d399" aria-hidden="true"></span>
-              <span>2. Codex recalls</span>
-            </button>
-            <button class="g-pill" type="button" data-gscene="ship" aria-pressed="false">
-              <span class="g-pill-dot" style="background:#60a5fa" aria-hidden="true"></span>
-              <span>3. Cursor &amp; OpenCode ship</span>
-            </button>
+          <div class="graph-tabs" role="group" aria-label="Real session handoffs">
+            <button class="g-tab" type="button" data-gscene="save" aria-pressed="true"><span class="g-tab-num">01</span>Claude Code saves</button>
+            <button class="g-tab" type="button" data-gscene="recall" aria-pressed="false"><span class="g-tab-num">02</span>Codex recalls</button>
+            <button class="g-tab" type="button" data-gscene="ship" aria-pressed="false"><span class="g-tab-num">03</span>Cursor &amp; OpenCode ship</button>
           </div>
         </div>
 
         <div class="graph-stage-wrap">
-          <canvas id="demoGraphCanvas" aria-label="Interactive horizontal living memory graph reacting to cursor movement"></canvas>
+          <canvas id="demoGraphCanvas" aria-label="Interactive horizontal boxy memory graph reacting to cursor movement"></canvas>
           <div class="graph-hud-top" aria-hidden="true">
             <div class="graph-legend">
-              <span class="gl-item"><span class="gl-dot" style="background:var(--amber)"></span>Vault Hub</span>
-              <span class="gl-item"><span class="gl-dot" style="background:var(--calm)"></span>Playbook</span>
-              <span class="gl-item"><span class="gl-dot" style="background:var(--blue)"></span>Memory</span>
-              <span class="gl-item"><span class="gl-dot" style="background:#94a3b8"></span>On disk</span>
+              <span class="gl-item"><span class="gl-sq" style="background:var(--amber)"></span>Vault</span>
+              <span class="gl-item"><span class="gl-sq" style="background:var(--calm)"></span>Playbook</span>
+              <span class="gl-item"><span class="gl-sq" style="background:var(--blue)"></span>Memory</span>
+              <span class="gl-item"><span class="gl-sq" style="border:1px dashed var(--faint)"></span>On disk</span>
             </div>
             <div class="graph-telemetry" id="graphTelemetry">
               <span id="graphCoord">x: 0.500  y: 0.480</span>
               <span>·</span>
-              <strong>0.4 ms walk</strong>
+              <strong>0.4 ms</strong>
               <span>·</span>
               <span>Move cursor to trace</span>
             </div>
           </div>
         </div>
 
-        <div class="graph-story" aria-label="Real project walkthrough and selected memory details">
-          <div class="gs-col">
-            <div class="gs-meta-row">
-              <span class="gs-badge" id="gsAgentBadge">Session 1 · Claude Code</span>
-              <span class="gs-status" id="gsActionTag">Saved 3 linked pages</span>
+        <div class="graph-readout" aria-label="Real project walkthrough and inspected memory">
+          <div class="gr-cell">
+            <div class="gr-head">
+              <span class="gr-label" id="gsAgentBadge">Session 1 · Claude Code</span>
+              <span class="gr-stat" id="gsTokStat">516 B sent / 45 KB on disk</span>
             </div>
-            <p class="gs-prompt"><span class="gs-prompt-prefix">$</span><span id="gsPromptText">Fix Stripe webhook 401 and remember our deploy steps</span></p>
-            <p class="gs-text" id="gsSessionSummary">Claude Code resolves the signature bug, keeps the 45 KB test log on disk, and writes linked Markdown pages into your local vault.</p>
+            <p class="gr-prompt"><span class="gr-prompt-mark">$</span><span id="gsPromptText">Fix Stripe webhook 401 and save our release steps</span></p>
+            <p class="gr-desc" id="gsSessionSummary">Claude Code solves the raw-body bug, keeps the 45 KB test log on disk, and writes linked Markdown pages into checkout-api.</p>
           </div>
 
-          <div class="gs-col">
-            <div class="gs-meta-row">
-              <span class="gs-badge" id="giType">Saved Memory</span>
-              <span class="gs-status" id="giStatus">Saved &amp; linked</span>
+          <div class="gr-cell">
+            <div class="gr-head">
+              <span class="gr-label" id="giFile">.onecontext/wiki/stripe-webhook-fix.md</span>
+              <span class="gr-stat" id="giStatus">Saved &amp; linked</span>
             </div>
-            <h3 class="gs-title" id="giTitle">Stripe Webhook Fix</h3>
-            <div class="gs-file" id="giFile">.onecontext/wiki/stripe-webhook-fix.md</div>
-            <p class="gs-text" id="giBody"></p>
-            <div class="gs-links" id="giLinks"></div>
-          </div>
-
-          <div class="gs-col">
-            <div class="gs-meta-row">
-              <span class="gs-badge">Shared local vault</span>
-              <span class="gs-status" id="gsTokStat">516 B sent / 45 KB disk</span>
-            </div>
-            <div class="gs-payoff" id="giPayoff"></div>
-            <div class="gs-cli-row">
-              <span>Inspect your own vault</span>
-              <code>onecontext graph</code>
+            <p class="gr-prompt" id="giTitle">Stripe Webhook Fix</p>
+            <p class="gr-desc" id="giBody"></p>
+            <div class="gr-foot">
+              <div class="gr-links" id="giLinks"></div>
+              <code class="gr-cmd">onecontext graph</code>
             </div>
           </div>
         </div>
@@ -1690,15 +1605,15 @@
           if (p.x < filterX) {
             const ef = Math.min(1, p.x / 0.12);
             const ff = p.survives ? 1 : Math.max(0, 1 - Math.max(0, (p.x - 0.34) / 0.22));
-            a *= ef * ff * 0.65;
-            color = '227, 148, 104';
+            a *= ef * ff * 0.55;
+            color = '184, 136, 116';
           } else if (p.survives) {
-            a = 0.52 * Math.min(1, (1.0 - p.x) / 0.18);
-            color = '82, 224, 168';
+            a = 0.48 * Math.min(1, (1.0 - p.x) / 0.18);
+            color = '126, 168, 149';
           } else { continue; }
         } else {
-          a *= Math.min(1, p.x / 0.10) * Math.min(1, (1.0 - p.x) / 0.14) * 0.85;
-          color = '235, 134, 92';
+          a *= Math.min(1, p.x / 0.10) * Math.min(1, (1.0 - p.x) / 0.14) * 0.72;
+          color = '184, 136, 116';
         }
         if (a <= 0.015) continue;
         ctx.beginPath();
@@ -1819,90 +1734,77 @@
     });
   })();
 
-  /* ---- 4. HORIZONTAL TOUCHDESIGNER LIVING MEMORY GRAPH (CURSOR-REACTIVE, NO SCROLL HIJACK) ---- */
+  /* ---- 4. BOXY ARCHITECTURAL HORIZONTAL LIVING MEMORY GRAPH (CURSOR-REACTIVE, NO SCROLL HIJACK) ---- */
   (function initDemoGraph() {
     const cv = document.getElementById('demoGraphCanvas');
     if (!cv) return;
     const gctx = cv.getContext('2d');
     const coordEl = document.getElementById('graphCoord');
-    const liveTextEl = document.getElementById('graphLiveText');
 
+    // Subtle, calm, desaturated architectural palette (no piercing neon!)
     const COLORS = {
-      hub: '#fbbf24',
-      playbook: '#34d399',
-      memory: '#60a5fa',
-      violet: '#a78bfa',
-      disk: '#94a3b8'
-    };
-    const TYPE_LABEL = {
-      hub: 'Vault Hub',
-      playbook: 'Saved Playbook',
-      memory: 'Saved Memory',
-      violet: 'Saved Rules',
-      disk: 'Kept on Disk'
+      hub: '#bfa986',
+      playbook: '#7ea895',
+      memory: '#899db3',
+      rules: '#9b96ab',
+      disk: '#686b73'
     };
 
     const AGENTS = [
-      { id: 'claude', name: 'Claude Code', short: 'Claude', color: '#e8a87c', fx: 0.095, fy: 0.24, scene: 'save' },
-      { id: 'codex', name: 'Codex', short: 'Codex', color: '#34d399', fx: 0.095, fy: 0.42, scene: 'recall' },
-      { id: 'cursor', name: 'Cursor', short: 'Cursor', color: '#60a5fa', fx: 0.095, fy: 0.60, scene: 'ship' },
-      { id: 'opencode', name: 'OpenCode', short: 'OpenCode', color: '#c084fc', fx: 0.095, fy: 0.78, scene: 'ship' }
+      { id: 'claude', name: 'Claude Code', short: 'Claude', color: '#bfa986', fx: 0.095, fy: 0.24, scene: 'save' },
+      { id: 'codex', name: 'Codex', short: 'Codex', color: '#7ea895', fx: 0.095, fy: 0.42, scene: 'recall' },
+      { id: 'cursor', name: 'Cursor', short: 'Cursor', color: '#899db3', fx: 0.095, fy: 0.60, scene: 'ship' },
+      { id: 'opencode', name: 'OpenCode', short: 'OpenCode', color: '#9b96ab', fx: 0.095, fy: 0.78, scene: 'ship' }
     ];
 
     const HUBS = [
       {
         id: 'vault', title: 'checkout-api', shortTitle: 'checkout-api', type: 'hub',
         file: '.onecontext/checkout-api/index.md', status: 'Synced · 0.4 ms', tag: 'VAULT',
-        fx: 0.33, fy: 0.50, r: 17,
-        body: 'The local hub for checkout-api. Every connected CLI reads this compact map first instead of scanning 25 repo files from scratch.',
-        payoff: '<strong>~76% less re-reading</strong> across handoffs: Claude Code, Codex, Cursor, and OpenCode share one live local map.'
+        fx: 0.33, fy: 0.50,
+        body: 'The local hub for checkout-api. Every connected CLI reads this compact map first instead of scanning 25 repo files from scratch.'
       },
       {
         id: 'webhook', title: 'Stripe Webhook Fix', shortTitle: 'Webhook Fix', type: 'memory',
-        file: '.onecontext/wiki/stripe-webhook-fix.md', status: 'Saved & linked', tag: 'SAVED',
-        fx: 0.54, fy: 0.25, r: 14,
-        body: 'Verified root cause of Stripe 401 failures: signature check needs the raw request buffer before express.json() parses the body.',
-        payoff: '<strong>Zero repeated debugging</strong>: Codex and Cursor inherit the exact fix without rediscovering why tests failed.'
+        file: '.onecontext/wiki/stripe-webhook-fix.md', status: 'Saved & linked', tag: 'MEMORY',
+        fx: 0.56, fy: 0.24,
+        body: 'Verified root cause of Stripe 401 failures: signature check needs the raw request buffer before express.json() parses the body.'
       },
       {
-        id: 'rules', title: 'Auth & Secret Rules', shortTitle: 'Auth Rules', type: 'violet',
+        id: 'rules', title: 'Auth & Secret Rules', shortTitle: 'Auth Rules', type: 'rules',
         file: '.onecontext/wiki/auth-secret-rules.md', status: 'Shared across CLIs', tag: 'RULES',
-        fx: 0.55, fy: 0.77, r: 14,
-        body: 'Standing repo rules: redact API keys and webhook secrets automatically, verify HMAC before parsing JSON, and never alter live billing tables.',
-        payoff: '<strong>One rulebook for every agent</strong>: teach your guardrails once and every CLI enforces them automatically.'
+        fx: 0.56, fy: 0.76,
+        body: 'Standing repo rules: redact API keys and webhook secrets automatically, verify HMAC before parsing JSON, and never touch live billing tables.'
       },
       {
         id: 'refund', title: 'Refund Retry Logic', shortTitle: 'Refund Retry', type: 'memory',
-        file: '.onecontext/wiki/refund-retry-logic.md', status: 'Added by Codex', tag: 'LINKED',
-        fx: 0.73, fy: 0.52, r: 13.5,
-        body: 'Codex added exponential backoff with idempotency keys using the saved webhook fix, then linked this page straight back into checkout-api.',
-        payoff: '<strong>Memory grows as you work</strong>: each session leaves linked knowledge ready for whichever tool you open next.'
+        file: '.onecontext/wiki/refund-retry-logic.md', status: 'Added by Codex', tag: 'MEMORY',
+        fx: 0.77, fy: 0.50,
+        body: 'Codex added exponential backoff with idempotency keys using the saved webhook fix, then linked this page straight back into checkout-api.'
       },
       {
         id: 'playbook', title: 'Release Playbook', shortTitle: 'Release Steps', type: 'playbook',
         file: '.onecontext/playbooks/release-prod.md', status: 'Reusable playbook', tag: 'PLAYBOOK',
-        fx: 0.82, fy: 0.24, r: 14.5,
-        body: 'Your 4-step deploy routine taught once in Claude Code: run webhook tests, scan for secrets, tag release, and verify health endpoint.',
-        payoff: '<strong>Teach once, run in 1 line</strong>: Cursor and OpenCode follow the exact 4 steps with zero prompt drift.'
+        fx: 0.83, fy: 0.24,
+        body: 'Your 4-step deploy routine taught once in Claude Code: run webhook tests, scan for secrets, tag release, and verify health endpoint.'
       },
       {
         id: 'rawlog', title: '45 KB Test Log', shortTitle: '45 KB Log', type: 'disk',
         file: '.onecontext/raw/jest-run-45kb.log', status: 'Stayed on disk', tag: 'ON DISK',
-        fx: 0.85, fy: 0.78, r: 12.5,
-        body: 'Full 45 KB terminal stack trace stays safely on your laptop. Only the 516-byte failure summary enters the AI context window.',
-        payoff: '<strong>45 KB kept off your bill</strong>: full raw output stays recoverable on disk while the model gets pure signal.'
+        fx: 0.83, fy: 0.76,
+        body: 'Full 45 KB terminal stack trace stays safely on your laptop. Only the 516-byte failure summary enters the AI context window.'
       }
     ];
 
     const HUB_EDGES = [
-      { source: 'vault', target: 'webhook', label: 'indexes', curve: -18 },
-      { source: 'vault', target: 'rules', label: 'indexes', curve: 18 },
-      { source: 'vault', target: 'refund', label: 'links', curve: 6 },
-      { source: 'webhook', target: 'refund', label: 'informs', curve: 14 },
-      { source: 'webhook', target: 'playbook', label: 'required by', curve: -14 },
-      { source: 'playbook', target: 'rules', label: 'follows', curve: 18 },
-      { source: 'refund', target: 'playbook', label: 'verified by', curve: -12 },
-      { source: 'webhook', target: 'rawlog', label: 'summarizes', curve: 62, labelT: 0.68, disk: true }
+      { source: 'vault', target: 'webhook', label: 'indexes' },
+      { source: 'vault', target: 'rules', label: 'indexes' },
+      { source: 'vault', target: 'refund', label: 'links' },
+      { source: 'webhook', target: 'refund', label: 'informs' },
+      { source: 'webhook', target: 'playbook', label: 'requires' },
+      { source: 'playbook', target: 'rules', label: 'follows' },
+      { source: 'refund', target: 'playbook', label: 'verified by' },
+      { source: 'webhook', target: 'rawlog', label: 'summarizes', disk: true }
     ];
 
     const SCENES = {
@@ -1911,47 +1813,29 @@
         focusNode: 'webhook',
         activeNodes: ['vault', 'webhook', 'playbook', 'rawlog'],
         activeEdges: [0, 4, 7],
-        agentTargets: [
-          { agent: 'claude', target: 'vault', label: 'saves', color: '#e8a87c' },
-          { agent: 'claude', target: 'webhook', label: 'writes', color: '#e8a87c' }
-        ],
-        liveText: 'Claude Code saving 3 linked pages',
         badge: 'Session 1 · Claude Code',
-        actionTag: 'Saved 3 pages · 45 KB on disk',
         prompt: 'Fix Stripe webhook 401 and save our release steps',
-        summary: 'Claude Code solves the raw-body bug, keeps the 45 KB test output locally on disk, and saves linked Markdown pages into checkout-api.',
-        tokStat: '516 B sent / 45 KB kept on disk'
+        summary: 'Claude Code solves the raw-body bug, keeps the 45 KB test log on disk, and writes linked Markdown pages into checkout-api.',
+        tokStat: '516 B sent / 45 KB on disk'
       },
       recall: {
         agents: ['codex'],
         focusNode: 'refund',
         activeNodes: ['vault', 'webhook', 'rules', 'refund'],
         activeEdges: [0, 1, 2, 3],
-        agentTargets: [
-          { agent: 'codex', target: 'vault', label: 'recalls 0.4 ms', color: '#34d399' },
-          { agent: 'codex', target: 'rules', label: 'reads rules', color: '#34d399' }
-        ],
-        liveText: 'Codex walking graph in 0.4 ms',
         badge: 'Session 2 · Codex (fresh chat)',
-        actionTag: 'Zero context lost across tools',
         prompt: 'Add refund retry logic matching our webhook rules',
-        summary: 'Codex opens cold in a brand-new chat and walks the checkout-api graph automatically, pulling the saved fix and auth rules without re-explaining.',
-        tokStat: '2.8k tok recalled vs 12.2k raw scan'
+        summary: 'Codex opens cold in a new chat and walks the checkout-api graph in 0.4 ms, pulling the saved fix and auth rules without re-explaining.',
+        tokStat: '2.8k tok recalled vs 12.2k scan'
       },
       ship: {
         agents: ['cursor', 'opencode'],
         focusNode: 'playbook',
         activeNodes: ['vault', 'playbook', 'rules', 'refund'],
         activeEdges: [1, 5, 6],
-        agentTargets: [
-          { agent: 'cursor', target: 'vault', label: 'reads hub', color: '#60a5fa' },
-          { agent: 'opencode', target: 'rules', label: 'checks rules', color: '#c084fc' }
-        ],
-        liveText: 'Cursor & OpenCode running shared playbook',
         badge: 'Session 3 · Cursor & OpenCode',
-        actionTag: 'Shared playbook · 1-line run',
         prompt: 'Deploy checkout-api to prod',
-        summary: 'Both Cursor and OpenCode pull the exact Release Playbook Claude saved earlier, follow your Auth Rules, and skip raw logs automatically.',
+        summary: 'Cursor and OpenCode pull the exact Release Playbook Claude saved earlier, follow your Auth Rules, and skip raw logs automatically.',
         tokStat: '4 CLIs synced · 1 local vault'
       }
     };
@@ -1959,137 +1843,132 @@
     const byId = Object.fromEntries(HUBS.map((n) => [n.id, n]));
     const agentById = Object.fromEntries(AGENTS.map((a) => [a.id, a]));
 
-    // Deterministic seeded TouchDesigner particle & orthogonal circuit field
+    // Deterministic seeded TouchDesigner boxy wiring & micro-square field (calm monochrome/graphite)
     let seed = 4291;
     const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 
-    const MICRO_COLORS = ['#e2e8f0', '#cbd5e1', '#34d399', '#60a5fa', '#a78bfa', '#e879f9', '#fbbf24'];
+    const MICRO_TONES = ['#d4d6dc', '#9ea1ab', '#7a7d87', '#7ea895', '#899db3', '#bfa986'];
     const STARS = [];
     const WEB_LINKS = [];
     const CLUSTER_BOXES = [];
     const AMBIENT_PULSES = [];
     const SIGNAL_PULSES = [];
 
-    // 132 multi-scale TouchDesigner micro-nodes distributed horizontally across the memory field
-    for (let i = 0; i < 132; i++) {
+    for (let i = 0; i < 118; i++) {
       const hub = HUBS[i % HUBS.length];
       let bx, by;
-      if (i < 96) {
+      if (i < 84) {
         const ang = rand() * Math.PI * 2;
-        const distX = 0.035 + rand() * 0.145;
-        const distY = 0.045 + rand() * 0.18;
-        bx = Math.max(0.18, Math.min(0.96, hub.fx + Math.cos(ang) * distX));
-        by = Math.max(0.12, Math.min(0.90, hub.fy + Math.sin(ang) * distY));
+        const distX = 0.04 + rand() * 0.14;
+        const distY = 0.05 + rand() * 0.17;
+        bx = Math.max(0.20, Math.min(0.96, hub.fx + Math.cos(ang) * distX));
+        by = Math.max(0.11, Math.min(0.89, hub.fy + Math.sin(ang) * distY));
       } else {
-        // Horizontal spine & bridge nodes weaving left-to-right
-        bx = 0.17 + rand() * 0.78;
-        by = 0.14 + rand() * 0.74;
+        bx = 0.19 + rand() * 0.77;
+        by = 0.12 + rand() * 0.76;
       }
-      const kind = i % 7 === 0 ? 'chip' : (i % 3 === 0 ? 'square' : 'dot');
-      const bright = i % 11 === 0;
+      const isChip = i % 9 === 0;
       STARS.push({
         hubId: hub.id,
         fx: bx, fy: by,
         hx: 0, hy: 0, x: 0, y: 0, vx: 0, vy: 0,
-        size: kind === 'square' ? (2.2 + rand() * 2.4) : (1.1 + rand() * 1.8),
-        chipW: 7 + Math.floor(rand() * 9),
-        chipH: 3.5 + Math.floor(rand() * 3.5),
-        kind,
-        bright,
-        depth: 0.3 + rand() * 0.95,
+        size: 1.8 + rand() * 2.0,
+        chipW: 7 + Math.floor(rand() * 8),
+        chipH: 3 + Math.floor(rand() * 3),
+        isChip,
+        depth: 0.25 + rand() * 0.85,
         phase: rand() * Math.PI * 2,
-        color: bright ? '#ffffff' : MICRO_COLORS[i % MICRO_COLORS.length]
+        color: MICRO_TONES[i % MICRO_TONES.length]
       });
     }
 
-    // Build dense horizontal wiring: orthogonal circuit traces + diagonal constellation links
     for (let i = 0; i < STARS.length; i++) {
       const s = STARS[i];
-      // Stepped orthogonal trace to parent hub (signature TouchDesigner wired look)
       if (i % 2 === 0) {
         WEB_LINKS.push({
           aType: 'star', a: i, bType: 'hub', b: s.hubId,
-          ortho: i % 4 === 0,
-          flip: rand() > 0.5,
-          col: s.color
+          ortho: true,
+          flip: rand() > 0.5
         });
       }
-      // Dense horizontal neighbor wiring
       let linksForI = 0;
       for (let j = i + 1; j < STARS.length && linksForI < 3; j++) {
-        const dx = STARS[i].fx - STARS[j].fx;
-        const dy = STARS[i].fy - STARS[j].fy;
-        const d = Math.hypot(dx * 0.82, dy);
-        if (d < 0.115 && rand() < 0.44) {
+        const d = Math.hypot((STARS[i].fx - STARS[j].fx) * 0.85, STARS[i].fy - STARS[j].fy);
+        if (d < 0.112 && rand() < 0.42) {
           WEB_LINKS.push({
             aType: 'star', a: i, bType: 'star', b: j,
-            ortho: (i + j) % 5 === 0,
-            flip: rand() > 0.5,
-            col: (i % 3 === 0) ? '#ffffff' : s.color
+            ortho: (i + j) % 3 !== 0,
+            flip: rand() > 0.5
           });
           linksForI++;
         }
       }
-      // Occasional long horizontal backbone wires
-      if (i % 9 === 0) {
+      if (i % 10 === 0) {
         const nextHub = HUBS[(i + 2) % HUBS.length];
         WEB_LINKS.push({
           aType: 'star', a: i, bType: 'hub', b: nextHub.id,
           ortho: true,
-          flip: i % 2 === 0,
-          col: COLORS[nextHub.type]
+          flip: i % 2 === 0
         });
       }
     }
 
-    // TouchDesigner-style floating calibration bounding rectangles (matching reference pin)
-    const boxSeeds = [
-      { fx: 0.27, fy: 0.34, fw: 0.13, fh: 0.28, label: '0.25', hubId: 'vault' },
-      { fx: 0.45, fy: 0.15, fw: 0.17, fh: 0.24, label: '0.50', hubId: 'webhook' },
-      { fx: 0.47, fy: 0.62, fw: 0.16, fh: 0.26, label: '0.375', hubId: 'rules' },
-      { fx: 0.65, fy: 0.38, fw: 0.16, fh: 0.27, label: '0.625', hubId: 'refund' },
-      { fx: 0.74, fy: 0.14, fw: 0.17, fh: 0.23, label: '0.75', hubId: 'playbook' },
-      { fx: 0.77, fy: 0.66, fw: 0.16, fh: 0.22, label: '0.875', hubId: 'rawlog' }
-    ];
-    boxSeeds.forEach((b) => CLUSTER_BOXES.push(b));
+    // Subtle TouchDesigner wireframe bounding boxes framing regions
+    [
+      { fx: 0.24, fy: 0.34, fw: 0.18, fh: 0.32, label: '0.25', hubId: 'vault' },
+      { fx: 0.46, fy: 0.12, fw: 0.20, fh: 0.26, label: '0.50', hubId: 'webhook' },
+      { fx: 0.46, fy: 0.62, fw: 0.20, fh: 0.26, label: '0.375', hubId: 'rules' },
+      { fx: 0.71, fy: 0.12, fw: 0.23, fh: 0.26, label: '0.75', hubId: 'playbook' },
+      { fx: 0.71, fy: 0.62, fw: 0.23, fh: 0.26, label: '0.875', hubId: 'rawlog' }
+    ].forEach((b) => CLUSTER_BOXES.push(b));
 
-    for (let i = 0; i < 28; i++) {
+    for (let i = 0; i < 20; i++) {
       AMBIENT_PULSES.push({
         linkIdx: Math.floor(rand() * WEB_LINKS.length),
         t: rand(),
-        speed: 0.0045 + rand() * 0.0065
+        speed: 0.004 + rand() * 0.005
       });
     }
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < 10; i++) {
       SIGNAL_PULSES.push({
         slot: i,
-        t: (i / 14),
-        speed: 0.009 + (i % 4) * 0.0022
+        t: i / 10,
+        speed: 0.0075 + (i % 3) * 0.0018
       });
     }
 
-    let W = 1060, H = 472;
+    let W = 1060, H = 456;
     let sceneKey = 'save';
     let selectedNode = 'webhook';
     let hoveredNode = null;
     let hoveredAgent = null;
     let ptr = { x: -999, y: -999, active: false };
-    let ret = { x: 530, y: 236 }; // Smooth spring TouchDesigner cursor reticle
+    let ret = { x: 530, y: 228 };
     let rafId = 0, visible = true, tick = 0;
     let autoTimer = null, userTookControl = false;
 
     function isCompact() { return W < 640; }
 
+    function nodeBoxSize(n, compact) {
+      const w = compact ? 84 : (n.id === 'vault' ? 124 : 138);
+      const h = compact ? 35 : 42;
+      return { w, h };
+    }
+
+    function agentBoxSize(compact) {
+      return { w: compact ? 68 : 112, h: compact ? 27 : 32 };
+    }
+
     function layoutPositions() {
       const compact = isCompact();
       AGENTS.forEach((a) => {
-        a.hx = (compact ? 0.115 : a.fx) * W;
+        a.hx = (compact ? 0.11 : a.fx) * W;
         a.hy = a.fy * H;
         a.x = a.hx; a.y = a.hy;
       });
       HUBS.forEach((h) => {
-        const fx = compact ? (0.31 + (h.fx - 0.33) * 0.96) : h.fx;
-        h.hx = Math.max(0.30, Math.min(0.84, fx)) * W;
+        const fx = compact ? (0.33 + (h.fx - 0.33) * 1.03) : h.fx;
+        h.hx = Math.max(0.32, Math.min(0.86, fx)) * W;
         h.hy = h.fy * H;
         h.x = h.hx; h.y = h.hy;
         h.vx = 0; h.vy = 0;
@@ -2100,14 +1979,14 @@
         s.x = s.hx; s.y = s.hy;
         s.vx = 0; s.vy = 0;
       });
-      ret.x = W * 0.54;
-      ret.y = H * 0.42;
+      ret.x = W * 0.55;
+      ret.y = H * 0.44;
     }
 
     function resizeGraph() {
       const r = cv.parentElement.getBoundingClientRect();
       W = Math.max(300, Math.round(r.width));
-      H = Math.round(r.height || 472);
+      H = Math.round(r.height || 456);
       cv.width = Math.round(W * dpr);
       cv.height = Math.round(H * dpr);
       gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -2118,47 +1997,44 @@
     function stepPhysics() {
       tick++;
       const activePtr = ptr.active;
-      const parX = activePtr ? ((ptr.x / W) - 0.5) * 16 : Math.sin(tick * 0.008) * 5;
-      const parY = activePtr ? ((ptr.y / H) - 0.5) * 12 : Math.cos(tick * 0.007) * 4;
+      const parX = activePtr ? ((ptr.x / W) - 0.5) * 12 : Math.sin(tick * 0.007) * 3;
+      const parY = activePtr ? ((ptr.y / H) - 0.5) * 9 : Math.cos(tick * 0.006) * 2.5;
 
-      // Smooth reticle tracking
       const targetRx = activePtr ? ptr.x : (byId[selectedNode]?.x || W * 0.5);
       const targetRy = activePtr ? ptr.y : (byId[selectedNode]?.y || H * 0.5);
-      ret.x += (targetRx - ret.x) * 0.18;
-      ret.y += (targetRy - ret.y) * 0.18;
+      ret.x += (targetRx - ret.x) * 0.2;
+      ret.y += (targetRy - ret.y) * 0.2;
 
-      // Subtle breathing + gentle cursor magnetic pull on hubs
       for (const h of HUBS) {
-        let tx = h.hx - parX * 0.35 + Math.sin(tick * 0.011 + h.fx * 9) * 2.2;
-        let ty = h.hy - parY * 0.35 + Math.cos(tick * 0.010 + h.fy * 9) * 2.2;
+        let tx = h.hx - parX * 0.25;
+        let ty = h.hy - parY * 0.25;
         if (activePtr) {
           const dx = ptr.x - h.x, dy = ptr.y - h.y;
           const d = Math.hypot(dx, dy);
-          if (d > 1 && d < 160) {
-            const pull = (1 - d / 160) * 9;
+          if (d > 1 && d < 150) {
+            const pull = (1 - d / 150) * 6;
             tx += (dx / d) * pull;
             ty += (dy / d) * pull;
           }
         }
-        h.vx = (h.vx + (tx - h.x) * 0.09) * 0.78;
-        h.vy = (h.vy + (ty - h.y) * 0.09) * 0.78;
+        h.vx = (h.vx + (tx - h.x) * 0.1) * 0.78;
+        h.vy = (h.vy + (ty - h.y) * 0.1) * 0.78;
         h.x += h.vx;
         h.y += h.vy;
       }
 
-      // Magnetic ripple on the dense wired micro-constellation!
       for (const s of STARS) {
         const parent = byId[s.hubId];
-        const offX = (parent.x - parent.hx) * 0.65;
-        const offY = (parent.y - parent.hy) * 0.65;
-        let tx = s.hx + offX - parX * s.depth + Math.sin(tick * 0.013 + s.phase) * 3.0;
-        let ty = s.hy + offY - parY * s.depth + Math.cos(tick * 0.012 + s.phase) * 3.0;
+        const offX = (parent.x - parent.hx) * 0.55;
+        const offY = (parent.y - parent.hy) * 0.55;
+        let tx = s.hx + offX - parX * s.depth + Math.sin(tick * 0.011 + s.phase) * 2.2;
+        let ty = s.hy + offY - parY * s.depth + Math.cos(tick * 0.010 + s.phase) * 2.2;
         if (activePtr) {
           const dx = s.x - ptr.x, dy = s.y - ptr.y;
           const d = Math.hypot(dx, dy);
-          if (d > 1 && d < 200) {
-            const f = 1 - d / 200;
-            const wave = d < 72 ? (1 - d / 72) * 24 : -f * 11;
+          if (d > 1 && d < 185) {
+            const f = 1 - d / 185;
+            const wave = d < 64 ? (1 - d / 64) * 20 : -f * 9;
             tx += (dx / d) * wave;
             ty += (dy / d) * wave;
           }
@@ -2171,10 +2047,7 @@
 
       for (const p of AMBIENT_PULSES) {
         p.t += p.speed;
-        if (p.t >= 1) {
-          p.t = 0;
-          p.linkIdx = (p.linkIdx + 13) % WEB_LINKS.length;
-        }
+        if (p.t >= 1) { p.t = 0; p.linkIdx = (p.linkIdx + 11) % WEB_LINKS.length; }
       }
       for (const p of SIGNAL_PULSES) {
         p.t += p.speed;
@@ -2182,18 +2055,33 @@
       }
     }
 
-    function quadPt(ax, ay, cx, cy, bx, by, t) {
-      const u = 1 - t;
-      return {
-        x: u * u * ax + 2 * u * t * cx + t * t * bx,
-        y: u * u * ay + 2 * u * t * cy + t * t * by
-      };
+    // Orthogonal 3-segment stepped polyline helper: (ax, ay) -> (mx, ay) -> (mx, by) -> (bx, by)
+    function steppedPoints(ax, ay, bx, by, ratio) {
+      const mx = ax + (bx - ax) * (ratio || 0.5);
+      return [{ x: ax, y: ay }, { x: mx, y: ay }, { x: mx, y: by }, { x: bx, y: by }];
     }
 
-    function curveControl(ax, ay, bx, by, bend) {
-      const mx = (ax + bx) / 2, my = (ay + by) / 2;
-      const dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy) || 1;
-      return { cx: mx - (dy / len) * bend, cy: my + (dx / len) * bend };
+    function polyPointAt(pts, t) {
+      const segs = [];
+      let total = 0;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const len = Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y);
+        segs.push(len);
+        total += len;
+      }
+      if (!total) return pts[0];
+      let target = t * total;
+      for (let i = 0; i < segs.length; i++) {
+        if (target <= segs[i] || i === segs.length - 1) {
+          const k = segs[i] > 0 ? target / segs[i] : 0;
+          return {
+            x: pts[i].x + (pts[i + 1].x - pts[i].x) * k,
+            y: pts[i].y + (pts[i + 1].y - pts[i].y) * k
+          };
+        }
+        target -= segs[i];
+      }
+      return pts[pts.length - 1];
     }
 
     function orthoPt(ax, ay, bx, by, flip, t) {
@@ -2211,51 +2099,20 @@
       return { x: mx + (bx - mx) * k, y: my + (by - my) * k };
     }
 
-    function drawCornerBox(x, y, w, h, cornerLen, color, alpha) {
+    function drawCornerBox(x, y, w, h, len, color, alpha) {
       gctx.save();
       gctx.strokeStyle = color;
       gctx.globalAlpha = alpha;
-      gctx.lineWidth = 1;
-      // Full ultra-thin perimeter hairline
+      gctx.lineWidth = 0.85;
       gctx.strokeRect(x, y, w, h);
-      // Brighter corner L-brackets
-      gctx.globalAlpha = Math.min(1, alpha * 2.4);
-      gctx.lineWidth = 1.35;
+      gctx.globalAlpha = Math.min(0.85, alpha * 2.2);
+      gctx.lineWidth = 1.1;
       gctx.beginPath();
-      gctx.moveTo(x, y + cornerLen); gctx.lineTo(x, y); gctx.lineTo(x + cornerLen, y);
-      gctx.moveTo(x + w - cornerLen, y); gctx.lineTo(x + w, y); gctx.lineTo(x + w, y + cornerLen);
-      gctx.moveTo(x, y + h - cornerLen); gctx.lineTo(x, y + h); gctx.lineTo(x + cornerLen, y + h);
-      gctx.moveTo(x + w - cornerLen, y + h); gctx.lineTo(x + w, y + h); gctx.lineTo(x + w, y + h - cornerLen);
+      gctx.moveTo(x, y + len); gctx.lineTo(x, y); gctx.lineTo(x + len, y);
+      gctx.moveTo(x + w - len, y); gctx.lineTo(x + w, y); gctx.lineTo(x + w, y + len);
+      gctx.moveTo(x, y + h - len); gctx.lineTo(x, y + h); gctx.lineTo(x + len, y + h);
+      gctx.moveTo(x + w - len, y + h); gctx.lineTo(x + w, y + h); gctx.lineTo(x + w, y + h - len);
       gctx.stroke();
-      gctx.restore();
-    }
-
-    function drawNodeGlyph(n) {
-      gctx.save();
-      const col = COLORS[n.type];
-      gctx.strokeStyle = col;
-      gctx.fillStyle = col;
-      gctx.lineWidth = 1.5;
-      gctx.lineCap = 'round';
-      gctx.lineJoin = 'round';
-      const x = n.x, y = n.y;
-      if (n.type === 'hub') {
-        gctx.beginPath(); gctx.arc(x, y, 5, 0, Math.PI * 2); gctx.stroke();
-        gctx.beginPath(); gctx.arc(x, y, 2, 0, Math.PI * 2); gctx.fill();
-      } else if (n.type === 'playbook') {
-        gctx.beginPath(); gctx.moveTo(x - 2.4, y - 4); gctx.lineTo(x + 4.2, y); gctx.lineTo(x - 2.4, y + 4); gctx.closePath(); gctx.fill();
-      } else if (n.type === 'disk') {
-        gctx.beginPath();
-        gctx.moveTo(x - 3.6, y - 2.5); gctx.lineTo(x - 0.6, y); gctx.lineTo(x - 3.6, y + 2.5);
-        gctx.moveTo(x + 0.6, y + 2.5); gctx.lineTo(x + 4, y + 2.5);
-        gctx.stroke();
-      } else {
-        gctx.beginPath();
-        gctx.moveTo(x - 4, y - 2.6); gctx.lineTo(x + 4, y - 2.6);
-        gctx.moveTo(x - 4, y); gctx.lineTo(x + 4, y);
-        gctx.moveTo(x - 4, y + 2.6); gctx.lineTo(x + 1.8, y + 2.6);
-        gctx.stroke();
-      }
       gctx.restore();
     }
 
@@ -2269,111 +2126,85 @@
 
       gctx.clearRect(0, 0, W, H);
 
-      // 0. Nocturnal botanical/nebula depth blooms (TouchDesigner reference glow under wiring)
-      const blooms = [
-        { x: byId.vault.x, y: byId.vault.y, r: W * 0.22, c: 'rgba(251, 191, 36, 0.085)' },
-        { x: byId.webhook.x, y: byId.webhook.y, r: W * 0.24, c: 'rgba(139, 92, 246, 0.125)' },
-        { x: byId.rules.x, y: byId.rules.y, r: W * 0.23, c: 'rgba(217, 70, 239, 0.085)' },
-        { x: byId.playbook.x, y: byId.playbook.y, r: W * 0.24, c: 'rgba(52, 211, 153, 0.115)' },
-        { x: byId.refund.x, y: byId.refund.y, r: W * 0.22, c: 'rgba(56, 189, 248, 0.095)' }
-      ];
-      for (const b of blooms) {
-        const g = gctx.createRadialGradient(b.x, b.y, 6, b.x, b.y, b.r);
-        g.addColorStop(0, b.c);
-        g.addColorStop(1, 'rgba(5, 5, 7, 0)');
-        gctx.fillStyle = g;
-        gctx.beginPath();
-        gctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
-        gctx.fill();
-      }
+      // Subtle architectural grid & calibration rule (matte, zero glare)
+      gctx.save();
+      const railX = (compact ? 0.22 : 0.195) * W;
+      gctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+      gctx.lineWidth = 1;
+      gctx.beginPath();
+      gctx.moveTo(railX, 36);
+      gctx.lineTo(railX, H - 16);
+      gctx.stroke();
 
-      // Cursor luminous spotlight
+      // Faint subtle cursor illumination (monochrome neutral, easy on the eyes)
       if (ptr.active) {
-        const aura = gctx.createRadialGradient(ptr.x, ptr.y, 4, ptr.x, ptr.y, 210);
-        aura.addColorStop(0, 'rgba(52, 211, 153, 0.12)');
-        aura.addColorStop(0.45, 'rgba(139, 92, 246, 0.06)');
+        const aura = gctx.createRadialGradient(ptr.x, ptr.y, 4, ptr.x, ptr.y, 190);
+        aura.addColorStop(0, 'rgba(255, 255, 255, 0.045)');
         aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
         gctx.fillStyle = aura;
         gctx.beginPath();
-        gctx.arc(ptr.x, ptr.y, 210, 0, Math.PI * 2);
+        gctx.arc(ptr.x, ptr.y, 190, 0, Math.PI * 2);
         gctx.fill();
       }
 
-      // 1. Subtle horizontal TouchDesigner telemetry axis & decimal ticks
-      gctx.save();
-      gctx.strokeStyle = 'rgba(255, 255, 255, 0.045)';
-      gctx.lineWidth = 1;
-      // Vertical divider rail separating CLI agents from the shared memory web
-      const railX = (compact ? 0.21 : 0.195) * W;
-      gctx.beginPath();
-      gctx.setLineDash([3, 5]);
-      gctx.moveTo(railX, 52);
-      gctx.lineTo(railX, H - 24);
-      gctx.stroke();
-      gctx.setLineDash([]);
-
-      // Horizontal calibration rule at bottom
-      const calY = H - 16;
+      // Bottom calibration ticks
+      const calY = H - 14;
+      gctx.strokeStyle = 'rgba(255, 255, 255, 0.055)';
       gctx.beginPath();
       gctx.moveTo(railX + 12, calY);
-      gctx.lineTo(W - 18, calY);
+      gctx.lineTo(W - 16, calY);
       gctx.stroke();
-      gctx.font = '400 9.5px "Geist Mono", ui-monospace, monospace';
+      gctx.font = '400 9px "Geist Mono", ui-monospace, monospace';
       gctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
       gctx.textAlign = 'center';
       [0.25, 0.375, 0.5, 0.625, 0.75, 0.875].forEach((val) => {
         const tx = val * W;
-        if (tx <= railX + 18 || tx >= W - 26) return;
+        if (tx <= railX + 18 || tx >= W - 22) return;
         gctx.beginPath();
-        gctx.moveTo(tx, calY - 4);
+        gctx.moveTo(tx, calY - 3);
         gctx.lineTo(tx, calY + 3);
         gctx.stroke();
         if (!compact || val === 0.5 || val === 0.75) {
-          gctx.fillText(String(val), tx, calY - 7);
+          gctx.fillText(String(val), tx, calY - 6);
         }
       });
       gctx.restore();
 
-      // 2. TouchDesigner cluster bounding rectangles with micro coordinate labels (signature pin look!)
+      // 1. TouchDesigner boxy cluster wireframe rectangles
       for (const box of CLUSTER_BOXES) {
         const hub = byId[box.hubId];
-        const bx = box.fx * W + (hub.x - hub.hx) * 0.45;
-        const by = box.fy * H + (hub.y - hub.hy) * 0.45;
+        const bx = box.fx * W + (hub.x - hub.hx) * 0.4;
+        const by = box.fy * H + (hub.y - hub.hy) * 0.4;
         const bw = box.fw * W;
         const bh = box.fh * H;
         let boost = 0;
         if (ptr.active) {
           const d = Math.hypot((bx + bw / 2) - ptr.x, (by + bh / 2) - ptr.y);
-          if (d < 210) boost = 1 - d / 210;
+          if (d < 200) boost = 1 - d / 200;
         }
-        const isHotBox = box.hubId === focusId || activeNodeSet.has(box.hubId);
-        const alpha = (isHotBox ? 0.16 : 0.08) + boost * 0.22;
-        const col = box.hubId === focusId ? COLORS[hub.type] : '#ffffff';
-        drawCornerBox(bx, by, bw, bh, 7, col, alpha);
-
+        const alpha = (box.hubId === focusId ? 0.14 : 0.06) + boost * 0.16;
+        drawCornerBox(bx, by, bw, bh, 5, '#d4d6dc', alpha);
         gctx.save();
-        gctx.font = '400 9px "Geist Mono", ui-monospace, monospace';
-        gctx.fillStyle = col;
-        gctx.globalAlpha = Math.min(0.75, alpha * 2.1);
+        gctx.font = '400 8.5px "Geist Mono", ui-monospace, monospace';
+        gctx.fillStyle = '#a0a3ad';
+        gctx.globalAlpha = Math.min(0.65, alpha * 2.5);
         gctx.textAlign = 'left';
         gctx.fillText(box.label, bx + 4, by - 4);
-        gctx.textAlign = 'right';
-        gctx.fillText(hub.tag, bx + bw - 3, by + bh + 10);
         gctx.restore();
       }
 
-      // 3. Dense horizontal wires (orthogonal circuit traces + diagonal web threads)
+      // 2. Dense horizontal monochrome orthogonal + diagonal TouchDesigner wiring
       for (let i = 0; i < WEB_LINKS.length; i++) {
         const l = WEB_LINKS[i];
         const a = l.aType === 'star' ? STARS[l.a] : byId[l.a];
         const b = l.bType === 'star' ? STARS[l.b] : byId[l.b];
-        let alpha = 0.115;
+        let alpha = 0.085;
         if (ptr.active) {
           const midD = Math.hypot((a.x + b.x) / 2 - ptr.x, (a.y + b.y) / 2 - ptr.y);
-          if (midD < 205) alpha += (1 - midD / 205) * 0.40;
+          if (midD < 195) alpha += (1 - midD / 195) * 0.30;
         }
-        if ((l.aType === 'star' && activeNodeSet.has(a.hubId)) || (l.bType === 'hub' && activeNodeSet.has(l.b))) {
-          alpha += 0.07;
+        if ((l.aType === 'star' && a.hubId === focusId) || (l.bType === 'hub' && l.b === focusId)) {
+          alpha += 0.06;
         }
         gctx.beginPath();
         gctx.moveTo(a.x, a.y);
@@ -2385,14 +2216,14 @@
         } else {
           gctx.lineTo(b.x, b.y);
         }
-        gctx.strokeStyle = l.col;
-        gctx.globalAlpha = Math.min(0.68, alpha);
-        gctx.lineWidth = l.ortho ? 0.8 : 0.65;
+        gctx.strokeStyle = '#d4d6dc';
+        gctx.globalAlpha = Math.min(0.45, alpha);
+        gctx.lineWidth = 0.7;
         gctx.stroke();
       }
       gctx.globalAlpha = 1;
 
-      // 4. Ambient telemetry pulses moving across the wired field
+      // 3. Quiet ambient square telemetry pulses
       for (const p of AMBIENT_PULSES) {
         const l = WEB_LINKS[p.linkIdx];
         const a = l.aType === 'star' ? STARS[l.a] : byId[l.a];
@@ -2400,165 +2231,128 @@
         const pt = l.ortho
           ? orthoPt(a.x, a.y, b.x, b.y, l.flip, p.t)
           : { x: a.x + (b.x - a.x) * p.t, y: a.y + (b.y - a.y) * p.t };
-        gctx.fillStyle = '#ffffff';
-        gctx.globalAlpha = 0.62;
-        gctx.fillRect(pt.x - 1.3, pt.y - 1.3, 2.6, 2.6);
+        gctx.fillStyle = '#d4d6dc';
+        gctx.globalAlpha = 0.5;
+        gctx.fillRect(pt.x - 1.2, pt.y - 1.2, 2.4, 2.4);
       }
       gctx.globalAlpha = 1;
 
-      // 5. Dense multi-scale TouchDesigner micro-squares, data chips, and bright nodes
+      // 4. Crisp boxy micro-squares & tiny data chips (zero circular glows)
       for (const s of STARS) {
         let boost = 0;
         if (ptr.active) {
           const d = Math.hypot(s.x - ptr.x, s.y - ptr.y);
-          if (d < 195) boost = 1 - d / 195;
+          if (d < 185) boost = 1 - d / 185;
         }
         const nearHot = activeNodeSet.has(s.hubId);
         gctx.save();
-        gctx.globalAlpha = Math.min(1, (nearHot ? 0.68 : 0.38) + boost * 0.55);
+        gctx.globalAlpha = Math.min(0.92, (nearHot ? 0.50 : 0.28) + boost * 0.45);
         gctx.fillStyle = s.color;
-        if (s.kind === 'chip') {
+        if (s.isChip) {
           gctx.fillRect(s.x - s.chipW / 2, s.y - s.chipH / 2, s.chipW, s.chipH);
-          gctx.strokeStyle = 'rgba(255,255,255,0.35)';
-          gctx.lineWidth = 0.6;
-          gctx.strokeRect(s.x - s.chipW / 2, s.y - s.chipH / 2, s.chipW, s.chipH);
-        } else if (s.kind === 'square') {
-          const sz = s.size + boost * 2.1;
-          gctx.fillRect(s.x - sz / 2, s.y - sz / 2, sz, sz);
         } else {
-          if (s.bright || boost > 0.35) {
-            const g = gctx.createRadialGradient(s.x, s.y, 0.4, s.x, s.y, (s.size + 1) * 3.2);
-            g.addColorStop(0, s.color);
-            g.addColorStop(1, 'rgba(0,0,0,0)');
-            gctx.fillStyle = g;
-            gctx.beginPath();
-            gctx.arc(s.x, s.y, (s.size + 1) * 3.2, 0, Math.PI * 2);
-            gctx.fill();
-          }
-          gctx.beginPath();
-          gctx.arc(s.x, s.y, s.size + boost * 1.1, 0, Math.PI * 2);
-          gctx.fillStyle = s.color;
-          gctx.fill();
+          const sz = s.size + boost * 1.4;
+          gctx.fillRect(s.x - sz / 2, s.y - sz / 2, sz, sz);
         }
         gctx.restore();
       }
 
-      // 6. Agent-to-Graph horizontal wiring (all 4 CLIs wired to the same shared vault!)
+      // 5. Orthogonal bus wires connecting all 4 CLI Agent boxes -> checkout-api vault
       const activeAgentSet = new Set(hoveredAgent ? [hoveredAgent] : sc.agents);
-      const activeBusSpecs = [];
-      AGENTS.forEach((ag) => {
+      const agSz = agentBoxSize(compact);
+      const vaultSz = nodeBoxSize(byId.vault, compact);
+      const activePaths = [];
+
+      AGENTS.forEach((ag, idx) => {
         const isActiveAg = activeAgentSet.has(ag.id);
-        const startX = ag.x + (compact ? 36 : 56);
-        const targetHub = byId.vault;
-        const midX = railX + (targetHub.x - railX) * 0.45;
+        const startX = ag.x + agSz.w / 2;
+        const endX = byId.vault.x - vaultSz.w / 2;
+        const busRatio = 0.36 + idx * 0.08;
+        const pts = steppedPoints(startX, ag.y, endX, byId.vault.y, busRatio);
 
-        // Every agent has a standing hairline bus into checkout-api (showing 1 shared vault!)
         gctx.save();
         gctx.beginPath();
-        gctx.moveTo(startX, ag.y);
-        gctx.bezierCurveTo(midX, ag.y, midX, targetHub.y, targetHub.x - targetHub.r - 4, targetHub.y);
-        gctx.strokeStyle = isActiveAg ? ag.color : 'rgba(255, 255, 255, 0.16)';
-        gctx.lineWidth = isActiveAg ? 2.1 : 1;
+        gctx.moveTo(pts[0].x, pts[0].y);
+        for (let k = 1; k < pts.length; k++) gctx.lineTo(pts[k].x, pts[k].y);
+        gctx.strokeStyle = isActiveAg ? '#7ea895' : 'rgba(255, 255, 255, 0.14)';
+        gctx.lineWidth = isActiveAg ? 1.5 : 0.9;
         gctx.stroke();
+
+        // Crisp square port pin at agent output
+        gctx.fillStyle = isActiveAg ? '#7ea895' : 'rgba(255,255,255,0.28)';
+        gctx.fillRect(startX - 1.5, ag.y - 1.5, 3, 3);
         gctx.restore();
 
-        if (isActiveAg) {
-          activeBusSpecs.push({
-            ax: startX, ay: ag.y, c1x: midX, c1y: ag.y, c2x: midX, c2y: targetHub.y,
-            bx: targetHub.x - targetHub.r - 4, by: targetHub.y, color: ag.color
-          });
-        }
+        if (isActiveAg) activePaths.push({ pts, color: '#7ea895' });
       });
 
-      // Active scenario secondary agent traces + labels
-      sc.agentTargets.forEach((spec) => {
-        if (hoveredAgent && hoveredAgent !== spec.agent) return;
-        const ag = agentById[spec.agent];
-        const target = byId[spec.target];
-        const sx = ag.x + (compact ? 36 : 56);
-        const mx = (sx + target.x) * 0.5;
-        gctx.save();
-        gctx.beginPath();
-        gctx.moveTo(sx, ag.y);
-        gctx.bezierCurveTo(mx, ag.y, mx, target.y, target.x - target.r - 5, target.y);
-        gctx.strokeStyle = spec.color;
-        gctx.globalAlpha = 0.72;
-        gctx.lineWidth = 1.65;
-        gctx.stroke();
-        gctx.globalAlpha = 1;
-
-        if (!compact) {
-          const lx = (sx + target.x) * 0.48;
-          const ly = (ag.y + target.y) * 0.5;
-          gctx.font = '500 10px "Geist Mono", ui-monospace, monospace';
-          const tw = gctx.measureText(spec.label).width + 12;
-          gctx.fillStyle = 'rgba(7, 7, 10, 0.92)';
-          gctx.strokeStyle = spec.color + '88';
-          gctx.lineWidth = 1;
-          gctx.beginPath();
-          gctx.roundRect(lx - tw / 2, ly - 9, tw, 18, 9);
-          gctx.fill();
-          gctx.stroke();
-          gctx.fillStyle = spec.color;
-          gctx.textAlign = 'center';
-          gctx.textBaseline = 'middle';
-          gctx.fillText(spec.label, lx, ly + 0.5);
-        }
-        gctx.restore();
-      });
-
-      // 7. Named directional relations inside the memory graph
-      const activeEdgeObjects = [];
+      // 6. Clean stepped orthogonal directional relations between memory boxes
       HUB_EDGES.forEach((e, idx) => {
         const a = byId[e.source], b = byId[e.target];
+        const aSz = nodeBoxSize(a, compact);
+        const bSz = nodeBoxSize(b, compact);
         const isSceneEdge = sc.activeEdges.includes(idx);
         const isFocusEdge = e.source === focusId || e.target === focusId;
         const isHot = hoveredNode ? isFocusEdge : (isSceneEdge || isFocusEdge);
         const isDisk = Boolean(e.disk);
-        const { cx, cy } = curveControl(a.x, a.y, b.x, b.y, e.curve);
-        const pStart = quadPt(a.x, a.y, cx, cy, b.x, b.y, 0.09);
-        const pEnd = quadPt(a.x, a.y, cx, cy, b.x, b.y, 0.89);
-        const pBefore = quadPt(a.x, a.y, cx, cy, b.x, b.y, 0.83);
-        const stroke = isHot ? (isDisk ? '#94a3b8' : '#34d399') : 'rgba(255, 255, 255, 0.18)';
 
-        if (isHot && !isDisk) {
-          activeEdgeObjects.push({ a, b, cx, cy, color: COLORS[b.type] || '#34d399' });
+        // Anchor cleanly on box edges
+        const horizontal = Math.abs(b.x - a.x) > Math.abs(b.y - a.y) * 0.7;
+        let ax, ay, bx, by, pts;
+        if (horizontal) {
+          const dir = b.x >= a.x ? 1 : -1;
+          ax = a.x + dir * (aSz.w / 2);
+          ay = a.y;
+          bx = b.x - dir * (bSz.w / 2);
+          by = b.y;
+          const ratio = (e.source === 'webhook' && e.target === 'rawlog') ? 0.30 : 0.5;
+          pts = steppedPoints(ax, ay, bx, by, ratio);
+        } else {
+          const dir = b.y >= a.y ? 1 : -1;
+          ax = a.x;
+          ay = a.y + dir * (aSz.h / 2);
+          bx = b.x;
+          by = b.y - dir * (bSz.h / 2);
+          const my = (ay + by) / 2;
+          pts = [{ x: ax, y: ay }, { x: ax, y: my }, { x: bx, y: my }, { x: bx, y: by }];
         }
+
+        const stroke = isHot ? (isDisk ? '#7d808a' : '#7ea895') : 'rgba(255, 255, 255, 0.14)';
+        if (isHot && !isDisk) activePaths.push({ pts, color: '#b6d1c4' });
 
         gctx.save();
         gctx.beginPath();
-        if (isDisk) gctx.setLineDash([5, 4]);
-        gctx.moveTo(pStart.x, pStart.y);
-        gctx.quadraticCurveTo(cx, cy, pEnd.x, pEnd.y);
+        if (isDisk) gctx.setLineDash([4, 4]);
+        gctx.moveTo(pts[0].x, pts[0].y);
+        for (let k = 1; k < pts.length; k++) gctx.lineTo(pts[k].x, pts[k].y);
         gctx.strokeStyle = stroke;
-        gctx.lineWidth = isHot ? 1.9 : 1.0;
+        gctx.lineWidth = isHot ? 1.45 : 0.9;
         gctx.stroke();
         gctx.setLineDash([]);
 
-        // Directional arrowhead
-        const ang = Math.atan2(pEnd.y - pBefore.y, pEnd.x - pBefore.x);
-        const hl = isHot ? 8 : 5.5;
+        // Tiny crisp arrowhead
+        const pPrev = pts[pts.length - 2], pLast = pts[pts.length - 1];
+        const ang = Math.atan2(pLast.y - pPrev.y, pLast.x - pPrev.x);
+        const hl = isHot ? 6.5 : 5;
         gctx.beginPath();
-        gctx.moveTo(pEnd.x, pEnd.y);
-        gctx.lineTo(pEnd.x - hl * Math.cos(ang - 0.42), pEnd.y - hl * Math.sin(ang - 0.42));
-        gctx.lineTo(pEnd.x - hl * Math.cos(ang + 0.42), pEnd.y - hl * Math.sin(ang + 0.42));
+        gctx.moveTo(pLast.x, pLast.y);
+        gctx.lineTo(pLast.x - hl * Math.cos(ang - 0.42), pLast.y - hl * Math.sin(ang - 0.42));
+        gctx.lineTo(pLast.x - hl * Math.cos(ang + 0.42), pLast.y - hl * Math.sin(ang + 0.42));
         gctx.closePath();
         gctx.fillStyle = stroke;
         gctx.fill();
 
-        // Named edge pill on hot edges (omit on narrow mobile to keep canvas crisp & legible)
+        // Sharp 0px boxy relation tag on hot edges (desktop/tablet)
         if (isHot && !compact) {
-          const mid = quadPt(a.x, a.y, cx, cy, b.x, b.y, e.labelT || 0.5);
-          gctx.font = '500 10px "Geist", -apple-system, sans-serif';
-          const tw = gctx.measureText(e.label).width + 12;
-          gctx.fillStyle = 'rgba(7, 7, 10, 0.92)';
-          gctx.strokeStyle = isDisk ? 'rgba(148,163,184,0.45)' : 'rgba(52,211,153,0.48)';
+          const mid = polyPointAt(pts, isDisk ? 0.66 : 0.5);
+          gctx.font = '400 9.5px "Geist Mono", ui-monospace, monospace';
+          const tw = gctx.measureText(e.label).width + 10;
+          gctx.fillStyle = '#09090b';
+          gctx.fillRect(mid.x - tw / 2, mid.y - 8, tw, 16);
+          gctx.strokeStyle = isDisk ? 'rgba(125,128,138,0.45)' : 'rgba(126,168,149,0.45)';
           gctx.lineWidth = 1;
-          gctx.beginPath();
-          gctx.roundRect(mid.x - tw / 2, mid.y - 8.5, tw, 17, 8.5);
-          gctx.fill();
-          gctx.stroke();
-          gctx.fillStyle = isDisk ? '#cbd5e1' : '#6ee7b7';
+          gctx.strokeRect(mid.x - tw / 2, mid.y - 8, tw, 16);
+          gctx.fillStyle = isDisk ? '#9fa2ac' : '#a8c9ba';
           gctx.textAlign = 'center';
           gctx.textBaseline = 'middle';
           gctx.fillText(e.label, mid.x, mid.y + 0.5);
@@ -2566,174 +2360,110 @@
         gctx.restore();
       });
 
-      // 8. Live comet-tailed signal packets racing along active agent buses & graph relations!
-      for (const p of SIGNAL_PULSES) {
-        if (p.slot % 2 === 0 && activeBusSpecs.length) {
-          const bus = activeBusSpecs[p.slot % activeBusSpecs.length];
-          const t = p.t;
-          const u = 1 - t;
-          const px = u*u*u*bus.ax + 3*u*u*t*bus.c1x + 3*u*t*t*bus.c2x + t*t*t*bus.bx;
-          const py = u*u*u*bus.ay + 3*u*u*t*bus.c1y + 3*u*t*t*bus.c2y + t*t*t*bus.by;
-          const glow = gctx.createRadialGradient(px, py, 0.5, px, py, 9);
-          glow.addColorStop(0, '#ffffff');
-          glow.addColorStop(0.4, bus.color);
-          glow.addColorStop(1, 'rgba(0,0,0,0)');
-          gctx.fillStyle = glow;
-          gctx.beginPath();
-          gctx.arc(px, py, 9, 0, Math.PI * 2);
-          gctx.fill();
-        } else if (activeEdgeObjects.length) {
-          const edge = activeEdgeObjects[p.slot % activeEdgeObjects.length];
-          const pt = quadPt(edge.a.x, edge.a.y, edge.cx, edge.cy, edge.b.x, edge.b.y, p.t);
-          const glow = gctx.createRadialGradient(pt.x, pt.y, 0.5, pt.x, pt.y, 8);
-          glow.addColorStop(0, '#ffffff');
-          glow.addColorStop(0.45, edge.color);
-          glow.addColorStop(1, 'rgba(0,0,0,0)');
-          gctx.fillStyle = glow;
-          gctx.beginPath();
-          gctx.arc(pt.x, pt.y, 8, 0, Math.PI * 2);
-          gctx.fill();
+      // 7. Calm square data pulses traveling along active orthogonal paths (zero neon glare)
+      if (activePaths.length) {
+        for (const p of SIGNAL_PULSES) {
+          const pathObj = activePaths[p.slot % activePaths.length];
+          const pt = polyPointAt(pathObj.pts, p.t);
+          gctx.fillStyle = pathObj.color;
+          gctx.fillRect(pt.x - 2, pt.y - 2, 4, 4);
         }
       }
 
-      // 9. Cursor magnetic tether filaments + crisp TouchDesigner tracking reticle!
+      // 8. Cursor magnetic hairline tethers + sharp boxy TouchDesigner reticle
       if (ptr.active) {
         let tethered = 0;
         for (const s of STARS) {
           const d = Math.hypot(s.x - ptr.x, s.y - ptr.y);
-          if (d < 130 && tethered < 8) {
+          if (d < 125 && tethered < 7) {
             gctx.beginPath();
             gctx.moveTo(ptr.x, ptr.y);
             gctx.lineTo(s.x, s.y);
-            gctx.strokeStyle = `rgba(255, 255, 255, ${((1 - d / 130) * 0.42).toFixed(3)})`;
-            gctx.lineWidth = 0.8;
+            gctx.strokeStyle = `rgba(212, 214, 220, ${((1 - d / 125) * 0.35).toFixed(3)})`;
+            gctx.lineWidth = 0.75;
             gctx.stroke();
             tethered++;
           }
         }
-        // Subtle TouchDesigner reticle square gliding smoothly with cursor
-        drawCornerBox(ret.x - 16, ret.y - 16, 32, 32, 6, '#34d399', 0.34);
+        drawCornerBox(ret.x - 13, ret.y - 13, 26, 26, 5, '#7ea895', 0.36);
         gctx.save();
-        gctx.strokeStyle = 'rgba(52, 211, 153, 0.55)';
-        gctx.lineWidth = 1;
+        gctx.strokeStyle = 'rgba(126, 168, 149, 0.5)';
+        gctx.lineWidth = 0.8;
         gctx.beginPath();
-        gctx.moveTo(ret.x - 5, ret.y); gctx.lineTo(ret.x + 5, ret.y);
-        gctx.moveTo(ret.x, ret.y - 5); gctx.lineTo(ret.x, ret.y + 5);
+        gctx.moveTo(ret.x - 4, ret.y); gctx.lineTo(ret.x + 4, ret.y);
+        gctx.moveTo(ret.x, ret.y - 4); gctx.lineTo(ret.x, ret.y + 4);
         gctx.stroke();
         gctx.restore();
       }
 
-      // 10. Left Rail: 4 Shared CLI Agent Nodes (Claude Code, Codex, Cursor, OpenCode)
+      // 9. Left Rail: 4 Sharp Boxy CLI Agent Blocks (0px radius)
       AGENTS.forEach((ag) => {
         const isActive = activeAgentSet.has(ag.id);
-        const bw = compact ? 74 : 112;
-        const bh = compact ? 30 : 34;
-        const bx = ag.x - bw / 2;
-        const by = ag.y - bh / 2;
+        const bx = ag.x - agSz.w / 2;
+        const by = ag.y - agSz.h / 2;
 
         gctx.save();
-        if (isActive) {
-          const halo = gctx.createRadialGradient(ag.x, ag.y, 4, ag.x, ag.y, bw * 0.78);
-          halo.addColorStop(0, ag.color + '33');
-          halo.addColorStop(1, 'rgba(0,0,0,0)');
-          gctx.fillStyle = halo;
-          gctx.beginPath();
-          gctx.arc(ag.x, ag.y, bw * 0.78, 0, Math.PI * 2);
-          gctx.fill();
-        }
-        gctx.fillStyle = isActive ? 'rgba(16, 16, 22, 0.96)' : 'rgba(11, 11, 15, 0.86)';
-        gctx.strokeStyle = isActive ? ag.color : 'rgba(255, 255, 255, 0.14)';
-        gctx.lineWidth = isActive ? 1.4 : 1;
-        gctx.beginPath();
-        gctx.roundRect(bx, by, bw, bh, 8);
-        gctx.fill();
-        gctx.stroke();
+        gctx.fillStyle = isActive ? '#141518' : '#0b0b0d';
+        gctx.fillRect(bx, by, agSz.w, agSz.h);
+        gctx.strokeStyle = isActive ? '#7ea895' : 'rgba(255, 255, 255, 0.14)';
+        gctx.lineWidth = isActive ? 1.2 : 1;
+        gctx.strokeRect(bx, by, agSz.w, agSz.h);
 
-        // Status LED
-        gctx.beginPath();
-        gctx.arc(bx + (compact ? 11 : 14), ag.y, 3.2, 0, Math.PI * 2);
-        gctx.fillStyle = isActive ? ag.color : 'rgba(255,255,255,0.28)';
-        gctx.fill();
+        // Crisp square status marker
+        gctx.fillStyle = isActive ? '#7ea895' : 'rgba(255, 255, 255, 0.22)';
+        gctx.fillRect(bx + (compact ? 8 : 11), ag.y - 2.5, 5, 5);
 
-        // Label
-        gctx.font = (isActive ? '500 ' : '400 ') + (compact ? '10.5px' : '12px') + ' "Geist", -apple-system, sans-serif';
-        gctx.fillStyle = isActive ? '#ffffff' : '#a1a1aa';
+        gctx.font = (isActive ? '500 ' : '400 ') + (compact ? '10.5px' : '11.5px') + ' "Geist", -apple-system, sans-serif';
+        gctx.fillStyle = isActive ? '#ececef' : '#8b8e97';
         gctx.textAlign = 'left';
         gctx.textBaseline = 'middle';
-        gctx.fillText(compact ? ag.short : ag.name, bx + (compact ? 20 : 25), ag.y + 0.5);
-
-        if (isActive) {
-          drawCornerBox(bx - 4, by - 4, bw + 8, bh + 8, 5, ag.color, 0.35);
-        }
+        gctx.fillText(compact ? ag.short : ag.name, bx + (compact ? 18 : 23), ag.y + 0.5);
         gctx.restore();
       });
 
-      // 11. 6 Real-Example Memory Graph Nodes (with live sonar save pulse + TouchDesigner tracking lock)
+      // 10. 6 Boxy Architectural Memory Nodes (0px radius, zero circular AI glow bubbles!)
       HUBS.forEach((n) => {
         const isFocus = n.id === focusId;
         const isInScene = activeNodeSet.has(n.id);
         const col = COLORS[n.type];
+        const sz = nodeBoxSize(n, compact);
+        const bx = n.x - sz.w / 2;
+        const by = n.y - sz.h / 2;
 
         gctx.save();
-        gctx.globalAlpha = isInScene ? 1 : 0.58;
+        gctx.globalAlpha = isInScene ? 1 : 0.62;
 
-        // Live sonar pulse ring on focused node (shows active saving/recalling!)
-        if (isFocus && !reduceMotion) {
-          const pulseT = (tick % 90) / 90;
-          const pr = n.r + 4 + pulseT * 26;
-          gctx.beginPath();
-          gctx.arc(n.x, n.y, pr, 0, Math.PI * 2);
-          gctx.strokeStyle = col;
-          gctx.globalAlpha = (1 - pulseT) * 0.45;
-          gctx.lineWidth = 1.2;
-          gctx.stroke();
-          gctx.globalAlpha = 1;
-        }
-
-        if (isFocus || isInScene) {
-          const glow = gctx.createRadialGradient(n.x, n.y, n.r * 0.25, n.x, n.y, n.r * 2.7);
-          glow.addColorStop(0, col + (isFocus ? '66' : '33'));
-          glow.addColorStop(1, col + '00');
-          gctx.fillStyle = glow;
-          gctx.beginPath();
-          gctx.arc(n.x, n.y, n.r * 2.7, 0, Math.PI * 2);
-          gctx.fill();
-        }
-
-        // TouchDesigner corner bracket lock around focused node
+        // Crisp outer TouchDesigner bracket frame on focused box
         if (isFocus) {
-          const pad = n.r + 9;
-          drawCornerBox(n.x - pad, n.y - pad, pad * 2, pad * 2, 6, col, 0.42);
+          drawCornerBox(bx - 5, by - 5, sz.w + 10, sz.h + 10, 6, col, 0.45);
         }
 
-        gctx.beginPath();
-        gctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
-        gctx.fillStyle = '#09090d';
-        gctx.fill();
-        gctx.lineWidth = isFocus ? 2.2 : 1.5;
-        gctx.strokeStyle = col;
+        gctx.fillStyle = isFocus ? '#141518' : '#0b0b0d';
+        gctx.fillRect(bx, by, sz.w, sz.h);
+
+        gctx.strokeStyle = isFocus ? col : (isInScene ? 'rgba(255, 255, 255, 0.24)' : 'rgba(255, 255, 255, 0.13)');
+        gctx.lineWidth = isFocus ? 1.25 : 1;
         if (n.type === 'disk') gctx.setLineDash([4, 3]);
-        gctx.stroke();
+        gctx.strokeRect(bx, by, sz.w, sz.h);
         gctx.setLineDash([]);
 
-        drawNodeGlyph(n);
+        // Tiny square type indicator + mono micro-tag on top row inside box
+        gctx.fillStyle = col;
+        gctx.fillRect(bx + 8, by + 8, 4.5, 4.5);
 
-        // Crisp node label pill
+        gctx.font = '400 8.5px "Geist Mono", ui-monospace, monospace';
+        gctx.fillStyle = isFocus ? col : '#787b85';
+        gctx.textAlign = 'left';
+        gctx.textBaseline = 'top';
+        gctx.fillText(n.tag, bx + 16, by + 6.5);
+
+        // Crisp node title
         const labelText = compact ? n.shortTitle : n.title;
         gctx.font = (isFocus ? '500 ' : '400 ') + (compact ? '10.5px' : '11.5px') + ' "Geist", -apple-system, sans-serif';
-        const tw = gctx.measureText(labelText).width + 14;
-        const ly = n.y + n.r + 15;
-        gctx.fillStyle = 'rgba(7, 7, 10, 0.92)';
-        gctx.strokeStyle = isFocus ? col + '88' : 'rgba(255, 255, 255, 0.14)';
-        gctx.lineWidth = 1;
-        gctx.beginPath();
-        gctx.roundRect(n.x - tw / 2, ly - 9.5, tw, 19, 6);
-        gctx.fill();
-        gctx.stroke();
-        gctx.fillStyle = isFocus ? '#ffffff' : '#e4e4e7';
-        gctx.textAlign = 'center';
-        gctx.textBaseline = 'middle';
-        gctx.fillText(labelText, n.x, ly + 0.5);
+        gctx.fillStyle = isFocus ? '#ececef' : '#c4c6cd';
+        gctx.textAlign = 'left';
+        gctx.textBaseline = 'bottom';
+        gctx.fillText(labelText, bx + 8, by + sz.h - 7);
         gctx.restore();
       });
     }
@@ -2752,32 +2482,23 @@
     function renderStory() {
       const sc = SCENES[sceneKey];
       const n = byId[hoveredNode || selectedNode] || HUBS[0];
-      const col = COLORS[n.type];
 
       document.querySelectorAll('[data-gscene]').forEach((b) => {
         b.setAttribute('aria-pressed', String(b.dataset.gscene === sceneKey));
       });
-      if (liveTextEl) liveTextEl.textContent = sc.liveText;
 
       document.getElementById('gsAgentBadge').textContent = sc.badge;
-      document.getElementById('gsActionTag').textContent = sc.actionTag;
       document.getElementById('gsPromptText').textContent = sc.prompt;
       document.getElementById('gsSessionSummary').textContent = sc.summary;
       document.getElementById('gsTokStat').textContent = sc.tokStat;
 
-      const typeEl = document.getElementById('giType');
-      typeEl.textContent = TYPE_LABEL[n.type];
-      typeEl.style.color = col;
-      typeEl.style.borderColor = col + '55';
-
       const statusEl = document.getElementById('giStatus');
       statusEl.textContent = n.status;
-      statusEl.style.color = n.type === 'disk' ? '#94a3b8' : '#34d399';
+      statusEl.style.color = n.type === 'disk' ? '#82858e' : '#7ea895';
 
       document.getElementById('giTitle').textContent = n.title;
       document.getElementById('giFile').textContent = n.file;
       document.getElementById('giBody').textContent = n.body;
-      document.getElementById('giPayoff').innerHTML = n.payoff;
 
       const list = document.getElementById('giLinks');
       list.innerHTML = '';
@@ -2788,7 +2509,7 @@
         b.type = 'button';
         b.className = 'gi-link';
         const relText = isOut ? e.label : (e.label === 'indexes' ? 'indexed by' : e.label);
-        b.innerHTML = `<span class="gl-dot" style="background:${COLORS[other.type]}"></span><span>${other.shortTitle}</span><span class="gi-link-edge">${relText}</span>`;
+        b.innerHTML = `<span class="gl-sq" style="background:${COLORS[other.type]}"></span><span>${other.shortTitle}</span><span class="gi-link-edge">${relText}</span>`;
         b.addEventListener('click', () => {
           userTookControl = true;
           clearInterval(autoTimer);
@@ -2814,17 +2535,19 @@
     }
 
     function hitHub(sx, sy) {
+      const compact = isCompact();
       for (let i = HUBS.length - 1; i >= 0; i--) {
         const n = HUBS[i];
-        if (Math.hypot(sx - n.x, sy - n.y) <= n.r + 16) return n;
+        const sz = nodeBoxSize(n, compact);
+        if (Math.abs(sx - n.x) <= sz.w / 2 + 6 && Math.abs(sy - n.y) <= sz.h / 2 + 6) return n;
       }
       return null;
     }
 
     function hitAgent(sx, sy) {
-      const hw = isCompact() ? 40 : 60;
+      const sz = agentBoxSize(isCompact());
       for (const ag of AGENTS) {
-        if (Math.abs(sx - ag.x) <= hw && Math.abs(sy - ag.y) <= 20) return ag;
+        if (Math.abs(sx - ag.x) <= sz.w / 2 + 6 && Math.abs(sy - ag.y) <= sz.h / 2 + 6) return ag;
       }
       return null;
     }
@@ -2867,9 +2590,7 @@
         return;
       }
       const hAg = hitAgent(sx, sy);
-      if (hAg) {
-        setScene(hAg.scene, true);
-      }
+      if (hAg) setScene(hAg.scene, true);
     });
 
     cv.addEventListener('pointerleave', () => {
@@ -2885,7 +2606,6 @@
       b.addEventListener('click', () => setScene(b.dataset.gscene, true));
     });
 
-    // Gentle auto-walk through the 3 real agent sessions until user hovers or clicks
     const sceneOrder = ['save', 'recall', 'ship'];
     if (!reduceMotion) {
       autoTimer = setInterval(() => {
@@ -2991,8 +2711,8 @@
         fctx.beginPath();
         fctx.arc(d.x, d.y, rad, 0, Math.PI * 2);
         fctx.fillStyle = (hoverBoost > 0.24 || waveBoost > 0.28)
-          ? `rgba(52, 211, 153, ${alpha.toFixed(3)})`
-          : `rgba(244, 244, 245, ${alpha.toFixed(3)})`;
+          ? `rgba(126, 168, 149, ${alpha.toFixed(3)})`
+          : `rgba(236, 236, 239, ${(alpha * 0.88).toFixed(3)})`;
         fctx.fill();
       }
 
@@ -3012,7 +2732,7 @@
         const y = u * u * fl.sy + 2 * u * fl.t * fl.cy + fl.t * fl.t * fl.ty;
         if (i < 4) {
           fctx.save();
-          fctx.strokeStyle = 'rgba(52, 211, 153, 0.16)';
+          fctx.strokeStyle = 'rgba(126, 168, 149, 0.15)';
           fctx.setLineDash([3, 4]);
           fctx.beginPath();
           fctx.moveTo(fl.sx, fl.sy);
@@ -3020,10 +2740,8 @@
           fctx.stroke();
           fctx.restore();
         }
-        fctx.beginPath();
-        fctx.arc(x, y, 2.2, 0, Math.PI * 2);
-        fctx.fillStyle = fl.t > 0.55 ? '#34d399' : '#fafafa';
-        fctx.fill();
+        fctx.fillStyle = fl.t > 0.55 ? '#7ea895' : '#ececef';
+        fctx.fillRect(x - 1.8, y - 1.8, 3.6, 3.6);
       }
 
       const lockX = pointer.active ? Math.round(pointer.x) : Math.round(fW * 0.72 + Math.sin(fTick * 0.018) * (fW * 0.14));
@@ -3033,22 +2751,20 @@
       const by = Math.max(24, Math.min(fH - boxH - 38, lockY - boxH / 2));
 
       fctx.save();
-      fctx.strokeStyle = pointer.active ? 'rgba(52, 211, 153, 0.72)' : 'rgba(227, 140, 97, 0.52)';
+      fctx.strokeStyle = pointer.active ? 'rgba(126, 168, 149, 0.65)' : 'rgba(191, 169, 134, 0.42)';
       fctx.lineWidth = 1;
       fctx.strokeRect(bx, by, boxW, boxH);
-      fctx.beginPath();
-      fctx.arc(lockX, lockY, 2.6, 0, Math.PI * 2);
-      fctx.fillStyle = '#34d399';
-      fctx.fill();
+      fctx.fillStyle = '#7ea895';
+      fctx.fillRect(lockX - 2, lockY - 2, 4, 4);
 
       const coordTxt = `x: ${String(lockX).padStart(3, '0')}  y: ${String(lockY).padStart(3, '0')}`;
       fctx.font = '500 9.5px "Geist Mono", ui-monospace, monospace';
       const tw = fctx.measureText(coordTxt).width + 10;
-      fctx.fillStyle = 'rgba(10, 10, 13, 0.94)';
+      fctx.fillStyle = 'rgba(10, 10, 12, 0.94)';
       fctx.fillRect(bx, by - 17, tw, 14);
-      fctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+      fctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
       fctx.strokeRect(bx, by - 17, tw, 14);
-      fctx.fillStyle = pointer.active ? '#34d399' : '#fafafa';
+      fctx.fillStyle = pointer.active ? '#7ea895' : '#ececef';
       fctx.textAlign = 'left';
       fctx.fillText(coordTxt, bx + 5, by - 7);
       fctx.restore();
