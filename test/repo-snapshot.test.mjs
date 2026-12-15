@@ -99,3 +99,16 @@ test('recall filter keeps real pages and drops junk titles',()=>{
   const snap=refreshRepoSnapshot(repo).page;
   assert.equal(isRecallNoise(snap),false);
 });
+
+test('skill export skips junk playbooks and removes copies an older version exported',async()=>{
+  const {exportPlaybooksToClaudeSkills}=await import('../src/core/wiki.mjs');
+  const vault=getProjectVaultDir(repo), skills=path.join(temp,'skills');
+  savePage(vault,{scope:'project',projectId:'demo',type:'playbook',slug:'deploy-flow',title:'Deploy flow',status:'verified',body:'# Deploy flow\n\n1. ship'});
+  savePage(vault,{scope:'project',projectId:'demo',type:'playbook',slug:'session-workflow-abc12345-0000-4000-8000-000000000000',title:'Session workflow x',status:'verified',body:'# x'});
+  const stale=path.join(skills,'onecontext-session-workflow-abc12345-0000-4000-8000-000000000000');
+  fs.mkdirSync(stale,{recursive:true});fs.writeFileSync(path.join(stale,'SKILL.md'),'old');
+  const {exported}=exportPlaybooksToClaudeSkills(vault,skills);
+  assert.ok(exported.some(f=>f.includes('onecontext-deploy-flow')));
+  assert.ok(!exported.some(f=>f.includes('session-workflow')));
+  assert.equal(fs.existsSync(stale),false);
+});

@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { slugify, parseMarkdownPage, serializeMarkdownPage, extractWikilinks } from './markdown.mjs';
 import { redactObject, redactText } from './redactor.mjs';
 import { atomicWrite, withLock, getProjectId, getPersonalVaultDir } from './paths.mjs';
+import { isRecallNoise } from './recall-filter.mjs';
 
 const dirs = ['raw/traces', 'raw/corrections', 'raw/runs', 'wiki/knowledge', 'wiki/playbooks'];
 const listFields = ['triggers', 'domains', 'tools', 'anchors', 'evidence', 'tags'];
@@ -171,8 +172,13 @@ export function exportPlaybooksToClaudeSkills(vaultDir,targetSkillsDir) {
   if (!rootStat) fs.mkdirSync(root,{recursive:true,mode:0o700});
   const realRoot = fs.realpathSync(root);
   for (const page of listVaultPages(vaultDir,{})) {
-    if (page.type !== 'playbook' || page.status !== 'verified') continue;
+    if (page.type !== 'playbook') continue;
     const name = 'onecontext-' + page.slug;
+    if (page.status !== 'verified' || isRecallNoise(page)) {
+      // Never export auto-captured or pasted junk; drop a copy an older version exported.
+      if (isRecallNoise(page)) { try { vaultPath(realRoot,path.join(name,'SKILL.md')); fs.rmSync(path.join(root,name),{recursive:true,force:true}); } catch {} }
+      continue;
+    }
     vaultPath(realRoot,path.join(name,'SKILL.md'));
     const file = path.join(root,name,'SKILL.md');
     fs.mkdirSync(path.dirname(file),{recursive:true,mode:0o700});
