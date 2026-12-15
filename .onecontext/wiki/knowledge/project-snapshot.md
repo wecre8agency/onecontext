@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-15T12:45:25.977Z"
+updated_at: "2026-12-15T12:47:25.773Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,7 +35,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `da06d35fc4`
+- **Branch:** `main` at `bb375570e0`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
 - **Package:** `@wecre8agency/onecontext` v0.4.10 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=22.5.0
@@ -79,6 +79,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- bb37557 2026-12-15 Update project memory snapshot
 - da06d35 2026-12-15 Update project memory snapshot
 - 36e22b3 2026-12-15 Website: add /docs documentation page (install, commands, database support, troubleshooting); link it from the site and README
 - 8bb987c 2026-12-15 README: simple plug-and-play guide (install, commands, database support, troubleshooting)
@@ -90,6 +91,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - e18c614 2026-12-15 0.4.10: onecontext update never downgrades while npm's latest tag lags a release
 - 6bfa39d 2026-12-15 0.4.9: onecontext update (also --update, upgrade) and -v/--version
 - 9ce495d 2026-12-15 Website: remove em dashes from copy and titles
-- e296dd9 2026-12-15 0.4.8: named relations between memory pages (onecontext_link, teach links, CLI link)
 
-<!-- onecontext:repo-head da06d35fc4f2a463c971a9c7baa5b8140c16994b -->
+<!-- onecontext:repo-head bb375570e0c7bf40bbca2f9ed90381e82aa00e40 -->
