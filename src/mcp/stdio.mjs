@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getPersonalVaultDir, getProjectVaultDir, getProjectId, registerProject, projectRoot } from '../core/paths.mjs';
 import { ensureVault, savePage, getCompactIndex, readPageByPath, listVaultPages } from '../core/wiki.mjs';
-import { openIndexDb, syncAllVaults, syncVaultToDb, searchPages, buildGraph } from '../core/index-db.mjs';
+import { openIndexDb, syncAllVaults, syncVaultToDb, searchPages, buildGraph, getSavings, rangeSince, formatSavings } from '../core/index-db.mjs';
 import { isRecallNoise, isJunkPage } from '../core/recall-filter.mjs';
 import { ensureRepoMemory } from '../core/repo-snapshot.mjs';
 import { saveToTopic, findTopic, topicPages, linkPages } from '../core/topics.mjs';
@@ -156,6 +156,11 @@ const TOOLS = [
     name: 'onecontext_lint',
     description: 'Audit the vaults: Git-SHA freshness of anchors, drifted playbooks, orphan pages and unresolved links.',
     inputSchema: { type: 'object', additionalProperties: false, properties: { projectDir: { type: 'string' } } },
+  },
+  {
+    name: 'onecontext_savings',
+    description: 'Token meter: how many tokens OneContext saved (Token Firewall trimming large tool outputs), how many it added as recalled context, the net, and the totals with vs without OneContext. Use when the user asks how many tokens were saved or spent.',
+    inputSchema: { type: 'object', additionalProperties: false, properties: { range: { type: 'string', enum: ['today', '7d', '30d', 'all'], default: 'all' } } },
   },
 ];
 
@@ -338,7 +343,12 @@ async function toolLint(a) {
   return json(report);
 }
 
-const HANDLERS = { onecontext_recall: toolRecall, onecontext_read: toolRead, onecontext_teach: toolTeach, onecontext_brief: toolBrief, onecontext_skill_attach: toolSkillAttach, onecontext_lint: toolLint, onecontext_link: toolLink };
+function toolSavings(a) {
+  const range = ['today', '7d', '30d', 'all'].includes(a.range) ? a.range : 'all';
+  return withDb((db) => text(formatSavings(getSavings(db, { since: rangeSince(range) }), { today: 'today', '7d': 'last 7 days', '30d': 'last 30 days', all: 'all time' }[range])));
+}
+
+const HANDLERS = { onecontext_savings: toolSavings, onecontext_recall: toolRecall, onecontext_read: toolRead, onecontext_teach: toolTeach, onecontext_brief: toolBrief, onecontext_skill_attach: toolSkillAttach, onecontext_lint: toolLint, onecontext_link: toolLink };
 
 // ------------------------------------------------------------------ resources
 function readIndex() {

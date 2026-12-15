@@ -3,7 +3,7 @@
 // cache-safe additionalContext; (2) a deterministic Brain brief (intent, gaps, micro-skill, verify cue);
 // (3) detect user teaching and enqueue it async.
 import {
-  runHook, searchKnowledge, formatHits, hostsIn, enqueue, redact, loadCore, readState, writeState, clip, findProjectDir, topicFrom,
+  runHook, daemonRequest, searchKnowledge, formatHits, hostsIn, enqueue, redact, loadCore, readState, writeState, clip, findProjectDir, topicFrom,
 } from './hook-runner.mjs';
 
 const TEACH_RES = [
@@ -13,6 +13,8 @@ const TEACH_RES = [
   /\bwhen (?:getting|fetching|you need|logging in|signing in|asked for)\b[^.\n]*\b(?:otp|code|login|password|2fa)\b/i,
   /\bhere'?s how\b/i, /\bgo to\b[^.\n]*\bthen\b/i,
 ];
+// "How many tokens did OneContext save / spend?" -> attach the live meter so the answer uses real numbers.
+const SAVINGS_RE = /\btokens?\b[^.?!\n]{0,60}\b(sav(?:e|ed|es|ing|ings)|spent|spend|used|meter|cost)\b|\b(sav(?:ed|ings)|meter|spen[dt]|used)\b[^.?!\n]{0,60}\btokens?\b/i;
 const STRICT_RE = /\b(from now on|next time|remember (?:how to|that|to)|the (?:flow|process) is|always|never)\b/i;
 const PASTED_RE = /<(?:cross-session-message|system-reminder|task-notification|command-name|local-command|pasted_content|onecontext_brief)\b|^\s*\[(?:Orca|SYSTEM|Cross-session)/i;
 function localTeaching(prompt) {
@@ -94,8 +96,16 @@ await runHook('user-prompt-submit', async (input, ctx) => {
     });
   }
 
+  // ---- token meter on request (real recorded numbers, never estimated here)
+  let meter = '';
+  if (SAVINGS_RE.test(prompt) && !PASTED_RE.test(prompt)) {
+    const range = /\btoday\b/i.test(prompt) ? 'today' : /\b(week|7 ?days?)\b/i.test(prompt) ? '7d' : /\b(month|30 ?days?)\b/i.test(prompt) ? '30d' : 'all';
+    const r = await daemonRequest('GET', `/api/savings?range=${range}`, undefined, 400);
+    if (r?.status === 200 && r.json?.text) meter = `${r.json.text}\n(Live from the local OneContext meter; also in the graph UI nav bar and \`onecontext savings\`.)`;
+  }
+
   // The deterministic brief goes first so the variable recall text never shifts it.
-  const context = [brief?.text, additionalContext].filter(Boolean).join('\n\n');
+  const context = [brief?.text, additionalContext, meter].filter(Boolean).join('\n\n');
   if (!context) return;
   return { hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: context } };
 }, { budgetMs: 3200 });

@@ -221,3 +221,63 @@ export function getTelemetrySummary(db,projectId) {
   const sql = 'SELECT count(*) AS totalEvents,coalesce(sum(bytes_in),0) AS bytesIn,coalesce(sum(bytes_out),0) AS bytesOut,coalesce(sum(est_tokens_saved),0) AS estTokensSaved,coalesce(sum(redactions_count),0) AS redactionsCount,coalesce(sum(cache_safe),0) AS cacheSafeEvents FROM telemetry_events';
   return {...db.prepare(sql + (projectId ? ' WHERE project_id=?' : '')).get(...(projectId ? [projectId] : []))};
 }
+
+/** Bytes → tokens, the same ratio the firewall uses (≈4 bytes per token for English text and code). */
+export const BYTES_PER_TOKEN = 4;
+const toTokens = (bytes) => Math.round((Number(bytes) || 0) / BYTES_PER_TOKEN);
+/**
+ * The token meter, from recorded events only (nothing estimated beyond bytes ÷ 4):
+ *  - saved: what the Token Firewall trimmed from large tool outputs (bytes before vs after),
+ *  - added: what OneContext injected as context (session index, prompt briefs, playbook reminders),
+ *  - without / with OneContext: the tool output the model would have read, vs what it read plus what was added.
+ */
+export function getSavings(db, { since = null, projectId = null } = {}) {
+  const where = (type) => {
+    const c = ['event_type=?'], a = [type];
+    if (since) { c.push('ts>=?'); a.push(since); }
+    if (projectId) { c.push('project_id=?'); a.push(projectId); }
+    return [' WHERE ' + c.join(' AND '), a];
+  };
+  const [fw, fa] = where('firewall'), [ij, ia] = where('context_injected');
+  const f = db.prepare('SELECT count(*) AS n,coalesce(sum(bytes_in),0) AS bin,coalesce(sum(bytes_out),0) AS bout,coalesce(sum(est_tokens_saved),0) AS saved FROM telemetry_events' + fw).get(...fa);
+  const i = db.prepare('SELECT count(*) AS n,coalesce(sum(bytes_out),0) AS bytes,min(ts) AS first FROM telemetry_events' + ij).get(...ia);
+  const firstInjected = db.prepare("SELECT min(ts) AS t FROM telemetry_events WHERE event_type='context_injected'").get().t || null;
+  const top = db.prepare('SELECT ts,bytes_in,bytes_out,est_tokens_saved,detail_json FROM telemetry_events' + fw + ' ORDER BY est_tokens_saved DESC LIMIT 5').all(...fa)
+    .map((r) => { let d = {}; try { d = JSON.parse(r.detail_json || '{}'); } catch { /* ignore */ } return { ts: r.ts, tool: d.tool || null, tokensBefore: toTokens(r.bytes_in), tokensAfter: toTokens(r.bytes_out), tokensSaved: Number(r.est_tokens_saved) || 0 }; });
+  const dayStart = new Date(Date.now() - 13 * 864e5).toISOString().slice(0, 10);
+  const dayWhere = (type) => `SELECT substr(ts,1,10) AS day,sum(${type === 'firewall' ? 'est_tokens_saved' : 'bytes_out'}) AS v FROM telemetry_events WHERE event_type='${type}' AND ts>=?${projectId ? ' AND project_id=?' : ''} GROUP BY day`;
+  const dargs = projectId ? [dayStart, projectId] : [dayStart];
+  const daysSaved = new Map(db.prepare(dayWhere('firewall')).all(...dargs).map((r) => [r.day, Number(r.v) || 0]));
+  const daysAdded = new Map(db.prepare(dayWhere('context_injected')).all(...dargs).map((r) => [r.day, toTokens(r.v)]));
+  const daily = Array.from({ length: 14 }, (_, k) => { const day = new Date(Date.now() - (13 - k) * 864e5).toISOString().slice(0, 10); return { day, saved: daysSaved.get(day) || 0, added: daysAdded.get(day) || 0 }; });
+  const saved = Number(f.saved) || 0, added = toTokens(i.bytes);
+  const without = toTokens(f.bin), withOc = toTokens(f.bout) + added;
+  return {
+    since, projectId, bytesPerToken: BYTES_PER_TOKEN,
+    saved: { tokens: saved, calls: f.n, tokensBefore: without, tokensAfter: toTokens(f.bout) },
+    added: { tokens: added, injections: i.n, trackedSince: firstInjected },
+    net: saved - added,
+    withoutOneContext: without, withOneContext: withOc,
+    percentSaved: without ? Math.round(((without - withOc) / without) * 1000) / 10 : 0,
+    top, daily,
+  };
+}
+/** "Today" / "7d" / "30d" / "all" → ISO start time (local midnight for today). */
+export function rangeSince(range) {
+  const r = String(range || 'all').toLowerCase();
+  if (r === 'today') { const d = new Date(); d.setHours(0, 0, 0, 0); return d.toISOString(); }
+  const m = /^(\d+)d$/.exec(r);
+  return m ? new Date(Date.now() - Number(m[1]) * 864e5).toISOString() : null;
+}
+/** One plain-text paragraph for the CLI, the MCP tool and the prompt hook. */
+export function formatSavings(s, label = 'all time') {
+  const k = (n) => (Math.abs(n) >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : Math.abs(n) >= 1e4 ? Math.round(n / 1e3) + 'k' : Math.abs(n) >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : String(n));
+  const lines = [
+    `OneContext token meter (${label}):`,
+    `- Saved: ${k(s.saved.tokens)} tokens trimmed from ${s.saved.calls} large tool outputs (${k(s.saved.tokensBefore)} → ${k(s.saved.tokensAfter)}; full output kept locally).`,
+    `- Added: ${k(s.added.tokens)} tokens of recalled context in ${s.added.injections} injections${s.added.trackedSince ? ` (tracked since ${s.added.trackedSince.slice(0, 10)})` : ' (tracking starts now)'}.`,
+    `- Net saved: ${k(s.net)} tokens. Without OneContext: ${k(s.withoutOneContext)} tokens; with OneContext: ${k(s.withOneContext)} (${s.percentSaved}% less).`,
+    `Measured from real byte counts; tokens ≈ bytes ÷ ${s.bytesPerToken}.`,
+  ];
+  return lines.join('\n');
+}

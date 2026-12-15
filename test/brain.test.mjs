@@ -613,7 +613,7 @@ test('MCP stdio: onecontext_skill_attach search (subprocess) and attach (mocked 
     const init = await call('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '0' } });
     assert.match(init.result.instructions, /onecontext_skill_attach/);
     const tools = (await call('tools/list')).result.tools;
-    assert.equal(tools.length, 7);
+    assert.equal(tools.length, 8);
     const t = tools.find((x) => x.name === 'onecontext_skill_attach');
     assert.equal(t.description, 'Discover and attach a verified local skill matching a topic or GitHub repo (e.g. "react", "frontend design", "playwright", or "owner/repo"). Use mode "search" to preview candidates or "attach" to download, safety-screen, and index the top match locally.');
     assert.deepEqual(t.inputSchema.required, ['query']);

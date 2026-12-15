@@ -7,7 +7,7 @@ import {getOneContextHome,getPersonalVaultDir,getProjectVaultDir,projectRoot,reg
 import {ensureVault,seedStarterExamples,savePage,deletePage,readPageByPath,exportPlaybooksToClaudeSkills,vaultPath} from '../core/wiki.mjs';
 import {parseMarkdownPage} from '../core/markdown.mjs';
 import {redactText} from '../core/redactor.mjs';
-import {openIndexDb,syncAllVaults,syncVaultToDb,searchPages,buildGraph,getTelemetrySummary,projectNameFor} from '../core/index-db.mjs';
+import {openIndexDb,syncAllVaults,syncVaultToDb,searchPages,buildGraph,getTelemetrySummary,projectNameFor,getSavings,rangeSince,formatSavings} from '../core/index-db.mjs';
 import {runLint} from '../core/compiler.mjs';
 import {enqueueEvent,drainQueue} from './queue.mjs';
 import {snapshotStale} from '../core/repo-snapshot.mjs';
@@ -135,6 +135,11 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
         const graph=buildGraph(db,{vault:q.projectId ? 'project:'+q.projectId : 'all'});
         const telemetry=getTelemetrySummary(db,q.projectId);
         return json(200,{...telemetry,...graph.stats,telemetry,counts:graph.stats});
+      }
+      if (method==='GET' && route==='/api/savings') {
+        const range=['today','7d','30d','all'].includes(q.range) ? q.range : 'all';
+        const sv=getSavings(db,{since:rangeSince(range),projectId:q.projectId || null});
+        return json(200,{range,...sv,text:formatSavings(sv,{today:'today','7d':'last 7 days','30d':'last 30 days',all:'all time'}[range])});
       }
       if (method==='GET' && route==='/api/graph') return json(200,buildGraph(db,{...q,focusId:q.focus || q.focusId || null}));
       if (method==='GET' && route==='/api/pages') {

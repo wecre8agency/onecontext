@@ -30,6 +30,7 @@ await runHook('post-tool-use', async (input) => {
           await enqueue({
             type: 'firewall', sessionId: input.session_id, tool, projectDir: vaults.find((v) => v.scope === 'project')?.projectDir || null,
             bytesIn: r.bytesBefore, bytesOut: r.bytesAfter, estTokensSaved: r.estTokensSaved, redactedCount: r.redactedCount, rawPath: r.rawPath,
+            detail: { tool, sessionId: input.session_id || null },
           }, { timeoutMs: 200 });
         }
       }

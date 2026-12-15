@@ -83,6 +83,7 @@ Commands you'll actually use:
 | --- | --- |
 | `onecontext graph` | Open the memory graph in your browser (`http://127.0.0.1:41973`) |
 | `onecontext status` | What's connected, how many notes you have, database sync |
+| `onecontext savings` | Token meter: tokens saved, tokens added as context, and the net (`--range today\|7d\|30d\|all`) |
 | `onecontext search "deploy"` | Search your memory |
 | `onecontext teach --title "..." --steps "a; b; c"` | Save a workflow yourself |
 | `onecontext link "Page A" "Page B" --as "depends on"` | Connect two notes |

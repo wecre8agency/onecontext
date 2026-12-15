@@ -104,6 +104,8 @@ Usage: onecontext <command> [options]
                                    (written to both pages; the other end gets the inverse: "decides")
   lint [--json]                    Stale anchors, drifted playbooks, orphans, unresolved links
   status [--json]                  Daemon, vault counts, queue, telemetry
+  savings [--range today|7d|30d|all] [--json]
+                                   Token meter: tokens saved by the firewall, tokens added as context, net (alias: tokens)
   export-skills [--to dir] [--user] [--scope personal|project|all]
   brief "<prompt>" [--json] [--project dir]
                                    Deterministic pre-flight brief: intent, gaps, micro-skill, verify cue
@@ -745,6 +747,18 @@ async function cmdUpdate(args, { out, err }) {
   return 0;
 }
 
+async function cmdSavings(args, { out }) {
+  const idx = await core('core/index-db.mjs');
+  const range = ['today', '7d', '30d', 'all'].includes(args.values.range) ? args.values.range : 'all';
+  const db = idx.openIndexDb();
+  try {
+    const s = idx.getSavings(db, { since: idx.rangeSince(range) });
+    if (args.values.json) out(JSON.stringify({ range, ...s }, null, 2));
+    else out(idx.formatSavings(s, { today: 'today', '7d': 'last 7 days', '30d': 'last 30 days', all: 'all time' }[range]));
+  } finally { db.close?.(); }
+  return 0;
+}
+
 /** Local stdio MCP server. stdout is protocol-only, so nothing else may print. */
 async function cmdMcp() {
   const { runStdio } = await core('mcp/stdio.mjs');
@@ -756,7 +770,7 @@ const OPTIONS = {
   title: { type: 'string' }, steps: { type: 'string' }, domains: { type: 'string' }, triggers: { type: 'string' },
   tools: { type: 'string' }, tags: { type: 'string' }, anchors: { type: 'string' }, gotchas: { type: 'string' }, links: { type: 'string' }, parent: { type: 'string' }, depth: { type: 'string' }, as: { type: 'string' },
   type: { type: 'string' }, scope: { type: 'string' }, status: { type: 'string' }, slug: { type: 'string' }, dir: { type: 'string' },
-  domain: { type: 'string' }, limit: { type: 'string' }, to: { type: 'string' }, port: { type: 'string' },
+  range: { type: 'string' }, domain: { type: 'string' }, limit: { type: 'string' }, to: { type: 'string' }, port: { type: 'string' },
   user: { type: 'boolean' }, json: { type: 'boolean' }, apply: { type: 'boolean' }, 'dry-run': { type: 'boolean' },
   only: { type: 'string' }, project: { type: 'string' }, 'no-daemon': { type: 'boolean' }, ref: { type: 'string' }, skill: { type: 'string' },
   'no-seed': { type: 'boolean' }, quiet: { type: 'boolean' }, attach: { type: 'boolean' }, offline: { type: 'boolean' }, 'no-browser': { type: 'boolean' },
@@ -780,7 +794,7 @@ export async function main(argv = process.argv.slice(2), ioOverride) {
     init: cmdInit, install: cmdInstall, uninstall: cmdUninstall, mcp: cmdMcp, daemon: cmdDaemon,
     open: cmdOpen, graph: cmdOpen, ui: cmdOpen,
     'install-plugin': cmdInstallPlugin, teach: cmdTeach,
-    update: cmdUpdate, upgrade: cmdUpdate, search: cmdSearch, link: cmdLink, relate: cmdLink, lint: cmdLint, status: cmdStatus, 'export-skills': cmdExportSkills,
+    update: cmdUpdate, upgrade: cmdUpdate, search: cmdSearch, link: cmdLink, relate: cmdLink, lint: cmdLint, status: cmdStatus, savings: cmdSavings, tokens: cmdSavings, 'export-skills': cmdExportSkills,
     brief: cmdBrief, skill: cmdSkill, skills: cmdSkill, brain: cmdBrain,
     db: cmdDb, database: cmdDb, 'set-database': cmdSetDatabase,
   };

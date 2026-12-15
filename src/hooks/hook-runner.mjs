@@ -104,11 +104,28 @@ export async function runHook(name, handler, { budgetMs = 2500 } = {}) {
     const result = await handler(input, ctx);
     if (typeof result === 'string') writeOut(result);
     else if (result && typeof result === 'object') writeOut(JSON.stringify(result));
+    await meterInjected(name, input, result);
   } catch (err) {
     logError(name, err);
   }
   clearTimeout(watchdog);
   process.exit(0);
+}
+
+/**
+ * Token meter, "spent" side: every hook that injects context into the model records its real byte size,
+ * so the savings meter can show what OneContext added next to what its firewall trimmed. Never blocks.
+ */
+async function meterInjected(name, input, result) {
+  try {
+    const text = result?.hookSpecificOutput?.additionalContext;
+    if (!text || typeof text !== 'string' || process.env.ONECONTEXT_METER === '0') return;
+    await enqueue({
+      type: 'context_injected', sessionId: input.session_id || null, projectDir: findProjectDir(input.cwd || process.cwd()),
+      bytesIn: 0, bytesOut: Buffer.byteLength(text), estTokensSaved: 0,
+      detail: { hook: name, sessionId: input.session_id || null },
+    }, { timeoutMs: 150 });
+  } catch { /* metering never affects the hook */ }
 }
 
 // ---------------------------------------------------------------- lazy core
