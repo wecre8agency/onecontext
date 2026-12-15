@@ -31,26 +31,36 @@
   body {
     margin: 0; background: var(--bg); color: var(--ink);
     font-family: var(--font-sans); font-size: 15px; line-height: 1.55;
-    -webkit-font-smoothing: antialiased;
+    -webkit-font-smoothing: antialiased; overflow-x: hidden;
   }
   a { color: inherit; }
+  img { max-width: 100%; }
   .wrap { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
   @media (min-width: 700px) { .wrap { padding: 0 32px; } }
 
-  .nav { position: sticky; top: 0; z-index: 10; background: rgba(10,10,11,.92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  .nav { position: sticky; top: 0; z-index: 10; background: rgba(10,10,11,.92); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
   .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 56px; gap: 12px; }
-  .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 500; text-decoration: none; letter-spacing: -0.01em; }
+  .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 500; text-decoration: none; letter-spacing: -0.01em; flex-shrink: 0; }
   .brand svg { width: 18px; height: 18px; }
   .brand small { font-family: var(--font-mono); font-size: 11px; color: var(--muted); letter-spacing: .12em; text-transform: uppercase; font-weight: 400; }
-  .jump { display: flex; gap: 14px; font-family: var(--font-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); overflow-x: auto; }
+  .jump { display: flex; gap: 14px; font-family: var(--font-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); overflow-x: auto; scrollbar-width: none; min-width: 0; }
+  .jump::-webkit-scrollbar { display: none; }
   .jump a { text-decoration: none; white-space: nowrap; }
   .jump a:hover { color: var(--ink); }
   @media (max-width: 560px) { .jump { display: none; } }
+  .mjump { display: none; }
+  @media (max-width: 560px) {
+    section { scroll-margin-top: 100px; }
+    .mjump { display: flex; gap: 0; overflow-x: auto; scrollbar-width: none; border-top: 1px solid var(--line); font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+    .mjump::-webkit-scrollbar { display: none; }
+    .mjump a { text-decoration: none; white-space: nowrap; padding: 10px 14px; border-right: 1px solid var(--line); }
+    .mjump a:first-child { padding-left: 16px; }
+  }
 
   header.hero { padding: 48px 0 32px; border-bottom: 1px solid var(--line); }
   .kicker { font-family: var(--font-mono); font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
   h1 { font-weight: 300; font-size: clamp(34px, 7vw, 56px); line-height: 1.04; letter-spacing: -0.035em; margin: 14px 0 14px; }
-  .lede { color: var(--ink-soft); max-width: 620px; margin: 0; font-size: 16px; }
+  .lede { color: var(--ink-soft); max-width: 640px; margin: 0; font-size: 16px; }
   .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0; margin-top: 28px; border: 1px solid var(--line); }
   .fact { padding: 14px 16px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 0 -1px -1px 0; }
   .fact .k { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--faint); }
@@ -59,6 +69,7 @@
 
   section { padding: 44px 0; border-bottom: 1px solid var(--line); scroll-margin-top: 56px; }
   h2 { font-weight: 400; font-size: 24px; letter-spacing: -0.02em; margin: 8px 0 6px; }
+  h3.sub-h { font-family: var(--font-mono); font-size: 11px; font-weight: 400; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); margin: 34px 0 12px; }
   .sec-sub { color: var(--muted); margin: 0 0 22px; font-size: 14px; }
 
   .btn {
@@ -66,34 +77,85 @@
     height: 38px; padding: 0 14px; border: 1px solid var(--line-strong); background: var(--surface-2);
     color: var(--ink); font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase;
     text-decoration: none; cursor: pointer; white-space: nowrap; transition: border-color .15s, color .15s, background .15s;
-    -webkit-tap-highlight-color: transparent;
+    -webkit-tap-highlight-color: transparent; flex-shrink: 0;
   }
   .btn:hover { border-color: rgba(255,255,255,.34); }
   .btn:active { background: #16161a; }
   .btn.primary { border-color: var(--calm-line); color: var(--calm); }
   .btn.done { border-color: var(--calm); color: var(--calm); background: var(--calm-soft); }
-  .btn svg { width: 14px; height: 14px; }
+
+  /* readiness */
+  .ready { display: grid; gap: 0; border: 1px solid var(--line); }
+  @media (min-width: 860px) { .ready { grid-template-columns: 1fr 1fr; } }
+  .ready-col { padding: 0; }
+  @media (min-width: 860px) { .ready-col + .ready-col { border-left: 1px solid var(--line); } }
+  @media (max-width: 859px) { .ready-col + .ready-col { border-top: 1px solid var(--line); } }
+  .ready-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); font-family: var(--font-mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .ready-h b { font-weight: 400; color: var(--ink); }
+  .ready-h b.calm { color: var(--calm); }
+  .ready ul { list-style: none; margin: 0; padding: 0; }
+  .ready li { display: grid; grid-template-columns: 18px 1fr; gap: 10px; padding: 11px 14px; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--ink-soft); }
+  .ready li:last-child { border-bottom: 0; }
+  .ready li .dot { width: 7px; height: 7px; margin-top: 7px; background: var(--calm); }
+  .ready li .num { font-family: var(--font-mono); font-size: 12px; color: var(--ink); padding-top: 1px; }
+  .ready li b { color: var(--ink); font-weight: 500; }
+  .ready li small { display: block; color: var(--faint); font-size: 12.5px; margin-top: 2px; }
+  .stamp { font-family: var(--font-mono); font-size: 11px; color: var(--faint); margin: 12px 0 0; letter-spacing: .04em; }
 
   /* gallery */
   .gallery { display: grid; gap: 22px; }
-  @media (min-width: 860px) { .gallery { grid-template-columns: 1fr 1fr; } .slide:first-child { grid-column: 1 / -1; } }
-  .slide { border: 1px solid var(--line); background: var(--surface); margin: 0; }
+  @media (min-width: 860px) { .gallery { grid-template-columns: 1fr 1fr; } .gallery .slide:first-child { grid-column: 1 / -1; } }
+  .slide { border: 1px solid var(--line); background: var(--surface); margin: 0; min-width: 0; }
   .slide img { display: block; width: 100%; height: auto; aspect-ratio: 1270 / 760; background: #000; border-bottom: 1px solid var(--line); }
   .slide figcaption { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; }
   .slide .cap { min-width: 0; }
   .slide .n { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .14em; color: var(--faint); text-transform: uppercase; }
   .slide .t { font-size: 14px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+  /* x kit assets */
+  .xassets { display: grid; gap: 22px; }
+  @media (min-width: 860px) { .xassets { grid-template-columns: 1fr 1fr; } .xassets .wide { grid-column: 1 / -1; } }
+  .avatar-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line); border-bottom: 1px solid var(--line); }
+  .avatar-pair div { background: #000; padding: 18px; display: grid; place-items: center; position: relative; }
+  .avatar-pair img { display: block; width: 100%; max-width: 220px; height: auto; aspect-ratio: 1; }
+  .avatar-pair .circ img { clip-path: circle(50% at 50% 50%); }
+  .avatar-pair .lbl { position: absolute; left: 10px; top: 8px; font-family: var(--font-mono); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--faint); }
+  .banner-wrap { position: relative; border-bottom: 1px solid var(--line); background: #000; }
+  .banner-wrap img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 1; }
+  .banner-wrap svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; transition: opacity .2s; }
+  .banner-wrap.show-zone svg { opacity: 1; }
+  .og-img { display: block; width: 100%; height: auto; aspect-ratio: 1200 / 630; background: #000; border-bottom: 1px solid var(--line); }
+  .zone-toggle { display: inline-block; margin-top: 4px; background: none; border: 0; padding: 0; color: var(--faint); font-family: var(--font-mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  .zone-toggle:hover { color: var(--ink); }
+
   /* copy blocks */
   .copy-list { display: grid; gap: 14px; }
-  .copy { border: 1px solid var(--line); background: var(--surface); }
+  .copy { border: 1px solid var(--line); background: var(--surface); min-width: 0; }
   .copy-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 10px 10px 14px; border-bottom: 1px solid var(--line); }
-  .copy-h .k { font-family: var(--font-mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
-  .copy-h .c { font-family: var(--font-mono); font-size: 10.5px; color: var(--faint); margin-left: 8px; letter-spacing: .04em; text-transform: none; }
-  .copy-b { padding: 14px; white-space: pre-wrap; word-break: break-word; font-size: 15px; color: var(--ink); margin: 0; font-family: inherit; }
+  .copy-h .k { font-family: var(--font-mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); min-width: 0; }
+  .copy-h .c { font-family: var(--font-mono); font-size: 10.5px; color: var(--faint); margin-left: 8px; letter-spacing: .04em; text-transform: none; white-space: nowrap; }
+  .copy-h .c.ok { color: var(--calm); }
+  .copy-h .c.over { color: var(--ink); text-decoration: underline; }
+  .copy-b { padding: 14px; white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere; font-size: 15px; color: var(--ink); margin: 0; font-family: inherit; }
   .copy-b.mono { font-family: var(--font-mono); font-size: 13.5px; }
   .copy-note { padding: 0 14px 14px; color: var(--faint); font-size: 12.5px; margin: -4px 0 0; }
   .copy.long .copy-b { font-size: 14.5px; line-height: 1.6; }
+  .handles { display: grid; gap: 0; border: 1px solid var(--line); background: var(--surface); }
+  @media (min-width: 700px) { .handles { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); } }
+  .handle { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 8px 8px 14px; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); margin: 0 -1px -1px 0; }
+  .handle code { background: none; border: 0; padding: 0; font-size: 14px; }
+  .handle .rk { font-family: var(--font-mono); font-size: 10px; color: var(--faint); margin-right: 8px; }
+  .pair { display: grid; gap: 14px; }
+  @media (min-width: 700px) { .pair { grid-template-columns: 1fr 1fr 1fr; } }
+
+  /* thread */
+  .thread { display: grid; gap: 0; border-left: 1px solid var(--line-strong); margin-left: 6px; padding-left: 14px; }
+  .thread .copy { margin-bottom: 14px; position: relative; }
+  .thread .copy::before { content: ""; position: absolute; left: -19px; top: 16px; width: 9px; height: 9px; background: var(--bg); border: 1px solid var(--line-strong); }
+  .thread .copy:first-child::before { background: var(--calm); border-color: var(--calm); }
+  .attach { display: flex; align-items: center; gap: 10px; padding: 0 14px 14px; color: var(--faint); font-size: 12.5px; }
+  .attach img { width: 64px; height: auto; border: 1px solid var(--line); display: block; flex-shrink: 0; }
+  .attach b { color: var(--ink-soft); font-weight: 500; }
 
   /* checklist */
   .group { margin-top: 26px; }
@@ -109,9 +171,9 @@
   .checks input:checked { border-color: var(--calm); }
   .checks input:checked::after { transform: scale(1); }
   .checks .when { font-family: var(--font-mono); font-size: 12px; color: var(--calm); padding-top: 2px; }
-  .checks .what { color: var(--ink-soft); font-size: 14.5px; }
+  .checks .what { color: var(--ink-soft); font-size: 14.5px; min-width: 0; overflow-wrap: anywhere; }
   .checks input:checked ~ .what { color: var(--faint); text-decoration: line-through; text-decoration-color: var(--faint); }
-  code { font-family: var(--font-mono); font-size: .9em; background: var(--surface-2); border: 1px solid var(--line); padding: 1px 5px; color: var(--ink); }
+  code { font-family: var(--font-mono); font-size: .9em; background: var(--surface-2); border: 1px solid var(--line); padding: 1px 5px; color: var(--ink); overflow-wrap: anywhere; }
   .progress { color: var(--faint); }
   .reset { background: none; border: 0; color: var(--faint); font-family: var(--font-mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; cursor: pointer; padding: 0; }
   .reset:hover { color: var(--ink); }
@@ -121,7 +183,7 @@
   .beat { display: grid; grid-template-columns: 104px 1fr; border-bottom: 1px solid var(--line); }
   .beat:last-child { border-bottom: 0; }
   .beat .tc { font-family: var(--font-mono); font-size: 12px; color: var(--calm); padding: 14px; border-right: 1px solid var(--line); }
-  .beat .ds { padding: 14px; color: var(--ink-soft); font-size: 14.5px; }
+  .beat .ds { padding: 14px; color: var(--ink-soft); font-size: 14.5px; min-width: 0; }
   .beat .ds b { display: block; color: var(--ink); font-weight: 500; margin-bottom: 2px; }
   @media (max-width: 480px) { .beat { grid-template-columns: 1fr; } .beat .tc { border-right: 0; padding-bottom: 0; } }
   .bar { height: 4px; display: flex; margin: 0 0 16px; border: 1px solid var(--line); }
@@ -129,7 +191,7 @@
   .bar span.on { background: var(--calm); }
 
   footer { padding: 28px 0 60px; color: var(--faint); font-family: var(--font-mono); font-size: 11.5px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-  .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; background: var(--surface); border: 1px solid var(--calm-line); color: var(--calm); font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; padding: 10px 16px; transition: opacity .18s, transform .18s; z-index: 20; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; background: var(--surface); border: 1px solid var(--calm-line); color: var(--calm); font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; padding: 10px 16px; transition: opacity .18s, transform .18s; z-index: 20; white-space: nowrap; }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
@@ -143,27 +205,325 @@
       <span>OneContext</span><small>Launch kit</small>
     </a>
     <div class="jump">
-      <a href="#gallery">Gallery</a><a href="#listing">Listing</a><a href="#comment">Comment</a><a href="#checklist">Checklist</a><a href="#demo">Demo</a>
+      <a href="#status">Status</a><a href="#x-kit">X kit</a><a href="#channels">Channels</a><a href="#gallery">Gallery</a><a href="#listing">Listing</a><a href="#comment">Comment</a><a href="#checklist">Checklist</a><a href="#demo">Demo</a>
     </div>
+  </div>
+  <div class="mjump">
+    <a href="#status">Status</a><a href="#x-kit">X kit</a><a href="#channels">Channels</a><a href="#gallery">Gallery</a><a href="#listing">Listing</a><a href="#comment">Comment</a><a href="#checklist">Checklist</a><a href="#demo">Demo</a>
   </div>
 </nav>
 
 <main class="wrap">
   <header class="hero">
-    <div class="kicker">Product Hunt listing</div>
+    <div class="kicker">Launch war room</div>
     <h1>Launch day, from your phone.</h1>
-    <p class="lede">Every asset and line of copy for the OneContext listing. Tap to download a slide or copy a field, then tick the checklist as you go.</p>
+    <p class="lede">Every asset and line of copy for Product Hunt, X, Hacker News, Reddit, LinkedIn and 1:1 messages. Tap to download an image or copy a post, then tick the checklist as you go.</p>
     <div class="facts">
       <div class="fact"><div class="k">Goes live</div><div class="v">12:01 AM PT</div></div>
       <div class="fact"><div class="k">In India</div><div class="v calm">1:31 PM IST</div></div>
-      <div class="fact"><div class="k">Pricing badge</div><div class="v">Free</div></div>
-      <div class="fact"><div class="k">Gallery</div><div class="v">5 &times; 2540&times;1520</div></div>
+      <div class="fact"><div class="k">Live and ready</div><div class="v calm">7 items</div></div>
+      <div class="fact"><div class="k">Human blockers</div><div class="v">4 left</div></div>
     </div>
   </header>
 
+  <section id="status">
+    <div class="kicker">00 &middot; Readiness</div>
+    <h2>What is live, what needs you</h2>
+    <p class="sec-sub">Everything on the left is shipped. The right column needs a human with the accounts.</p>
+    <div class="ready">
+      <div class="ready-col">
+        <div class="ready-h"><span>Live and ready</span><b class="calm">7</b></div>
+        <ul>
+          <li><span class="dot"></span><span><b>Landing page</b><small>onecontext.wecre8agency.com</small></span></li>
+          <li><span class="dot"></span><span><b>Pricing with Pro and Team waitlist form</b><small>/pricing/ &middot; Pro $9/mo, Team $20/seat/mo</small></span></li>
+          <li><span class="dot"></span><span><b>Docs</b><small>/docs/</small></span></li>
+          <li><span class="dot"></span><span><b>npm 0.4.13 with the Token Meter</b><small><code>onecontext savings</code> ships in the published package</small></span></li>
+          <li><span class="dot"></span><span><b>Circular-node graph UI and Token Meter in main</b><small><code>onecontext graph</code> on 127.0.0.1</small></span></li>
+          <li><span class="dot"></span><span><b>5 Product Hunt gallery slides</b><small>2540&times;1520 PNGs, section 03</small></span></li>
+          <li><span class="dot"></span><span><b>X brand kit</b><small>Avatar, banner, link card and all copy, section 01</small></span></li>
+        </ul>
+      </div>
+      <div class="ready-col">
+        <div class="ready-h"><span>Human action blockers</span><b>4</b></div>
+        <ul>
+          <li><span class="num">01</span><span><b>Make the GitHub repo public</b><small><code>github.com/wecre8agency/onecontext</code> returns 404 today. Flip Private to Public, or drop GitHub links and the Open Source topic.</small></span></li>
+          <li><span class="num">02</span><span><b>Publish 0.4.14 to npm</b><small>0.4.13 is already live with the Token Meter, but the circular-node graph UI landed in main after it. Bump to 0.4.14 and publish so installs match the demo.</small></span></li>
+          <li><span class="num">03</span><span><b>Create and verify the X account</b><small>Email, SMS OTP, X Premium check mark, 2FA, then a 48h warm-up. Steps in section 01.</small></span></li>
+          <li><span class="num">04</span><span><b>Attach the 45s launch video</b><small><code>onecontext-launch-1080p.mp4</code> is still rendering. Upload it natively on X and Product Hunt.</small></span></li>
+        </ul>
+      </div>
+    </div>
+    <p class="stamp">Checked Dec 16, 2026: site, /pricing/ and /docs/ return 200 &middot; npm latest 0.4.13 &middot; GitHub repo 404</p>
+  </section>
+
+  <section id="x-kit">
+    <div class="kicker">01 &middot; X account and brand kit</div>
+    <h2>X (Twitter) setup</h2>
+    <p class="sec-sub">All images are 2&times; retina. Download, then upload from the X app: Edit profile.</p>
+
+    <div class="xassets">
+      <figure class="slide">
+        <div class="avatar-pair">
+          <div><span class="lbl">Square</span><img src="x-avatar.png" alt="OneContext X avatar: bone-white 1C mark on matte black with a fine concentric dust field" width="800" height="800" /></div>
+          <div class="circ"><span class="lbl">As shown on X</span><img src="x-avatar.png" alt="" width="800" height="800" /></div>
+        </div>
+        <figcaption><div class="cap"><div class="n">Avatar &middot; 800&times;800</div><div class="t">Profile photo</div></div><a class="btn primary" href="x-avatar.png" download="onecontext-x-avatar.png">Download PNG</a></figcaption>
+      </figure>
+      <figure class="slide">
+        <img class="og-img" src="og-card.png" alt="OneContext link card: Local memory for every AI coding tool, proof strip, five-vault circular memory graph and tool logos" width="2400" height="1260" loading="lazy" />
+        <figcaption><div class="cap"><div class="n">Link card &middot; 2400&times;1260</div><div class="t">X, LinkedIn, HN shares</div></div><a class="btn primary" href="og-card.png" download="onecontext-og-card.png">Download PNG</a></figcaption>
+      </figure>
+      <figure class="slide wide">
+        <div class="banner-wrap" id="bannerWrap">
+          <img src="x-banner.png" alt="OneContext X header: Local memory for every AI coding tool, install command, Claude Code, Codex, Cursor and OpenCode logos, and a circular-node memory graph" width="3000" height="1000" />
+          <svg viewBox="0 0 1500 500" aria-hidden="true"><rect x="0" y="240" width="460" height="260" fill="rgba(126,168,149,.06)" stroke="rgba(126,168,149,.6)" stroke-dasharray="6 6" stroke-width="2"/><circle cx="140" cy="500" r="112" fill="rgba(236,236,239,.08)" stroke="rgba(236,236,239,.5)" stroke-width="2"/></svg>
+        </div>
+        <figcaption><div class="cap"><div class="n">Header &middot; 3000&times;1000</div><div class="t">Bottom-left kept clear for the avatar</div><button class="zone-toggle" id="zoneToggle" type="button" aria-pressed="false">Show avatar zone</button></div><a class="btn primary" href="x-banner.png" download="onecontext-x-banner.png">Download PNG</a></figcaption>
+      </figure>
+    </div>
+    <p class="copy-note" style="padding:12px 0 0;margin:0">Link previews: live <code>og:image</code> and <code>twitter:image</code> across the site now point to <code>https://onecontext.wecre8agency.com/og-card.png</code>.</p>
+
+    <h3 class="sub-h">Profile fields</h3>
+    <div class="copy-list">
+      <div class="copy"><div class="copy-h"><span class="k">Display name</span><button class="btn" data-copy="x-name">Copy</button></div><pre class="copy-b" id="x-name">OneContext</pre></div>
+    </div>
+
+    <h3 class="sub-h">Handle, in order of preference</h3>
+    <div class="handles">
+      <div class="handle"><span><span class="rk">1</span><code id="h1">@onecontextdev</code></span><button class="btn" data-copy="h1">Copy</button></div>
+      <div class="handle"><span><span class="rk">2</span><code id="h2">@useonecontext</code></span><button class="btn" data-copy="h2">Copy</button></div>
+      <div class="handle"><span><span class="rk">3</span><code id="h3">@onecontext_ai</code></span><button class="btn" data-copy="h3">Copy</button></div>
+      <div class="handle"><span><span class="rk">4</span><code id="h4">@getonecontext</code></span><button class="btn" data-copy="h4">Copy</button></div>
+      <div class="handle"><span><span class="rk">5</span><code id="h5">@onecontextcli</code></span><button class="btn" data-copy="h5">Copy</button></div>
+    </div>
+    <p class="copy-note" style="padding:10px 0 0;margin:0">X handles allow up to 15 characters. Take the first one that is free.</p>
+
+    <h3 class="sub-h">Bio, pick one (160 max)</h3>
+    <div class="copy-list">
+      <div class="copy"><div class="copy-h"><span class="k">Bio A &middot; plain<span class="c" data-count="x-bio1" data-max="160"></span></span><button class="btn" data-copy="x-bio1">Copy</button></div><pre class="copy-b" id="x-bio1">Local memory for every AI coding tool. Claude Code, Codex, Cursor and OpenCode share one memory on your machine. Plain Markdown, MIT.</pre></div>
+      <div class="copy"><div class="copy-h"><span class="k">Bio B &middot; outcome<span class="c" data-count="x-bio2" data-max="160"></span></span><button class="btn" data-copy="x-bio2">Copy</button></div><pre class="copy-b" id="x-bio2">Your AI coding agents stop re-reading the repo. One shared local memory, a token firewall for noisy logs, 0.4 ms recall. Free and MIT.</pre></div>
+      <div class="copy"><div class="copy-h"><span class="k">Bio C &middot; trust<span class="c" data-count="x-bio3" data-max="160"></span></span><button class="btn" data-copy="x-bio3">Copy</button></div><pre class="copy-b" id="x-bio3">Shared memory for Claude Code, Codex, Cursor and OpenCode. Runs on 127.0.0.1, redacts secrets before disk, zero npm dependencies. MIT.</pre></div>
+    </div>
+    <div class="pair" style="margin-top:14px">
+      <div class="copy"><div class="copy-h"><span class="k">Location</span><button class="btn" data-copy="x-loc">Copy</button></div><pre class="copy-b mono" id="x-loc">127.0.0.1</pre></div>
+      <div class="copy" style="grid-column: span 2"><div class="copy-h"><span class="k">Website</span><button class="btn" data-copy="x-web">Copy</button></div><pre class="copy-b mono" id="x-web">https://onecontext.wecre8agency.com</pre></div>
+    </div>
+
+    <h3 class="sub-h">Account creation and 48h warm-up</h3>
+    <div class="group">
+      <h3><span>X account</span><span class="progress" data-progress="x"></span></h3>
+      <ul class="checks" data-group="x">
+        <li><label><input type="checkbox" data-id="x-email" /><span class="when">Setup</span><span class="what">Sign up with a dedicated team inbox, not a personal address, so the account can be handed over later.</span></label></li>
+        <li><label><input type="checkbox" data-id="x-otp" /><span class="when">Setup</span><span class="what">Verify the phone number by SMS OTP, then claim the first free handle above.</span></label></li>
+        <li><label><input type="checkbox" data-id="x-profile" /><span class="when">Setup</span><span class="what">Upload avatar and header, paste display name, bio, location and website.</span></label></li>
+        <li><label><input type="checkbox" data-id="x-2fa" /><span class="when">Setup</span><span class="what">Turn on 2FA with an authenticator app and save the backup code somewhere safe.</span></label></li>
+        <li><label><input type="checkbox" data-id="x-premium" /><span class="when">Setup</span><span class="what">Subscribe to X Premium for the check mark, long posts and longer, higher quality video uploads. The check mark can take a few days to review, so start now.</span></label></li>
+        <li><label><input type="checkbox" data-id="x-day1" /><span class="when">T-48h</span><span class="what">Follow around 30 relevant builders and tool accounts. Leave 5 to 10 genuinely useful replies. No links yet.</span></label></li>
+        <li><label><input type="checkbox" data-id="x-day2" /><span class="when">T-24h</span><span class="what">Post one build-in-public note with a graph screenshot. Keep replying. Still no launch link.</span></label></li>
+        <li><label><input type="checkbox" data-id="x-pin" /><span class="when">Launch</span><span class="what">Post the pinned launch post with the 45s video, pin it, then post the thread as replies.</span></label></li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="channels">
+    <div class="kicker">02 &middot; Channel copy</div>
+    <h2>Every post, ready to paste</h2>
+    <p class="sec-sub">X counts use X rules: links count as 23. Numbers are from our own runs at about 4 characters per token. Never ask for upvotes.</p>
+
+    <h3 class="sub-h">X pinned launch post &middot; attach the 45s video</h3>
+    <div class="copy-list">
+      <div class="copy"><div class="copy-h"><span class="k">Pinned post<span class="c" data-count="x-pin-post" data-max="280" data-x="1"></span></span><button class="btn primary" data-copy="x-pin-post">Copy</button></div><pre class="copy-b" id="x-pin-post">Every new AI coding session starts blank.
+
+OneContext gives Claude Code, Codex, Cursor and OpenCode one shared memory on your machine.
+
+~76% less context re-read across fresh sessions
+Up to 98% of noisy logs kept on disk
+0.4 ms local recall
+
+npm i -g @wecre8agency/onecontext</pre>
+        <p class="copy-note">X turns <code>@wecre8agency</code> into a profile link. That is fine if the agency account exists; the full install line is in the video and tweet 6.</p></div>
+      <div class="copy long"><div class="copy-h"><span class="k">Long version &middot; X Premium<span class="c" data-count="x-pin-long" data-max="25000" data-x="1"></span></span><button class="btn" data-copy="x-pin-long">Copy</button></div><pre class="copy-b" id="x-pin-long">Every new AI coding session starts blank. Your agent re-reads the same files, you re-explain the same decisions, and one failing test run can flood the context with tens of thousands of tokens of log.
+
+We built OneContext to fix that: one local memory that Claude Code, Codex, Cursor and OpenCode all share.
+
+What it does
+- Saves repo rules, decisions and step-by-step playbooks as plain Markdown on your machine
+- Recalls the right notes before each prompt and tool call
+- Keeps long command, test and diff output on disk and sends the model a short summary
+- onecontext graph: a live local knowledge graph on 127.0.0.1
+- onecontext savings: a Token Meter for tokens kept out of context
+
+What we measured (our runs, ~4 chars/token)
+- ~76% less context re-read across 3 fresh sessions (12,252 -> 2,872 tokens)
+- Up to 98% of noisy logs kept on disk (46,938 -> 371 tokens on a failing test/diff run)
+- 0.4 ms median local SQLite FTS5 lookup
+
+Secrets are redacted before anything is written to disk. No account, no cloud, zero npm dependencies. Node 22.5+, MIT.
+
+npm i -g @wecre8agency/onecontext &amp;&amp; onecontext install
+
+https://onecontext.wecre8agency.com</pre></div>
+    </div>
+
+    <h3 class="sub-h">X launch thread &middot; 6 posts</h3>
+    <div class="thread">
+      <div class="copy"><div class="copy-h"><span class="k">1 &middot; Hook<span class="c" data-count="t1" data-max="280" data-x="1"></span></span><button class="btn primary" data-copy="t1">Copy</button></div><pre class="copy-b" id="t1">Your AI coding agent forgets everything when the session ends.
+
+So we built OneContext: one local memory shared by Claude Code, Codex, Cursor and OpenCode.
+
+Free, MIT, runs on your machine. 45 second demo below, then how it works.</pre>
+        <div class="attach"><b>Attach:</b> 45s launch video (onecontext-launch-1080p.mp4)</div></div>
+      <div class="copy"><div class="copy-h"><span class="k">2 &middot; Token firewall<span class="c" data-count="t2" data-max="280" data-x="1"></span></span><button class="btn" data-copy="t2">Copy</button></div><pre class="copy-b" id="t2">2/ Token firewall
+
+One failing test run can dump tens of thousands of tokens of log into your context.
+
+OneContext keeps the raw output on disk and hands the model a short summary.
+
+Our failing test/diff run: 46,938 -> 371 tokens. Up to 98% kept on disk.</pre>
+        <div class="attach"><img src="slide-2-firewall.png" alt="" width="1270" height="760" loading="lazy" /><span><b>Attach:</b> slide 2, token firewall</span></div></div>
+      <div class="copy"><div class="copy-h"><span class="k">3 &middot; Shared memory<span class="c" data-count="t3" data-max="280" data-x="1"></span></span><button class="btn" data-copy="t3">Copy</button></div><pre class="copy-b" id="t3">3/ One memory, every tool
+
+Teach Claude Code a repo rule once. Open Codex, Cursor or OpenCode on the same repo and it already knows.
+
+Notes are plain Markdown, recalled before each prompt. Median local lookup: 0.4 ms with SQLite FTS5.</pre>
+        <div class="attach"><img src="slide-3-handoffs.png" alt="" width="1270" height="760" loading="lazy" /><span><b>Attach:</b> slide 3, shared memory</span></div></div>
+      <div class="copy"><div class="copy-h"><span class="k">4 &middot; Graph and Token Meter<span class="c" data-count="t4" data-max="280" data-x="1"></span></span><button class="btn" data-copy="t4">Copy</button></div><pre class="copy-b" id="t4">4/ See your memory
+
+onecontext graph opens a live knowledge graph on 127.0.0.1. Circular nodes across your vaults, every link traceable, click a node to read the note.
+
+onecontext savings is the Token Meter: tokens kept out of context, measured from real byte counts.</pre>
+        <div class="attach"><img src="slide-4-graph.png" alt="" width="1270" height="760" loading="lazy" /><span><b>Attach:</b> slide 4, or a fresh screenshot of the circular 5-vault graph</span></div></div>
+      <div class="copy"><div class="copy-h"><span class="k">5 &middot; Local-first<span class="c" data-count="t5" data-max="280" data-x="1"></span></span><button class="btn" data-copy="t5">Copy</button></div><pre class="copy-b" id="t5">5/ Local-first by default
+
+- Plain Markdown on your disk
+- Passwords, API keys, tokens and OTPs redacted before anything is written
+- No account, no cloud, zero npm dependencies
+- Node 22.5+, MIT
+
+Sync is optional and only to a Postgres you own.</pre>
+        <div class="attach"><img src="slide-5-trust.png" alt="" width="1270" height="760" loading="lazy" /><span><b>Attach:</b> slide 5, trust and pricing</span></div></div>
+      <div class="copy"><div class="copy-h"><span class="k">6 &middot; Install<span class="c" data-count="t6" data-max="280" data-x="1"></span></span><button class="btn" data-copy="t6">Copy</button></div><pre class="copy-b" id="t6">6/ Try it in one line:
+
+npm i -g @wecre8agency/onecontext &amp;&amp; onecontext install
+
+Docs: https://onecontext.wecre8agency.com/docs/
+
+We're on Product Hunt today. We'd love your feedback, especially on what your agent keeps forgetting: [Product Hunt link]</pre>
+        <p class="copy-note">Swap <code>[Product Hunt link]</code> for the listing URL. X counts it as 23.</p></div>
+    </div>
+
+    <h3 class="sub-h">Show HN</h3>
+    <div class="copy-list">
+      <div class="copy"><div class="copy-h"><span class="k">Title<span class="c" data-count="hn-title" data-max="80"></span></span><button class="btn" data-copy="hn-title">Copy</button></div><pre class="copy-b" id="hn-title">Show HN: OneContext, shared local memory for Claude Code, Codex and Cursor</pre>
+        <p class="copy-note">URL field: the GitHub repo once it is public. Until then, use https://onecontext.wecre8agency.com and leave the text field empty.</p></div>
+      <div class="copy long"><div class="copy-h"><span class="k">First comment<span class="c" data-count="hn-body"></span></span><button class="btn primary" data-copy="hn-body">Copy</button></div><pre class="copy-b" id="hn-body">Hi HN, Swayam and Shreyash here. We switch between Claude Code, Codex and Cursor on the same repo, and every new session started from zero, so we built OneContext.
+
+It's a local CLI that keeps project memory as plain Markdown pages (rules, decisions, step-by-step playbooks) under .onecontext/ in your repo, plus a personal vault in your home directory. Pages are indexed with SQLite FTS5 through Node's built-in node:sqlite, which is why it needs Node 22.5+ and has zero npm dependencies.
+
+How it reaches each tool:
+- Claude Code: hooks recall matching notes before every prompt and tool call
+- Codex: hooks plus an MCP server
+- Cursor, OpenCode, Gemini CLI: MCP server plus an always-on rule
+- Anything else: onecontext mcp as a local stdio server
+
+Search matches word stems, then follows links 1 to 2 hops, so related decisions come back with the match. Hooks leave earlier messages unchanged, so they play well with prompt caching (actual cache hits depend on the provider).
+
+The other half is a token firewall: long command, test and diff output is written to disk and the model gets a short summary plus the path to the full log.
+
+Numbers from our own runs, estimated at about 4 chars/token, methodology in BENCHMARKS.md:
+- 3 fresh sessions on one repo: 12,252 -> 2,872 tokens of context, about 76% less
+- Noisy output: 46,938 -> 371 tokens across a failing test suite and diffs
+- Direct FTS5 lookup: 0.41 ms p50, 0.47 ms p95 on 23 pages
+
+Passwords, API keys, tokens, cookies, private keys and OTP codes are redacted before anything is written. onecontext graph serves a browsable graph of the memory on 127.0.0.1 only, and onecontext savings shows the running token count. Optional sync goes to a Postgres you own. MIT.
+
+What's rough: token numbers are estimates, not tokenizer counts, and recall is only as good as the notes. We'd really like to hear where recall misses, and what you wish your agent remembered.</pre></div>
+    </div>
+
+    <h3 class="sub-h">Reddit &middot; value first, follow each sub's rules</h3>
+    <div class="copy-list">
+      <div class="copy"><div class="copy-h"><span class="k">r/ClaudeAI &middot; title<span class="c" data-count="rc-title" data-max="300"></span></span><button class="btn" data-copy="rc-title">Copy</button></div><pre class="copy-b" id="rc-title">I gave Claude Code a local memory that Codex and Cursor can read too. Here's how the hooks work</pre></div>
+      <div class="copy long"><div class="copy-h"><span class="k">r/ClaudeAI &middot; body<span class="c" data-count="rc-body"></span></span><button class="btn primary" data-copy="rc-body">Copy</button></div><pre class="copy-b" id="rc-body">Disclosure: my co-founder and I built this. It's free and MIT, no account.
+
+The problem: every new Claude Code session re-reads the same files and I re-explain the same repo rules. Then I switch to Codex or Cursor on the same repo and do it all again.
+
+What we did:
+- Rules, decisions and step-by-step playbooks are saved as plain Markdown in .onecontext/ inside the repo
+- A UserPromptSubmit hook searches that memory (SQLite FTS5, about 0.4 ms) and adds the few matching notes before Claude sees your prompt
+- A PreToolUse hook does the same before tool calls, so a saved "how we deploy" playbook shows up right before the deploy command
+- Long test and diff output is kept on disk; Claude gets a short summary and the path
+- Codex, Cursor and OpenCode read the same notes through an MCP server
+
+Our numbers (own runs, ~4 chars/token): ~76% less context re-read across 3 fresh sessions, and a noisy failing test/diff run went from 46,938 to 371 tokens.
+
+Secrets are redacted before anything is written. `onecontext graph` shows the memory as a local graph on 127.0.0.1.
+
+Install: npm i -g @wecre8agency/onecontext &amp;&amp; onecontext install
+
+Happy to answer anything about the hook setup. What does Claude keep forgetting in your repos?</pre>
+        <p class="copy-note">Pick the sub's project or showcase flair and check the self-promotion rule before posting. Add the graph GIF or slide 3.</p></div>
+      <div class="copy"><div class="copy-h"><span class="k">r/cursor &middot; title<span class="c" data-count="rcur-title" data-max="300"></span></span><button class="btn" data-copy="rcur-title">Copy</button></div><pre class="copy-b" id="rcur-title">Giving Cursor a persistent project memory over MCP (local, plain Markdown, free)</pre></div>
+      <div class="copy long"><div class="copy-h"><span class="k">r/cursor &middot; body<span class="c" data-count="rcur-body"></span></span><button class="btn primary" data-copy="rcur-body">Copy</button></div><pre class="copy-b" id="rcur-body">Disclosure: we built this. Free, MIT, runs locally.
+
+If you use Cursor alongside Claude Code or Codex, you've probably written the same project rules three times. We wanted one memory all of them read.
+
+How it works in Cursor:
+- `onecontext install` registers a local MCP server plus an always-on rule
+- The rule tells the agent to call onecontext_recall before any non-trivial task, which searches project memory (plain Markdown in .onecontext/)
+- Anything Claude Code or Codex saved on the same repo is already there
+- Long terminal and test output stays on disk; the agent gets a short summary
+
+What we measured on our own repos (~4 chars/token): ~76% less context re-read across 3 fresh sessions, up to 98% of noisy logs kept on disk, 0.4 ms median local lookup.
+
+No account, no cloud, zero npm dependencies, Node 22.5+. Secrets are redacted before anything is written.
+
+npm i -g @wecre8agency/onecontext &amp;&amp; onecontext install
+
+Would love to hear how it behaves with your rules setup, and where recall misses.</pre>
+        <p class="copy-note">Use the sub's showcase or resource flair if there is one. Reply in the thread for the first hour.</p></div>
+    </div>
+
+    <h3 class="sub-h">LinkedIn &middot; founder post</h3>
+    <div class="copy-list">
+      <div class="copy long"><div class="copy-h"><span class="k">LinkedIn<span class="c" data-count="li-post" data-max="3000"></span></span><button class="btn primary" data-copy="li-post">Copy</button></div><pre class="copy-b" id="li-post">Shreyash and I shipped something we built for ourselves first.
+
+We use Claude Code, Codex and Cursor every day, often on the same repo in the same afternoon. Every new session started blank. The agent re-read the same files, we re-explained the same decisions, and one failing test run could fill the context with log.
+
+So we built OneContext: one local memory that every AI coding tool shares.
+
+What it does
+→ Saves project rules, decisions and playbooks as plain Markdown on your machine
+→ Recalls the right notes before each prompt, in Claude Code, Codex, Cursor and OpenCode
+→ Keeps noisy logs on disk and sends the model a short summary
+→ Shows your memory as a live local graph, plus a Token Meter for what it saved
+
+What we measured on our own runs
+→ ~76% less context re-read across 3 fresh sessions
+→ Up to 98% of noisy logs kept on disk
+→ 0.4 ms median local lookup
+
+It's free and MIT, needs no account, and redacts secrets before anything is written. Pro and Team waitlists are open for people who want managed sync and shared vaults.
+
+If you build with AI coding agents, I'd genuinely like your feedback: what does your agent keep forgetting?
+
+https://onecontext.wecre8agency.com</pre>
+        <p class="copy-note">Attach the 45s video or slide 1. Tag Shreyash in the first line once posted.</p></div>
+    </div>
+
+    <h3 class="sub-h">1:1 early tester &middot; WhatsApp or DM</h3>
+    <div class="copy-list">
+      <div class="copy"><div class="copy-h"><span class="k">Direct message<span class="c" data-count="dm"></span></span><button class="btn primary" data-copy="dm">Copy</button></div><pre class="copy-b" id="dm">Hey [name], Swayam here. Shreyash and I just shipped OneContext, a free local memory that Claude Code, Codex, Cursor and OpenCode share, so new sessions stop starting blank.
+
+You use [tool] a lot, so your take would really help. It's one line:
+npm i -g @wecre8agency/onecontext &amp;&amp; onecontext install
+
+Would love 10 minutes of honest feedback, especially anything that breaks or feels off. No pressure at all.</pre></div>
+    </div>
+  </section>
+
   <section id="gallery">
-    <div class="kicker">01 &middot; Gallery</div>
-    <h2>Gallery slides</h2>
+    <div class="kicker">03 &middot; Gallery</div>
+    <h2>Product Hunt gallery slides</h2>
     <p class="sec-sub">1270:760 PNGs at 2&times; for retina, each under 1 MB. Upload in this order.</p>
     <div class="gallery">
       <figure class="slide"><img src="slide-1-hero.png" alt="OneContext hero: Local memory for every AI coding tool, with install command and Claude Code, Codex, Cursor, OpenCode logos" width="1270" height="760" />
@@ -180,14 +540,14 @@
   </section>
 
   <section id="listing">
-    <div class="kicker">02 &middot; Listing</div>
+    <div class="kicker">04 &middot; Listing</div>
     <h2>Listing fields</h2>
     <p class="sec-sub">Paste each one into the Product Hunt form.</p>
     <div class="copy-list">
       <div class="copy"><div class="copy-h"><span class="k">Name</span><button class="btn" data-copy="c-name">Copy</button></div><pre class="copy-b" id="c-name">OneContext</pre></div>
-      <div class="copy"><div class="copy-h"><span class="k">Tagline<span class="c" data-count="c-tag"></span></span><button class="btn" data-copy="c-tag">Copy</button></div><pre class="copy-b" id="c-tag">Local memory for Claude Code, Codex, Cursor and OpenCode</pre>
+      <div class="copy"><div class="copy-h"><span class="k">Tagline<span class="c" data-count="c-tag" data-max="60"></span></span><button class="btn" data-copy="c-tag">Copy</button></div><pre class="copy-b" id="c-tag">Local memory for Claude Code, Codex, Cursor and OpenCode</pre>
         <p class="copy-note">Alternates: "Teach your AI coding tools once. They remember locally." or "Stop re-explaining your repo to every AI session"</p></div>
-      <div class="copy"><div class="copy-h"><span class="k">Short description<span class="c" data-count="c-desc"></span></span><button class="btn" data-copy="c-desc">Copy</button></div><pre class="copy-b" id="c-desc">OneContext gives Claude Code, Codex, Cursor and OpenCode one shared local memory. It recalls your project rules and workflows before each prompt, keeps long logs on disk and sends a summary. Plain Markdown, secrets redacted, no account, MIT.</pre></div>
+      <div class="copy"><div class="copy-h"><span class="k">Short description<span class="c" data-count="c-desc" data-max="260"></span></span><button class="btn" data-copy="c-desc">Copy</button></div><pre class="copy-b" id="c-desc">OneContext gives Claude Code, Codex, Cursor and OpenCode one shared local memory. It recalls your project rules and workflows before each prompt, keeps long logs on disk and sends a summary. Plain Markdown, secrets redacted, no account, MIT.</pre></div>
       <div class="copy"><div class="copy-h"><span class="k">Topics</span><button class="btn" data-copy="c-topics">Copy</button></div><pre class="copy-b" id="c-topics">Developer Tools, Artificial Intelligence, Open Source</pre>
         <p class="copy-note">If the GitHub repo is still private on launch day, swap Open Source for Productivity.</p></div>
       <div class="copy"><div class="copy-h"><span class="k">Pricing badge</span><button class="btn" data-copy="c-price">Copy</button></div><pre class="copy-b" id="c-price">Free</pre>
@@ -197,7 +557,7 @@
   </section>
 
   <section id="comment">
-    <div class="kicker">03 &middot; Maker's first comment</div>
+    <div class="kicker">05 &middot; Maker's first comment</div>
     <h2>First comment</h2>
     <p class="sec-sub">Post it the minute the listing goes live.</p>
     <div class="copy long"><div class="copy-h"><span class="k">Comment<span class="c" data-count="c-comment"></span></span><button class="btn primary" data-copy="c-comment">Copy comment</button></div><pre class="copy-b" id="c-comment">Hey Product Hunt 👋 Swayam and Shreyash here.
@@ -211,6 +571,7 @@ What it does
 - Recalls the right notes before each prompt and tool call, so you don't have to ask
 - Keeps long command, test and diff output on disk and gives the AI a short summary
 - onecontext graph opens a local graph of your memory on 127.0.0.1
+- onecontext savings is a live Token Meter for what stayed out of context
 
 What we measured (our own runs, ~4 chars/token)
 - ~76% less context re-read across 3 fresh sessions on one repo (12,252 -> 2,872 tokens)
@@ -228,7 +589,7 @@ We'd love brutal feedback: what does your AI coding agent keep forgetting across
   </section>
 
   <section id="checklist">
-    <div class="kicker">04 &middot; Checklist</div>
+    <div class="kicker">06 &middot; Checklist</div>
     <h2>Launch day checklist</h2>
     <p class="sec-sub">Ticks are saved on this phone only. <button class="reset" id="resetChecks" type="button">Reset</button></p>
 
@@ -236,23 +597,24 @@ We'd love brutal feedback: what does your AI coding agent keep forgetting across
       <h3><span>Before scheduling</span><span class="progress" data-progress="pre"></span></h3>
       <ul class="checks" data-group="pre">
         <li><label><input type="checkbox" data-id="pre-repo" /><span class="when">Blocker</span><span class="what">Make <code>wecre8agency/onecontext</code> public with LICENSE and a README GIF, or drop public GitHub links and the Open Source topic.</span></label></li>
-        <li><label><input type="checkbox" data-id="pre-waitlist" /><span class="when">Blocker</span><span class="what">Replace the <code>mailto:</code> Pro and Team waitlist links on /pricing/ with a 1-field form.</span></label></li>
+        <li><label><input type="checkbox" data-id="pre-waitlist" /><span class="when">Done</span><span class="what">Pro and Team waitlist on /pricing/ is a form now. Submit one test signup and confirm it arrives.</span></label></li>
         <li><label><input type="checkbox" data-id="pre-tools" /><span class="when">Blocker</span><span class="what">Align tool wording everywhere: Claude Code, Codex, Cursor, OpenCode plus any MCP agent.</span></label></li>
         <li><label><input type="checkbox" data-id="pre-bench" /><span class="when">Blocker</span><span class="what">Publish the benchmark methodology note backing 76%, 98% and 0.4 ms.</span></label></li>
-        <li><label><input type="checkbox" data-id="pre-npm" /><span class="when">T-1</span><span class="what">Schedule the listing for 12:01 AM PT. Confirm <code>npm view @wecre8agency/onecontext version</code> is the latest. Stage HN, Reddit, X and LinkedIn drafts.</span></label></li>
+        <li><label><input type="checkbox" data-id="pre-npm014" /><span class="when">Blocker</span><span class="what">Publish 0.4.14 so the circular-node graph UI ships. Confirm with <code>npm view @wecre8agency/onecontext version</code>.</span></label></li>
+        <li><label><input type="checkbox" data-id="pre-npm" /><span class="when">T-1</span><span class="what">Schedule the listing for 12:01 AM PT. Stage HN, Reddit, X and LinkedIn drafts from section 02.</span></label></li>
       </ul>
     </div>
 
     <div class="group">
       <h3><span>Launch day (IST)</span><span class="progress" data-progress="day"></span></h3>
       <ul class="checks" data-group="day">
-        <li><label><input type="checkbox" data-id="d-1331" /><span class="when">1:31 PM</span><span class="what">Live. Post the maker's first comment, the X thread and the LinkedIn post.</span></label></li>
+        <li><label><input type="checkbox" data-id="d-1331" /><span class="when">1:31 PM</span><span class="what">Live. Post the maker's first comment, the X pinned post and thread, and the LinkedIn post.</span></label></li>
         <li><label><input type="checkbox" data-id="d-1345" /><span class="when">1:45 PM</span><span class="what">Post Show HN: "Show HN: OneContext, shared local memory for Claude Code, Codex and Cursor" linking the repo. Stay in the comments.</span></label></li>
         <li><label><input type="checkbox" data-id="d-1400" /><span class="when">2 to 5 PM</span><span class="what">Reply to every PH and HN comment within 10 minutes. Message early testers 1:1.</span></label></li>
         <li><label><input type="checkbox" data-id="d-1800" /><span class="when">6:00 PM</span><span class="what">Value-first demo posts with GIF on r/ClaudeAI and r/cursor, following each subreddit's rules.</span></label></li>
         <li><label><input type="checkbox" data-id="d-2100" /><span class="when">9:00 PM</span><span class="what">X update with real npm downloads, GitHub stars and top feedback.</span></label></li>
         <li><label><input type="checkbox" data-id="d-0130" /><span class="when">1:30 AM</span><span class="what">US morning sweep: reply across PH, HN, X and GitHub Issues.</span></label></li>
-        <li><label><input type="checkbox" data-id="d-24h" /><span class="when">+24 h</span><span class="what">Ship a 0.4.11 patch for any install edge case. Post an honest "What we learned".</span></label></li>
+        <li><label><input type="checkbox" data-id="d-24h" /><span class="when">+24 h</span><span class="what">Ship a patch for any install edge case. Post an honest "What we learned".</span></label></li>
         <li><label><input type="checkbox" data-id="d-48h" /><span class="when">+48 h</span><span class="what">Thank commenters, turn top feedback into GitHub issues, email the waitlist.</span></label></li>
       </ul>
     </div>
@@ -260,7 +622,7 @@ We'd love brutal feedback: what does your AI coding agent keep forgetting across
   </section>
 
   <section id="demo">
-    <div class="kicker">05 &middot; Demo video</div>
+    <div class="kicker">07 &middot; Demo video</div>
     <h2>60-second demo beat sheet</h2>
     <p class="sec-sub">Real screens only. Seven beats.</p>
     <div class="bar" aria-hidden="true"><span style="width:8.33%"></span><span style="width:11.67%"></span><span style="width:21.67%" class="on"></span><span style="width:16.67%"></span><span style="width:16.67%"></span><span style="width:16.67%"></span><span style="width:8.33%"></span></div>
@@ -311,9 +673,33 @@ We'd love brutal feedback: what does your AI coding agent keep forgetting across
       } else if (fallbackCopy(text)) { done(); } else { showToast('Copy failed, long-press to select'); }
     });
   });
+
+  // character counts: plain code points, or X weighting (links = 23, wide chars and emoji = 2)
+  function xLen(t) {
+    t = t.replace(/https?:\/\/\S+/g, 'x'.repeat(23));
+    t = t.replace(/\b(?:[a-z0-9-]+\.)+(?:com|dev|ai|io|app|co)\b(?:\/\S*)?/gi, 'x'.repeat(23));
+    var n = 0;
+    Array.from(t).forEach(function (ch) { var c = ch.codePointAt(0); n += (c > 0x10FF) ? 2 : 1; });
+    return n;
+  }
   document.querySelectorAll('[data-count]').forEach(function (el) {
-    var n = Array.from(document.getElementById(el.getAttribute('data-count')).textContent).length;
-    el.textContent = n + ' chars';
+    var text = document.getElementById(el.getAttribute('data-count')).textContent;
+    var isX = el.hasAttribute('data-x');
+    var n = isX ? xLen(text) : Array.from(text).length;
+    var max = el.getAttribute('data-max');
+    if (max) {
+      el.textContent = n.toLocaleString('en-US') + ' / ' + Number(max).toLocaleString('en-US') + (isX ? ' on X' : '');
+      el.classList.add(n <= Number(max) ? 'ok' : 'over');
+    } else {
+      el.textContent = n.toLocaleString('en-US') + ' chars';
+    }
+  });
+
+  var zt = document.getElementById('zoneToggle'), bw = document.getElementById('bannerWrap');
+  zt.addEventListener('click', function () {
+    var on = bw.classList.toggle('show-zone');
+    zt.setAttribute('aria-pressed', on ? 'true' : 'false');
+    zt.textContent = on ? 'Hide avatar zone' : 'Show avatar zone';
   });
 
   // checklist persistence (per device, best effort)
