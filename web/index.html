@@ -47,6 +47,11 @@
     -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision;
     overflow-x: hidden;
   }
+  #ambientField {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    z-index: 0; pointer-events: none; display: block; touch-action: pan-y;
+  }
+  main { position: relative; z-index: 1; }
   ::selection { background: rgba(126, 168, 149, 0.28); color: #fff; }
   a { color: inherit; text-decoration: none; }
   button { font: inherit; color: inherit; }
@@ -145,8 +150,12 @@
     .tool:nth-child(odd) { padding-left: 0; border-left: 0; }
   }
 
-  .stage { position: relative; margin: 0; height: 540px; border: 0; background: var(--bg); overflow: hidden; }
+  .stage { position: relative; margin: 0; height: 540px; border: 0; background: transparent; overflow: hidden; }
   .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; }
+  #demoGraphCanvas {
+    -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 76%, transparent 100%);
+    mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 76%, transparent 100%);
+  }
   #demoGraphFx { pointer-events: none; }
   .spec { position: absolute; left: 0; right: 0; text-align: center; z-index: 3; pointer-events: none; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .18em; color: var(--faint); text-transform: uppercase; white-space: nowrap; }
   .spec.t { top: 8px; }
@@ -356,18 +365,116 @@
   }
 
   /* ---------- footer ---------- */
-  .dot-footer { border-top: 1px solid var(--line); background: var(--bg); }
-  .dot-stage { position: relative; width: 100%; height: 256px; background-color: var(--bg); background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px); background-size: 18px 18px; border-bottom: 1px solid var(--line); overflow: hidden; }
-  .dot-stage canvas { display: block; width: 100%; height: 256px; touch-action: pan-y; }
-  .dot-hud { position: absolute; left: 24px; right: 24px; bottom: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 16px; pointer-events: none; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .08em; color: var(--faint); }
-  .dot-hud-saved { display: inline-flex; align-items: center; gap: 8px; color: var(--calm); background: rgba(10, 10, 11, 0.92); padding: 3px 9px; border: 1px solid var(--calm-line); }
+  .site-footer {
+    position: relative; z-index: 1;
+    border-top: 1px solid var(--line-strong);
+    background: linear-gradient(to bottom, rgba(10, 10, 11, 0.94), #060607 140px);
+  }
+  .foot-top { padding: 76px 0 60px; }
+  .foot-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.85fr) minmax(0, 0.85fr) minmax(0, 0.9fr) minmax(0, 1fr);
+    gap: 48px 36px;
+    align-items: start;
+  }
+  .foot-brand-col { max-width: 380px; }
+  .foot-brand-col .brand { font-size: 16px; gap: 11px; }
+  .foot-brand-col .brand .logo { width: 20px; height: 20px; }
+  .foot-desc { margin: 16px 0 0; font-size: 14.5px; line-height: 1.55; color: var(--muted); }
+  .foot-cmd {
+    margin-top: 24px; display: inline-flex; align-items: stretch; max-width: 100%; padding: 0;
+    border: 1px solid var(--line-strong); background: #0c0c0e; color: var(--ink-soft);
+    font-family: var(--font-mono); font-size: 12px; cursor: pointer;
+    transition: border-color .15s, color .15s, transform .12s var(--ease-out);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .foot-cmd:hover { border-color: rgba(255, 255, 255, 0.34); color: var(--ink); }
+  .foot-cmd:active { transform: scale(0.985); }
+  .foot-cmd .cmd { padding: 10px 14px; display: flex; align-items: center; gap: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .foot-cmd .p { color: var(--faint); }
+  .foot-cmd .cs {
+    display: flex; align-items: center; justify-content: center; min-width: 64px; padding: 0 12px;
+    border-left: 1px solid var(--line-strong); font-size: 10px; letter-spacing: .14em;
+    text-transform: uppercase; color: var(--muted); transition: color .15s, background .15s;
+  }
+  .foot-cmd:hover .cs { color: var(--ink); }
+  .foot-cmd.done { border-color: var(--calm-line); }
+  .foot-cmd.done .cs { color: var(--calm); background: var(--calm-soft); }
+  .foot-live {
+    margin-top: 18px; display: inline-flex; align-items: center; gap: 9px;
+    font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .12em;
+    text-transform: uppercase; color: var(--faint);
+  }
+  .foot-live i { display: inline-block; width: 6px; height: 6px; background: var(--calm); flex-shrink: 0; }
+
+  .foot-col h3 {
+    margin: 0 0 18px; font-family: var(--font-mono); font-size: 10.5px; font-weight: 400;
+    letter-spacing: .16em; text-transform: uppercase; color: var(--faint);
+  }
+  .foot-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 11px; }
+  .foot-list a {
+    display: inline-flex; align-items: center; gap: 7px; font-size: 14px; color: var(--ink-soft);
+    transition: color .15s;
+  }
+  .foot-list a:hover { color: var(--ink); }
+  .foot-list .ext { font-family: var(--font-mono); font-size: 11px; color: var(--faint); transition: color .15s, transform .15s var(--ease-out); }
+  .foot-list a:hover .ext { color: var(--calm); transform: translate(1px, -1px); }
+  .foot-list .static { font-size: 14px; color: var(--muted); }
+  .foot-list .mail { font-family: var(--font-mono); font-size: 12px; color: var(--ink-soft); word-break: break-all; }
+  .foot-list .mail:hover { color: var(--calm); }
+
+  .dot-stage {
+    position: relative; width: 100%; height: 300px;
+    background-color: #060607;
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.024) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.024) 1px, transparent 1px);
+    background-size: 48px 48px;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    overflow: hidden;
+  }
+  .dot-stage::before, .dot-stage::after {
+    content: ""; position: absolute; left: 0; right: 0; height: 48px; pointer-events: none; z-index: 2;
+  }
+  .dot-stage::before { top: 0; background: linear-gradient(to bottom, rgba(6, 6, 7, 0.72), transparent); }
+  .dot-stage::after { bottom: 0; background: linear-gradient(to top, rgba(6, 6, 7, 0.78), transparent); }
+  .dot-stage canvas { position: relative; z-index: 1; display: block; width: 100%; height: 300px; touch-action: pan-y; }
+  .dot-hud {
+    position: absolute; left: 0; right: 0; bottom: 14px; z-index: 3; pointer-events: none;
+    font-family: var(--font-mono); font-size: 10px; letter-spacing: .16em; text-transform: uppercase;
+    color: var(--faint);
+  }
+  .dot-hud-inner { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .dot-hud-l { display: inline-flex; align-items: center; gap: 9px; }
   .dot-pulse { width: 5px; height: 5px; background: var(--calm); }
-  .dot-coords-pill { background: rgba(10, 10, 11, 0.92); padding: 3px 9px; border: 1px solid var(--line-strong); color: var(--muted); font-variant-numeric: tabular-nums; }
-  .foot-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; padding-top: 24px; padding-bottom: 40px; font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); }
-  .foot-links { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 20px; }
-  .foot-links a { transition: color .15s; }
-  .foot-links a:hover { color: var(--ink); }
-  @media (max-width: 700px) { .dot-stage, .dot-stage canvas { height: 200px; } .dot-hud { left: 12px; right: 12px; } }
+  .dot-coords { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  .foot-bottom {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px 24px;
+    padding-top: 20px; padding-bottom: 28px;
+    font-family: var(--font-mono); font-size: 11px; letter-spacing: .06em; color: var(--faint);
+  }
+  .foot-bottom-r { display: flex; align-items: center; flex-wrap: wrap; gap: 14px 22px; }
+  .foot-top-link {
+    display: inline-flex; align-items: center; gap: 6px; color: var(--muted);
+    transition: color .15s;
+  }
+  .foot-top-link:hover { color: var(--ink); }
+
+  @media (max-width: 960px) {
+    .foot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px 28px; }
+    .foot-brand-col { grid-column: 1 / -1; max-width: 520px; }
+  }
+  @media (max-width: 700px) {
+    .foot-top { padding: 56px 0 44px; }
+    .dot-stage, .dot-stage canvas { height: 196px; }
+    .dot-hud-l span:last-child { display: none; }
+  }
+  @media (max-width: 480px) {
+    .foot-grid { grid-template-columns: 1fr; gap: 32px; }
+    .foot-cmd { width: 100%; justify-content: space-between; }
+  }
 
   .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 16px); opacity: 0; pointer-events: none; background: var(--surface); border: 1px solid var(--calm-line); color: var(--calm); font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; padding: 10px 16px; transition: opacity .2s var(--ease-out), transform .2s var(--ease-out); z-index: 40; white-space: nowrap; }
   .toast.err { border-color: var(--line-strong); color: var(--ink-soft); }
@@ -381,6 +488,7 @@
 </style>
 </head>
 <body>
+<canvas id="ambientField" aria-hidden="true"></canvas>
 
 <header class="nav">
   <div class="wrap nav-inner">
@@ -622,22 +730,66 @@
   </section>
 </main>
 
-<footer class="dot-footer">
-  <div class="dot-stage" id="dotStage">
-    <canvas id="dotCanvas" aria-label="OneContext dot-matrix wordmark"></canvas>
-    <div class="dot-hud">
-      <span class="dot-hud-saved"><span class="dot-pulse" aria-hidden="true"></span><span>LOCAL MEMORY &middot; 127.0.0.1</span></span>
-      <span class="dot-coords-pill" id="dotCoords">x: 412  y: 118</span>
+<footer class="site-footer">
+  <div class="wrap foot-top">
+    <div class="foot-grid">
+      <div class="foot-brand-col">
+        <a class="brand" href="#top" aria-label="OneContext, back to top"><span class="logo"><svg viewBox="0 0 100 100" fill="none" aria-hidden="true"><path d="M 82 10 L 64 10 C 47 10, 38 15, 36 24 C 34 29, 28 31, 19 31 Q 16 31 16 34 L 16 42.5 Q 16 45.5 19 45.5 L 36 45.5 L 36 74 L 19 74 Q 16 74 16 77 L 16 87 Q 16 90 19 90 L 82 90 Q 85 90 85 87 L 85 77 Q 85 74 82 74 L 65 74 C 57 74, 53 69, 53 60 L 53 40 C 53 31, 57 26, 65 26 L 82 26 Q 85 26 85 23 L 85 13 Q 85 10 82 10 Z" fill="currentColor"/></svg></span><span>OneContext</span></a>
+        <p class="foot-desc">Persistent local memory for every AI coding tool. Plain Markdown on your machine, secret-redacted, MIT licensed.</p>
+        <button class="foot-cmd" type="button" data-copy="graph" aria-label="Copy command: onecontext graph">
+          <span class="cmd"><span class="p" aria-hidden="true">$</span><span>onecontext graph</span></span>
+          <span class="cs">Copy</span>
+        </button>
+        <div class="foot-live"><i aria-hidden="true"></i><span>127.0.0.1 &middot; Local daemon &middot; Zero account</span></div>
+      </div>
+
+      <div class="foot-col">
+        <h3>Product</h3>
+        <ul class="foot-list">
+          <li><a href="#firewall">Token Firewall</a></li>
+          <li><a href="#memory">Shared Memory</a></li>
+          <li><a href="#graph">Knowledge Graph</a></li>
+          <li><a href="#trust">Local Trust</a></li>
+        </ul>
+      </div>
+
+      <div class="foot-col">
+        <h3>Resources</h3>
+        <ul class="foot-list">
+          <li><a href="docs/">Documentation</a></li>
+          <li><a href="pricing/">Pricing &amp; Waitlist</a></li>
+          <li><a href="https://www.npmjs.com/package/@wecre8agency/onecontext" target="_blank" rel="noopener">npm Package<span class="ext" aria-hidden="true">&nearr;</span></a></li>
+          <li><a href="https://github.com/wecre8agency/onecontext" target="_blank" rel="noopener">GitHub<span class="ext" aria-hidden="true">&nearr;</span></a></li>
+        </ul>
+      </div>
+
+      <div class="foot-col">
+        <h3>Integrations</h3>
+        <ul class="foot-list">
+          <li><span class="static">Claude Code</span></li>
+          <li><span class="static">Codex CLI</span></li>
+          <li><span class="static">Cursor &amp; OpenCode</span></li>
+          <li><a class="mail" href="mailto:hello@wecre8agency.com">hello@wecre8agency.com</a></li>
+        </ul>
+      </div>
     </div>
   </div>
-  <div class="wrap foot-bar">
-    <a class="brand" href="#top" aria-label="OneContext, back to top"><span class="logo"><svg viewBox="0 0 100 100" fill="none" aria-hidden="true"><path d="M 82 10 L 64 10 C 47 10, 38 15, 36 24 C 34 29, 28 31, 19 31 Q 16 31 16 34 L 16 42.5 Q 16 45.5 19 45.5 L 36 45.5 L 36 74 L 19 74 Q 16 74 16 77 L 16 87 Q 16 90 19 90 L 82 90 Q 85 90 85 87 L 85 77 Q 85 74 82 74 L 65 74 C 57 74, 53 69, 53 60 L 53 40 C 53 31, 57 26, 65 26 L 82 26 Q 85 26 85 23 L 85 13 Q 85 10 82 10 Z" fill="currentColor"/></svg></span><span>OneContext</span></a>
-    <div class="foot-links">
-      <a href="docs/">Docs</a>
-      <a href="pricing/">Pricing</a>
-      <a href="https://www.npmjs.com/package/@wecre8agency/onecontext" target="_blank" rel="noopener">npm</a>
-      <a href="https://github.com/wecre8agency/onecontext" target="_blank" rel="noopener">GitHub</a>
-      <a href="mailto:hello@wecre8agency.com">hello@wecre8agency.com</a>
+
+  <div class="dot-stage" id="dotStage">
+    <canvas id="dotCanvas" aria-label="Interactive OneContext particle wordmark"></canvas>
+    <div class="dot-hud">
+      <div class="wrap dot-hud-inner">
+        <span class="dot-hud-l"><span class="dot-pulse" aria-hidden="true"></span><span>LOCAL-FIRST &middot; PLAIN MARKDOWN</span><span>&middot; ZERO TELEMETRY</span></span>
+        <span class="dot-coords" id="dotCoords">X 000 &middot; Y 000</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap foot-bottom">
+    <span>&copy; 2026 OneContext &middot; wecre8agency</span>
+    <div class="foot-bottom-r">
+      <span>MIT License &middot; Node 22.5+</span>
+      <a class="foot-top-link" href="#top">Back to top &uarr;</a>
     </div>
   </div>
 </footer>
@@ -757,6 +909,303 @@
     reticleLabel.style.top = Math.round(top) + 'px';
     reticle.classList.add('on');
   }
+
+  /* ---- ambient full-page subtle dot field + hover node-to-node streams ---- */
+  (function initAmbientField() {
+    const cv = document.getElementById('ambientField');
+    if (!cv) return;
+    const ctx = cv.getContext('2d');
+    if (!ctx) return;
+    const heroStage = document.getElementById('heroStage');
+    const dotStage = document.getElementById('dotStage');
+    const graphSvg = document.getElementById('graphSvg');
+
+    let W = window.innerWidth || 1440;
+    let H = window.innerHeight || 900;
+    let rafId = 0, lastTs = 0, elapsed = 0;
+    let dots = [], streams = [];
+    let streamCd = 0;
+    const ptr = { active: false, x: -999, y: -999, vx: 0, vy: 0, lastMove: 0 };
+
+    let seed = 42197;
+    function rand() {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    }
+
+    function buildDots() {
+      seed = 42197;
+      dots = [];
+      const count = Math.max(32, Math.min(110, Math.round((W * H) / 14500)));
+      for (let i = 0; i < count; i++) {
+        const z = 0.25 + rand() * 0.75;
+        dots.push({
+          x: rand() * W,
+          y: rand() * H,
+          vx: (rand() - 0.5) * (3.2 + z * 4.0),
+          vy: (rand() - 0.5) * (2.6 + z * 3.2),
+          r: 0.75 + Math.pow(rand(), 1.35) * 1.15,
+          alpha: (0.09 + Math.pow(rand(), 1.5) * 0.26) * (0.65 + 0.35 * z),
+          phase: rand() * Math.PI * 2,
+          twinkleSpd: 0.55 + rand() * 1.1,
+          parallax: 0.10 + z * 0.16,
+          ox: 0, oy: 0,
+          glow: 0,
+          sx: 0, sy: 0
+        });
+      }
+    }
+
+    function resize() {
+      W = window.innerWidth || 1440;
+      H = window.innerHeight || 900;
+      const curDpr = Math.min(2, window.devicePixelRatio || 1);
+      cv.width = Math.round(W * curDpr);
+      cv.height = Math.round(H * curDpr);
+      ctx.setTransform(curDpr, 0, 0, curDpr, 0, 0);
+      buildDots();
+      draw(0);
+    }
+
+    function inExcludedStage(cx, cy) {
+      const check = (el) => {
+        if (!el) return false;
+        const r = el.getBoundingClientRect();
+        return cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom;
+      };
+      return check(heroStage) || check(dotStage) || check(graphSvg);
+    }
+
+    function dotPos(d, scrollY) {
+      let y = (d.y - scrollY * d.parallax) % H;
+      if (y < 0) y += H;
+      return { x: d.x + d.ox, y: y + d.oy };
+    }
+
+    function spawnStreamFrom(fromIdx, depth, dirX, dirY) {
+      if (fromIdx < 0 || fromIdx >= dots.length) return;
+      const a = dots[fromIdx];
+      let bestIdx = -1, bestScore = -1e9;
+      for (let i = 0; i < dots.length; i++) {
+        if (i === fromIdx) continue;
+        const b = dots[i];
+        const dx = b.sx - a.sx;
+        const dy = b.sy - a.sy;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 62 || dist > 250) continue;
+        const align = (dirX !== 0 || dirY !== 0) ? ((dx * dirX + dy * dirY) / dist) : 0;
+        const score = 1.0 - Math.abs(dist - 140) / 140 + align * 0.45 + (Math.random() - 0.5) * 0.65;
+        if (score > bestScore) { bestScore = score; bestIdx = i; }
+      }
+      if (bestIdx < 0) return;
+      if (streams.length >= 8) streams.shift();
+      const b = dots[bestIdx];
+      const dx = b.sx - a.sx, dy = b.sy - a.sy;
+      const bend = (Math.random() - 0.5) * 0.42;
+      a.glow = Math.max(a.glow, 0.72);
+      streams.push({
+        fromIdx, toIdx: bestIdx,
+        bend,
+        perpX: -dy, perpY: dx,
+        life: 0,
+        maxLife: 0.95 + Math.random() * 0.55,
+        depth,
+        chained: false
+      });
+    }
+
+    function triggerHoverStream(cx, cy, vx, vy) {
+      if (reduceMotion || streamCd > 0 || !dots.length || inExcludedStage(cx, cy)) return;
+      let nearest = -1, minD = 220;
+      for (let i = 0; i < dots.length; i++) {
+        const d = Math.hypot(dots[i].sx - cx, dots[i].sy - cy);
+        if (d < minD) { minD = d; nearest = i; }
+      }
+      if (nearest < 0) return;
+      const spd = Math.hypot(vx, vy) || 1;
+      streamCd = 0.14;
+      spawnStreamFrom(nearest, 0, vx / spd, vy / spd);
+    }
+
+    window.addEventListener('pointermove', (ev) => {
+      if (ev.pointerType === 'touch') return;
+      const nx = ev.clientX, ny = ev.clientY;
+      ptr.vx = ptr.active ? (nx - ptr.x) : 0;
+      ptr.vy = ptr.active ? (ny - ptr.y) : 0;
+      ptr.x = nx; ptr.y = ny;
+      ptr.active = true;
+      ptr.lastMove = elapsed;
+      if (Math.hypot(ptr.vx, ptr.vy) > 1.8) triggerHoverStream(nx, ny, ptr.vx, ptr.vy);
+    }, { passive: true });
+    window.addEventListener('pointerleave', () => { ptr.active = false; });
+    window.addEventListener('blur', () => { ptr.active = false; });
+
+    function draw(dt) {
+      elapsed += dt;
+      streamCd = Math.max(0, streamCd - dt);
+      const scrollY = window.scrollY || window.pageYOffset || 0;
+      const curDpr = Math.min(2, window.devicePixelRatio || 1);
+      ctx.setTransform(curDpr, 0, 0, curDpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+
+      const hoverLive = ptr.active && !reduceMotion && !inExcludedStage(ptr.x, ptr.y);
+      if (hoverLive && streamCd <= 0 && (elapsed - ptr.lastMove) < 2.2) {
+        triggerHoverStream(ptr.x, ptr.y, ptr.vx, ptr.vy);
+        streamCd = 0.34;
+      }
+
+      // 1. Update positions & draw faint ambient specks
+      const near = [];
+      for (let i = 0; i < dots.length; i++) {
+        const d = dots[i];
+        if (dt > 0 && !reduceMotion) {
+          d.x += d.vx * dt;
+          d.y += d.vy * dt;
+          if (d.x < -12) d.x += W + 24;
+          else if (d.x > W + 12) d.x -= W + 24;
+          if (d.y < -12) d.y += H + 24;
+          else if (d.y > H + 12) d.y -= H + 24;
+          d.glow = Math.max(0, d.glow - dt * 1.65);
+        }
+
+        const base = dotPos(d, scrollY);
+        let prox = 0;
+        if (hoverLive) {
+          const dx = base.x - ptr.x;
+          const dy = base.y - ptr.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 185 && dist > 0.01) {
+            prox = 1 - dist / 185;
+            const push = prox * prox * 9.5;
+            const tx = (dx / dist) * push + ptr.vx * prox * 0.14;
+            const ty = (dy / dist) * push + ptr.vy * prox * 0.14;
+            d.ox += (tx - d.ox) * 0.10;
+            d.oy += (ty - d.oy) * 0.10;
+            if (dist < 135) near.push(i);
+          } else {
+            d.ox *= 0.92;
+            d.oy *= 0.92;
+          }
+        } else if (dt > 0) {
+          d.ox *= 0.92;
+          d.oy *= 0.92;
+        }
+
+        const sx = base.x;
+        const sy = base.y;
+        d.sx = sx;
+        d.sy = sy;
+
+        const tw = 0.84 + 0.16 * Math.sin(elapsed * d.twinkleSpd + d.phase);
+        const alpha = Math.min(0.76, d.alpha * tw + prox * 0.24 + d.glow * 0.42);
+        const r = d.r + prox * 0.45 + d.glow * 0.65;
+
+        ctx.beginPath();
+        ctx.arc(sx, sy, r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(226, 228, 234, ${alpha.toFixed(3)})`;
+        ctx.fill();
+      }
+
+      // 2. Whisper-quiet local neighborhood hairlines right inside the cursor aura
+      if (near.length > 1) {
+        ctx.lineWidth = 0.55;
+        for (let i = 0; i < near.length; i++) {
+          const a = dots[near[i]];
+          for (let j = i + 1; j < near.length; j++) {
+            const b = dots[near[j]];
+            const dist = Math.hypot(b.sx - a.sx, b.sy - a.sy);
+            if (dist < 130) {
+              const fade = (1 - dist / 130) * 0.085;
+              ctx.beginPath();
+              ctx.moveTo(a.sx, a.sy);
+              ctx.lineTo(b.sx, b.sy);
+              ctx.strokeStyle = `rgba(220, 224, 232, ${fade.toFixed(3)})`;
+              ctx.stroke();
+            }
+          }
+        }
+      }
+
+      // 3. Delicate curved monochrome node-to-node streaming arcs with gliding pulses
+      for (let i = streams.length - 1; i >= 0; i--) {
+        const s = streams[i];
+        s.life += dt;
+        if (s.life >= s.maxLife) {
+          streams.splice(i, 1);
+          continue;
+        }
+        const a = dots[s.fromIdx];
+        const b = dots[s.toIdx];
+        if (!a || !b) { streams.splice(i, 1); continue; }
+        const jumpDist = Math.hypot(b.sx - a.sx, b.sy - a.sy);
+        if (jumpDist > 420) { streams.splice(i, 1); continue; }
+
+        const p = s.life / s.maxLife;
+        const env = Math.sin(p * Math.PI);
+        const cx = (a.sx + b.sx) * 0.5 + s.perpX * s.bend + Math.sin(elapsed * 1.2 + i) * 6 * p;
+        const cy = (a.sy + b.sy) * 0.5 + s.perpY * s.bend + Math.cos(elapsed * 1.1 + i) * 6 * p;
+
+        ctx.beginPath();
+        ctx.moveTo(a.sx, a.sy);
+        ctx.quadraticCurveTo(cx, cy, b.sx, b.sy);
+        ctx.strokeStyle = `rgba(224, 228, 236, ${(env * 0.16).toFixed(3)})`;
+        ctx.lineWidth = 0.65;
+        ctx.stroke();
+
+        const t = Math.min(1, p * 1.22);
+        const t0 = Math.max(0, t - 0.11);
+        if (t > 0.02 && t < 0.99) {
+          const qx = (u) => (1 - u) * (1 - u) * a.sx + 2 * (1 - u) * u * cx + u * u * b.sx;
+          const qy = (u) => (1 - u) * (1 - u) * a.sy + 2 * (1 - u) * u * cy + u * u * b.sy;
+          const x1 = qx(t), y1 = qy(t);
+          const x0 = qx(t0), y0 = qy(t0);
+
+          ctx.beginPath();
+          ctx.moveTo(x0, y0);
+          ctx.lineTo(x1, y1);
+          ctx.strokeStyle = `rgba(255, 255, 255, ${(env * 0.54).toFixed(3)})`;
+          ctx.lineWidth = 1.05;
+          ctx.stroke();
+
+          ctx.fillStyle = `rgba(255, 255, 255, ${(env * 0.80).toFixed(3)})`;
+          ctx.fillRect(x1 - 1.0, y1 - 1.0, 2.0, 2.0);
+        }
+
+        if (!s.chained && t >= 0.90) {
+          s.chained = true;
+          b.glow = Math.max(b.glow, 0.88);
+          if (s.depth < 1 && Math.random() < 0.48) {
+            const dx = b.sx - a.sx, dy = b.sy - a.sy;
+            const len = Math.hypot(dx, dy) || 1;
+            spawnStreamFrom(s.toIdx, s.depth + 1, dx / len, dy / len);
+          }
+        }
+      }
+    }
+
+    function loop(ts) {
+      rafId = 0;
+      if (document.hidden || reduceMotion) return;
+      const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+      lastTs = ts;
+      draw(dt);
+      rafId = requestAnimationFrame(loop);
+    }
+    function start() {
+      lastTs = 0;
+      if (reduceMotion) { draw(0); return; }
+      if (!document.hidden && !rafId) rafId = requestAnimationFrame(loop);
+    }
+    function stop() {
+      if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    }
+
+    let rt = 0;
+    window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(resize, 120); });
+    document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
+    resize();
+    start();
+  })();
 
   /* ---- 01 live memory sphere (WebGL1 with 2D fallback) ---- */
   (function initDemoGraph() {
@@ -2146,149 +2595,246 @@
     pick();
   })();
 
-  /* ---- footer: luminous dot-matrix ONECONTEXT ---- */
+  /* ---- footer: monumental interactive particle ONECONTEXT ---- */
   (function initDotFooter() {
     const stage = document.getElementById('dotStage');
     const canvas = document.getElementById('dotCanvas');
     if (!stage || !canvas) return;
     const fctx = canvas.getContext('2d');
     const coordsEl = document.getElementById('dotCoords');
-    let fW = 1080, fH = 256, fRaf = null, fVisible = true, fTick = 0;
-    let pointer = { x: -999, y: -999, active: false };
-    let wordDots = [], flyers = [];
+    let fW = 1280, fH = 300, fRaf = null, fVisible = true, fTick = 155, lastTs = 0;
+    let pointer = { x: -999, y: -999, vx: 0, vy: 0, active: false };
+    let wordDots = [], dust = [], arcs = [], arcCd = 0;
 
-    function retarget(fl) {
-      const target = wordDots[Math.floor(Math.random() * wordDots.length)];
-      if (target) { fl.tx = target.x; fl.ty = target.y; }
-    }
-    function spawnFlyer(startT) {
-      if (!wordDots.length) return;
-      const fromLeft = Math.random() < 0.7;
-      const sx = fromLeft ? (Math.random() * fW * 0.14) : (Math.random() * fW);
-      const sy = fromLeft ? (20 + Math.random() * (fH - 66)) : (8 + Math.random() * 24);
-      const fl = { sx, sy, cx: 0, cy: 0, tx: 0, ty: 0, t: startT, speed: 0.006 + Math.random() * 0.007 };
-      retarget(fl);
-      fl.cx = (sx + fl.tx) * 0.5 + (Math.random() - 0.5) * 90;
-      fl.cy = Math.min(sy, fl.ty) - (22 + Math.random() * 44);
-      flyers.push(fl);
-    }
     function buildDotMatrix() {
-      wordDots = []; flyers = [];
-      const gap = fW < 540 ? 5 : 6;
+      wordDots = []; dust = []; arcs = [];
+      const gap = fW < 540 ? 4 : (fW < 960 ? 4.5 : 5);
       const off = document.createElement('canvas');
       off.width = fW; off.height = fH;
       const octx = off.getContext('2d', { willReadFrequently: true });
       octx.fillStyle = '#ffffff';
       octx.textAlign = 'center';
       octx.textBaseline = 'middle';
-      const bigSize = Math.max(30, Math.min(118, Math.floor(fW * 0.118)));
-      octx.font = '600 ' + bigSize + 'px "Geist", -apple-system, BlinkMacSystemFont, sans-serif';
-      octx.fillText('ONECONTEXT', fW * 0.5, fH * 0.44);
+
+      let fontSize = Math.min(200, Math.max(44, Math.floor(fW * 0.145)));
+      octx.font = '600 ' + fontSize + 'px "Geist", -apple-system, BlinkMacSystemFont, sans-serif';
+      const measured = octx.measureText('ONECONTEXT').width;
+      const targetW = Math.min(fW * 0.90, 1280);
+      if (measured > 0) {
+        fontSize = Math.max(36, Math.min(196, Math.floor(fontSize * (targetW / measured))));
+      }
+      octx.font = '600 ' + fontSize + 'px "Geist", -apple-system, BlinkMacSystemFont, sans-serif';
+      octx.fillText('ONECONTEXT', fW * 0.5, fH * 0.46);
+
       const img = octx.getImageData(0, 0, fW, fH).data;
-      const sz = fW < 540 ? 2.6 : 3.4;
-      for (let y = gap; y < fH - 40; y += gap) {
-        for (let x = gap; x < fW - gap; x += gap) {
-          if (img[(y * fW + x) * 4 + 3] > 95) wordDots.push({ x, y, phase: (x * 0.014) + (y * 0.02), s: sz });
+      const sz = fW < 540 ? 2.1 : 2.5;
+      for (let y = Math.ceil(gap); y < fH - 36; y += gap) {
+        const yi = Math.round(y);
+        for (let x = Math.ceil(gap); x < fW - gap; x += gap) {
+          const xi = Math.round(x);
+          const a = img[(yi * fW + xi) * 4 + 3];
+          if (a > 105) {
+            wordDots.push({
+              hx: x, hy: y, x, y, vx: 0, vy: 0,
+              phase: x * 0.012 + y * 0.022,
+              s: sz,
+              lum: 0.56 + (a / 255) * 0.36
+            });
+          }
         }
       }
-      const n = Math.min(16, Math.max(8, Math.floor(wordDots.length / 55)));
-      for (let i = 0; i < n; i++) spawnFlyer(i / n);
+
+      const dustCount = Math.max(22, Math.min(60, Math.round(fW / 24)));
+      for (let i = 0; i < dustCount; i++) {
+        dust.push({
+          x: Math.random() * fW,
+          y: Math.random() * (fH - 28),
+          vx: (Math.random() - 0.5) * 6,
+          vy: (Math.random() - 0.5) * 4,
+          r: 0.7 + Math.random() * 0.9,
+          a: 0.08 + Math.random() * 0.22,
+          ph: Math.random() * Math.PI * 2
+        });
+      }
     }
+
+    function spawnFooterArc(px, py) {
+      if (!wordDots.length || arcCd > 0) return;
+      const nearby = [];
+      for (let i = 0; i < wordDots.length; i += 2) {
+        const d = wordDots[i];
+        const dist = Math.hypot(d.hx - px, d.hy - py);
+        if (dist < 140) nearby.push(d);
+      }
+      if (nearby.length < 2) return;
+      const a = nearby[Math.floor(Math.random() * nearby.length)];
+      let b = nearby[Math.floor(Math.random() * nearby.length)];
+      for (let tries = 0; tries < 6 && Math.hypot(b.hx - a.hx, b.hy - a.hy) < 42; tries++) {
+        b = nearby[Math.floor(Math.random() * nearby.length)];
+      }
+      if (b === a) return;
+      if (arcs.length >= 6) arcs.shift();
+      arcCd = 0.14;
+      arcs.push({
+        ax: a.x, ay: a.y, bx: b.x, by: b.y,
+        cx: (a.x + b.x) * 0.5 + (Math.random() - 0.5) * 48,
+        cy: (a.y + b.y) * 0.5 - (14 + Math.random() * 28),
+        life: 0, maxLife: 0.85 + Math.random() * 0.45,
+        sage: Math.random() < 0.35
+      });
+    }
+
     function resizeDotFooter() {
       const rect = stage.getBoundingClientRect();
       fW = Math.max(300, Math.round(rect.width));
-      fH = Math.round(rect.height || 256);
+      fH = Math.round(rect.height || 300);
       canvas.width = fW * dpr;
       canvas.height = fH * dpr;
       fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       buildDotMatrix();
-      drawDotFrame(false);
+      drawDotFrame(0, false);
     }
-    function drawDotFrame(advance) {
-      if (advance) fTick++;
+
+    function drawDotFrame(dt, advance) {
+      if (advance) fTick += dt * 60;
+      arcCd = Math.max(0, arcCd - dt);
       fctx.clearRect(0, 0, fW, fH);
-      const waveX = ((fTick * 4.5) % (fW + 240)) - 120;
+
+      // 1. Subtle drifting dust inside the monumental footer stage
+      for (let i = 0; i < dust.length; i++) {
+        const p = dust[i];
+        if (advance) {
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          if (p.x < 0) p.x += fW; else if (p.x > fW) p.x -= fW;
+          if (p.y < 0) p.y += fH - 28; else if (p.y > fH - 28) p.y -= fH - 28;
+        }
+        const a = p.a * (0.8 + 0.2 * Math.sin(fTick * 0.04 + p.ph));
+        fctx.beginPath();
+        fctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        fctx.fillStyle = 'rgba(226, 228, 234, ' + a.toFixed(3) + ')';
+        fctx.fill();
+      }
+
+      // 2. Hairline architectural crosshair tracking cursor softly
+      if (pointer.active) {
+        fctx.save();
+        fctx.strokeStyle = 'rgba(255, 255, 255, 0.055)';
+        fctx.lineWidth = 1;
+        fctx.beginPath();
+        fctx.moveTo(Math.round(pointer.x) + 0.5, 0);
+        fctx.lineTo(Math.round(pointer.x) + 0.5, fH);
+        fctx.moveTo(0, Math.round(pointer.y) + 0.5);
+        fctx.lineTo(fW, Math.round(pointer.y) + 0.5);
+        fctx.stroke();
+        fctx.restore();
+      }
+
+      // 3. Sculptural particle wordmark with sweeping scanwave + silky magnetic hover wake
+      const waveX = ((fTick * 3.4) % (fW + 380)) - 190;
+      const radius = 112;
       for (let i = 0; i < wordDots.length; i++) {
         const d = wordDots[i];
-        const distWave = Math.abs(d.x - waveX);
-        const waveBoost = distWave < 95 ? (1 - distWave / 95) * 0.38 : 0;
         let hoverBoost = 0;
-        if (pointer.active) {
-          const dp = Math.hypot(d.x - pointer.x, d.y - pointer.y);
-          if (dp < 76) hoverBoost = (1 - dp / 76) * 0.6;
+        if (pointer.active && advance) {
+          const dx = d.x - pointer.x;
+          const dy = d.y - pointer.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < radius && dist > 0.01) {
+            const u = 1 - dist / radius;
+            hoverBoost = u * u;
+            const force = hoverBoost * 16.0;
+            d.vx += ((dx / dist) * force + pointer.vx * 0.22 * u) * 0.12;
+            d.vy += ((dy / dist) * force + pointer.vy * 0.22 * u) * 0.12;
+          }
         }
-        const shimmer = 0.08 * Math.sin(fTick * 0.045 + d.phase);
-        const alpha = Math.min(1, 0.72 + shimmer + waveBoost);
-        const s = d.s + hoverBoost * 1.2 + waveBoost * 0.6;
-        fctx.fillStyle = (hoverBoost > 0.24 || waveBoost > 0.28)
-          ? 'rgba(126, 168, 149, ' + alpha.toFixed(3) + ')'
-          : 'rgba(236, 236, 239, ' + (alpha * 0.86).toFixed(3) + ')';
-        fctx.fillRect(d.x - s / 2, d.y - s / 2, s, s);
-      }
-      for (let i = 0; i < flyers.length; i++) {
-        const fl = flyers[i];
         if (advance) {
-          fl.t += fl.speed;
-          if (fl.t >= 1) { retarget(fl); fl.t = 0; }
+          d.vx += (d.hx - d.x) * 0.11;
+          d.vy += (d.hy - d.y) * 0.11;
+          d.vx *= 0.80;
+          d.vy *= 0.80;
+          d.x += d.vx;
+          d.y += d.vy;
         }
-        const u = 1 - fl.t;
-        const x = u * u * fl.sx + 2 * u * fl.t * fl.cx + fl.t * fl.t * fl.tx;
-        const y = u * u * fl.sy + 2 * u * fl.t * fl.cy + fl.t * fl.t * fl.ty;
-        if (i < 4) {
-          fctx.save();
-          fctx.strokeStyle = 'rgba(126, 168, 149, 0.15)';
-          fctx.setLineDash([3, 4]);
-          fctx.beginPath();
-          fctx.moveTo(fl.sx, fl.sy);
-          fctx.quadraticCurveTo(fl.cx, fl.cy, fl.tx, fl.ty);
-          fctx.stroke();
-          fctx.restore();
+
+        const distWave = Math.abs(d.hx - waveX + (d.hy - fH * 0.5) * 0.35);
+        const waveBoost = distWave < 120 ? (1 - distWave / 120) : 0;
+        const shimmer = 0.05 * Math.sin(fTick * 0.04 + d.phase);
+        const disp = Math.min(1, Math.hypot(d.x - d.hx, d.y - d.hy) / 14);
+        const energy = Math.max(hoverBoost, disp * 0.85);
+        const alpha = Math.min(0.98, d.lum * 0.62 + shimmer + waveBoost * 0.26 + energy * 0.36);
+        const s = d.s + waveBoost * 0.45 + energy * 0.95;
+
+        if (energy > 0.30 || waveBoost > 0.52) {
+          fctx.fillStyle = 'rgba(126, 168, 149, ' + alpha.toFixed(3) + ')';
+        } else {
+          fctx.fillStyle = 'rgba(236, 236, 239, ' + alpha.toFixed(3) + ')';
         }
-        fctx.fillStyle = fl.t > 0.55 ? '#7ea895' : '#ececef';
-        fctx.fillRect(x - 1.8, y - 1.8, 3.6, 3.6);
+        fctx.fillRect(d.x - s * 0.5, d.y - s * 0.5, s, s);
       }
-      const lockX = pointer.active ? Math.round(pointer.x) : Math.round(fW * 0.72 + Math.sin(fTick * 0.018) * (fW * 0.14));
-      const lockY = pointer.active ? Math.round(pointer.y) : Math.round(fH * 0.34 + Math.cos(fTick * 0.022) * 10);
-      const boxW = 90, boxH = 54;
-      const bx = Math.max(12, Math.min(fW - boxW - 12, lockX - boxW / 2));
-      const by = Math.max(24, Math.min(fH - boxH - 38, lockY - boxH / 2));
-      fctx.save();
-      fctx.strokeStyle = pointer.active ? 'rgba(126, 168, 149, 0.65)' : 'rgba(255, 255, 255, 0.24)';
-      fctx.lineWidth = 1;
-      fctx.strokeRect(bx + 0.5, by + 0.5, boxW, boxH);
-      fctx.fillStyle = '#7ea895';
-      fctx.fillRect(lockX - 2, lockY - 2, 4, 4);
-      const coordTxt = 'x: ' + String(lockX).padStart(3, '0') + '  y: ' + String(lockY).padStart(3, '0');
-      fctx.font = '500 9.5px "Geist Mono", ui-monospace, monospace';
-      const tw = fctx.measureText(coordTxt).width + 10;
-      fctx.fillStyle = 'rgba(10, 10, 11, 0.94)';
-      fctx.fillRect(bx, by - 17, tw, 14);
-      fctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
-      fctx.strokeRect(bx + 0.5, by - 16.5, tw, 14);
-      fctx.fillStyle = pointer.active ? '#7ea895' : '#ececef';
-      fctx.textAlign = 'left';
-      fctx.textBaseline = 'alphabetic';
-      fctx.fillText(coordTxt, bx + 5, by - 6);
-      fctx.restore();
-      if (!advance || fTick % 24 === 0) coordsEl.textContent = coordTxt;
+
+      // 4. Delicate synaptic data pulses jumping between illuminated wordmark particles
+      for (let i = arcs.length - 1; i >= 0; i--) {
+        const a = arcs[i];
+        a.life += dt;
+        if (a.life >= a.maxLife) { arcs.splice(i, 1); continue; }
+        const p = a.life / a.maxLife;
+        const env = Math.sin(p * Math.PI);
+        fctx.beginPath();
+        fctx.moveTo(a.ax, a.ay);
+        fctx.quadraticCurveTo(a.cx, a.cy, a.bx, a.by);
+        fctx.strokeStyle = a.sage
+          ? 'rgba(126, 168, 149, ' + (env * 0.24).toFixed(3) + ')'
+          : 'rgba(230, 232, 238, ' + (env * 0.16).toFixed(3) + ')';
+        fctx.lineWidth = 0.7;
+        fctx.stroke();
+
+        const t = Math.min(1, p * 1.2);
+        const u = 1 - t;
+        const px = u * u * a.ax + 2 * u * t * a.cx + t * t * a.bx;
+        const py = u * u * a.ay + 2 * u * t * a.cy + t * t * a.by;
+        fctx.fillStyle = a.sage
+          ? 'rgba(126, 168, 149, ' + (env * 0.85).toFixed(3) + ')'
+          : 'rgba(255, 255, 255, ' + (env * 0.82).toFixed(3) + ')';
+        fctx.fillRect(px - 1.1, py - 1.1, 2.2, 2.2);
+      }
+
+      const cxRead = pointer.active ? Math.round(pointer.x) : Math.round(Math.max(0, Math.min(fW, waveX)));
+      const cyRead = pointer.active ? Math.round(pointer.y) : Math.round(fH * 0.46);
+      if (!advance || Math.floor(fTick) % 12 === 0 || pointer.active) {
+        coordsEl.textContent = 'X ' + String(cxRead).padStart(4, '0') + ' \u00B7 Y ' + String(cyRead).padStart(3, '0');
+      }
+      pointer.vx *= 0.85;
+      pointer.vy *= 0.85;
     }
-    function loopDot() {
+
+    function loopDot(ts) {
       fRaf = null;
       if (!fVisible || document.hidden) return;
-      drawDotFrame(!reduceMotion);
+      const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+      lastTs = ts;
+      drawDotFrame(dt, !reduceMotion);
       if (!reduceMotion) fRaf = requestAnimationFrame(loopDot);
     }
     function startDot() {
-      if (reduceMotion) { drawDotFrame(false); return; }
+      lastTs = 0;
+      if (reduceMotion) { drawDotFrame(0, false); return; }
       if (fVisible && !document.hidden && fRaf === null) fRaf = requestAnimationFrame(loopDot);
     }
     function stopDot() { if (fRaf !== null) { cancelAnimationFrame(fRaf); fRaf = null; } }
     stage.addEventListener('pointermove', (e) => {
       const r = stage.getBoundingClientRect();
-      pointer = { x: e.clientX - r.left, y: e.clientY - r.top, active: true };
-      if (reduceMotion) drawDotFrame(false);
+      const nx = e.clientX - r.left, ny = e.clientY - r.top;
+      pointer.vx = pointer.active ? (nx - pointer.x) : 0;
+      pointer.vy = pointer.active ? (ny - pointer.y) : 0;
+      pointer.x = nx; pointer.y = ny; pointer.active = true;
+      if (!reduceMotion) spawnFooterArc(nx, ny);
+      if (reduceMotion) drawDotFrame(0, false);
     });
-    stage.addEventListener('pointerleave', () => { pointer.active = false; if (reduceMotion) drawDotFrame(false); });
+    stage.addEventListener('pointerleave', () => {
+      pointer.active = false; pointer.vx = 0; pointer.vy = 0;
+      if (reduceMotion) drawDotFrame(0, false);
+    });
     let rt = 0;
     window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(resizeDotFooter, 120); });
     document.addEventListener('visibilitychange', () => (document.hidden ? stopDot() : startDot()));

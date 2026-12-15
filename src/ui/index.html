@@ -7,35 +7,38 @@
 <meta name="color-scheme" content="dark light">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAxMDAgMTAwJz48cmVjdCB3aWR0aD0nMTAwJyBoZWlnaHQ9JzEwMCcgcng9JzIyJyBmaWxsPScjMDUwNTA2Jy8+PHBhdGggZD0nTSA4MiAxMCBMIDY0IDEwIEMgNDcgMTAsIDM4IDE1LCAzNiAyNCBDIDM0IDI5LCAyOCAzMSwgMTkgMzEgUSAxNiAzMSAxNiAzNCBMIDE2IDQyLjUgUSAxNiA0NS41IDE5IDQ1LjUgTCAzNiA0NS41IEwgMzYgNzQgTCAxOSA3NCBRIDE2IDc0IDE2IDc3IEwgMTYgODcgUSAxNiA5MCAxOSA5MCBMIDgyIDkwIFEgODUgOTAgODUgODcgTCA4NSA3NyBRIDg1IDc0IDgyIDc0IEwgNjUgNzQgQyA1NyA3NCwgNTMgNjksIDUzIDYwIEwgNTMgNDAgQyA1MyAzMSwgNTcgMjYsIDY1IDI2IEwgODIgMjYgUSA4NSAyNiA4NSAyMyBMIDg1IDEzIFEgODUgMTAgODIgMTAgWicgZmlsbD0nI2Y0ZjRmOCcvPjwvc3ZnPg==">
 <style>
-/* Dark = Obsidian's default dark theme: neutral charcoal greys, #dadada text, purple accent, grey note nodes. */
+/* Obsidian Ledger. Dark: matte volcanic glass, hairline chrome, bone / ash / graphite, one muted sage signal.
+   Light: architectural paper and ink with a deeper sage. Every corner is square. */
 :root{
-  --bg:#1e1e1e; --panel:#262626; --elev:#262626; --hover:rgba(255,255,255,.075); --line:#363636; --line2:#444444;
-  --text:#dadada; --text2:#bababa; --muted:#999999; --faint:#666666;
-  --accent:#8a6cef; --accent-soft:rgba(138,108,239,.18); --accent-ink:#ffffff; --link:#a68af9;
-  /* Obsidian graph conventions: notes grey, tags green, unresolved faint; hubs and playbooks take Obsidian's yellow and purple. */
-  --index:#e0de71; --playbook:#a882ff; --knowledge:#b3b3b3; --raw:#7a7a7a; --ghost:#808080;
-  --out:#53dfdd; --in:#6fa8ff; --dom:#a882ff; --tag:#44cf6e; --callout:#5a9bff;
-  --warn:#e9973f; --bad:#fb464c; --ok:#44cf6e;
-  --edge:#3f3f3f; --edge-arrow:#555555; --grid:#ffffff; --grid-a:.055; --cpill:rgba(30,30,30,.88);
-  --topbar:#262626; --float:rgba(38,38,38,.92);
-  --code-bg:#242424; --shadow:0 1px 2px rgba(0,0,0,.12),0 3.4px 6.7px rgba(0,0,0,.18),0 15px 30px rgba(0,0,0,.3);
-  --ui:system-ui,-apple-system,"SF Pro Text","Segoe UI",Roboto,sans-serif;
+  --bg:#0a0a0b; --panel:#0d0d10; --elev:#101012; --hover:rgba(255,255,255,.05); --line:rgba(255,255,255,.09); --line2:rgba(255,255,255,.18);
+  --text:#ececef; --text2:#b9bbc2; --muted:#82858e; --faint:#5e616a; --ash:#9a9da6;
+  --calm:#7ea895; --calm-soft:rgba(126,168,149,.08); --calm-line:rgba(126,168,149,.34);
+  --accent:var(--calm); --accent-soft:rgba(126,168,149,.12); --accent-ink:#060607; --link:#9dbcae;
+  /* node kinds: a monochrome scale, sage reserved for the living (focused) thing */
+  --index:#ececef; --playbook:#b6b8bf; --knowledge:#9a9da6; --raw:#82858e; --ghost:#5e616a;
+  --out:#b6b8bf; --in:#9a9da6; --dom:#82858e; --tag:#71747e; --callout:#9a9da6;
+  --warn:#b89a6a; --bad:#c0847b; --ok:var(--calm);
+  --edge:rgba(200,202,208,.28); --edge-arrow:rgba(200,202,208,.52); --grid:#ffffff; --grid-a:.05; --cpill:rgba(6,6,7,.9);
+  --topbar:#0a0a0b; --float:rgba(13,13,16,.94);
+  --code-bg:#0d0d10; --shadow:0 18px 40px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.02) inset;
+  --ui:"Inter","SF Pro Text",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
   --ease-out:cubic-bezier(.23,1,.32,1); --ease-drawer:cubic-bezier(.32,.72,0,1);
   --insp-w:min(388px,calc(100% - 56px));
-  --stage:#1e1e1e;
+  --stage:#060607;
 }
 :root[data-theme="light"]{
-  --bg:#fbfbfc; --panel:#ffffff; --elev:#ffffff; --hover:#f1f1f4; --line:#e2e2e8; --line2:#d3d3dc;
-  --text:#111116; --text2:#34343f; --muted:#6a6a7c; --faint:#a2a2b2;
-  --accent:#047857; --accent-soft:rgba(4,120,87,.1); --accent-ink:#ffffff; --link:#047857;
-  --index:oklch(0.66 0.12 80); --playbook:oklch(0.56 0.15 290); --knowledge:oklch(0.58 0.12 170); --raw:oklch(0.64 0.03 250); --ghost:oklch(0.62 0.14 35);
-  --out:oklch(0.55 0.12 170); --in:oklch(0.52 0.14 245); --dom:oklch(0.52 0.16 290); --tag:oklch(0.58 0.15 35); --callout:var(--knowledge);
-  --warn:#c2410c; --bad:#be123c; --ok:#047857;
-  --edge:#c9c9d4; --edge-arrow:#9a9aab; --grid:#111116; --grid-a:.075; --cpill:rgba(255,255,255,.9);
-  --topbar:rgba(255,255,255,.9); --float:rgba(255,255,255,.9);
-  --code-bg:#f4f4f6; --shadow:0 14px 36px rgba(17,17,22,.12),0 2px 6px rgba(17,17,22,.06);
-  --stage:radial-gradient(ellipse 80% 60% at 50% 45%,oklch(0.995 0.003 85) 0%,oklch(0.978 0.004 85) 70%,oklch(0.955 0.005 80) 100%);
+  --bg:#f5f5f3; --panel:#fbfbfa; --elev:#ffffff; --hover:rgba(17,17,19,.05); --line:rgba(17,17,19,.11); --line2:rgba(17,17,19,.22);
+  --text:#111113; --text2:#36373d; --muted:#5f616a; --faint:#8f9199; --ash:#6b6d75;
+  --calm:#4a7562; --calm-soft:rgba(74,117,98,.07); --calm-line:rgba(74,117,98,.38);
+  --accent:var(--calm); --accent-soft:rgba(74,117,98,.1); --accent-ink:#f5f5f3; --link:#3d6553;
+  --index:#111113; --playbook:#44464d; --knowledge:#5d5f67; --raw:#6b6d75; --ghost:#9a9ca3;
+  --out:#44464d; --in:#5d5f67; --dom:#6b6d75; --tag:#7a7c84; --callout:#5d5f67;
+  --warn:#8a6a34; --bad:#9a4a40; --ok:var(--calm);
+  --edge:rgba(17,17,19,.24); --edge-arrow:rgba(17,17,19,.5); --grid:#111113; --grid-a:.06; --cpill:rgba(245,245,243,.92);
+  --topbar:#f5f5f3; --float:rgba(251,251,250,.95);
+  --code-bg:#efefec; --shadow:0 18px 40px rgba(17,17,19,.1),0 1px 3px rgba(17,17,19,.06);
+  --stage:#f5f5f3;
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
@@ -541,12 +544,208 @@ textarea#editor:focus{border-color:var(--accent)}
 :root:not([data-theme="light"]) .nbtn.primary,:root:not([data-theme="light"]) .nbtn.primary:hover{background:var(--accent);color:#fff;opacity:1}
 :root:not([data-theme="light"]) .nbtn.primary:hover{filter:brightness(1.1)}
 :root:not([data-theme="light"]) .nbtn.primary svg{color:#fff}
-:root:not([data-theme="light"]) .seg button[aria-pressed="true"]{background:#363636}
+:root:not([data-theme="light"]) .seg button[aria-pressed="true"]{background:var(--elev)}
 :root:not([data-theme="light"]) .md a.wikilink{background:transparent;padding:0;border-radius:0;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--link) 45%,transparent);text-underline-offset:2px}
 :root:not([data-theme="light"]) .md a.wikilink:hover{background:transparent;text-decoration-color:currentColor}
 :root:not([data-theme="light"]) .md a.wikilink.unresolved{color:var(--link);opacity:.65;border-bottom:0}
 :root:not([data-theme="light"]) .md blockquote{border-left:2px solid var(--accent)}
 :root:not([data-theme="light"]) .md h2{border-bottom:0;padding-bottom:0}
+
+/* ======================================================================
+   Obsidian Ledger layer: square architecture, hairline edges, one sage signal.
+   Sits last so it wins over the inherited chrome above without touching structure or IDs.
+   ====================================================================== */
+*,*::before,*::after{border-radius:0!important}
+input[type=color]::-webkit-color-swatch{border-radius:0!important}
+input[type=color]::-moz-color-swatch{border-radius:0!important}
+.rng::-webkit-slider-thumb,.rng::-webkit-slider-runnable-track{border-radius:0!important}
+.rng::-moz-range-thumb{border-radius:0!important}
+.rng::-moz-range-track{border-radius:0!important}
+.rng::-moz-range-progress{border-radius:0!important}
+body{font-weight:400;letter-spacing:.002em}
+::selection{background:var(--calm-line)}
+:focus-visible{outline:1px solid var(--calm);outline-offset:2px}
+/* nav ribbon */
+#top.rb{height:44px;background:var(--topbar);border-bottom:1px solid var(--line);backdrop-filter:none;-webkit-backdrop-filter:none}
+.rb-ib{color:var(--muted)}
+.rb-ib:hover{background:var(--hover);color:var(--text)}
+.rb-ib[aria-pressed="true"]{color:var(--text);background:transparent;box-shadow:inset 0 -1px 0 var(--text)}
+.rb-ib[data-tip]:hover::after{background:var(--elev);border:1px solid var(--line2);box-shadow:none;font:500 10.5px/1.5 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--text2);padding:3px 8px}
+.rb-dot{width:5px;height:5px;background:var(--calm);box-shadow:none}
+.nav-sep{background:var(--line)}
+.rb .vaultwrap .sel{font:500 12.5px var(--mono);letter-spacing:.02em;color:var(--text)}
+.rb .searchbtn{background:var(--panel);border:1px solid var(--line);color:var(--faint);font-size:12.5px}
+.rb .searchbtn:hover{background:var(--panel);border-color:var(--line2);color:var(--muted)}
+kbd{border-color:var(--line);background:transparent;color:var(--faint);font-size:10.5px}
+.rb-cta{border:1px solid var(--calm);color:var(--calm);background:var(--calm-soft);font:500 12.5px var(--ui);letter-spacing:.01em;height:28px;transition:background-color .14s ease,transform .12s var(--ease-out)}
+.rb-cta:hover{filter:none;background:color-mix(in srgb,var(--calm) 16%,transparent)}
+.rb-meter{height:28px;border:1px solid var(--line);color:var(--muted);font:12px var(--mono);letter-spacing:.01em;font-variant-numeric:tabular-nums;gap:7px;padding:0 10px}
+.rb-meter::before{content:"";width:6px;height:6px;background:var(--calm);flex:none}
+.rb-meter svg{display:none}
+.rb-meter b{color:var(--calm);font-weight:500}
+.rb-meter:hover,.rb-meter[aria-expanded="true"]{background:var(--hover);border-color:var(--line2);color:var(--text2)}
+.rb-meter.neg::before{background:var(--ash)}
+.rb-meter.neg b{color:var(--text2)}
+/* popovers, modals, drawers: matte panels with a single hairline */
+.pop{background:var(--panel);border:1px solid var(--line2);box-shadow:var(--shadow)}
+.pop h4{font:500 10.5px/1.4 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.pop dt{color:var(--text2)}
+.pop dd{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.modal{background:var(--panel);border:1px solid var(--line2);box-shadow:var(--shadow)}
+#scrim{background:rgba(0,0,0,.55)}
+:root[data-theme="light"] #scrim{background:rgba(17,17,19,.18)}
+.qrow[aria-selected="true"]{background:var(--calm-soft);box-shadow:inset 2px 0 0 var(--calm)}
+.qrow i{width:7px;height:7px}
+.qrow .t{font-size:13.5px}
+.qfoot{font:10.5px var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.drawer{background:var(--panel);border-left:1px solid var(--line2)}
+.drawer .tabs button[aria-selected="true"]{border-bottom-color:var(--calm)}
+.drawer .state.on{color:var(--calm);border-color:var(--calm-line)}
+.drawer .badge{background:var(--calm-soft);color:var(--calm);border:1px solid var(--calm-line)}
+.drawer details,.drawer .rule{background:var(--bg)}
+.btn{background:transparent;border:1px solid var(--line2);color:var(--text)}
+.btn:hover{background:var(--hover)}
+.btn.primary{background:var(--calm-soft);border-color:var(--calm);color:var(--calm);font-weight:500}
+.btn.primary:hover{filter:none;background:color-mix(in srgb,var(--calm) 16%,transparent)}
+.btn[aria-pressed="true"]{background:var(--calm-soft);border-color:var(--calm-line);color:var(--calm)}
+#toast{background:var(--elev);border:1px solid var(--line2);font:12px var(--mono);letter-spacing:.02em}
+/* token meter popover */
+#meterPop{width:392px;padding:16px 18px 14px;background:var(--panel);border:1px solid rgba(255,255,255,.16)}
+:root[data-theme="light"] #meterPop{border-color:var(--line2)}
+.mt-h{margin-bottom:18px}
+.mt-seg{background:transparent;border:1px solid var(--line);padding:0;gap:0}
+.mt-seg button{font:500 10px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;padding:6px 8px;color:var(--faint);border-left:1px solid var(--line)}
+.mt-seg button:first-child{border-left:0}
+.mt-seg button:hover{color:var(--text2)}
+.mt-seg button[aria-pressed="true"]{background:var(--hover);color:var(--text);box-shadow:inset 0 -1px 0 var(--calm)}
+.mt-big{gap:10px;margin:0 0 4px}
+.mt-big b{font:300 44px/1 var(--ui);letter-spacing:-.035em;color:var(--calm)}
+.mt-big.neg b{color:var(--text2)}
+.mt-big span{font:11px var(--mono);letter-spacing:.04em;color:var(--muted)}
+.mt-sub{font-size:11.5px;color:var(--faint);margin:0 0 18px!important}
+.mt-bar{margin:0 0 12px}
+.mt-bar>div:first-child{font:11px var(--mono);letter-spacing:.02em;color:var(--muted);margin-bottom:6px}
+.mt-bar>div:first-child b{font-weight:500;color:var(--text)}
+.mt-track{height:4px;background:var(--hover);box-shadow:inset 0 0 0 1px var(--line)}
+.mt-fill{background:var(--ash)}
+.mt-fill.with{background:var(--calm)}
+#meterPop dl{margin:16px 0 0;padding:0;border-top:1px solid var(--line);gap:0}
+#meterPop dl dt,#meterPop dl dd{padding:7px 0;border-bottom:1px solid var(--line);font-size:12px}
+#meterPop dl dt{color:var(--text2)}
+#meterPop dl dd{font:12px var(--mono);font-variant-numeric:tabular-nums;color:var(--text2)}
+#meterPop dd.pos{color:var(--calm)}
+#meterPop dd.neg{color:var(--text2)}
+#meterPop dl dt:last-of-type,#meterPop dl dd:last-of-type{border-bottom:0}
+.mt-days{gap:2px;height:52px;margin:16px 0 6px;border-bottom:1px solid var(--line2)}
+.mt-days i b{background:var(--calm)}
+.mt-days i b.a{background:var(--ash);opacity:.7}
+.mt-axis{font:10px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+.mt-k{display:inline-block;width:6px;height:6px;margin:0 5px 1px 0;vertical-align:middle;background:var(--calm)}
+.mt-k.a{background:var(--ash);opacity:.7}
+.mt-top{margin:10px 0 0}
+.mt-top li{gap:10px;padding:6px 0;border-top:1px solid var(--line);font:11.5px var(--mono);color:var(--muted)}
+.mt-top li span{color:var(--text2)}
+.mt-top li em{color:var(--faint)}
+.mt-top li b{color:var(--calm);font-weight:500}
+.mt-note{color:var(--faint)!important;line-height:1.5}
+/* graph stage chrome */
+#graphPane{background:var(--stage)}
+.float{background:var(--float);border:1px solid var(--line);backdrop-filter:none;-webkit-backdrop-filter:none}
+#gCount{font:11px var(--mono);letter-spacing:.04em;color:var(--faint);padding:5px 11px}
+#gCount b{color:var(--text2);font-weight:500}
+#crumbs{font:11.5px var(--mono);letter-spacing:.01em}
+#crumbs button.cur{color:var(--calm);background:var(--calm-soft)}
+#gsBtn[aria-expanded="true"]{color:var(--calm);background:var(--calm-soft);border-color:var(--calm-line)}
+.dock{background:var(--float);border:1px solid var(--line);backdrop-filter:none;-webkit-backdrop-filter:none;padding:2px}
+.dock button{color:var(--muted)}
+.dock button:hover{color:var(--text)}
+.dock button[aria-pressed="true"]{background:var(--calm-soft);color:var(--calm)}
+#legend{font:10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);gap:4px}
+#legend .lg-row{gap:4px 16px}
+#legend .lg-dot{width:8px;height:8px;background:var(--c)}
+#legend .lg-dot.ring{background:transparent;box-shadow:none;border:1px dashed var(--c)}
+#legend .lg-dot.hollow{background:transparent;box-shadow:inset 0 0 0 1px var(--c)}
+#legend .lg-dot.frame{box-shadow:inset 0 0 0 1px var(--c),inset 0 0 0 2px var(--stage)}
+#legend .lg-dot.dia{width:6px;height:6px;margin:0 1px;transform:rotate(45deg)}
+#legend .lg-dot.live{background:var(--calm);outline:1px solid var(--calm-line);outline-offset:2px;margin:0 2px}
+#legend .lg-q{font:10px var(--mono);text-transform:none;letter-spacing:.02em}
+.gs{background:var(--panel);border:1px solid var(--line2)}
+.gs-h span{font:500 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--text2)}
+.gs-sh{font-weight:500}
+.gs-sh:hover{color:var(--calm)}
+.gs-search:focus-within,.gs-grp input[type=text]:focus{border-color:var(--calm)}
+.sw{background:var(--line2);width:28px;height:16px}
+.sw::after{top:2px;left:2px;width:12px;height:12px;background:var(--text);box-shadow:none}
+.sw:checked{background:var(--calm)}
+.sw:checked::after{background:var(--accent-ink)}
+.rng::-webkit-slider-runnable-track{height:2px;background:linear-gradient(to right,var(--calm) var(--p),var(--line2) var(--p))}
+.rng::-webkit-slider-thumb{width:10px;height:10px;margin-top:-4px;background:var(--text);box-shadow:none}
+.rng::-moz-range-track{height:2px;background:var(--line2)}
+.rng::-moz-range-progress{height:2px;background:var(--calm)}
+.rng::-moz-range-thumb{width:10px;height:10px;background:var(--text)}
+.gs-btn{background:transparent;border-color:var(--line2)}
+.gs-btn.on{background:var(--calm-soft);border-color:var(--calm-line);color:var(--calm)}
+.tl{box-shadow:none;border-color:var(--line2);background:var(--float)}
+.tl-b{background:var(--calm-soft);color:var(--calm);border:1px solid var(--calm)}
+.tl-l{font:11px var(--mono)}
+#tip{background:var(--panel);border:1px solid var(--line2);box-shadow:var(--shadow);padding:10px 12px}
+#tip .tt-title{font:500 12.5px/1.35 var(--mono);color:var(--text);letter-spacing:.01em}
+#tip .tt-meta{font:11px var(--mono);color:var(--faint)}
+#tip .tt-in,#tip .tt-out,#tip .tt-dom{color:var(--text2)}
+/* badges and tags become specimen labels */
+.tbadge{background:transparent;border:1px solid color-mix(in srgb,var(--c) 40%,transparent);font:500 10px/18px var(--mono);letter-spacing:.1em;text-transform:uppercase;padding:0 7px 0 5px}
+.sbadge,.chipv{border-color:var(--line);background:transparent}
+.tag{background:transparent;border-color:var(--line)}
+.st-verified{background:var(--calm-soft);color:var(--calm)}
+.st-draft,.st-unresolved{background:transparent}
+/* selected-node inspector: a spec sheet */
+#insp{background:rgba(8,8,10,.94);border-left:1px solid var(--line2);box-shadow:none;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+:root[data-theme="light"] #insp{background:rgba(251,251,250,.96)}
+#insp .ih{padding:16px 20px 14px}
+#insp .ih-row::before{content:"Selected";font:500 10px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--faint);margin-right:auto;order:-1}
+#insp .ih-row .spacer{display:none}
+#insp .ih-row .tbadge{border:0;padding:0;color:var(--muted)}
+#insp .ih-row .tbadge svg{display:none}
+#insp h2{margin:14px 0 8px;font:400 17px/1.3 var(--mono);letter-spacing:-.005em;color:var(--calm)}
+#insp .iproj{font:11.5px var(--mono);color:var(--muted)}
+#insp .iacts{margin-top:14px}
+#insp .ib{padding:0 20px 28px}
+.isec{padding:14px 0 6px;border-top:1px solid var(--line)}
+.isec h3{font:500 10px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+.isec h3 .dir{font:500 12px/1 var(--mono);color:var(--muted)}
+.isec h3 b{background:transparent;border:0;padding:0;margin-left:auto;font:500 11px var(--mono);color:var(--text2);letter-spacing:0}
+.imeta{grid-template-columns:auto 1fr;gap:0;font-size:12px}
+.imeta dt,.imeta dd{padding:7px 0;border-bottom:1px solid var(--line)}
+.imeta dt{font:11.5px var(--mono);color:var(--muted)}
+.imeta dd{justify-content:flex-end;text-align:right;font:12px var(--mono);font-variant-numeric:tabular-nums;color:var(--text)}
+.ipreview{background:transparent;border-color:var(--line)}
+.ipreview:not(.short)::after{background:linear-gradient(transparent,rgba(8,8,10,.94))}
+:root[data-theme="light"] .ipreview:not(.short)::after{background:linear-gradient(transparent,rgba(251,251,250,.96))}
+.linkbtn{color:var(--calm);font:11.5px var(--mono)}
+.rrow{padding:6px 8px;font-family:var(--mono)}
+.rrow .rt{font-size:12px}
+.rrow .rl{background:transparent;border:0;padding:0;font:400 10.5px var(--mono);color:var(--faint)}
+.rrow:hover .rt{color:var(--calm)}
+.ghostnote{border-color:var(--line2);background:transparent}
+/* document pane */
+#mdBar{background:color-mix(in srgb,var(--bg) 94%,transparent)}
+.seg{background:transparent;border:1px solid var(--line);padding:0}
+.seg button{font:500 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;height:24px}
+.seg button[aria-pressed="true"]{background:var(--hover);box-shadow:inset 0 -1px 0 var(--calm)}
+.doc h1.title{font-weight:400;letter-spacing:-.02em}
+.md h1,.md h2,.md h3{font-weight:500;letter-spacing:-.01em}
+.md blockquote{border-left:1px solid var(--calm)}
+:root:not([data-theme="light"]) .md blockquote{border-left:1px solid var(--calm)}
+.md a.wikilink{background:transparent;padding:0;text-decoration:underline;text-decoration-color:var(--calm-line);text-underline-offset:3px}
+.md pre,.md code{border-color:var(--line)}
+.callout{border-left-width:1px}
+textarea#editor:focus,#teach input:focus,#teach textarea:focus,#teach select:focus,.skfind input:focus{border-color:var(--calm)}
+#gutter:hover::after,#gutter.drag::after{background:var(--calm);width:1px;left:2px}
+@media (max-width:820px){
+  .rb-meter{padding:0 8px}
+  #meterPop{width:auto}
+  .mt-big b{font-size:38px}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -944,34 +1143,36 @@ const Graph = (() => {
     unresolved: { base: 14, grow: false, glow: 0 },
     tag: { base: 11, grow: true, glow: .14 },
   };
-  /* Dark follows Obsidian's graph view: grey note dots and grey links on #1e1e1e, #dadada labels,
-     and the focused node's links lit in the purple accent. */
+  /* Obsidian Ledger: square specimens on matte glass. Hub bone white, playbook framed silver, knowledge ash,
+     raw context hollow, tags as small diamonds, unresolved as faint dashed frames. Sage marks only the living node. */
   const PALETTES = {
     dark: {
-      index: '#e0de71', playbook: '#a882ff', knowledge: '#b3b3b3',
-      raw: '#7a7a7a', unresolved: '#808080', tag: '#44cf6e',
-      bg: '#1e1e1e', text: '#dadada', text2: 'rgba(218,218,218,0.88)',
-      muted: 'rgba(218,218,218,0.55)', faint: 'rgba(218,218,218,0.3)', rest: 'rgba(218,218,218,0.66)',
-      edge: 'rgba(255,255,255,0.16)', arrow: 'rgba(255,255,255,0.28)', edgeFocus: 'rgba(154,124,245,0.85)',
-      particle: 'rgba(190,170,255,0.9)', pill: 'rgba(30,30,30,0.88)', pillLine: 'rgba(255,255,255,0.08)',
-      out: 'rgba(218,218,218,0.7)', in: 'rgba(218,218,218,0.7)', dom: 'rgba(168,130,255,0.75)',
-      warn: '#e9973f', bad: '#fb464c', shadow: 'rgba(0,0,0,0.8)',
-      focus: { index: '#eeec9e', playbook: '#c3a8ff', knowledge: '#a68af9', raw: '#a68af9', unresolved: '#a68af9', tag: '#7be09a' },
+      index: '#ececef', playbook: '#b6b8bf', knowledge: '#9a9da6',
+      raw: '#82858e', unresolved: '#5e616a', tag: '#71747e',
+      bg: '#060607', text: '#ececef', text2: 'rgba(236,236,239,0.86)',
+      muted: '#82858e', faint: 'rgba(154,157,166,0.42)', rest: 'rgba(200,202,208,0.74)',
+      edge: 'rgba(200,202,208,0.28)', arrow: 'rgba(200,202,208,0.52)', edgeFocus: '#7ea895',
+      particle: 'rgba(126,168,149,0.95)', pill: 'rgba(6,6,7,0.92)', pillLine: 'rgba(255,255,255,0.08)',
+      out: '#7ea895', in: '#7ea895', dom: 'rgba(154,157,166,0.8)',
+      warn: '#b89a6a', bad: '#c0847b', shadow: 'rgba(6,6,7,0.95)',
+      calm: '#7ea895', calmLine: 'rgba(126,168,149,0.55)', dust: '255,255,255', dustA: 1,
+      focus: { index: '#7ea895', playbook: '#7ea895', knowledge: '#7ea895', raw: '#7ea895', unresolved: '#7ea895', tag: '#7ea895' },
     },
-    /* Same composition on warm paper: deeper hues, ink labels, white text halo. */
+    /* Same plate printed on paper: ink specimens, graphite links, deeper sage. */
     light: {
-      index: 'oklch(0.66 0.12 80)', playbook: 'oklch(0.56 0.15 290)', knowledge: 'oklch(0.58 0.12 170)',
-      raw: 'oklch(0.64 0.03 250)', unresolved: 'oklch(0.62 0.14 35)', tag: 'oklch(0.62 0.14 35)',
-      bg: 'oklch(0.98 0.004 85)', text: 'oklch(0.2 0.01 70 / 0.98)', text2: 'oklch(0.3 0.008 70 / 0.88)',
-      muted: 'oklch(0.45 0.005 70 / 0.62)', faint: 'oklch(0.45 0.005 70 / 0.34)', rest: 'oklch(0.36 0.006 70 / 0.66)',
-      edge: 'oklch(0.45 0.005 70 / 0.16)', arrow: 'oklch(0.45 0.005 70 / 0.3)', edgeFocus: 'oklch(0.3 0.01 70 / 0.5)',
-      particle: 'oklch(0.3 0.01 70 / 0.8)', pill: 'oklch(1 0 0 / 0.92)', pillLine: 'oklch(0 0 0 / 0.08)',
-      out: 'oklch(0.3 0.01 70 / 0.7)', in: 'oklch(0.3 0.01 70 / 0.7)', dom: 'oklch(0.56 0.15 290 / 0.7)',
-      warn: 'oklch(0.66 0.16 60)', bad: 'oklch(0.56 0.2 25)', shadow: 'rgba(255,255,255,0.95)',
-      focus: { index: 'oklch(0.58 0.14 80)', playbook: 'oklch(0.48 0.18 290)', knowledge: 'oklch(0.5 0.14 170)', raw: 'oklch(0.52 0.04 250)', unresolved: 'oklch(0.54 0.16 35)', tag: 'oklch(0.54 0.16 35)' },
+      index: '#111113', playbook: '#44464d', knowledge: '#5d5f67',
+      raw: '#6b6d75', unresolved: '#9a9ca3', tag: '#7a7c84',
+      bg: '#f5f5f3', text: '#111113', text2: 'rgba(17,17,19,0.86)',
+      muted: '#5f616a', faint: 'rgba(17,17,19,0.34)', rest: 'rgba(17,17,19,0.7)',
+      edge: 'rgba(17,17,19,0.24)', arrow: 'rgba(17,17,19,0.5)', edgeFocus: '#4a7562',
+      particle: 'rgba(74,117,98,0.95)', pill: 'rgba(245,245,243,0.94)', pillLine: 'rgba(17,17,19,0.08)',
+      out: '#4a7562', in: '#4a7562', dom: 'rgba(17,17,19,0.55)',
+      warn: '#8a6a34', bad: '#9a4a40', shadow: 'rgba(245,245,243,0.95)',
+      calm: '#4a7562', calmLine: 'rgba(74,117,98,0.55)', dust: '17,17,19', dustA: .8,
+      focus: { index: '#4a7562', playbook: '#4a7562', knowledge: '#4a7562', raw: '#4a7562', unresolved: '#4a7562', tag: '#4a7562' },
     },
   };
-  const LABEL_FONT = 'Inter, system-ui, -apple-system, sans-serif';
+  const LABEL_FONT = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
   let W = 1, H = 1, dpr = 1;
   const cam = { x: 0, y: 0, k: 1 };
   const inset = { right: 0, bottom: 0 };
@@ -1039,12 +1240,12 @@ const Graph = (() => {
 
   /* ---------- data & layout ---------- */
   const labelText = (n, max = 34) => { const t = n.title || n.slug || n.id; return t.length > max ? t.slice(0, max - 1) + '…' : t; };
-  const labelFont = (size, weight) => `${weight} ${size}px ${fontUI}`;
+  const labelFont = (size, weight) => `${weight} ${size}px ${LABEL_FONT}`;
   function labelWidth(n, size, weight) { return textW(labelText(n, 24), labelFont(size, weight)) + 10; }
   function params() {
     const N = nodes.length;
-    const vw = Math.max(320, W - inset.right), vh = Math.max(240, H - inset.bottom);
-    const aspect = clamp(vw / vh, .6, 2.4);
+    const viewW = Math.max(320, W - inset.right), viewH = Math.max(240, H - inset.bottom);
+    const aspect = clamp(viewW / viewH, .6, 2.4);
     // Spacing tuned for ProductOS-size dots (≈5px): a spaced constellation, not a sparse field.
     const L0 = N <= 4 ? 130 : N <= 10 ? 115 : N <= 60 ? 100 : 95; // ProductOS link distance
     const L = L0 * F.distance;
@@ -1087,7 +1288,8 @@ const Graph = (() => {
       n.deg = nbr.get(n.id).size;
       const st = STYLE[n.kind];
       // ProductOS sizing: a tight range, hubs only slightly larger; hierarchy comes from focus, not blob size.
-      n.r = (st.grow ? 4.6 + Math.min(n.deg * 0.45, 3) : 4) * (n.kind === 'index' ? 1.12 : 1);
+      n.r = (st.grow ? 4.6 + Math.min(n.deg * 0.45, 3) : 4) * (n.kind === 'index' ? 1.3 : n.kind === 'tag' ? .8 : 1);
+      n.dust = null;
       n.lw = labelWidth(n, 11, 400);
       n.grav = n.id === focusId ? 3.2 : n.kind === 'index' ? 2.2 : n.deg === 0 ? 1.6 : 1;
     }
@@ -1175,12 +1377,12 @@ const Graph = (() => {
       return { rows, totalH: y + rowH, totalW: Math.max(...rows.map((r) => r[r.length - 1].px + r[r.length - 1].w)) };
     };
     // try every row width that changes where rows break; keep the packing that fits the viewport at the largest scale
-    const vw = Math.max(320, W - inset.right), vh = Math.max(240, H - inset.bottom - 60);
+    const viewW = Math.max(320, W - inset.right), viewH = Math.max(240, H - inset.bottom - 60);
     const tries = [];
     if (boxes.length <= 48) { let acc = 0; for (const b of boxes) { acc += b.w + (acc ? gap : 0); tries.push(acc + .5); } }
     else tries.push(Math.sqrt(boxes.reduce((sum, b) => sum + (b.w + gap) * (b.h + gap), 0) * P.aspect));
     let best = null, bestK = -1;
-    for (const rw of tries) { const r = pack(Math.max(rw, boxes[0] ? boxes[0].w : 0)); const k = Math.min(vw / r.totalW, vh / r.totalH); if (k > bestK + 1e-9) { bestK = k; best = rw; } }
+    for (const rw of tries) { const r = pack(Math.max(rw, boxes[0] ? boxes[0].w : 0)); const k = Math.min(viewW / r.totalW, viewH / r.totalH); if (k > bestK + 1e-9) { bestK = k; best = rw; } }
     const { rows, totalH, totalW } = pack(Math.max(best || 0, boxes[0] ? boxes[0].w : 0));
     for (const r of rows) {
       const shift = (totalW - (r[r.length - 1].px + r[r.length - 1].w)) / 2;
@@ -1264,14 +1466,14 @@ const Graph = (() => {
   }
   function fitTarget() {
     if (!nodes.length) return null;
-    const v = view(), vw = v.x1 - v.x0, vh = v.y1 - v.y0, N = nodes.length;
+    const v = view(), viewW = v.x1 - v.x0, viewH = v.y1 - v.y0, N = nodes.length;
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, lab = 0;
     for (const n of nodes) { x0 = Math.min(x0, n.x - n.r); y0 = Math.min(y0, n.y - n.r); x1 = Math.max(x1, n.x + n.r); y1 = Math.max(y1, n.y + n.r); lab = Math.max(lab, n.lw); }
     const m = N <= 10 ? .17 : N <= 40 ? .1 : .06;
-    const availW = Math.max(80, vw * (1 - 2 * m) - Math.min(lab, 220)), availH = Math.max(80, vh * (1 - 2 * m) - 30);
+    const availW = Math.max(80, viewW * (1 - 2 * m) - Math.min(lab, 220)), availH = Math.max(80, viewH * (1 - 2 * m) - 30);
     const kMax = N <= 10 ? 1.45 : N <= 40 ? 1.25 : 1.1;
     const k = N === 1 ? 1.2 : clamp(Math.min(availW / Math.max(1, x1 - x0), availH / Math.max(1, y1 - y0)), .08, kMax);
-    return { k, x: v.x0 + vw / 2 - ((x0 + x1) / 2) * k, y: v.y0 + vh / 2 - ((y0 + y1) / 2) * k - 12 };
+    return { k, x: v.x0 + viewW / 2 - ((x0 + x1) / 2) * k, y: v.y0 + viewH / 2 - ((y0 + y1) / 2) * k - 12 };
   }
   function fitView(animate = true) {
     const to = fitTarget(); if (!to) return;
@@ -1322,9 +1524,11 @@ const Graph = (() => {
     if (dist < a.r + b.r + 4) return null;
     const lo = e.lo.s, hi = e.hi.s, ux = (hi.x - lo.x) / dist, uy = (hi.y - lo.y) / dist;
     g.cx = (a.x + b.x) / 2 - uy * e.bend * dist; g.cy = (a.y + b.y) / 2 + ux * e.bend * dist;
-    g.t0 = trimT(g, false, a.r + 2);
+    // nodes are squares: trim each end to the square's boundary along the curve's tangent, not to a circle
+    const sq = (px, py, qx, qy) => { const dx = qx - px, dy = qy - py, m = Math.max(Math.abs(dx), Math.abs(dy)) || 1; return Math.hypot(dx, dy) / m; };
+    g.t0 = trimT(g, false, a.r * sq(a.x, a.y, g.cx, g.cy) + 2.5);
     const arrowed = e.directed && D.arrows;
-    g.t1 = trimT(g, true, b.r + (arrowed ? 2.5 : 2));
+    g.t1 = trimT(g, true, b.r * sq(b.x, b.y, g.cx, g.cy) + (arrowed ? 3 : 2.5));
     if (g.t1 - g.t0 < .04) return null;
     if (arrowed) {
       const dx = qd(g.ax, g.cx, g.bx, g.t1), dy = qd(g.ay, g.cy, g.by, g.t1), sp = Math.hypot(dx, dy) || 1;
@@ -1344,11 +1548,10 @@ const Graph = (() => {
     ctx.beginPath(); ctx.moveTo(p0x, p0y); ctx.quadraticCurveTo(c1x, c1y, p2x, p2y); ctx.stroke();
   }
   function arrow(g, s) {
-    const px = -g.dy, py = g.dx, bx = g.tipX - g.dx * s, by = g.tipY - g.dy * s, hw = s * .44;
+    const px = -g.dy, py = g.dx, bx = g.tipX - g.dx * s, by = g.tipY - g.dy * s, hw = s * .34;
     ctx.beginPath();
     ctx.moveTo(g.tipX, g.tipY);
     ctx.lineTo(bx + px * hw, by + py * hw);
-    ctx.lineTo(g.tipX - g.dx * s * .72, g.tipY - g.dy * s * .72);
     ctx.lineTo(bx - px * hw, by - py * hw);
     ctx.closePath(); ctx.fill();
   }
@@ -1433,8 +1636,10 @@ const Graph = (() => {
     const arrowS = clamp(7.5 + 2.6 * k, 8, 11.5) * Math.sqrt(lw);
     const showEdgeLabels = D.edgeLabels;
     const focusEdges = [], labels = [];
-    // 1. edges
-    ctx.lineCap = 'round';
+    // 0. specimen dust: deterministic radial ticks and square motes around hubs, playbooks and knowledge pages
+    drawDust(k);
+    // 1. edges: single-pixel hairlines, dashed where a page points at raw evidence on disk
+    ctx.lineCap = 'butt';
     for (const e of edges) {
       const touches = !!f && (e.source === f || e.target === f);
       const role = !touches ? null : e.kind === 'domain' ? 'dom' : e.kind === 'tag' ? 'tag' : e.source === f ? 'out' : 'in';
@@ -1447,8 +1652,8 @@ const Graph = (() => {
       // Resting links: warm-tinted grey, near invisible. Structure, not the headline.
       const faded = (e.a.faded || e.b.faded) ? .4 : 1;
       ctx.globalAlpha = e.vis * faded;
-      ctx.strokeStyle = colors.edge; ctx.lineWidth = .6 * lw;
-      if (e.kind === 'domain' || e.kind === 'tag') ctx.setLineDash([3, 4]);
+      ctx.strokeStyle = colors.edge; ctx.lineWidth = .85 * lw;
+      if (e.kind === 'evidence') ctx.setLineDash([4, 3]); else if (e.kind === 'domain' || e.kind === 'tag') ctx.setLineDash([2, 4]);
       strokeSeg(g, g.t0, e.directed && D.arrows ? g.tl : g.t1); ctx.setLineDash([]);
       if (e.directed && D.arrows) { ctx.fillStyle = colors.arrow; arrow(g, arrowS * .7); }
       if (showEdgeLabels && g.len > 70 && e.vis > .5) labels.push(edgeLabel(e, null, 30, 100));
@@ -1458,9 +1663,9 @@ const Graph = (() => {
     for (const [e, role] of focusEdges) {
       const g = e.g;
       ctx.globalAlpha = e.vis; ctx.strokeStyle = colors.edgeFocus; ctx.fillStyle = colors.edgeFocus;
-      ctx.lineWidth = 1.2 * lw;
-      if (role === 'dom' || role === 'tag') { ctx.setLineDash([4, 4]); strokeSeg(g, g.t0, g.t1); ctx.setLineDash([]); }
-      else { strokeSeg(g, g.t0, g.tl); if (e.directed && D.arrows) arrow(g, arrowS * .8); }
+      ctx.lineWidth = 1 * lw;
+      if (role === 'dom' || role === 'tag') { ctx.setLineDash([2, 4]); strokeSeg(g, g.t0, g.t1); ctx.setLineDash([]); }
+      else { if (e.kind === 'evidence') ctx.setLineDash([4, 3]); strokeSeg(g, g.t0, g.tl); ctx.setLineDash([]); if (e.directed && D.arrows) arrow(g, arrowS * .8); }
       if (showEdgeLabels) labels.push(edgeLabel(e, role, 60, focusEdges.length > 12 ? 4e5 : 7e5));
     }
     // 3. directional particles: three ivory dots stream along every focused link, from source to target
@@ -1472,7 +1677,7 @@ const Graph = (() => {
         for (let i = 0; i < 3; i++) {
           const u = ((now - focusAt) * 0.00036 + i / 3) % 1, t = g.t0 + span * u;
           ctx.globalAlpha = e.vis;
-          ctx.beginPath(); ctx.arc(qp(g.ax, g.cx, g.bx, t), qp(g.ay, g.cy, g.by, t), 1.4, 0, TAU); ctx.fill();
+          ctx.fillRect(qp(g.ax, g.cx, g.bx, t) - 1, qp(g.ay, g.cy, g.by, t) - 1, 2, 2);
         }
       }
       animating = true;
@@ -1517,58 +1722,125 @@ const Graph = (() => {
   function edgeLabel(e, role, max, prio) {
     let text = e.kind === 'domain' ? 'same domain' + (e.detail ? ' · ' + e.detail : '') : e.kind === 'tag' ? (e.b.title || 'tagged') : (e.label || e.kind);
     if (text.length > max) text = text.slice(0, max - 1) + '…';
-    const font = `${role ? 560 : 500} 10.5px ${fontUI}`;
-    const w = textW(text, font) + 14, h = 18, g = e.g;
-    const col = role ? colors[role] : e.kind === 'domain' ? colors.dom : e.kind === 'tag' ? colors.tag : colors.muted;
-    // apex first, then slide along the curve (never onto the arrowhead) until the pill is clear
+    // Specimen labels: small monospace set beside the line on a square mask of the stage colour, never a pill.
+    const font = `${role ? 500 : 400} 10px ${LABEL_FONT}`;
+    const w = textW(text, font) + 8, h = 14, g = e.g;
+    const col = role ? colors.calm : e.kind === 'domain' || e.kind === 'tag' ? colors.dom : colors.muted;
+    // apex first, then slide along the curve (never onto the arrowhead) until the label is clear
     const cands = [.5, .38, .62, .3, .7].map((u) => { const t = g.t0 + (g.tl - g.t0) * u; return [qp(g.ax, g.cx, g.bx, t) - w / 2, qp(g.ay, g.cy, g.by, t) - h / 2]; });
     const L = { x: 0, y: 0, w, h, prio: prio + (e.kind === 'wikilink' ? 10 : 0), force: false, cands, edge: true };
     L.paint = () => {
       ctx.globalAlpha = role ? e.vis : e.vis * .92;
-      roundRect(L.x, L.y, w, h, h / 2); ctx.fillStyle = colors.pill; ctx.fill();
-      ctx.lineWidth = 1; ctx.strokeStyle = role || e.kind === 'domain' || e.kind === 'tag' ? rgba(col, .55) : colors.pillLine; ctx.stroke();
+      ctx.fillStyle = colors.pill; ctx.fillRect(L.x, L.y, w, h);
       ctx.font = font; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = col;
       ctx.fillText(text, L.x + w / 2, L.y + h / 2 + .5);
     };
     return L;
   }
   function nodeLabel(n, prio, strong, f) {
-    // ProductOS typography: clean text on the canvas (no pill), ivory → bone → soft taupe by focus.
+    // Monospace specimen labels: sage for the living node, bone for hubs, ash for the rest.
     const isNb = !!f && n.vis > .9 && !strong;
-    const size = strong ? 11.5 : 11, weight = strong ? 600 : isNb ? 500 : 400;
+    const hub = n.kind === 'index';
+    const size = strong ? 11.5 : hub ? 11.5 : 10.5, weight = strong || hub ? 500 : 400;
     const text = labelText(n, strong ? 40 : 24), font = `${weight} ${size}px ${LABEL_FONT}`;
-    const w = textW(text, font) + 8, h = 16, s = n.s;
-    const L = { id: n.id, x: 0, y: 0, w, h, prio, force: strong, fade: 1, cands: [[s.x - w / 2, s.y + s.r + 5], [s.x - w / 2, s.y - s.r - 5 - h]] };
+    const w = textW(text, font) + 8, h = 16, s = n.s, off = s.r + (strong ? 8 : 6);
+    const L = { id: n.id, x: 0, y: 0, w, h, prio, force: strong, fade: 1, cands: [[s.x - w / 2, s.y + off], [s.x - w / 2, s.y - off - h]] };
     L.paint = () => {
       ctx.globalAlpha = strong ? 1 : Math.max(n.vis, .6) * L.fade;
+      // square mask of the stage colour: lines pass behind the label, never through it
+      ctx.fillStyle = colors.pill; ctx.fillRect(L.x + 1, L.y + 1, w - 2, h - 2);
       ctx.font = font; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      if (strong || isNb) { ctx.shadowColor = colors.shadow; ctx.shadowBlur = 4; }
-      ctx.fillStyle = strong ? colors.text : isNb || !f ? (n.unresolved ? rgba(colors.unresolved, .75) : colors.text2) : colors.faint;
-      if (!f && !strong) ctx.fillStyle = n.unresolved ? rgba(colors.unresolved, .6) : colors.rest;
+      ctx.shadowColor = colors.shadow; ctx.shadowBlur = 2;
+      if (strong) ctx.fillStyle = colors.calm;
+      else if (n.unresolved) ctx.fillStyle = rgba(colors.unresolved, f && !isNb ? .45 : .9);
+      else if (f && !isNb) ctx.fillStyle = colors.faint;
+      else ctx.fillStyle = hub ? colors.text : isNb ? colors.text2 : colors.rest;
       ctx.fillText(text, L.x + w / 2, L.y + h / 2 + .5);
       ctx.shadowBlur = 0;
     };
     return L;
   }
+  /* deterministic per-node dust: computed once per layout, painted every frame with no randomness */
+  function dustOf(n) {
+    if (n.dust) return n.dust;
+    const base = n.kind === 'index' ? 34 : n.kind === 'playbook' ? 20 : 14;
+    const rays = Math.min(base + n.deg * 2, base + 14), reach = n.kind === 'index' ? 1.35 : 1;
+    const out = { rays: [], motes: [] };
+    for (let i = 0; i < rays; i++) {
+      const ang = hash(n.id + '|a' + i) * TAU, len = (2.6 + Math.pow(hash(n.id + '|l' + i), 1.6) * 9.5) * reach;
+      out.rays.push([Math.cos(ang), Math.sin(ang), len, hash(n.id + '|o' + i) < .34 ? 1 : 0]);
+      const m = hash(n.id + '|m' + i) < .62 ? 1 + (hash(n.id + '|n' + i) < .3 ? 1 : 0) : 0;
+      for (let j = 0; j < m; j++) {
+        const u = 1.6 + hash(n.id + '|u' + i + j) * (len - 1.6), jt = (hash(n.id + '|j' + i + j) - .5) * .5;
+        out.motes.push([Math.cos(ang + jt / Math.max(1, u)) * u, Math.sin(ang + jt / Math.max(1, u)) * u, hash(n.id + '|s' + i + j) < .25 ? 2 : 1.5, .06 + hash(n.id + '|b' + i + j) * .16]);
+      }
+    }
+    return (n.dust = out);
+  }
+  function drawDust(k) {
+    if (nodes.length > 420) return;
+    const fade = clamp((k - .28) / .3, 0, 1);
+    if (fade <= 0) return;
+    const rgb = colors.dust, A = colors.dustA * fade;
+    ctx.lineWidth = 1; ctx.lineCap = 'butt';
+    for (const n of nodes) {
+      if (n.unresolved || (n.kind !== 'index' && n.kind !== 'playbook' && n.kind !== 'knowledge')) continue;
+      const { x, y, r } = n.s, unit = Math.min(r, 13), D0 = dustOf(n), far = unit * 13.5;
+      if (x + far < 0 || x - far > W || y + far < 0 || y - far > H) continue;
+      ctx.globalAlpha = Math.min(1, n.vis * (n.faded ? .5 : 1)) * A;
+      // two stroke batches per node: faint long rays, then a handful of slightly brighter ticks
+      for (const bright of [0, 1]) {
+        ctx.beginPath();
+        for (const [cx, cy, len, b] of D0.rays) {
+          if (b !== bright) continue;
+          const r0 = unit * 1.5, r1 = unit * (bright ? Math.min(len, 4.2) : len);
+          ctx.moveTo(x + cx * r0, y + cy * r0); ctx.lineTo(x + cx * r1, y + cy * r1);
+        }
+        ctx.strokeStyle = `rgba(${rgb},${bright ? .13 : .065})`; ctx.stroke();
+      }
+      for (const [mx, my, sz, a] of D0.motes) {
+        ctx.fillStyle = `rgba(${rgb},${a.toFixed(3)})`;
+        ctx.fillRect(Math.round(x + mx * unit) - sz / 2, Math.round(y + my * unit) - sz / 2, sz, sz);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
   function drawNode(n, f, halos) {
-    const { x, y, r } = n.s, st = STYLE[n.kind], col = colorOf(n);
+    const { x, y, r } = n.s, col = colorOf(n);
     if (x + r * 3 < 0 || x - r * 3 > W || y + r * 3 < 0 || y - r * 3 > H) return;
     ctx.globalAlpha = n.vis;
-    // The focused / selected node gets a thin ring in its own lifted hue. At rest the graph is a clean field of dots.
+    // Square specimens. The focused / selected node turns sage inside a concentric 1px sage frame;
+    // user-coloured groups keep their own colour and still get the frame.
     const lit = n.id === f || n.id === selected;
-    const hi = n.gc ? col : (colors.focus[n.kind] || col);
-    if (lit) { // no glow: a crisp ring marks the focused / selected node
-      ctx.beginPath(); ctx.arc(x, y, r + 3.5, 0, TAU);
-      ctx.lineWidth = 1.2; ctx.strokeStyle = rgba(hi, .7); ctx.stroke();
+    const custom = !!n.gc && n.gc[0] === '#';
+    const fill = lit && !custom ? colors.calm : col;
+    const side = Math.max(4, Math.round(r * 2)), x0 = Math.round(x - side / 2), y0 = Math.round(y - side / 2);
+    if (lit) {
+      const pad = 4;
+      ctx.lineWidth = 1; ctx.strokeStyle = colors.calmLine;
+      ctx.strokeRect(x0 - pad + .5, y0 - pad + .5, side + pad * 2 - 1, side + pad * 2 - 1);
     }
-    ctx.beginPath(); ctx.arc(x, y, r, 0, TAU);
-    if (n.kind === 'unresolved') {
-      ctx.lineWidth = 1.2; ctx.strokeStyle = lit ? hi : col; ctx.setLineDash([2, 2]); ctx.stroke(); ctx.setLineDash([]);
-    } else { ctx.fillStyle = lit ? hi : col; ctx.fill(); }
+    ctx.lineWidth = 1;
+    if (n.kind === 'tag') {
+      const d = side * .55;
+      ctx.beginPath(); ctx.moveTo(x, y - d); ctx.lineTo(x + d, y); ctx.lineTo(x, y + d); ctx.lineTo(x - d, y); ctx.closePath();
+      ctx.fillStyle = fill; ctx.fill();
+    } else if (n.kind === 'unresolved' && !lit) {
+      ctx.fillStyle = colors.bg; ctx.fillRect(x0, y0, side, side);
+      ctx.setLineDash([2, 2]); ctx.strokeStyle = col; ctx.strokeRect(x0 + .5, y0 + .5, side - 1, side - 1); ctx.setLineDash([]);
+    } else if (n.kind === 'raw' && !lit) {
+      ctx.fillStyle = colors.bg; ctx.fillRect(x0, y0, side, side);
+      ctx.strokeStyle = col; ctx.strokeRect(x0 + .5, y0 + .5, side - 1, side - 1);
+    } else {
+      ctx.fillStyle = fill; ctx.fillRect(x0, y0, side, side);
+      if (n.kind === 'playbook' && side >= 8) { // framed double outline: a hairline notch of stage colour inside the silver
+        ctx.strokeStyle = colors.bg; ctx.strokeRect(x0 + 2.5, y0 + 2.5, side - 5, side - 5);
+      }
+    }
     if (n.status === 'stale' || n.status === 'drifted') {
-      const a = -Math.PI / 4, dx = x + Math.cos(a) * r * 1.05, dy = y + Math.sin(a) * r * 1.05;
-      ctx.beginPath(); ctx.arc(dx, dy, Math.max(1.8, r * .34), 0, TAU);
-      ctx.fillStyle = n.status === 'drifted' ? colors.bad : colors.warn; ctx.fill();
+      const m = Math.max(3, Math.round(side * .32));
+      ctx.fillStyle = colors.bg; ctx.fillRect(x0 + side - m + 1 - 1, y0 - 2 - 1, m + 2, m + 2);
+      ctx.fillStyle = n.status === 'drifted' ? colors.bad : colors.warn; ctx.fillRect(x0 + side - m + 1, y0 - 2, m, m);
     }
   }
 
@@ -1928,8 +2200,9 @@ function renderLegend() {
   const _unusedArrowKey = (col, dashed, rev) => `<svg width="26" height="10" viewBox="0 0 26 10" aria-hidden="true">${rev ? '<path d="M1 5l6-3.6v7.2z" fill="' + col + '"/>' : ''}<path d="M${rev ? 6 : 1} 5H${rev ? 25 : 19}" stroke="${col}" stroke-width="1.8" ${dashed ? 'stroke-dasharray="3.5 3"' : ''}/>${!rev && !dashed ? '<path d="M25 5l-6-3.6v7.2z" fill="' + col + '"/>' : ''}${dashed ? '<path d="M13 2l3 3-3 3-3-3z" fill="' + col + '"/>' : ''}</svg>`;
   $('#legend').innerHTML = '<div class="lg-row">' + kinds.map(([k, label]) => {
     const c = colorVar(GS.colorOf(sample(k)), k);
-    return `<span><i class="lg-dot${k === 'unresolved' ? ' ring' : ''}" style="--c:${esc(c)}"></i>${label}</span>`;
-  }).join('') + custom.slice(0, 4).map((g) => `<span><i class="lg-dot" style="--c:${esc(g.c)}"></i><span class="lg-q">${esc(g.q)}</span></span>`).join('') + '</div>';
+    const shape = { unresolved: ' ring', raw: ' hollow', playbook: ' frame', tag: ' dia' }[k] || '';
+    return `<span><i class="lg-dot${shape}" style="--c:${esc(c)}"></i>${label}</span>`;
+  }).join('') + '<span><i class="lg-dot live"></i>Selected</span>' + custom.slice(0, 4).map((g) => `<span><i class="lg-dot" style="--c:${esc(g.c)}"></i><span class="lg-q">${esc(g.q)}</span></span>`).join('') + '</div>';
 }
 
 /* ----- history / breadcrumb trail ----- */
@@ -2374,7 +2647,7 @@ const Meter = {
       <dt>Added as recalled context</dt><dd class="neg">+${d.added.tokens.toLocaleString()}</dd>
       <dt style="color:var(--muted);padding-left:10px">${d.added.injections} injections</dt><dd style="color:var(--muted)">${d.added.trackedSince ? 'since ' + esc(d.added.trackedSince.slice(0, 10)) : 'tracking from now'}</dd>
       <dt><b>Net</b></dt><dd class="${d.net < 0 ? 'neg' : 'pos'}"><b>${d.net < 0 ? '+' : '−'}${Math.abs(d.net).toLocaleString()}</b></dd></dl>
-      <div class="mt-days" aria-label="Last 14 days">${days}</div><div class="mt-axis"><span>14 days ago</span><span><span style="color:var(--ok)">■</span> saved · <span style="color:var(--warn)">■</span> added</span><span>today</span></div>
+      <div class="mt-days" aria-label="Last 14 days">${days}</div><div class="mt-axis"><span>14 days ago</span><span><i class="mt-k"></i>saved <i class="mt-k a" style="margin-left:8px"></i>added</span><span>today</span></div>
       ${top ? `<h4 style="margin:14px 0 0">Biggest savings</h4><ul class="mt-top">${top}</ul>` : ''}
       <p class="mt-note">Measured from real byte counts (tokens ≈ bytes ÷ ${d.bytesPerToken}). Full outputs stay on disk. Ask your agent "how many tokens did OneContext save?" or run <code>onecontext savings</code>.</p>`;
   },
@@ -2695,7 +2968,7 @@ $('#gs').addEventListener('input', (e) => {
   else { paintRange(el); setGraphSetting(k, clamp(Number(el.value), ...GS_RANGE[k])); }
 });
 $('#gsNewGroup').onclick = () => {
-  const palette = ['#f472b6', '#a78bfa', '#facc15', '#2dd4bf', '#f97316', '#e879f9', '#38bdf8'];
+  const palette = ['#7ea895', '#c2ad86', '#8ea2bd', '#bf9590', '#a497bd', '#86b0ae', '#b3b07e'];
   GS.s.groups.push({ q: '', c: palette[GS.s.groups.length % palette.length] });
   GS.sections.groups = true; syncGraphSettings(); groupsChanged();
   $('#gsGroups .gs-grp:last-child input[type=text]')?.focus();
