@@ -28,17 +28,17 @@
   --stage:#060607;
 }
 :root[data-theme="light"]{
-  --bg:#f5f5f3; --panel:#fbfbfa; --elev:#ffffff; --hover:rgba(17,17,19,.05); --line:rgba(17,17,19,.11); --line2:rgba(17,17,19,.22);
-  --text:#111113; --text2:#36373d; --muted:#5f616a; --faint:#8f9199; --ash:#6b6d75;
-  --calm:#4a7562; --calm-soft:rgba(74,117,98,.07); --calm-line:rgba(74,117,98,.38);
-  --accent:var(--calm); --accent-soft:rgba(74,117,98,.1); --accent-ink:#f5f5f3; --link:#3d6553;
-  --index:#111113; --playbook:#44464d; --knowledge:#5d5f67; --raw:#6b6d75; --ghost:#9a9ca3;
-  --out:#44464d; --in:#5d5f67; --dom:#6b6d75; --tag:#7a7c84; --callout:#5d5f67;
+  --bg:#f6f6f4; --panel:#fcfcfb; --elev:#ffffff; --hover:rgba(17,17,19,.055); --line:rgba(17,17,19,.13); --line2:rgba(17,17,19,.24);
+  --text:#111113; --text2:#2e3036; --muted:#565861; --faint:#6e717b; --ash:#61646d;
+  --calm:#2f634f; --calm-soft:rgba(47,99,79,.08); --calm-line:rgba(47,99,79,.42);
+  --accent:var(--calm); --accent-soft:rgba(47,99,79,.11); --accent-ink:#f6f6f4; --link:#255240;
+  --index:#111113; --playbook:#3a3c44; --knowledge:#52555e; --raw:#61646d; --ghost:#8d9099;
+  --out:#3a3c44; --in:#52555e; --dom:#61646d; --tag:#6c6f79; --callout:#52555e;
   --warn:#8a6a34; --bad:#9a4a40; --ok:var(--calm);
-  --edge:rgba(17,17,19,.24); --edge-arrow:rgba(17,17,19,.5); --grid:#111113; --grid-a:.06; --cpill:rgba(245,245,243,.92);
-  --topbar:#f5f5f3; --float:rgba(251,251,250,.95);
+  --edge:rgba(17,17,19,.28); --edge-arrow:rgba(17,17,19,.56); --grid:#111113; --grid-a:.06; --cpill:rgba(246,246,244,.94);
+  --topbar:#f6f6f4; --float:rgba(252,252,251,.96);
   --code-bg:#efefec; --shadow:0 18px 40px rgba(17,17,19,.1),0 1px 3px rgba(17,17,19,.06);
-  --stage:#f5f5f3;
+  --stage:#f6f6f4;
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
@@ -595,7 +595,7 @@ kbd{border-color:var(--line);background:transparent;color:var(--faint);font-size
 #scrim{background:rgba(0,0,0,.55)}
 :root[data-theme="light"] #scrim{background:rgba(17,17,19,.18)}
 .qrow[aria-selected="true"]{background:var(--calm-soft);box-shadow:inset 2px 0 0 var(--calm)}
-.qrow i{width:7px;height:7px}
+.qrow i{width:7px;height:7px;border-radius:50%!important}
 .qrow .t{font-size:13.5px}
 .qfoot{font:10.5px var(--mono);letter-spacing:.06em;text-transform:uppercase}
 .drawer{background:var(--panel);border-left:1px solid var(--line2)}
@@ -747,9 +747,15 @@ kbd{border-color:var(--line);background:transparent;color:var(--faint);font-size
 textarea#editor:focus,#teach input:focus,#teach textarea:focus,#teach select:focus,.skfind input:focus{border-color:var(--calm)}
 #gutter:hover::after,#gutter.drag::after{background:var(--calm);width:1px;left:2px}
 @media (max-width:820px){
-  .rb-meter{padding:0 8px}
+  #top.rb{gap:4px;padding:0 8px}
+  .rb .vaultwrap>svg{display:none}
+  .rb .vaultwrap .sel{padding:5px 20px 5px 6px;max-width:96px;font-size:11.5px}
+  .rb .searchbtn{flex:0 0 32px;min-width:32px;padding:0;justify-content:center}
+  .rb .searchbtn span{display:none}
+  .rb-meter{padding:0 7px;gap:5px;font-size:11px}
   #meterPop{width:auto}
   .mt-big b{font-size:38px}
+  #graphPane.sheet #insp{height:46%}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -1152,29 +1158,29 @@ const Graph = (() => {
      raw context hollow, tags as small diamonds, unresolved as faint dashed frames. Sage marks only the living node. */
   const PALETTES = {
     dark: {
-      index: '#ececef', playbook: '#b6b8bf', knowledge: '#9a9da6',
-      raw: '#82858e', unresolved: '#5e616a', tag: '#71747e',
-      bg: '#060607', text: '#ececef', text2: 'rgba(236,236,239,0.86)',
-      muted: '#82858e', faint: 'rgba(154,157,166,0.42)', rest: 'rgba(200,202,208,0.74)',
-      edge: 'rgba(200,202,208,0.28)', arrow: 'rgba(200,202,208,0.52)', edgeFocus: '#7ea895',
+      index: '#ececef', playbook: '#c2c5ce', knowledge: '#9a9da6',
+      raw: '#82858e', unresolved: '#676b75', tag: '#787b86',
+      bg: '#060607', text: '#ececef', text2: 'rgba(236,236,239,0.88)',
+      muted: '#9497a1', faint: 'rgba(182,186,196,0.62)', rest: 'rgba(216,220,228,0.84)',
+      edge: 'rgba(210,214,224,0.32)', arrow: 'rgba(210,214,224,0.58)', edgeFocus: '#7ea895',
       particle: 'rgba(126,168,149,0.95)', pill: 'rgba(6,6,7,0.92)', pillLine: 'rgba(255,255,255,0.08)',
-      out: '#7ea895', in: '#7ea895', dom: 'rgba(154,157,166,0.8)',
+      out: '#7ea895', in: '#7ea895', dom: 'rgba(154,157,166,0.82)',
       warn: '#b89a6a', bad: '#c0847b', shadow: 'rgba(6,6,7,0.95)',
-      calm: '#7ea895', calmLine: 'rgba(126,168,149,0.55)', dust: '255,255,255', dustA: 1,
+      calm: '#7ea895', calmLine: 'rgba(126,168,149,0.62)', dust: '255,255,255', dustA: 0,
       focus: { index: '#7ea895', playbook: '#7ea895', knowledge: '#7ea895', raw: '#7ea895', unresolved: '#7ea895', tag: '#7ea895' },
     },
-    /* Same plate printed on paper: ink specimens, graphite links, deeper sage. */
+    /* Same plate printed on crisp white paper: deep ink specimens, clear graphite links, high-contrast sage. */
     light: {
-      index: '#111113', playbook: '#44464d', knowledge: '#5d5f67',
-      raw: '#6b6d75', unresolved: '#9a9ca3', tag: '#7a7c84',
-      bg: '#f5f5f3', text: '#111113', text2: 'rgba(17,17,19,0.86)',
-      muted: '#5f616a', faint: 'rgba(17,17,19,0.34)', rest: 'rgba(17,17,19,0.7)',
-      edge: 'rgba(17,17,19,0.24)', arrow: 'rgba(17,17,19,0.5)', edgeFocus: '#4a7562',
-      particle: 'rgba(74,117,98,0.95)', pill: 'rgba(245,245,243,0.94)', pillLine: 'rgba(17,17,19,0.08)',
-      out: '#4a7562', in: '#4a7562', dom: 'rgba(17,17,19,0.55)',
-      warn: '#8a6a34', bad: '#9a4a40', shadow: 'rgba(245,245,243,0.95)',
-      calm: '#4a7562', calmLine: 'rgba(74,117,98,0.55)', dust: '17,17,19', dustA: .8,
-      focus: { index: '#4a7562', playbook: '#4a7562', knowledge: '#4a7562', raw: '#4a7562', unresolved: '#4a7562', tag: '#4a7562' },
+      index: '#111113', playbook: '#3a3c44', knowledge: '#52555e',
+      raw: '#61646d', unresolved: '#8d9099', tag: '#6c6f79',
+      bg: '#f6f6f4', text: '#111113', text2: 'rgba(17,17,19,0.88)',
+      muted: '#565861', faint: 'rgba(17,17,19,0.52)', rest: 'rgba(17,17,19,0.78)',
+      edge: 'rgba(17,17,19,0.28)', arrow: 'rgba(17,17,19,0.56)', edgeFocus: '#2f634f',
+      particle: 'rgba(47,99,79,0.95)', pill: 'rgba(246,246,244,0.94)', pillLine: 'rgba(17,17,19,0.1)',
+      out: '#2f634f', in: '#2f634f', dom: 'rgba(17,17,19,0.58)',
+      warn: '#8a6a34', bad: '#9a4a40', shadow: 'rgba(246,246,244,0.95)',
+      calm: '#2f634f', calmLine: 'rgba(47,99,79,0.62)', dust: '17,17,19', dustA: 0,
+      focus: { index: '#2f634f', playbook: '#2f634f', knowledge: '#2f634f', raw: '#2f634f', unresolved: '#2f634f', tag: '#2f634f' },
     },
   };
   const LABEL_FONT = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
@@ -1631,9 +1637,9 @@ const Graph = (() => {
     const k = cam.k, fn = f ? nbr.get(f) : null;
     const zr = radiusScale(k) * D.nodeSize, lw = D.linkThickness;
     let animating = false;
-    // project nodes, ease focus dimming (and the time-lapse pop-in)
+    // project nodes, ease focus dimming (keep other vaults cleanly visible in both black and white themes)
     for (const n of nodes) {
-      const target = (f ? (n.id === f || fn.has(n.id) ? 1 : .26) : 1) * (n.faded ? .38 : 1);
+      const target = (f ? (n.id === f || fn.has(n.id) ? 1 : .54) : 1) * (n.faded ? .42 : 1);
       if (Math.abs(n.vis - target) > .01) { n.vis += (target - n.vis) * (reduced.matches ? 1 : .24); animating = true; } else { n.vis = target; n.born = false; }
       const sr = Math.max(2.4, n.r * zr) * (n.born ? .45 + .55 * Math.min(1, n.vis) : 1);
       n.s = { x: n.x * k + cam.x, y: n.y * k + cam.y, r: sr };
@@ -1641,37 +1647,35 @@ const Graph = (() => {
     const arrowS = clamp(7.5 + 2.6 * k, 8, 11.5) * Math.sqrt(lw);
     const showEdgeLabels = D.edgeLabels;
     const focusEdges = [], labels = [];
-    // 0. specimen dust: deterministic radial ticks and square motes around hubs, playbooks and knowledge pages
-    drawDust(k);
+    // 0. clean uncluttered canvas (keep circular graph pure and legible on dark and light)
+    if (colors.dustA > 0) drawDust(k);
     // 1. edges: single-pixel hairlines, dashed where a page points at raw evidence on disk
     ctx.lineCap = 'butt';
     for (const e of edges) {
       const touches = !!f && (e.source === f || e.target === f);
       const role = !touches ? null : e.kind === 'domain' ? 'dom' : e.kind === 'tag' ? 'tag' : e.source === f ? 'out' : 'in';
-      const target = f ? (role ? 1 : .16) : 1;
+      const target = f ? (role ? 1 : .38) : 1;
       if (Math.abs(e.vis - target) > .01) { e.vis += (target - e.vis) * (reduced.matches ? 1 : .24); animating = true; } else e.vis = target;
       const g = edgeGeom(e, arrowS);
       e.g = g;
       if (!g) continue;
       if (role) { focusEdges.push([e, role]); continue; }
-      // Resting links: warm-tinted grey, near invisible. Structure, not the headline.
       const faded = (e.a.faded || e.b.faded) ? .4 : 1;
       ctx.globalAlpha = e.vis * faded;
-      ctx.strokeStyle = colors.edge; ctx.lineWidth = .85 * lw;
+      ctx.strokeStyle = colors.edge; ctx.lineWidth = .9 * lw;
       if (e.kind === 'evidence') ctx.setLineDash([4, 3]); else if (e.kind === 'domain' || e.kind === 'tag') ctx.setLineDash([2, 4]);
       strokeSeg(g, g.t0, e.directed && D.arrows ? g.tl : g.t1); ctx.setLineDash([]);
-      if (e.directed && D.arrows) { ctx.fillStyle = colors.arrow; arrow(g, arrowS * .7); }
+      if (e.directed && D.arrows) { ctx.fillStyle = colors.arrow; arrow(g, arrowS * .72); }
       if (showEdgeLabels && g.len > 70 && e.vis > .5) labels.push(edgeLabel(e, null, 30, 100));
     }
-    // 2. focus edges on top, colour-coded by direction
-    // Focused links pick up a faint ivory so the active subgraph reads as one shape.
+    // 2. focus edges on top, highlighted in sage with relationship labels
     for (const [e, role] of focusEdges) {
       const g = e.g;
       ctx.globalAlpha = e.vis; ctx.strokeStyle = colors.edgeFocus; ctx.fillStyle = colors.edgeFocus;
-      ctx.lineWidth = 1 * lw;
+      ctx.lineWidth = 1.1 * lw;
       if (role === 'dom' || role === 'tag') { ctx.setLineDash([2, 4]); strokeSeg(g, g.t0, g.t1); ctx.setLineDash([]); }
-      else { if (e.kind === 'evidence') ctx.setLineDash([4, 3]); strokeSeg(g, g.t0, g.tl); ctx.setLineDash([]); if (e.directed && D.arrows) arrow(g, arrowS * .8); }
-      if (showEdgeLabels) labels.push(edgeLabel(e, role, 60, focusEdges.length > 12 ? 4e5 : 7e5));
+      else { if (e.kind === 'evidence') ctx.setLineDash([4, 3]); strokeSeg(g, g.t0, g.tl); ctx.setLineDash([]); if (e.directed && D.arrows) arrow(g, arrowS * .82); }
+      if (showEdgeLabels || focusEdges.length <= 16) labels.push(edgeLabel(e, role, 42, focusEdges.length > 12 ? 4e5 : 7e5));
     }
     // 3. directional particles: three ivory dots stream along every focused link, from source to target
     const pulsing = f && !reduced.matches && focusEdges.length < 160;
