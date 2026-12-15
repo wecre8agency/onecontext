@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-15T16:00:10.195Z"
+updated_at: "2026-12-15T16:02:10.254Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,9 +35,9 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `1bbc2dde68`
+- **Branch:** `main` at `76dd749e63`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
-- **Package:** `@wecre8agency/onecontext` v0.4.12 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
+- **Package:** `@wecre8agency/onecontext` v0.4.13 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=22.5.0
 - **Scripts:** `npm run test` (node --test test/*.test.mjs), `npm run daemon` (node ./bin/onecontext.mjs daemon start), `npm run postinstall` (node bin/postinstall.mjs)
 - **Dependencies:** none (zero-dependency)
@@ -79,6 +79,8 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- 76dd749 2026-12-15 Update project memory snapshot
+- 1ca878a 2026-12-15 Release 0.4.13
 - 1bbc2dd 2026-12-15 Update project memory snapshot
 - 08e0c67 2026-12-15 Add a token meter: saved vs added, with and without OneContext
 - 257c7c3 2026-12-15 Update project memory snapshot
@@ -89,7 +91,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - 3a23063 2026-12-15 Update project memory snapshot
 - 6c2be3a 2026-12-15 Update project memory snapshot
 - 3a39e77 2026-12-15 Fix Graph and Doc views stuck at the dragged split width
-- 2cba334 2026-12-15 Update project memory snapshot
-- 21bf6eb 2026-12-15 Update project memory snapshot
 
-<!-- onecontext:repo-head 1bbc2dde686001172d3e70b75e8a919583e6855e -->
+<!-- onecontext:repo-head 76dd749e6302e0b0829236fb8873b96f2f90270c -->
