@@ -119,6 +119,8 @@ kbd{font:11px var(--mono);color:var(--muted);border:1px solid var(--line);border
 body.v-graph #mdPane,body.v-graph #gutter{display:none}
 body.v-md #graphPane,body.v-md #gutter{display:none}
 body.v-md #mdPane,body.v-graph #graphPane{flex:1 1 100%}
+/* the dragged split width applies to Split view only, never to Graph or Doc */
+@media (min-width:821px){body.v-split #main.sized #graphPane{flex:0 0 var(--split)}}
 canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 canvas#cv.grabbing{cursor:grabbing}
 canvas#cv.hovering{cursor:pointer}
@@ -2690,14 +2692,15 @@ $('#themeBtn').onclick = () => {
 (() => {
   const g = $('#gutter'), gp = $('#graphPane'), main = $('#main');
   const saved = Number(store.get('split', 0));
-  if (saved > 0.2 && saved < 0.8) gp.style.flex = `0 0 ${saved * 100}%`;
+  const size = (f) => { main.style.setProperty('--split', f * 100 + '%'); main.classList.add('sized'); };
+  if (saved > 0.2 && saved < 0.8) size(saved);
   let on = false;
   g.addEventListener('pointerdown', (e) => { on = true; g.setPointerCapture(e.pointerId); g.classList.add('drag'); });
   g.addEventListener('pointermove', (e) => {
     if (!on) return;
     const r = main.getBoundingClientRect();
     const f = Math.min(.8, Math.max(.2, (e.clientX - r.left) / r.width));
-    gp.style.flex = `0 0 ${f * 100}%`; store.set('split', f);
+    size(f); store.set('split', f);
   });
   const up = () => { on = false; g.classList.remove('drag'); };
   g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
