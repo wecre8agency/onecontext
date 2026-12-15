@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-15T09:33:42.742Z"
+updated_at: "2026-12-15T09:36:40.745Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,7 +35,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `e18c61443f`
+- **Branch:** `main` at `4f6f04604e`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
 - **Package:** `@wecre8agency/onecontext` v0.4.10 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=22.5.0
@@ -73,6 +73,7 @@ Everything lives **100% locally on your machine** as plain, Obsidian-compatible 
 
 ## Recent commits
 
+- 4f6f046 2026-12-15 Commit project memory vault (wiki pages); keep archive/ out of git by default
 - e18c614 2026-12-15 0.4.10: onecontext update never downgrades while npm's latest tag lags a release
 - 6bfa39d 2026-12-15 0.4.9: onecontext update (also --update, upgrade) and -v/--version
 - 9ce495d 2026-12-15 Website: remove em dashes from copy and titles
@@ -84,6 +85,5 @@ Everything lives **100% locally on your machine** as plain, Obsidian-compatible 
 - 3d5bdfb 2026-12-15 0.4.3: every repo and every CLI keeps project memory current
 - 853f45f 2026-12-15 Do not export auto-captured or pasted playbooks as Claude skills; remove stale copies
 - f5c7fee 2026-12-15 Keep project memory in step with the repo and stop injecting noise
-- 08cdef9 2026-12-15 Release v0.4.2: npm i -g connects every AI tool automatically
 
-<!-- onecontext:repo-head e18c61443f9256239c2103b65571e30f4d7e9eab -->
+<!-- onecontext:repo-head 4f6f04604ee4350bab10449ebcadbe91e53ea35f -->

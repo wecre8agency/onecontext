@@ -1,6 +1,12 @@
-# OneContext
+<p align="center">
+  <a href="https://onecontext.wecre8agency.com">
+    <img src="web/favicon.svg" alt="OneContext logo" width="120" height="120" />
+  </a>
+</p>
 
-**Local context, self-healing procedural playbooks, and a cache-safe token firewall for Claude Code.**
+<h1 align="center">OneContext</h1>
+
+<p align="center"><strong>Local context, self-healing procedural playbooks, and a cache-safe token firewall for Claude Code.</strong></p>
 
 Everything lives **100% locally on your machine** as plain, Obsidian-compatible Markdown (`[[wikilinks]]`, YAML frontmatter, `index.md`, `log.md`) indexed by Node's built-in SQLite FTS5. Zero cloud storage, zero external npm dependencies, zero CDN calls, and loopback-only (`127.0.0.1`) serving.
 
