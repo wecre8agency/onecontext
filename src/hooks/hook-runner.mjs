@@ -386,14 +386,16 @@ export function hostsIn(text) {
  * FTS5/BM25 index adds body-text matches that clear a high bar (trigger/domain boost).
  */
 /** Pages never auto-injected. Mirrors src/core/recall-filter.mjs (hooks import Node built-ins only, so it is copied here). */
-export function isRecallNoise(p) {
+export function isJunkPage(p) {
   const title = String(p?.title || ''), slug = String(p?.slug || '');
-  const tags = Array.isArray(p?.tags) ? p.tags : [];
-  if (tags.includes('auto-captured')) return true;
   if (/^(?:session-workflow|architecture-notes)-[0-9a-f]{8}-/.test(slug)) return true;
-  if (/^(?:orca-rules-update|orca-your-other-chats|system-reminder|task-notification)/.test(slug)) return true; // pasted Orca/system injections
+  if (/^(?:orca-rules-update|orca-your-other-chats|look-around-find-what-is-waiting-on-your-owner|system-reminder|task-notification)/.test(slug)) return true;
   if (/^\s*[<[]/.test(title) || /cross-session-message|system-reminder|task-notification/i.test(title + ' ' + slug)) return true;
   return false;
+}
+export function isRecallNoise(p) {
+  const tags = Array.isArray(p?.tags) ? p.tags : [];
+  return tags.includes('auto-captured') || isJunkPage(p);
 }
 export async function searchKnowledge({ text, domains = [], tool = '', cwd, limit = 3, types = ['playbooks', 'knowledge'] }) {
   const pages = scanVaults(cwd, { types }).filter((p) => !isRecallNoise(p));
@@ -403,7 +405,7 @@ export async function searchKnowledge({ text, domains = [], tool = '', cwd, limi
     const list = r?.json?.results || r?.json?.pages || (Array.isArray(r?.json) ? r.json : null);
     if (list?.length) {
       const have = new Set(hits.map((h) => h.id));
-      for (const h of normalizeHits(list.filter((x) => (x.score ?? 0) >= 10), cwd)) if (!have.has(h.id) && !isRecallNoise(h)) hits.push(h);
+      for (const h of normalizeHits(list.filter((x) => (x.score ?? 0) >= 10), cwd)) if (!have.has(h.id) && !isRecallNoise(h) && h.status !== 'draft') hits.push(h);
     }
   } catch { /* fs result stands */ }
   return hits.slice(0, limit);
@@ -437,3 +439,45 @@ export function formatHits(hits, { header, maxChars, withSteps = true, stepMax =
 }
 
 export { crypto, pathToFileURL };
+
+// ---------------------------------------------------------------- session naming
+/**
+ * The session's human name from its transcript: a user-set title wins, then the
+ * harness's AI title (Claude Code writes `custom-title` / `ai-title` records).
+ * Reads only the transcript tail so big sessions stay fast. '' when unknown.
+ */
+export function sessionTitle(transcriptPath) {
+  if (!transcriptPath) return '';
+  let text = '';
+  try {
+    const fd = fs.openSync(transcriptPath, 'r');
+    try {
+      const size = fs.fstatSync(fd).size, len = Math.min(size, 4 * 1024 * 1024);
+      const buf = Buffer.alloc(len);
+      fs.readSync(fd, buf, 0, len, size - len);
+      text = buf.toString('utf8');
+    } finally { fs.closeSync(fd); }
+  } catch { return ''; }
+  let custom = '', ai = '';
+  for (const m of text.matchAll(/"type":"(custom-title|ai-title|summary)"[^\n]*/g)) {
+    const line = m[0];
+    const v = (line.match(/"(?:customTitle|aiTitle|summary)":"((?:[^"\\]|\\.)*)"/) || [])[1];
+    if (!v) continue;
+    let s; try { s = JSON.parse(`"${v}"`); } catch { s = v; }
+    if (m[1] === 'custom-title') custom = s; else ai = s;
+  }
+  return cleanTitle(custom || ai);
+}
+/** A short topic from a user prompt: first sentence, no paths/URLs/code, <= 80 chars. '' when it says nothing. */
+export function topicFrom(prompt) {
+  let t = String(prompt || '');
+  if (t.length > 1500 || /<(?:cross-session-message|system-reminder|task-notification|command-name|pasted_content)|^\s*\[(?:Orca|SYSTEM)/i.test(t)) return '';
+  t = t.replace(/```[\s\S]*?```/g, ' ').replace(/https?:\/\/\S+/g, ' ').replace(/(?:~|\.{0,2})\/[\w./@-]+/g, ' ').replace(/\[Image[^\]]*\]/gi, ' ');
+  t = t.split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).find((s) => s.split(/\s+/).length >= 3) || '';
+  return cleanTitle(t);
+}
+function cleanTitle(s) {
+  let t = String(s || '').replace(/\s+/g, ' ').replace(/^[\s"'`*#>-]+|[\s"'`*#:,;.-]+$/g, '').trim();
+  if (t.length > 80) t = t.slice(0, 80).replace(/\s+\S*$/, '') + '…';
+  return t.length >= 6 ? t : '';
+}

@@ -209,3 +209,71 @@ test('MCP teach merges into the existing page and skips saves with nothing new',
   assert.ok(body.length<2600,'body is capped');
   assert.match(out,/unchanged/);
 });
+
+test('session workflows are named after the session, keep only real actions, and merge by name',()=>{
+  const sid='11111111-2222-4333-8444-555555555555';
+  const run=(cmd,extra={})=>processEvent(db,{type:'trace_step',scope:'project',projectDir:repo,sessionId:sid,tool:'Bash',input:{command:cmd},...extra});
+  for (const c of ['ls -la','cat package.json','git status','grep -rn foo src','node -e "1"','curl -s localhost:3000/api']) run(c);
+  assert.equal(processEvent(db,{type:'session_complete',sessionId:sid,projectDir:repo,sessionTitle:'Fix login redirect'}).pages.filter(p=>p.type==='playbook').length,0,'look-around only: nothing saved');
+  for (const c of ['cd /x && npm test > /tmp/out 2>&1; tail -5 /tmp/out','npm run build','npm test','git add -A && git commit -m fix && git push origin main','ls']) run(c);
+  const out=processEvent(db,{type:'session_complete',sessionId:sid,projectDir:repo,sessionTitle:'Fix login redirect',topic:'the login page redirects to a 404 after sign in'});
+  const wf=out.pages.find(p=>p.type==='playbook');
+  assert.equal(wf.title,'Fix login redirect');
+  assert.equal(wf.slug,'workflow-fix-login-redirect');
+  assert.ok(!/[0-9a-f]{8}-[0-9a-f]{4}-/.test(wf.slug+wf.title),'no session id in the name');
+  assert.match(wf.body,/\*\*Goal:\*\* the login page redirects to a 404 after sign in/);
+  assert.match(wf.body,/in `repo`/);
+  assert.equal((wf.body.match(/^\d+\. /gm)||[]).length,3,'npm test, npm run build, git commit+push (deduped, no ls/cat/tail)');
+  assert.ok(!/tmp\/out|ls|tail/.test(wf.body.split('## Steps')[1].split('##')[0]));
+  assert.deepEqual(wf.domains,[],'github/git hosts from shell commands are not domains');
+  // same session name later: merged into the same page, only new steps added
+  const sid2='99999999-2222-4333-8444-555555555555';
+  for (const c of ['npm test','npm run lint -- --fix','npm run e2e','npm run build']) processEvent(db,{type:'trace_step',scope:'project',projectDir:repo,sessionId:sid2,tool:'Bash',input:{command:c}});
+  const again=processEvent(db,{type:'session_complete',sessionId:sid2,projectDir:repo,sessionTitle:'Fix login redirect'}).pages.find(p=>p.type==='playbook');
+  assert.equal(again.slug,wf.slug);
+  assert.equal((again.body.match(/^\d+\. /gm)||[]).length,5);
+  const files=fs.readdirSync(path.join(getProjectVaultDir(repo),'wiki','playbooks')).filter(f=>f.startsWith('workflow-'));
+  assert.equal(files.length,1);
+  // browser steps do carry their domain
+  const sid3='77777777-2222-4333-8444-555555555555';
+  for (const u of ['https://app.example.test/login','https://app.example.test/settings','https://app.example.test/billing']) processEvent(db,{type:'trace_step',scope:'project',projectDir:repo,sessionId:sid3,tool:'browser_navigate',input:{url:u}});
+  const web=processEvent(db,{type:'session_complete',sessionId:sid3,projectDir:repo,topic:'check the billing page after login'}).pages.find(p=>p.type==='playbook');
+  assert.equal(web.title,'check the billing page after login');
+  assert.deepEqual(web.domains,['app.example.test']);
+});
+
+test('compaction notes keep only real decisions and are named after the session',()=>{
+  assert.equal(processEvent(db,{type:'post_compact',scope:'project',projectDir:repo,sessionId:'s-c',sessionTitle:'Payments',compact_summary:'Ran tests. Looked at files. Fixed a typo.'}).pages.length,0);
+  const p=processEvent(db,{type:'post_compact',scope:'project',projectDir:repo,sessionId:'s-c',sessionTitle:'Payments',compact_summary:'We decided to store invoices in Postgres because SQLite locks under load. Fixed a typo.'}).pages[0];
+  assert.equal(p.title,'Decisions: Payments');
+  assert.match(p.body,/store invoices in Postgres/);
+  assert.ok(!/typo/.test(p.body));
+  assert.equal(processEvent(db,{type:'post_compact',scope:'project',projectDir:repo,sessionId:'s-c',sessionTitle:'Payments',compact_summary:'We decided to store invoices in Postgres because SQLite locks under load.'}).pages.length,0,'same decision is not saved twice');
+});
+
+test('old junk pages are archived out of the wiki, not deleted',async()=>{
+  const {archiveJunkPages}=await import('../src/core/wiki.mjs');
+  const vault=getProjectVaultDir(repo), meta={scope:'project',projectId:'demo'};
+  savePage(vault,{...meta,type:'playbook',slug:'session-workflow-fc02e384-e940-43af-b9a5-8515ae414e68',title:'Session workflow fc02e384',status:'verified',body:'# x'});
+  savePage(vault,{...meta,type:'playbook',slug:'cross-session-message-from-x',title:'<cross-session-message from=x',status:'verified',body:'# y'});
+  savePage(vault,{...meta,type:'playbook',slug:'deploy',title:'Deploy',status:'verified',body:'# Deploy'});
+  assert.deepEqual(archiveJunkPages(vault).length,2);
+  const left=fs.readdirSync(path.join(vault,'wiki','playbooks'));
+  assert.deepEqual(left,['deploy.md']);
+  assert.ok(fs.existsSync(path.join(vault,'archive','playbooks','session-workflow-fc02e384-e940-43af-b9a5-8515ae414e68.md')));
+  assert.ok(!fs.readFileSync(path.join(vault,'wiki','index.md'),'utf8').includes('session-workflow'));
+  assert.equal(archiveJunkPages(vault).length,0);
+});
+
+test('hooks read the session name from the transcript and a topic from the first real prompt',async()=>{
+  const {sessionTitle,topicFrom}=await import('../src/hooks/hook-runner.mjs');
+  const t=path.join(temp,'t.jsonl');
+  fs.writeFileSync(t,['{"type":"user","message":"hi"}','{"type":"ai-title","aiTitle":"Fix login redirect","sessionId":"x"}','{"type":"assistant"}'].join('\n'));
+  assert.equal(sessionTitle(t),'Fix login redirect');
+  fs.appendFileSync(t,'\n{"type":"custom-title","customTitle":"Login bug","sessionId":"x"}\n{"type":"ai-title","aiTitle":"Something else","sessionId":"x"}\n');
+  assert.equal(sessionTitle(t),'Login bug','a title the user set wins');
+  assert.equal(sessionTitle(path.join(temp,'missing.jsonl')),'');
+  assert.equal(topicFrom('Fix the redirect after login in /src/auth/cb.ts please. Also run tests.'),'Fix the redirect after login in please');
+  assert.equal(topicFrom('<cross-session-message from="x">always do y</cross-session-message>'),'');
+  assert.equal(topicFrom('ok'),'');
+});

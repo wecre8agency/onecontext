@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { slugify, parseMarkdownPage, serializeMarkdownPage, extractWikilinks } from './markdown.mjs';
 import { redactObject, redactText } from './redactor.mjs';
 import { atomicWrite, withLock, getProjectId, getPersonalVaultDir } from './paths.mjs';
-import { isRecallNoise } from './recall-filter.mjs';
+import { isRecallNoise, isJunkPage } from './recall-filter.mjs';
 
 const dirs = ['raw/traces', 'raw/corrections', 'raw/runs', 'wiki/knowledge', 'wiki/playbooks'];
 const listFields = ['triggers', 'domains', 'tools', 'anchors', 'evidence', 'tags'];
@@ -179,6 +179,30 @@ export function pruneRaw(vaultDir,{maxAgeDays = 14,maxFiles = 150,now = Date.now
     });
   }
   return {removed};
+}
+/**
+ * Move pages older versions saved by mistake (named after a session id, or pasted
+ * agent/system text) out of wiki/ into <vault>/archive/. Nothing is deleted: move a
+ * file back into wiki/ to restore it. Returns the archived titles.
+ */
+export function archiveJunkPages(vaultDir) {
+  const moved = [];
+  let pages;
+  try {pages = listVaultPages(vaultDir,{});} catch {return moved;}
+  for (const page of pages) {
+    if (!isJunkPage(page) || !page.filePath) continue;
+    const rel = path.relative(vaultPath(vaultDir,'wiki'),page.filePath);
+    if (rel.startsWith('..')) continue;
+    const dest = path.join(vaultDir,'archive',rel);
+    try {
+      fs.mkdirSync(path.dirname(dest),{recursive:true,mode:0o700});
+      fs.renameSync(page.filePath,dest);
+      log(vaultDir,'archive',page.title);
+      moved.push(page.title);
+    } catch {}
+  }
+  if (moved.length) rebuildCatalog(vaultDir);
+  return moved;
 }
 export function getCompactIndex(vaultDir,maxChars = 9000) {
   const file = vaultPath(vaultDir,'wiki/index.md');

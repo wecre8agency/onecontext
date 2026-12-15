@@ -11,7 +11,7 @@ import {openIndexDb,syncAllVaults,syncVaultToDb,searchPages,buildGraph,getTeleme
 import {runLint} from '../core/compiler.mjs';
 import {enqueueEvent,drainQueue} from './queue.mjs';
 import {snapshotStale} from '../core/repo-snapshot.mjs';
-import {pruneRaw} from '../core/wiki.mjs';
+import {pruneRaw,archiveJunkPages} from '../core/wiki.mjs';
 
 function error(status,message) {return Object.assign(new Error(message),{status});}
 async function readBody(req) {
@@ -108,7 +108,7 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
         res.writeHead(200,{'content-type':mime[path.extname(file)] || 'application/octet-stream','x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-frame-options':'DENY','content-security-policy':csp,'cache-control':'no-store'});
         res.end(fs.readFileSync(file));return;
       }
-      if (method==='GET' && route==='/api/health') return json(200,{ok:true,localOnly:true,host:'127.0.0.1',port:ownPort,pid:process.pid,version:'0.4.4'});
+      if (method==='GET' && route==='/api/health') return json(200,{ok:true,localOnly:true,host:'127.0.0.1',port:ownPort,pid:process.pid,version:'0.4.5'});
       if (method==='GET' && route==='/api/brain') {
         // Read-only view. Network is used only by the explicit discover (?github=1) and attach routes below.
         const [brain,reg]=await Promise.all([import('../core/brain.mjs'),import('../core/skills-registry.mjs')]);
@@ -234,6 +234,7 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
     if (closed) return;
     let n=0;
     for (const dir of [getPersonalVaultDir(),...listProjects().map(p=>p?.rootPath && path.join(p.rootPath,'.onecontext'))]) {
+      if (dir && fs.existsSync(path.join(dir,'wiki'))) try {n+=archiveJunkPages(dir).length;} catch {}
       if (dir && fs.existsSync(path.join(dir,'raw'))) try {n+=pruneRaw(dir).removed;} catch {}
     }
     if (n) try {syncAllVaults(db);} catch {}

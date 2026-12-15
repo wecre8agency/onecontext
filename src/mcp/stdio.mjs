@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { getPersonalVaultDir, getProjectVaultDir, getProjectId, registerProject, projectRoot } from '../core/paths.mjs';
 import { ensureVault, savePage, getCompactIndex, readPageByPath, listVaultPages } from '../core/wiki.mjs';
 import { openIndexDb, syncAllVaults, syncVaultToDb, searchPages, buildGraph } from '../core/index-db.mjs';
-import { isRecallNoise } from '../core/recall-filter.mjs';
+import { isRecallNoise, isJunkPage } from '../core/recall-filter.mjs';
 import { ensureRepoMemory } from '../core/repo-snapshot.mjs';
 import { runLint } from '../core/compiler.mjs';
 import { slugify } from '../core/markdown.mjs';
@@ -15,7 +15,7 @@ import { redactText } from '../core/redactor.mjs';
 import { buildBrief } from '../core/brain.mjs';
 import { discoverSkills, autoAttachSkill } from '../core/skills-registry.mjs';
 
-const VERSION = '0.4.4';
+const VERSION = '0.4.5';
 let fetchImpl = globalThis.fetch;
 const PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 const INDEX_URI = 'onecontext://index';
@@ -151,13 +151,15 @@ function toolRecall(a) {
     const hits = searchPages(db, {
       query, domain: a.domain, tool: a.tool, scope: a.scope, projectId: getProjectId(dir),
       limit: 60,
-    }).filter((p) => (p.type === 'playbook' || p.type === 'knowledge') && (p.status === 'verified' || p.status === 'draft') && !isRecallNoise(p))
+    }).filter((p) => (p.type === 'playbook' || p.type === 'knowledge') && (p.status === 'verified' || p.status === 'draft') && !isJunkPage(p))
+      .sort((x, y) => (x.status === 'draft') - (y.status === 'draft'))
       .slice(0, Math.min(20, Math.max(1, Number(a.limit) || 5)));
     const results = hits.map((p) => {
       const row = db.prepare('SELECT body FROM pages WHERE id=?').get(p.id);
       const steps = sectionLines(row?.body, /^#{1,6}\s+(?:Verified )?Steps\s*$/i).slice(0, 12);
       return {
         id: p.id, title: p.title, type: p.type, scope: p.scope, status: p.status,
+        note: p.status === 'draft' ? 'auto-captured or unreviewed draft: verify before relying on it' : undefined,
         domains: p.domains, triggers: p.triggers, steps: steps.length ? steps : undefined,
         snippet: steps.length ? undefined : p.snippet,
       };

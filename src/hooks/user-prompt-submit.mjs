@@ -3,7 +3,7 @@
 // cache-safe additionalContext; (2) a deterministic Brain brief (intent, gaps, micro-skill, verify cue);
 // (3) detect user teaching and enqueue it async.
 import {
-  runHook, searchKnowledge, formatHits, hostsIn, enqueue, redact, loadCore, readState, writeState, clip, findProjectDir,
+  runHook, searchKnowledge, formatHits, hostsIn, enqueue, redact, loadCore, readState, writeState, clip, findProjectDir, topicFrom,
 } from './hook-runner.mjs';
 
 const TEACH_RES = [
@@ -65,9 +65,12 @@ await runHook('user-prompt-submit', async (input, ctx) => {
     } catch { brief = null; }
   }
 
-  if (fresh.length || brief) {
+  // What this session is about (first real prompt), used to name what it saves.
+  const topic = !state.topic && !isTeaching ? topicFrom(prompt) : '';
+  if (fresh.length || brief || topic) {
     writeState(input.session_id, {
       ...state,
+      ...(topic ? { topic } : {}),
       ...(fresh.length ? {
         injected: [...new Set([...injected, ...fresh.map((h) => h.id)])].slice(-40),
         active: { ...(state.active || {}), ...Object.fromEntries(fresh.map((h) => [h.id, h.title])) },

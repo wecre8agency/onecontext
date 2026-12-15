@@ -60,6 +60,52 @@ function compactTrace(e) {
   if (input !== undefined) keep.input = typeof input === 'string' ? input.slice(0,1200) : JSON.parse(JSON.stringify(input,(k,v)=>typeof v === 'string' ? v.slice(0,1200) : v));
   return keep;
 }
+
+// ---------------------------------------------------------------- workflow relevance
+const MAX_WORKFLOW_STEPS = 15;
+// Commands that only look around (read, list, search, probe) say nothing about how a task
+// is done, so they never become workflow steps.
+const READ_ONLY = new Set(('ls ll la cat bat head tail less more grep egrep fgrep rg ag ack find fd awk echo printf pwd cd pushd popd wc which whereis type file stat du df tree sleep true false '
+  + 'date env printenv whoami id uname history jq yq sort uniq cut tr diff cmp od xxd hexdump ps top lsof test [ man help realpath dirname basename readlink md5 md5sum shasum sha256sum column nl clear exit source export set unset alias').split(' '));
+const READ_ONLY_SUB = {
+  git: /^(status|log|diff|show|branch\s*$|branch\s+-(a|v|r|l)|remote(\s+-v)?\s*$|rev-parse|config\s+--get|ls-files|ls-remote|blame|describe|shortlog|reflog|fetch|stash\s+list|tag\s*$|tag\s+-l)/,
+  npm: /^(view|v|info|ls|list|outdated|ping|whoami|config\s+get|search|help|root|prefix|doctor|audit\s*$)/,
+  pnpm: /^(ls|list|outdated|why)/, yarn: /^(list|info|why)/,
+  gh: /^(\S+\s+(view|list|status|diff|checks)|api\s+(?!.*-X\s*(POST|PUT|PATCH|DELETE)))/,
+  onecontext: /^(status|search|help|lint|brief)/, oc: /^(status|search|help|lint|brief)/,
+  docker: /^(ps|images|logs|inspect)/, kubectl: /^(get|describe|logs)/, brew: /^(list|info|search)/,
+};
+function clipStep(text) {
+  const t = String(text || '').replace(/\s+/g,' ').trim();
+  return t.length > 160 ? t.slice(0,159) + '…' : t;
+}
+/** The part of a shell command worth replaying, or '' when it only reads or probes. */
+export function meaningfulCommand(command) {
+  let c = String(command || '');
+  c = c.replace(/<<-?\s*['"]?(\w+)['"]?[\s\S]*$/, '<<…');                 // heredoc bodies
+  const parts = [];
+  for (let seg of c.split(/\s*(?:&&|\|\||;)\s*/)) {
+    seg = seg.split(/\s+\|\s+/)[0];                                          // a pipeline is judged by its first command
+    seg = seg.replace(/\s*\d?>>?\s*(?:&\d|\S+)/g,'').replace(/\s*<\s*\S+/g,'').trim();   // redirects
+    seg = seg.replace(/^(?:\w+=\S*\s+)+/,'').replace(/^(?:sudo|time|timeout\s+\S+|nohup|exec)\s+/,'').trim();
+    if (!seg || seg === '<<…') continue;
+    const [bin, ...rest] = seg.split(/\s+/);
+    const name = path.basename(bin), args = rest.join(' ');
+    if (READ_ONLY.has(name)) continue;
+    if (name === 'sed' && !/(^|\s)-i/.test(args)) continue;
+    if (READ_ONLY_SUB[name]?.test(args)) continue;
+    if (/^(node|python3?|deno|bun|ruby|perl)$/.test(name) && /^(-e|-p|-c|--check|--version|-v)\b/.test(args)) continue;
+    if (/(^|\s)(--version|-v|--help|-h)$/.test(args) && rest.length === 1) continue;
+    if (name === 'curl' && !/(-X\s*(POST|PUT|PATCH|DELETE)|(^|\s)(-d|--data\S*|-F|--form\S*|-T|--upload-file)\b)/.test(args)) continue;
+    if (name === 'open' || name === 'osascript') continue;
+    parts.push(seg);
+  }
+  return parts.length ? clipStep(parts.join(' && ')) : '';
+}
+function commandSummary(actions) {
+  const heads = unique(actions.map(a => String(a).replace(/[`]/g,'').split(/\s+/).slice(0,2).join(' ')));
+  return heads.slice(0,3).join(', ');
+}
 function related(vault,slug,domains) {
   const pages = listVaultPages(vault.vaultDir,vault).filter(p=>p.slug!==slug && ['knowledge','playbook'].includes(p.type));
   pages.sort((a,b)=>Number(b.domains?.some(d=>domains.includes(d)))-Number(a.domains?.some(d=>domains.includes(d))));
@@ -136,24 +182,56 @@ function compile(db,e,kind,redactedCount) {
     }
     const failed = e.ok===false || e.success===false || e.error || e.status==='failed' || e.interrupted ||
       response?.isError || response?.interrupted || Number(response?.exitCode || response?.exit_code || 0)!==0;
-    if (session && !failed && action && /bash|shell|terminal|command|(?:^|_)cli(?:$|_)|exec|browser|playwright|preview|navigate/i.test(tool)) {
+    const browser = /browser|playwright|preview|navigate/i.test(tool);
+    const step = session && !failed && action ? (browser ? clipStep(action) : /bash|shell|terminal|command|(?:^|_)cli(?:$|_)|exec/i.test(tool) ? meaningfulCommand(action) : '') : '';
+    if (step) {
       const source = evidence(vault,'traces',compactTrace(e));
-      db.prepare('INSERT OR IGNORE INTO trace_steps(event_id,session,vault,tool,action,evidence,domains) VALUES(?,?,?,?,?,?,?)').run(e.id,session,vault.vaultDir,tool,action,source,JSON.stringify(domains));
+      db.prepare('INSERT OR IGNORE INTO trace_steps(event_id,session,vault,tool,action,evidence,domains) VALUES(?,?,?,?,?,?,?)').run(e.id,session,vault.vaultDir,tool,step,source,JSON.stringify(browser ? domains : []));
     }
   } else if (kind === 'post_compact' || kind === 'session_complete') {
     const steps = session ? db.prepare('SELECT * FROM trace_steps WHERE session=? AND vault=? ORDER BY id').all(session,vault.vaultDir) : [];
-    if (steps.length >= 3) {
-      const title=e.title || 'Session workflow ' + session;
-      const slug=slugify(e.slug || title), hosts=unique(steps.flatMap(s=>JSON.parse(s.domains)));
-      // Auto-captured command lists stay drafts (shown in the graph, never auto-injected) until the user promotes one.
-      save(vault,{type:'playbook',title,slug,status:'draft',tags:['auto-captured'],triggers:[title],domains:hosts,tools:unique(steps.map(s=>s.tool)),body:'# '+title+'\n\n## Verified Steps\n\n'+steps.map((s,i)=>(i+1)+'. '+s.tool+' — '+s.action).join('\n')+'\n\n'+related(vault,slug,hosts),evidence:steps.map(s=>s.evidence)});
+    // Name what a session saves after what it was about (session title, else its first real
+    // prompt, else its main commands), never after its id, so agents can tell what it is.
+    const named = clean => String(clean || '').replace(/\s+/g,' ').trim().slice(0,80);
+    const sessionName = named(e.title) || named(e.sessionTitle) || named(e.topic);
+    const topic = named(e.topic);
+    const seen = new Set(), kept = [];
+    for (const st of steps) if (!seen.has(st.action)) {seen.add(st.action);kept.push(st);}
+    if (kept.length >= 3) {
+      const title = sessionName || 'Workflow: ' + commandSummary(kept.map(st=>st.action));
+      const slug = slugify(e.slug || 'workflow ' + title);
+      const previous = listVaultPages(vault.vaultDir,vault).find(p=>p.slug===slug && p.type==='playbook');
+      const oldSteps = previous ? (String(previous.body).match(/^\d+\.\s+.*$/gm) || []).map(l=>l.replace(/^\d+\.\s+/,'')) : [];
+      const fresh = kept.map(st=>'`'+st.action.replace(/`/g,"'")+'`').filter(x=>!oldSteps.includes(x));
+      const all = [...oldSteps,...fresh].slice(0,MAX_WORKFLOW_STEPS);
+      if (!previous || fresh.length) {
+        const hosts = unique([...(previous?.domains || []),...kept.flatMap(st=>JSON.parse(st.domains))]);
+        const where = vault.scope === 'project' ? ' in `' + path.basename(path.dirname(vault.vaultDir)) + '`' : '';
+        const lines = ['# '+title,'','Auto-captured from a session'+where+' on '+new Date().toISOString().slice(0,10)+'. Draft: these steps ran successfully but were not reviewed; check before relying on them.',''];
+        if (topic && topic !== title) lines.push('**Goal:** '+topic,'');
+        lines.push('## Steps','',...all.map((x,i)=>(i+1)+'. '+x),'',related(vault,slug,hosts));
+        save(vault,{type:'playbook',title,slug,status:'draft',tags:['auto-captured'],triggers:unique([title,topic,...(previous?.triggers || [])]).slice(0,6),domains:hosts,
+          tools:unique([...(previous?.tools || []),...kept.map(st=>st.tool)]),body:lines.join('\n'),evidence:unique([...(previous?.evidence || []),...kept.map(st=>st.evidence)]).slice(-MAX_WORKFLOW_STEPS)});
+      }
     }
     const summary=e.compact_summary || e.compactSummary;
     if (typeof summary === 'string' && summary.trim()) {
-      const lines=summary.trim().split(/(?<=[.!?])\s+|\n+/);
-      const decisions=lines.filter(line=>/\b(decid\w*|cho[os]\w*|architect\w*|because|design|store[ds]?|schema|persist\w*)\b/i.test(line));
-      const title='Architecture notes '+(session || digest(e.id));
-      save(vault,{type:'knowledge',title,status:'draft',tags:['auto-captured'],body:'# '+title+'\n\n'+(decisions.length?decisions:lines).join('\n\n')+'\n\n'+related(vault,slugify(title),domains),evidence:[evidence(vault,'traces',e)]});
+      // Only real decisions are kept; a compaction with none saves nothing.
+      const decisions=unique(summary.trim().split(/(?<=[.!?])\s+|\n+/).map(l=>l.replace(/^\s*(?:[-*]|\d+[.)])\s*/,'').trim())
+        .filter(l=>l.length>=20 && l.length<=400 && !looksPasted(l) && /\b(decid\w*|cho[os]\w*|architect\w*|because|design|store[ds]?|schema|persist\w*)\b/i.test(l))).slice(0,12);
+      if (decisions.length) {
+        const title=sessionName ? 'Decisions: '+sessionName : 'Decisions '+new Date().toISOString().slice(0,10);
+        const slug=slugify(title);
+        const previous=listVaultPages(vault.vaultDir,vault).find(p=>p.slug===slug && p.type==='knowledge');
+        const norm=t=>String(t).toLowerCase().replace(/\s+/g,' ').trim();
+        const fresh=decisions.filter(d=>!norm(previous?.body || '').includes(norm(d)));
+        if (fresh.length) {
+          const base=previous ? String(previous.body).split(/\n## Related/)[0].trimEnd() : '# '+title+'\n\nDecisions recorded while compacting a session (auto-captured draft).';
+          save(vault,{type:'knowledge',title,slug,status:'draft',tags:['auto-captured'],triggers:unique([title,topic]),
+            body:base+'\n\n'+fresh.map(d=>'- '+d).join('\n')+'\n\n'+related(vault,slug,domains),
+            evidence:unique([...(previous?.evidence || []),evidence(vault,'traces',{id:e.id,ts:e.ts,type:e.type,sessionId:session,decisions:fresh})])});
+        }
+      }
     }
     if (kind === 'session_complete' && vault.scope === 'project') {
       try {const r = refreshRepoSnapshot(e.projectDir || path.dirname(vault.vaultDir)); if (r.page) {saved.push(r.page);changed.set(vault.vaultDir,vault);}} catch {}
