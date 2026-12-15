@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-15T15:25:26.753Z"
+updated_at: "2026-12-15T15:26:26.803Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,7 +35,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `6c2be3a1d6`
+- **Branch:** `main` at `3a23063407`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
 - **Package:** `@wecre8agency/onecontext` v0.4.11 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=22.5.0
@@ -79,6 +79,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- 3a23063 2026-12-15 Update project memory snapshot
 - 6c2be3a 2026-12-15 Update project memory snapshot
 - 3a39e77 2026-12-15 Fix Graph and Doc views stuck at the dragged split width
 - 2cba334 2026-12-15 Update project memory snapshot
@@ -90,6 +91,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - fee0240 2026-12-15 Make the graph UI dark mode look like Obsidian
 - 055457b 2026-12-15 Launch kit: 5 PH gallery slides, /launch/ kit page, live SMTP waitlist API, MIT LICENSE, and BENCHMARKS.md
 - 6825451 2026-12-15 Website: use official SVG brand logos for Claude Code, Codex, Cursor, and OpenCode
-- fb30d81 2026-12-15 Website: dial down particle distortion intensity and calm hover data streams
 
-<!-- onecontext:repo-head 6c2be3a1d67209cb9243832d5fc2d01944457015 -->
+<!-- onecontext:repo-head 3a23063407337d876e753f8d91fe4e85b38a57be -->
