@@ -17,7 +17,7 @@ import { redactText } from '../core/redactor.mjs';
 import { buildBrief } from '../core/brain.mjs';
 import { discoverSkills, autoAttachSkill } from '../core/skills-registry.mjs';
 
-const VERSION = '0.4.16';
+const VERSION = '0.4.17';
 let fetchImpl = globalThis.fetch;
 const PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 const INDEX_URI = 'onecontext://index';
@@ -101,7 +101,7 @@ const TOOLS = [
   },
   {
     name: 'onecontext_teach',
-    description: 'Save a verified playbook or knowledge locally after the user teaches a repeatable flow or fact. Knowledge (type knowledge) is filed INTO the topic page it belongs to, at the deepest fitting subtopic and section (e.g. Architecture › Backend › API), or added as a subtopic under it; a new top-level topic only when nothing fits. The result shows where it went. Keep it short (a title, up to ~12 steps, a few gotchas); never paste logs, diffs or transcripts. A save with the same or a similar title merges into the existing page, and a save with nothing new is skipped. Secrets, tokens and OTPs are redacted before anything touches disk.',
+    description: 'Save a verified playbook or knowledge locally after the user teaches a repeatable flow, fact, rule or preference (rules shown in a screenshot or file count too: transcribe them, one per step). Knowledge (type knowledge) is filed INTO the topic page it belongs to, at the deepest fitting subtopic and section (e.g. Architecture › Backend › API), or added as a subtopic under it; a new top-level topic only when nothing fits. The result shows where it went. Keep it short (a title, up to ~12 steps, a few gotchas); never paste logs, diffs or transcripts. A save with the same or a similar title merges into the existing page, and a save with nothing new is skipped. Secrets, tokens and OTPs are redacted before anything touches disk.',
     inputSchema: {
       type: 'object', required: ['title'], additionalProperties: false,
       properties: {
@@ -382,7 +382,7 @@ export async function handleMessage(msg) {
         protocolVersion: PROTOCOLS.includes(params.protocolVersion) ? params.protocolVersion : PROTOCOLS[0],
         capabilities: { tools: { listChanged: false }, resources: { listChanged: false, subscribe: false } },
         serverInfo: { name: 'onecontext', version: VERSION },
-        instructions: 'At task start call onecontext_brief (intent, gaps, micro-skill, verify cue) and onecontext_recall, then follow verified playbooks; the brief is advisory. When a task needs a specialized skill (e.g. the brief shows suggest_skill), call onecontext_skill_attach. Call onecontext_teach when the user teaches a repeatable flow, and onecontext_link to relate two pages (e.g. a topic and the decision behind it). Never pass secrets.',
+        instructions: 'At task start call onecontext_brief (intent, gaps, micro-skill, verify cue) and onecontext_recall, then follow verified playbooks; the brief is advisory. When a task needs a specialized skill (e.g. the brief shows suggest_skill), call onecontext_skill_attach. Call onecontext_teach when the user teaches a repeatable flow, rule or preference (also when it is in a screenshot or file: transcribe it), and onecontext_link to relate two pages (e.g. a topic and the decision behind it). Never pass secrets.',
       });
       case 'ping': return isNote ? null : ok(id, {});
       case 'tools/list': return ok(id, { tools: TOOLS });

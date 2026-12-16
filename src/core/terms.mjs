@@ -25,3 +25,12 @@ export function terms(text) {
   return (String(text || '').toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}+#.-]*[\p{L}\p{N}+#]|[\p{L}\p{N}]{3,}/gu) || [])
     .filter((w) => w.length > 2 && !STOP.has(w) && !/^\d+$/.test(w)).map(stem);
 }
+// How people phrase a rule ("always", "never", "keep in mind", "rules"), not what it is about.
+// Topic routing ignores them, so "always run tests" never lands on "screen should always be away".
+const INSTRUCTION = new Set(['always', 'never', 'ever', 'next', 'remember', 'forget', 'keep', 'mind', 'note', 'rule', 'guideline',
+  'instruction', 'follow', 'learn', 'save', 'sure', 'must', 'going', 'forward', 'onward', 'future', 'instead', 'don', 'dont']
+  .map(stem));
+/** Terms that say what a note is about: `terms` minus rule phrasing. */
+export function topicTerms(text) {
+  return terms(text).filter((t) => !INSTRUCTION.has(t));
+}

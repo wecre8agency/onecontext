@@ -33,6 +33,14 @@ export function findProjectDir(cwd) {
   }
   return process.env.ONECONTEXT_PROJECT_DIR ? start : null;
 }
+/** How an agent runs the CLI here: `onecontext` when it is on PATH, else this install's bin. */
+export function cliCommand() {
+  const names = process.platform === 'win32' ? ['onecontext.cmd', 'onecontext.exe', 'onecontext'] : ['onecontext'];
+  for (const dir of String(process.env.PATH || '').split(path.delimiter).filter(Boolean)) {
+    if (names.some((n) => fs.existsSync(path.join(dir, n)))) return 'onecontext';
+  }
+  return `node "${path.join(ROOT, 'bin', 'onecontext.mjs')}"`;
+}
 export function vaultsFor(cwd) {
   const out = [];
   const pd = findProjectDir(cwd);

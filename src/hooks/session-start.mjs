@@ -5,8 +5,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   runHook, vaultsFor, personalVault, loadCore, clip, daemonUp, autostartDaemon,
-  readState, writeState, CTX_LIMIT, enqueue, isRecallNoise,
+  readState, writeState, CTX_LIMIT, enqueue, isRecallNoise, cliCommand,
 } from './hook-runner.mjs';
+
+/** Learning is the agent's job too: the hooks cannot read screenshots, files or long rule lists. */
+export function teachLine(cli = 'onecontext') {
+  return 'Teach once, recalled everywhere: when the user gives you a rule, preference or workflow to keep (typed, in a screenshot or in a file), '
+    + `save it before you finish: \`${cli} teach --type knowledge --title "<topic>" --steps -\` with one rule per line on stdin `
+    + '(`--type playbook` for step-by-step flows), or the onecontext_teach MCP tool. Never save secrets.';
+}
 
 function indexText(v, max) {
   try { return clip(fs.readFileSync(path.join(v.dir, 'wiki', 'index.md'), 'utf8').replace(/^---[\s\S]*?\n---\n?/, '').trim(), max); } catch { return ''; }
@@ -74,7 +81,7 @@ await runHook('session-start', async (input) => {
   const hso = { hookEventName: 'SessionStart', watchPaths };
   if (cacheWarm || vaults.length === 0) return { hookSpecificOutput: hso };
 
-  const header = 'OneContext local index (user-verified notes on disk; each entry is a page under wiki/):';
+  const header = `${teachLine(cliCommand())}\n\nOneContext local index (user-verified notes on disk; each entry is a page under wiki/):`;
   let budget = CTX_LIMIT - header.length - 120;
   const parts = [];
   if (snapshot) { const block = `Project snapshot (auto-built from the repo; read it before exploring):\n${snapshot}`; parts.push(block); budget -= block.length + 2; }

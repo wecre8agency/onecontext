@@ -30,6 +30,7 @@
 
 ## What it does
 
+- **Learns once.** Tell your AI tool a rule ("keep in mind…", "from now on…", a list, or a screenshot of rules) and it is saved. Every later session recalls it; you never repeat yourself.
 - **Remembers.** Project knowledge, decisions and step-by-step workflows, saved as plain Markdown on your machine.
 - **Recalls on its own.** The right notes are handed to your AI tool before each prompt and tool call. You don't have to ask.
 - **Saves tokens.** Long command and test output is stored on disk; the AI gets a short summary instead.
@@ -76,6 +77,10 @@ Installed a new AI tool later? Run `onecontext install` again. It's safe to re-r
 ## Use it
 
 Mostly, you just talk to your AI tool. Tell it a rule or walk it through a workflow and it saves it. Next time, it recalls it.
+
+- **A one-line rule** ("from now on, always run tests") is saved by OneContext straight from your message.
+- **Rules in a screenshot, a file or a long list** ("keep these email rules in mind" + an image): OneContext asks the AI tool, which can see them, to transcribe and save every rule.
+- **Saving rules yourself:** `onecontext teach --type knowledge --title "Cold email rules" --steps -` reads one rule per line from stdin.
 
 Commands you'll actually use:
 

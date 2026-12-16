@@ -20,10 +20,12 @@ export function looksPasted(text) {
   return t.length > 1500 || /<(?:cross-session-message|system-reminder|task-notification|command-name|local-command|pasted_content|onecontext_brief)\b/i.test(t) ||
     /^\s*\[(?:Orca|SYSTEM|Cross-session)/i.test(t);
 }
+/** How people say "keep this": a standing rule, preference or workflow, not a one-off task. */
+export const TEACH_PHRASE = /\b(?:from now on|going forward|next time|in (?:the )?future|keep (?:[\w'’]+ ){0,4}in mind|remember (?:how to|that|to|this|these|those|them|it)|(?:don['’]?t|do not|never) forget|(?:make|take) (?:a )?note|note (?:this|these|that|down)|(?:save|learn|memori[sz]e) (?:this|these|it|them|the(?:se)? (?:rules?|steps?))|follow (?:these|this|the(?:se)?|my|our) (?:rules?|guidelines?|steps?|instructions?)|(?:these|here) are (?:the |my |our )?(?:rules?|guidelines?|instructions?)|the (?:flow|process) is)\b/i;
 export function detectTeachingSignal(promptText) {
   const rule = redactText(promptText).text.trim();
-  const isTeaching = !looksPasted(rule) && /\b(always|never|from now on|next time|when (?:getting|fetching|retrieving) (?:an? )?(?:otp|code)|don['’]?t\b[\s\S]{1,200}\binstead|remember (?:how to|that|to)|the (?:flow|process) is)\b/i.test(rule);
-  const title = rule.replace(/^(?:please\s+)?(?:from now on|next time|remember how to|remember to)[,\s]+/i,'').split(/\n/)[0].slice(0,90);
+  const isTeaching = !looksPasted(rule) && (TEACH_PHRASE.test(rule) || /\b(always|never|when (?:getting|fetching|retrieving) (?:an? )?(?:otp|code)|don['’]?t\b[\s\S]{1,200}\binstead)\b/i.test(rule));
+  const title = rule.replace(/^(?:please\s+)?(?:from now on|going forward|next time|remember how to|remember to|keep in mind)[,:\s]+/i,'').split(/\n/)[0].slice(0,90);
   return {isTeaching,confidence:isTeaching ? 0.95 : 0,extractedRule:isTeaching ? rule : '',suspectedDomains:domainsIn(rule),suggestedTitle:isTeaching ? title : ''};
 }
 function resolveVault(e) {

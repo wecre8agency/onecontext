@@ -1,26 +1,56 @@
 #!/usr/bin/env node
 // UserPromptSubmit: (1) recall matching playbooks/knowledge as factual,
 // cache-safe additionalContext; (2) a deterministic Brain brief (intent, gaps, micro-skill, verify cue);
-// (3) detect user teaching and enqueue it async.
+// (3) detect user teaching: save a one-line rule async, or ask the agent to save rules the
+// hook cannot read (screenshots, files, long lists).
 import {
-  runHook, daemonRequest, searchKnowledge, formatHits, hostsIn, enqueue, redact, loadCore, readState, writeState, clip, findProjectDir, topicFrom,
+  runHook, daemonRequest, searchKnowledge, formatHits, hostsIn, enqueue, redact, loadCore, readState, writeState, clip, findProjectDir, topicFrom, cliCommand,
 } from './hook-runner.mjs';
 
+// Explicit "keep this" phrasing (same as core/compiler TEACH_PHRASE, kept here so ordinary prompts never load core).
+const KEEP_RE = /\b(?:from now on|going forward|next time|in (?:the )?future|keep (?:[\w'’]+ ){0,4}in mind|remember (?:how to|that|to|this|these|those|them|it)|(?:don['’]?t|do not|never) forget|(?:make|take) (?:a )?note|note (?:this|these|that|down)|(?:save|learn|memori[sz]e) (?:this|these|it|them|the(?:se)? (?:rules?|steps?))|follow (?:these|this|the(?:se)?|my|our) (?:rules?|guidelines?|steps?|instructions?)|(?:these|here) are (?:the |my |our )?(?:rules?|guidelines?|instructions?)|the (?:flow|process) is)\b/i;
 const TEACH_RES = [
-  /\bfrom now on\b/i, /\bnext time\b/i, /\balways\b[^.\n]{3,}/i, /\bnever\b[^.\n]{3,}/i,
-  /\bremember (?:how|that|to)\b/i, /\bthe (?:flow|process|way|steps?) (?:is|are|to)\b/i,
+  KEEP_RE, /\balways\b[^.\n]{3,}/i, /\bnever\b[^.\n]{3,}/i,
+  /\bthe (?:flow|process|way|steps?) (?:is|are|to)\b/i,
   /\bdon'?t (?:click|use|open|press)\b[^.\n]*\b(?:instead|rather)\b/i, /\binstead of\b[^.\n]{3,}/i,
   /\bwhen (?:getting|fetching|you need|logging in|signing in|asked for)\b[^.\n]*\b(?:otp|code|login|password|2fa)\b/i,
   /\bhere'?s how\b/i, /\bgo to\b[^.\n]*\bthen\b/i,
 ];
 // "How many tokens did OneContext save / spend?" -> attach the live meter so the answer uses real numbers.
 const SAVINGS_RE = /\btokens?\b[^.?!\n]{0,60}\b(sav(?:e|ed|es|ing|ings)|spent|spend|used|meter|cost)\b|\b(sav(?:ed|ings)|meter|spen[dt]|used)\b[^.?!\n]{0,60}\btokens?\b/i;
-const STRICT_RE = /\b(from now on|next time|remember (?:how to|that|to)|the (?:flow|process) is|always|never)\b/i;
+const STRICT_RE = /\b(from now on|going forward|next time|keep (?:[\w'’]+ ){0,4}in mind|remember (?:how to|that|to|this|these)|(?:don['’]?t|do not|never) forget|the (?:flow|process) is|always|never)\b/i;
 const PASTED_RE = /<(?:cross-session-message|system-reminder|task-notification|command-name|local-command|pasted_content|onecontext_brief)\b|^\s*\[(?:Orca|SYSTEM|Cross-session)/i;
+// The rule itself is somewhere the hook cannot read: a screenshot, a file, the message above.
+const ELSEWHERE_RE = /\[(?:image|pasted|file)\b|\.(?:png|jpe?g|gif|webp|heic|pdf|docx?|csv)\b|\b(?:screen ?shots?|attached|attachments?|images?|photos?|pictures?|pdfs?)\b/i;
+const POINTER_RE = /\b(?:these|those|them|following|above|below|attached|too|also)\b/i;
+
 function localTeaching(prompt) {
-  if (prompt.length > 1500 || PASTED_RE.test(prompt)) return false; // pasted agent/system text is not a teaching
-  const hit = TEACH_RES.some((re) => re.test(prompt));
-  return hit && prompt.trim().length >= 24;
+  if (PASTED_RE.test(prompt) || prompt.trim().length < 12) return false; // pasted agent/system text is not a teaching
+  // A long message only counts with explicit "keep this" phrasing (a long task brief that says "always" is not a rule list).
+  if (prompt.length > 1500) return KEEP_RE.test(prompt);
+  return TEACH_RES.some((re) => re.test(prompt));
+}
+/**
+ * 'auto': a short rule stated in the prompt itself; the hook saves it.
+ * 'agent': the rules are in a screenshot or file, behind "these", or a long/list message the hook
+ * cannot title or split well; the agent (which sees the images and the context) saves them.
+ */
+async function teachingMode(prompt) {
+  if (prompt.length > 600 || ELSEWHERE_RE.test(prompt)) return 'agent';
+  if ((prompt.match(/^\s*(?:\d+[.)]|[-*•])\s+\S/gm) || []).length >= 3) return 'agent';
+  let content = 1;
+  try { const t = await loadCore('core/terms.mjs'); if (t?.topicTerms) content = t.topicTerms(prompt).length; } catch { /* keep auto */ }
+  return content === 0 || (POINTER_RE.test(prompt) && content < 4) ? 'agent' : 'auto';
+}
+function saveRequest(cli) {
+  return [
+    'OneContext: the user is giving you rules or preferences to keep, and OneContext has NOT saved them yet (its hook reads only the typed text, not screenshots, files or earlier messages).',
+    'Before you finish this reply, save every rule to OneContext, transcribing any that are in images or attachments, one rule per line:',
+    `  ${cli} teach --type knowledge --title "<short topic, e.g. Cold email rules>" --steps - <<'EOF'`,
+    '  <rule 1>', '  <rule 2>', '  EOF',
+    '(or the onecontext_teach MCP tool; `--type playbook` for a step-by-step flow, `--scope project` for rules only for this repo). Leave out secrets.',
+    'Then tell the user in one line that the rules are saved in OneContext. Skip this only if the message is instructions for the current task alone.',
+  ].join('\n');
 }
 
 await runHook('user-prompt-submit', async (input, ctx) => {
@@ -32,12 +62,17 @@ await runHook('user-prompt-submit', async (input, ctx) => {
   // detector (only loaded when the gate hits, so ordinary prompts stay fast).
   let signal = null;
   let isTeaching = false;
+  let mode = null;
   if (localTeaching(prompt)) {
-    try {
-      const compiler = await loadCore('core/compiler.mjs');
-      if (compiler?.detectTeachingSignal) { signal = compiler.detectTeachingSignal(prompt); isTeaching = !!signal.isTeaching; }
-      else isTeaching = STRICT_RE.test(prompt);
-    } catch { isTeaching = STRICT_RE.test(prompt); }
+    mode = await teachingMode(prompt);
+    if (mode === 'agent') isTeaching = true;
+    else {
+      try {
+        const compiler = await loadCore('core/compiler.mjs');
+        if (compiler?.detectTeachingSignal) { signal = compiler.detectTeachingSignal(prompt); isTeaching = !!signal.isTeaching; }
+        else isTeaching = STRICT_RE.test(prompt);
+      } catch { isTeaching = STRICT_RE.test(prompt); }
+    }
   }
 
   // ---- recall
@@ -81,11 +116,13 @@ await runHook('user-prompt-submit', async (input, ctx) => {
     });
   }
 
-  // ---- async enqueue of teaching (redacted inside enqueue; never blocks the answer)
-  if (isTeaching) {
+  // ---- teaching: a one-line rule is saved async (redacted inside enqueue; never blocks the answer).
+  // Rules the hook cannot read or structure are handed to the agent, which sees them.
+  let teachNote = '';
+  if (isTeaching && mode === 'auto') {
     const red = await redact(clip(prompt, 4000));
     const projectDir = findProjectDir(cwd);
-    await enqueue({
+    const queued = await enqueue({
       type: 'user_teaching',
       sessionId: input.session_id || null,
       cwd, projectDir,
@@ -94,7 +131,8 @@ await runHook('user-prompt-submit', async (input, ctx) => {
       signal: signal ? { confidence: signal.confidence, extractedRule: signal.extractedRule, suspectedDomains: signal.suspectedDomains, suggestedTitle: signal.suggestedTitle } : null,
       domains: signal?.suspectedDomains?.length ? signal.suspectedDomains : hosts,
     });
-  }
+    teachNote = queued ? 'OneContext saved this rule to local memory from the prompt text; no need to save it again.' : saveRequest(cliCommand());
+  } else if (isTeaching) teachNote = saveRequest(cliCommand());
 
   // ---- token meter on request (real recorded numbers, never estimated here)
   let meter = '';
@@ -105,7 +143,7 @@ await runHook('user-prompt-submit', async (input, ctx) => {
   }
 
   // The deterministic brief goes first so the variable recall text never shifts it.
-  const context = [brief?.text, additionalContext, meter].filter(Boolean).join('\n\n');
+  const context = [brief?.text, additionalContext, meter, teachNote].filter(Boolean).join('\n\n');
   if (!context) return;
   return { hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: context } };
 }, { budgetMs: 3200 });

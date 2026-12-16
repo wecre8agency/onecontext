@@ -12,8 +12,8 @@ import { listVaultPages, savePage, readPageByPath } from './wiki.mjs';
 import { isRecallNoise, isJunkPage } from './recall-filter.mjs';
 import { searchPages, syncVaultToDb } from './index-db.mjs';
 import { withRelation, inverseRelation, cleanRelation } from './relations.mjs';
-import { stem, terms } from './terms.mjs';
-export { stem, terms };
+import { stem, terms, topicTerms } from './terms.mjs';
+export { stem, terms, topicTerms };
 
 const set = (xs) => new Set(xs);
 const overlap = (a, b) => { let n = 0; for (const x of a) if (b.has(x)) n++; return n; };
@@ -60,7 +60,7 @@ export function topicPath(page, bySlug) {
  * deepest subtopic that still fits. Returns the chosen page (or null) and its path.
  */
 export function findTopic(pages, text, { types = ['knowledge'] } = {}) {
-  const q = set(terms(text));
+  const q = set(topicTerms(text));
   if (!q.size) return { page: null, score: 0, path: '' };
   const pool = pages.filter((p) => types.includes(p.type));
   const { bySlug, children } = topicTree(pool);

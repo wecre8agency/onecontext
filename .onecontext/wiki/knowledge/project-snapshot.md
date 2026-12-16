@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-16T06:50:21.591Z"
+updated_at: "2026-12-16T09:08:23.680Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,9 +35,9 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `381b602dd6`
+- **Branch:** `main` at `52f08addf7` (16 uncommitted changes when captured)
 - **Remote:** https://github.com/wecre8agency/onecontext.git
-- **Package:** `@wecre8agency/onecontext` v0.4.16 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
+- **Package:** `@wecre8agency/onecontext` v0.4.17 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=22.5.0
 - **Scripts:** `npm run test` (node --test test/*.test.mjs), `npm run daemon` (node ./bin/onecontext.mjs daemon start), `npm run postinstall` (node bin/postinstall.mjs)
 - **Dependencies:** none (zero-dependency)
@@ -71,14 +71,19 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Layout
 
 - `bin/` — onecontext.mjs, postinstall.mjs
+- `pitch-deck/` — OneContext-Nosana-Grants-Deck.pdf, assets/, build-deck.mjs, fonts/, philosophy.md
 - `plugin/` — README.md, hooks/, skills/
 - `src/` — cli/, core/, daemon/, hooks/, mcp/, ui/
-- `test/` — brain.test.mjs, core.test.mjs, e2e-hooks-and-ui.test.mjs, mcp-and-installer.test.mjs, qa-hardening.test.mjs, relations.test.mjs, remote-db.test.mjs, repo-snapshot.test.mjs, savings.test.mjs, update.test.mjs
+- `test/` — brain.test.mjs, core.test.mjs, e2e-hooks-and-ui.test.mjs, mcp-and-installer.test.mjs, qa-hardening.test.mjs, relations.test.mjs, remote-db.test.mjs, repo-snapshot.test.mjs, savings.test.mjs, teaching.test.mjs, … (11 entries)
 - `web/` — api/, docs/, evolution-dark.png, evolution.png, favicon.svg, hero-quiet.jpg, index.html, launch/, logo-black.svg, logo.svg, … (13 entries)
 - Root files: `BENCHMARKS.md`, `CONTRACT.md`, `LICENSE`, `README.md`, `package.json`
 
 ## Recent commits
 
+- 52f08ad 2026-12-16 Pitch deck: update Shreyash photo/bio/links and use hello@wecre8agency.com only
+- d5c435e 2026-12-16 Pitch deck: remove footer stamp and benchmark caveats for cleaner slides
+- 1c813d4 2026-12-16 Pitch deck: add 5-page Obsidian Ledger Nosana Grants PDF and host on /launch/
+- 75107c1 2026-12-16 Update project memory snapshot
 - 381b602 2026-12-16 Update project memory: session notes and snapshot
 - 4725f63 2026-12-16 Update project memory snapshot
 - c285dc3 2026-12-16 Update project memory snapshot
@@ -87,9 +92,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - 761da99 2026-12-16 UI: a little colour in the token meter
 - c0e7110 2026-12-16 Update project memory snapshot
 - 80320e2 2026-12-16 Website: colour the 04 knowledge-graph nodes by type to match the app
-- 31d9a82 2026-12-16 Update project memory snapshot
-- 2113497 2026-12-16 Release 0.4.15
-- 2a7eb59 2026-12-16 UI: fill graph nodes in a muted hue per type so kinds are distinguishable again
-- 4b60b88 2026-12-16 Update project memory snapshot
 
-<!-- onecontext:repo-head 381b602dd67c6b258c1c7f06dbf818399b3cbcee -->
+<!-- onecontext:repo-head 52f08addf70176101b92510278aa26bc86f9f791 -->

@@ -12,7 +12,7 @@ import { cmdInstall as runInstall, cmdUninstall as runUninstall } from './instal
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(HERE, '..', '..');
 const DEFAULT_PORT = 41973;
-const VERSION = '0.4.16';
+const VERSION = '0.4.17';
 
 const home = () => path.resolve(process.env.ONECONTEXT_HOME || path.join(os.homedir(), '.onecontext'));
 const personalDir = () => path.join(home(), 'personal');
@@ -43,6 +43,12 @@ function csv(v) {
 function stepsOf(v) {
   if (!v || v === true) return [];
   return String(v).split(/\s*(?:;|\n|\s->\s)\s*/).map((s) => s.replace(/^\s*(?:\d+[.)]|[-*])\s*/, '').trim()).filter(Boolean);
+}
+/** `--steps -`: one step/rule per line from stdin, so rules may contain ";" or "," (what agents pipe in). */
+function linesFromStdin() {
+  let raw = '';
+  try { raw = fs.readFileSync(0, 'utf8'); } catch { return []; }
+  return raw.split(/\r?\n/).map((s) => s.replace(/^\s*(?:\d+[.)]|[-*•])\s*/, '').trim()).filter(Boolean);
 }
 
 function httpJson(method, urlPath, body, timeout = 1500) {
@@ -93,7 +99,7 @@ Usage: onecontext <command> [options]
   daemon start|stop|status         Run the 127.0.0.1-only server (UI + API)
   graph|ui|open [--no-browser]     Start daemon if needed and open the local Knowledge Graph UI
   install-plugin [--apply]         Claude-only: load the Claude Code plugin (like install --only claude, via plugin marketplace)
-  teach --title T --steps "a; b"   Save a playbook/knowledge page
+  teach --title T --steps "a; b"   Save a playbook/knowledge page (--steps - reads one step/rule per line from stdin)
         [--domains d1,d2] [--triggers t1,t2] [--tools x,y] [--tags a,b] [--gotchas "g1; g2"]
         [--links page-a,page-b] [--type playbook|knowledge] [--scope personal|project] [--status verified|draft]
         [--parent topic-slug]       Knowledge is routed into the topic it belongs to (updated in place,
@@ -335,7 +341,7 @@ async function cmdTeach(args, { out, err }) {
   const v = args.values;
   const title = typeof v.title === 'string' ? v.title.trim() : args.positionals.join(' ').trim();
   if (!title) { err('teach needs --title'); return 2; }
-  const steps = stepsOf(v.steps);
+  const steps = v.steps === '-' ? linesFromStdin() : stepsOf(v.steps);
   const type = v.type === 'knowledge' ? 'knowledge' : 'playbook';
   const scope = v.scope === 'project' ? 'project' : 'personal';
   const paths = await core('core/paths.mjs');
