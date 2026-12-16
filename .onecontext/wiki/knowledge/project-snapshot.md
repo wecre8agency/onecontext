@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-15T16:02:10.254Z"
+updated_at: "2026-12-15T16:08:47.424Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,7 +35,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `76dd749e63`
+- **Branch:** `main` at `d4f4a1cbf2`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
 - **Package:** `@wecre8agency/onecontext` v0.4.13 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=22.5.0
@@ -79,6 +79,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- d4f4a1c 2026-12-15 Update project memory snapshot
 - 76dd749 2026-12-15 Update project memory snapshot
 - 1ca878a 2026-12-15 Release 0.4.13
 - 1bbc2dd 2026-12-15 Update project memory snapshot
@@ -90,6 +91,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - 00ee1d0 2026-12-15 Redesign the nav bar as an Obsidian-style ribbon
 - 3a23063 2026-12-15 Update project memory snapshot
 - 6c2be3a 2026-12-15 Update project memory snapshot
-- 3a39e77 2026-12-15 Fix Graph and Doc views stuck at the dragged split width
 
-<!-- onecontext:repo-head 76dd749e6302e0b0829236fb8873b96f2f90270c -->
+<!-- onecontext:repo-head d4f4a1cbf2085ef655c895f81e683850da97b387 -->

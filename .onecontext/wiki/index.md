@@ -5,5 +5,6 @@
   - [[workflow-onecontext-local-graph-ui|OneContext local graph UI]] · playbook · draft
   - [[workflow-onecontext-repo-logo|Onecontext repo logo]] · playbook · draft
 - [[decisions-onecontext-local-graph-ui|Decisions: OneContext local graph UI]] · knowledge · draft
+- [[decisions-onecontext-repo-logo|Decisions: Onecontext repo logo]] · knowledge · draft
 - [[project-snapshot|Project snapshot]] · knowledge · verified
 - [[dev-runbook|Development runbook]] · playbook · verified
