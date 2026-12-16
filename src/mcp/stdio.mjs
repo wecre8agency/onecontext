@@ -17,7 +17,7 @@ import { redactText } from '../core/redactor.mjs';
 import { buildBrief } from '../core/brain.mjs';
 import { discoverSkills, autoAttachSkill } from '../core/skills-registry.mjs';
 
-const VERSION = '0.4.17';
+const VERSION = '0.4.18';
 let fetchImpl = globalThis.fetch;
 const PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 const INDEX_URI = 'onecontext://index';
@@ -116,7 +116,7 @@ const TOOLS = [
   },
   {
     name: 'onecontext_link',
-    description: 'Relate two existing memory pages (any depth: topics, subtopics, playbooks, decisions) with a named relation, e.g. from "Backend caching" to "Decision: use Redis" as "decided by", or "Checkout flow" depends on "Payments API". Written to both pages (the other end gets the inverse: decides, required by...), shown in the graph and returned by onecontext_recall, so related context is found together. Use it when you learn that two things are connected; do not duplicate content across pages, link them. Re-linking the same pair relabels it.',
+    description: 'Relate two existing memory pages (any depth: topics, subtopics, playbooks, decisions; inside one project, across projects, or with the personal vault) with a named relation, e.g. from "Backend caching" to "Decision: use Redis" as "decided by", or "Checkout flow" depends on "Payments API". Written to both pages (the other end gets the inverse: decides, required by...), shown in the graph and returned by onecontext_recall, so related context is found together. Use it when you learn that two things are connected; do not duplicate content across pages, link them. Re-linking the same pair relabels it.',
     inputSchema: {
       type: 'object', required: ['from', 'to'], additionalProperties: false,
       properties: {

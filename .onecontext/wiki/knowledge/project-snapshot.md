@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-16T09:08:23.680Z"
+updated_at: "2026-12-16T09:09:23.728Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,7 +35,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `52f08addf7` (16 uncommitted changes when captured)
+- **Branch:** `main` at `baf61964cb`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
 - **Package:** `@wecre8agency/onecontext` v0.4.17 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=22.5.0
@@ -46,6 +46,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## What it is
 
 ---
+- **Learns once.** Tell your AI tool a rule ("keep in mind…", "from now on…", a list, or a screenshot of rules) and it is saved. Every later session recalls it; you never repeat yourself.
 - **Remembers.** Project knowledge, decisions and step-by-step workflows, saved as plain Markdown on your machine.
 - **Recalls on its own.** The right notes are handed to your AI tool before each prompt and tool call. You don't have to ask.
 - **Saves tokens.** Long command and test output is stored on disk; the AI gets a short summary instead.
@@ -80,6 +81,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- baf6196 2026-12-16 Release 0.4.17: learn rules from screenshots, lists and "keep in mind"
 - 52f08ad 2026-12-16 Pitch deck: update Shreyash photo/bio/links and use hello@wecre8agency.com only
 - d5c435e 2026-12-16 Pitch deck: remove footer stamp and benchmark caveats for cleaner slides
 - 1c813d4 2026-12-16 Pitch deck: add 5-page Obsidian Ledger Nosana Grants PDF and host on /launch/
@@ -91,6 +93,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - 29aba4e 2026-12-16 Website: make the 04 graph and token meter match the local app
 - 761da99 2026-12-16 UI: a little colour in the token meter
 - c0e7110 2026-12-16 Update project memory snapshot
-- 80320e2 2026-12-16 Website: colour the 04 knowledge-graph nodes by type to match the app
 
-<!-- onecontext:repo-head 52f08addf70176101b92510278aa26bc86f9f791 -->
+<!-- onecontext:repo-head baf61964cb27a5b98ce74141a18994c62d1a16a9 -->

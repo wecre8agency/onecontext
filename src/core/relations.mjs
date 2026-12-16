@@ -10,8 +10,10 @@ const PAIRS = [
   ['fixes', 'fixed by'], ['replaces', 'replaced by'], ['extends', 'extended by'],
   ['configures', 'configured by'], ['tests', 'tested by'], ['documents', 'documented by'],
   ['calls', 'called by'], ['owns', 'owned by'], ['blocks', 'blocked by'], ['supersedes', 'superseded by'],
+  ['reads from', 'read by'], ['writes to', 'written by'], ['follows', 'followed by'], ['feeds', 'fed by'],
+  ['triggers', 'triggered by'], ['contains', 'contained in'], ['applies to', 'governed by'], ['shares', 'shared with'],
 ];
-const SYMMETRIC = new Set(['related to', 'see also', 'conflicts with', 'alternative to', 'same as']);
+const SYMMETRIC = new Set(['related to', 'see also', 'conflicts with', 'alternative to', 'same as', 'syncs with', 'works with']);
 const INVERSE = new Map(PAIRS.flatMap(([a, b]) => [[a, b], [b, a]]));
 
 /** Normalise a free-text relation to a short lower-case label ("Decided-By" -> "decided by"). */
@@ -19,12 +21,15 @@ export function cleanRelation(rel) {
   const r = String(rel || '').toLowerCase().replace(/[_-]+/g, ' ').replace(/[^a-z0-9 ]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 40);
   return r || 'related to';
 }
-/** How the relation reads from the other end. Unknown labels get an explicit reverse marker. */
+/**
+ * How the relation reads from the other end. Unknown labels read "linked from" there (the precise label
+ * stays on the page that set it); a marker like "x (from)" would lose its brackets when saved ("x from").
+ */
 export function inverseRelation(rel) {
   const r = cleanRelation(rel);
   if (SYMMETRIC.has(r)) return r;
   if (INVERSE.has(r)) return INVERSE.get(r);
-  return r.endsWith(' by') ? r.slice(0, -3) : r + ' (from)';
+  return r.endsWith(' by') ? r.slice(0, -3) : 'linked from';
 }
 /** Labelled links in a page's "## Related" section: [{target, label}]. Unlabelled lines are skipped. */
 export function parseRelations(body) {

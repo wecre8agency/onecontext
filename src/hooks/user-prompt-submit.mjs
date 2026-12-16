@@ -8,7 +8,7 @@ import {
 } from './hook-runner.mjs';
 
 // Explicit "keep this" phrasing (same as core/compiler TEACH_PHRASE, kept here so ordinary prompts never load core).
-const KEEP_RE = /\b(?:from now on|going forward|next time|in (?:the )?future|keep (?:[\w'’]+ ){0,4}in mind|remember (?:how to|that|to|this|these|those|them|it)|(?:don['’]?t|do not|never) forget|(?:make|take) (?:a )?note|note (?:this|these|that|down)|(?:save|learn|memori[sz]e) (?:this|these|it|them|the(?:se)? (?:rules?|steps?))|follow (?:these|this|the(?:se)?|my|our) (?:rules?|guidelines?|steps?|instructions?)|(?:these|here) are (?:the |my |our )?(?:rules?|guidelines?|instructions?)|the (?:flow|process) is)\b/i;
+const KEEP_RE = /\b(?:from now on|going forward|next time|in (?:the )?future|keep (?:[\w'’]+ ){0,4}in mind|remember(?: (?:how to|that|to|this|these|those|them|it)|(?=[,:]))|(?:don['’]?t|do not|never) forget|(?:make|take) (?:a )?note|note (?:this|these|that|down)|(?:save|learn|memori[sz]e) (?:this|these|it|them|the(?:se)? (?:rules?|steps?))|follow (?:these|this|the(?:se)?|my|our) (?:rules?|guidelines?|steps?|instructions?)|(?:these|here) are (?:the |my |our )?(?:rules?|guidelines?|instructions?)|the (?:flow|process) is|(?:whenever|every time|each time) you|whenever i (?:say|ask|type|write|send)|i(?:['’]d| would)? (?:always )?prefer|my preference|stop (?:doing|using|adding|writing|asking|sending|saying|putting|making)|(?:don['’]?t|do not|never) (?:\w+ ){1,3}(?:that|this|it) again)\b/i;
 const TEACH_RES = [
   KEEP_RE, /\balways\b[^.\n]{3,}/i, /\bnever\b[^.\n]{3,}/i,
   /\bthe (?:flow|process|way|steps?) (?:is|are|to)\b/i,
@@ -18,7 +18,7 @@ const TEACH_RES = [
 ];
 // "How many tokens did OneContext save / spend?" -> attach the live meter so the answer uses real numbers.
 const SAVINGS_RE = /\btokens?\b[^.?!\n]{0,60}\b(sav(?:e|ed|es|ing|ings)|spent|spend|used|meter|cost)\b|\b(sav(?:ed|ings)|meter|spen[dt]|used)\b[^.?!\n]{0,60}\btokens?\b/i;
-const STRICT_RE = /\b(from now on|going forward|next time|keep (?:[\w'’]+ ){0,4}in mind|remember (?:how to|that|to|this|these)|(?:don['’]?t|do not|never) forget|the (?:flow|process) is|always|never)\b/i;
+const STRICT_RE = /\b(from now on|going forward|next time|keep (?:[\w'’]+ ){0,4}in mind|remember (?:how to|that|to|this|these)|(?:don['’]?t|do not|never) forget|the (?:flow|process) is|whenever you|every time you|i prefer|always|never)\b/i;
 const PASTED_RE = /<(?:cross-session-message|system-reminder|task-notification|command-name|local-command|pasted_content|onecontext_brief)\b|^\s*\[(?:Orca|SYSTEM|Cross-session)/i;
 // The rule itself is somewhere the hook cannot read: a screenshot, a file, the message above.
 const ELSEWHERE_RE = /\[(?:image|pasted|file)\b|\.(?:png|jpe?g|gif|webp|heic|pdf|docx?|csv)\b|\b(?:screen ?shots?|attached|attachments?|images?|photos?|pictures?|pdfs?)\b/i;
@@ -49,6 +49,7 @@ function saveRequest(cli) {
     `  ${cli} teach --type knowledge --title "<short topic, e.g. Cold email rules>" --steps - <<'EOF'`,
     '  <rule 1>', '  <rule 2>', '  EOF',
     '(or the onecontext_teach MCP tool; `--type playbook` for a step-by-step flow, `--scope project` for rules only for this repo). Leave out secrets.',
+    `If they belong with an existing note (in this project, another project or the personal vault), relate them: ${cli} link "<new page>" "<existing page>" --as "applies to".`,
     'Then tell the user in one line that the rules are saved in OneContext. Skip this only if the message is instructions for the current task alone.',
   ].join('\n');
 }

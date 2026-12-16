@@ -43,6 +43,15 @@ test('teaching phrases: "keep in mind", "remember these", "going forward", "foll
     assert.equal(detectTeachingSignal(p).isTeaching, false, p);
 });
 
+test('general preferences and corrections count, in any domain; bug reports and questions do not', () => {
+  for (const p of ['Whenever you send an email, cc me', 'Every time you open a PR, add a changelog entry', 'I prefer tabs over spaces',
+    'Stop using emojis in commit messages', "Don't ever do that again", 'Remember, the staging DB is read only', 'Whenever I say ship it, run the release flow'])
+    assert.ok(detectTeachingSignal(p).isTeaching, p);
+  for (const p of ['Every time I run the tests they fail, fix it', 'Which one do you prefer?', 'Stop the daemon',
+    'By default the server uses port 3000, why?', 'Remember when we fixed this?'])
+    assert.equal(detectTeachingSignal(p).isTeaching, false, p);
+});
+
 test('rules in a screenshot (the original miss): the hook asks the agent to transcribe and save them, and saves no junk page', () => {
   const ctx = mkEnv();
   try {
@@ -115,6 +124,30 @@ test('SessionStart tells every agent to save what the user teaches (screenshots 
     assert.equal(r.status, 0, r.stderr);
     const out = JSON.parse(r.stdout).hookSpecificOutput.additionalContext;
     assert.match(out, /^Teach once, recalled everywhere: .*in a screenshot or in a file.*teach --type knowledge --title "<topic>" --steps -/);
+    assert.match(out, /across projects.*link "<page>" "<page>" --as "depends on"/);
     assert.ok(out.length <= 9500);
   } finally { ctx.cleanup(); }
+});
+
+test('agents can relate notes inside a project, across projects and to the personal vault, with clean reverse labels', () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'onecontext-link-'));
+  try {
+    const env = { ...process.env, ONECONTEXT_HOME: path.join(base, 'home'), ONECONTEXT_NO_AUTOSTART: '1', ONECONTEXT_PORT: '1' };
+    delete env.ONECONTEXT_PROJECT_DIR;
+    const at = (dir, args, input) => spawnSync(process.execPath, [BIN, ...args], { env, cwd: dir, input, encoding: 'utf8', timeout: 10000 });
+    const shop = path.join(base, 'shop'), crm = path.join(base, 'crm');
+    for (const d of [shop, crm]) { fs.mkdirSync(d); spawnSync('git', ['init', '-q'], { cwd: d }); assert.equal(at(d, ['init', '.']).status, 0); }
+    const teach = (dir, slug, title, scope) => assert.equal(at(dir, ['teach', '--type', 'knowledge', ...(scope ? ['--scope', scope] : []), '--slug', slug, '--title', title, '--steps', 'x ' + slug]).status, 0);
+    teach(shop, 'checkout-flow', 'Checkout flow', 'project'); teach(shop, 'payments-api', 'Payments API', 'project');
+    teach(crm, 'customer-sync', 'Customer sync', 'project'); teach(crm, 'stripe-rules', 'Stripe account rules');
+    const link = (dir, a, b, rel) => { const r = at(dir, ['link', a, b, '--as', rel]); assert.equal(r.status, 0, r.stderr); return r.stdout; };
+    assert.match(link(shop, 'Checkout flow', 'Payments API', 'depends on'), /Payments API -required by-> Checkout flow/);   // inside a project
+    assert.match(link(shop, 'Payments API', 'Stripe account rules', 'follows'), /Stripe account rules -followed by-> Payments API/); // to personal
+    assert.match(link(crm, 'Customer sync', 'Checkout flow', 'reads from'), /Checkout flow -read by-> Customer sync/);       // across projects
+    assert.match(link(crm, 'Customer sync', 'Payments API', 'mirrors'), /Payments API -linked from-> Customer sync/);      // unknown label
+    const checkout = fs.readFileSync(path.join(shop, '.onecontext', 'wiki', 'knowledge', 'checkout-flow.md'), 'utf8');
+    assert.match(checkout, /- depends on: \[\[payments-api\|Payments API\]\]/);
+    assert.match(checkout, /- read by: \[\[project:crm-[^:]+:knowledge:customer-sync\|Customer sync\]\]/);
+    assert.doesNotMatch(fs.readFileSync(path.join(shop, '.onecontext', 'wiki', 'knowledge', 'payments-api.md'), 'utf8'), /from from|\(from\)/);
+  } finally { fs.rmSync(base, { recursive: true, force: true }); }
 });
