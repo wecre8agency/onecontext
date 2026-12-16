@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-16T06:18:13.540Z"
+updated_at: "2026-12-16T06:23:13.786Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,7 +35,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `31d9a82b2a`
+- **Branch:** `main` at `c0e7110ed5`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
 - **Package:** `@wecre8agency/onecontext` v0.4.15 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=22.5.0
@@ -79,6 +79,8 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- c0e7110 2026-12-16 Update project memory snapshot
+- 80320e2 2026-12-16 Website: colour the 04 knowledge-graph nodes by type to match the app
 - 31d9a82 2026-12-16 Update project memory snapshot
 - 2113497 2026-12-16 Release 0.4.15
 - 2a7eb59 2026-12-16 UI: fill graph nodes in a muted hue per type so kinds are distinguishable again
@@ -89,7 +91,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - 0626450 2026-12-16 UI: polish Black & White theme contrast, clean circular graph clarity, and mobile bottom sheet
 - e825cf3 2026-12-16 UI: tighten boxy Obsidian Ledger right inspector, Token Meter card, and legend plate
 - bfe6808 2026-12-16 Launch kit: embed 45s 1080p 60fps launch video player and download on /launch/
-- f30463f 2026-12-16 Launch kit: add X brand kit assets, OG social card, and full multi-channel war room on /launch/
-- b137dfb 2026-12-15 UI: switch graph nodes and legend markers to circular across landing page and local app
 
-<!-- onecontext:repo-head 31d9a82b2afed570da8a3337083476e013eea44e -->
+<!-- onecontext:repo-head c0e7110ed56c133000840542498ecec2aecedc8b -->
