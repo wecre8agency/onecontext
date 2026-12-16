@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-16T06:08:17.114Z"
+updated_at: "2026-12-16T06:13:17.315Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,9 +35,9 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `4b60b88dec`
+- **Branch:** `main` at `2113497845`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
-- **Package:** `@wecre8agency/onecontext` v0.4.14 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
+- **Package:** `@wecre8agency/onecontext` v0.4.15 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=22.5.0
 - **Scripts:** `npm run test` (node --test test/*.test.mjs), `npm run daemon` (node ./bin/onecontext.mjs daemon start), `npm run postinstall` (node bin/postinstall.mjs)
 - **Dependencies:** none (zero-dependency)
@@ -79,6 +79,8 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- 2113497 2026-12-16 Release 0.4.15
+- 2a7eb59 2026-12-16 UI: fill graph nodes in a muted hue per type so kinds are distinguishable again
 - 4b60b88 2026-12-16 Update project memory snapshot
 - 8d8f206 2026-12-16 Release 0.4.14
 - e397071 2026-12-16 Update project memory snapshot
@@ -89,7 +91,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - f30463f 2026-12-16 Launch kit: add X brand kit assets, OG social card, and full multi-channel war room on /launch/
 - b137dfb 2026-12-15 UI: switch graph nodes and legend markers to circular across landing page and local app
 - 362beeb 2026-12-15 Web: upgrade Section 04 to interactive 5-vault Obsidian Ledger knowledge graph and Token Meter
-- f86bb9b 2026-12-15 UI: full-page ambient dot field, monumental footer, and Obsidian Ledger local graph app
-- 7378a1c 2026-12-15 Website: remove duplicate hero logo, frameless particle field, no extra boxes, keep pricing on /pricing/
 
-<!-- onecontext:repo-head 4b60b88decefdf569e306060cb97d47dcdb87ca5 -->
+<!-- onecontext:repo-head 2113497845a7c21b7d228535f12ba81bbcc1bb62 -->
