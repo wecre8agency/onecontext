@@ -438,9 +438,7 @@
   }
   .glegend span { display: inline-flex; align-items: center; gap: 7px; }
   .glegend i { display: inline-block; width: 8px; height: 8px; flex-shrink: 0; border-radius: 50% !important; }
-  .glegend i.pb { border: 1px solid #b8bac2; background: #060607; box-shadow: inset 0 0 0 1.5px #060607, inset 0 0 0 3px #b8bac2; }
-  .glegend i.rw { border: 1px solid #787b84; background: #060607; }
-  .glegend i.sel { background: var(--calm); outline: 1px solid rgba(126, 168, 149, 0.55); outline-offset: 2px; }
+  .glegend i.sel { background: #b9bbc2; outline: 1px solid var(--calm); outline-offset: 2px; }
 
   .gfoot { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 14px; border-top: 1px solid rgba(255, 255, 255, 0.08); font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .06em; color: var(--faint); background: #08080a; }
   @media (max-width: 900px) {
@@ -879,10 +877,10 @@
           </div>
 
           <div class="glegend" aria-label="Node legend">
-            <span><i style="background:#ececef"></i>Vault hub</span>
-            <span><i class="pb"></i>Playbook</span>
-            <span><i style="background:#8e919a"></i>Knowledge</span>
-            <span><i class="rw"></i>Raw context</span>
+            <span><i style="background:#d9bd7c"></i>Vault hub</span>
+            <span><i style="background:#a595e0"></i>Playbook</span>
+            <span><i style="background:#7fa9d6"></i>Knowledge</span>
+            <span><i style="background:#c993ae"></i>Raw context</span>
             <span><i class="sel"></i>Selected</span>
           </div>
         </div>
@@ -2640,6 +2638,8 @@
     if (!cv || !stage) return;
     const ctx = cv.getContext('2d');
     if (!ctx) return;
+    // Node kinds in muted ledger hues: hub brass, playbook violet, knowledge steel, raw context rose.
+    const NODE_COLOR = { hub: '#d9bd7c', playbook: '#a595e0', knowledge: '#7fa9d6', raw: '#c993ae' };
 
     const statsEl = document.getElementById('gStats');
     const meterBtn = document.getElementById('gMeterBtn');
@@ -3056,41 +3056,20 @@
         ctx.save();
         if (dim) ctx.globalAlpha = 0.24;
 
+        // Solid discs in one muted hue per kind (same palette as the local app);
+        // the focused node keeps its colour inside a sage ring.
         if (isFocus) {
           ctx.beginPath();
           ctx.arc(p.x, p.y, s + 4.5, 0, Math.PI * 2);
-          ctx.strokeStyle = 'rgba(126, 168, 149, 0.82)';
-          ctx.lineWidth = 1;
+          ctx.strokeStyle = '#7ea895';
+          ctx.lineWidth = 1.4;
           ctx.stroke();
         }
 
-        if (n.type === 'raw') {
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, s, 0, Math.PI * 2);
-          ctx.fillStyle = '#060607';
-          ctx.fill();
-          ctx.strokeStyle = isFocus ? '#7ea895' : (isNbr ? '#ececef' : '#787b84');
-          ctx.lineWidth = 1.25;
-          ctx.stroke();
-        } else if (n.type === 'playbook') {
-          const stroke = isFocus ? '#7ea895' : (isNbr ? '#ececef' : '#b8bac2');
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, s, 0, Math.PI * 2);
-          ctx.fillStyle = '#060607';
-          ctx.fill();
-          ctx.strokeStyle = stroke;
-          ctx.lineWidth = 1.15;
-          ctx.stroke();
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, Math.max(2, s * 0.48), 0, Math.PI * 2);
-          ctx.fillStyle = stroke;
-          ctx.fill();
-        } else {
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, s, 0, Math.PI * 2);
-          ctx.fillStyle = isFocus ? '#7ea895' : (n.type === 'hub' ? '#ececef' : (isNbr ? '#d2d4dc' : '#8e919a'));
-          ctx.fill();
-        }
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, s, 0, Math.PI * 2);
+        ctx.fillStyle = NODE_COLOR[n.type] || NODE_COLOR.knowledge;
+        ctx.fill();
         ctx.restore();
       }
 
