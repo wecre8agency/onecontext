@@ -352,16 +352,17 @@
   .meter-btn[aria-pressed="false"] { border-color: var(--line-strong); background: transparent; color: var(--ink-soft); }
   .meter-btn[aria-pressed="false"]:hover { border-color: rgba(255, 255, 255, 0.34); color: var(--ink); }
 
-  .gwrap { position: relative; height: 580px; background: #060607; overflow: hidden; }
+  .gwrap { position: relative; height: 640px; background: #060607; overflow: hidden; }
   #graphCanvas { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
   #graphCanvas.drag { cursor: grabbing; }
   #graphCanvas.over { cursor: pointer; }
 
   .gpanel {
-    position: absolute; right: 14px; top: 14px; width: 278px;
+    position: absolute; right: 14px; top: 14px; width: 304px;
     border: 1px solid rgba(255, 255, 255, 0.13); background: rgba(9, 9, 11, 0.94);
     backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
     z-index: 3; font-family: var(--font-mono);
+    max-height: calc(100% - 28px); overflow-y: auto; scrollbar-width: thin;
   }
   .gp-tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--line); }
   .gp-tab {
@@ -375,26 +376,47 @@
   .gp-body { padding: 14px 15px; }
   .gp-body[hidden] { display: none; }
 
-  /* Token Meter inside preview panel */
+  /* Token Meter inside preview panel: same layout as the local app's meter, with a little colour:
+     sage = saved, brass = added, clay = the cost without OneContext, steel = tool names */
+  .tm-seg { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line); margin-bottom: 14px; }
+  .tm-seg button { appearance: none; border: 0; border-left: 1px solid var(--line); background: transparent; color: var(--faint); font: 500 9.5px/1 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; padding: 6px 0; cursor: pointer; transition: color .15s, background .15s; }
+  .tm-seg button:first-child { border-left: 0; }
+  .tm-seg button:hover { color: var(--ink-soft); }
+  .tm-seg button[aria-pressed="true"] { background: rgba(255, 255, 255, 0.05); color: var(--ink); box-shadow: inset 0 -1px 0 var(--calm); }
   .tm-big { display: flex; align-items: baseline; gap: 8px; }
-  .tm-big strong { font-family: var(--font-sans); font-size: 32px; font-weight: 300; letter-spacing: -0.04em; color: var(--calm); line-height: 1; font-variant-numeric: tabular-nums; }
+  .tm-big strong { font-family: var(--font-sans); font-size: 34px; font-weight: 300; letter-spacing: -0.04em; color: var(--calm); line-height: 1; font-variant-numeric: tabular-nums; }
   .tm-big span { font-size: 10.5px; color: var(--muted); }
   .tm-sub { margin-top: 6px; font-size: 10px; line-height: 1.45; color: var(--faint); }
-  .tm-bars { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
-  .tm-bar-r { display: flex; justify-content: space-between; font-size: 10px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+  .tm-bars { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .tm-bar-r { display: flex; justify-content: space-between; font-size: 10px; color: var(--ink); font-variant-numeric: tabular-nums; }
   .tm-bar-r span:first-child { color: var(--muted); }
   .tm-track { height: 4px; background: rgba(255, 255, 255, 0.06); margin-top: 4px; position: relative; }
-  .tm-fill { position: absolute; left: 0; top: 0; bottom: 0; }
-  .tm-ledger { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 7px; font-size: 10.5px; font-variant-numeric: tabular-nums; }
-  .tm-lr { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); }
-  .tm-lr b { font-weight: 400; color: var(--ink-soft); }
-  .tm-lr.net { padding-top: 6px; border-top: 1px solid var(--line); color: var(--ink); }
-  .tm-lr.net b { color: var(--calm); }
-  .tm-chart { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
-  .tm-hist { display: grid; grid-template-columns: repeat(14, 1fr); gap: 3px; height: 34px; align-items: end; }
-  .tm-hist span { display: block; background: rgba(126, 168, 149, 0.62); }
-  .tm-hist span.hi { background: var(--calm); }
-  .tm-hcap { margin-top: 6px; display: flex; justify-content: space-between; font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
+  .tm-fill { position: absolute; left: 0; top: 0; bottom: 0; transition: width .35s cubic-bezier(.23, 1, .32, 1); }
+  .tm-fill.cost { background: #c0847b; opacity: .78; }
+  .tm-fill.with { background: var(--calm); }
+  .tm-dl { margin: 12px 0 0; padding: 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: minmax(0, 1fr) auto; font-size: 10.5px; font-variant-numeric: tabular-nums; }
+  .tm-dl dt, .tm-dl dd { margin: 0; padding: 5px 0; border-bottom: 1px solid var(--line); }
+  .tm-dl dt { color: var(--ink-soft); }
+  .tm-dl dd { text-align: right; color: var(--ink-soft); }
+  .tm-dl .sub { color: var(--faint); font-size: 10px; }
+  .tm-dl dt.sub { padding-left: 10px; }
+  .tm-dl .pos { color: var(--calm); }
+  .tm-dl .add { color: #b89a6a; }
+  .tm-dl .net { color: var(--ink); font-weight: 500; border-bottom: 0; }
+  .tm-dl dd.net { color: var(--calm); }
+  .tm-days { display: grid; grid-template-columns: repeat(14, 1fr); gap: 3px; height: 34px; margin-top: 12px; border-bottom: 1px solid var(--line-strong); }
+  .tm-days i { display: flex; flex-direction: column-reverse; height: 100%; }
+  .tm-days b { display: block; background: var(--calm); opacity: .7; }
+  .tm-days i:last-child b { opacity: 1; }
+  .tm-days b.a { background: #b89a6a; opacity: .9; }
+  .tm-axis { margin-top: 6px; display: flex; justify-content: space-between; align-items: center; font-size: 8.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
+  .tm-axis .k { display: inline-block; width: 5px; height: 5px; margin: 0 4px 1px 0; vertical-align: middle; background: var(--calm); }
+  .tm-axis .k.a { background: #b89a6a; margin-left: 7px; }
+  .tm-h { margin-top: 12px; font-size: 9px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  .tm-top { list-style: none; margin: 6px 0 0; padding: 0; }
+  .tm-top li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 8px; padding: 4px 0; border-top: 1px solid var(--line); font-size: 10px; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .tm-top li span { color: #7fa9d6; }
+  .tm-top li b { font-weight: 500; color: var(--calm); }
   .tm-note { margin-top: 10px; font-size: 9.5px; line-height: 1.45; color: var(--faint); }
 
   /* Selected Node Inspector inside preview panel */
@@ -418,7 +440,7 @@
   .insp-lnk span:last-child { font-size: 9.5px; color: var(--faint); flex-shrink: 0; }
 
   .gctrls {
-    position: absolute; right: 14px; bottom: 14px; z-index: 3;
+    position: absolute; right: 332px; bottom: 14px; z-index: 3; /* left of the 304px side panel */
     display: flex; flex-direction: column; border: 1px solid var(--line-strong); background: rgba(9, 9, 11, 0.92);
   }
   .gctrl {
@@ -444,12 +466,12 @@
   @media (max-width: 900px) {
     .gr-head { align-items: flex-start; }
     .gr-head-r { align-items: flex-start; }
-    .gwrap { height: 500px; }
+    .gwrap { height: 600px; }
   }
   @media (max-width: 780px) {
     .gwrap { height: auto; }
     #graphCanvas { height: 400px; }
-    .gpanel { position: static; width: auto; border: 0; border-top: 1px solid rgba(255, 255, 255, 0.08); background: #09090b; }
+    .gpanel { position: static; width: auto; max-height: none; overflow: visible; border: 0; border-top: 1px solid rgba(255, 255, 255, 0.08); background: #09090b; }
     .gctrls { bottom: auto; top: 12px; right: 12px; }
     .glegend { position: static; border: 0; border-top: 1px solid var(--line); background: #08080a; padding: 9px 14px; }
     .gstats { display: none; }
@@ -832,30 +854,10 @@
             </div>
 
             <div class="gp-body" id="gpMeter">
-              <div class="tm-big"><strong>157k</strong><span>tokens net saved</span></div>
-              <div class="tm-sub">94.3% fewer tokens on tool outputs OneContext handled</div>
-              <div class="tm-bars">
-                <div>
-                  <div class="tm-bar-r"><span>Without OneContext</span><span>166,450</span></div>
-                  <div class="tm-track"><div class="tm-fill" style="width:100%;background:#565963"></div></div>
-                </div>
-                <div>
-                  <div class="tm-bar-r"><span>With OneContext</span><span>9,559</span></div>
-                  <div class="tm-track"><div class="tm-fill" style="width:6%;background:var(--calm)"></div></div>
-                </div>
+              <div class="tm-seg" role="group" aria-label="Range">
+                <button type="button" data-tr="today" aria-pressed="false">Today</button><button type="button" data-tr="7d" aria-pressed="false">7 days</button><button type="button" data-tr="30d" aria-pressed="false">30 days</button><button type="button" data-tr="all" aria-pressed="true">All</button>
               </div>
-              <div class="tm-ledger">
-                <div class="tm-lr"><span>Trimmed by firewall</span><b>-157,292</b></div>
-                <div class="tm-lr"><span>Added as recall</span><b>+417</b></div>
-                <div class="tm-lr net"><span>Net saved</span><b>-156,875</b></div>
-              </div>
-              <div class="tm-chart">
-                <div class="tm-hist" aria-hidden="true">
-                  <span style="height:26%"></span><span style="height:44%"></span><span style="height:38%"></span><span style="height:64%"></span><span style="height:52%"></span><span style="height:46%"></span><span style="height:34%"></span><span style="height:58%"></span><span style="height:72%"></span><span style="height:48%"></span><span style="height:62%"></span><span style="height:42%"></span><span style="height:78%"></span><span class="hi" style="height:100%"></span>
-                </div>
-                <div class="tm-hcap"><span>14 days ago</span><span>Today</span></div>
-              </div>
-              <div class="tm-note">Sample local session &middot; click any node to inspect links</div>
+              <div id="tmBody"></div>
             </div>
 
             <div class="gp-body" id="gpInsp" hidden>
@@ -2732,34 +2734,33 @@
       ['per-auth', 'oc-dec', 'references']
     ];
 
-    // Seeded PRNG for deterministic hub micro-dust rays (zero flicker)
-    function hashStr(str) {
-      let h = 2166136261;
-      for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
-      return h >>> 0;
+    // Give the field air like the local app: spread each vault around its hub, and the vaults apart.
+    const HUB_AT = new Map(RAW_NODES.filter((n) => n.type === 'hub').map((n) => [n.vault, n]));
+    const LOCAL_SPREAD = 1.32, VAULT_SPREAD = 1.18;
+    for (const n of RAW_NODES) {
+      const h = HUB_AT.get(n.vault);
+      n.x = Math.round(h.x * VAULT_SPREAD + (n.x - h.x) * LOCAL_SPREAD);
+      n.y = Math.round(h.y * VAULT_SPREAD + (n.y - h.y) * LOCAL_SPREAD);
     }
-    function makeDust(id, count, minR, maxR) {
-      let s = hashStr(id) || 1;
-      const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
-      const out = [];
-      for (let i = 0; i < count; i++) {
-        const a = rnd() * Math.PI * 2;
-        const d = minR + Math.pow(rnd(), 0.82) * (maxR - minR);
-        out.push({ dx: Math.cos(a) * d, dy: Math.sin(a) * d * 0.88, sz: 1.0 + rnd() * 1.2, alpha: 0.12 + rnd() * 0.24, ray: 0.025 + rnd() * 0.03 });
-      }
-      return out;
-    }
-
     const nodes = RAW_NODES.map((n, i) => ({
       ...n,
       hx: n.x, hy: n.y,
       vx: 0, vy: 0,
       phase: i * 0.73,
-      r: n.type === 'hub' ? 7 : (n.type === 'playbook' ? 5.5 : 4.8),
-      dust: n.type === 'hub' ? makeDust(n.id, 22, 24, 96) : (n.type === 'playbook' ? makeDust(n.id, 7, 16, 46) : null)
+      r: 4.6,
+      dust: null // the local app draws a clean field: no dust rays around nodes
     }));
     const byId = new Map(nodes.map((n) => [n.id, n]));
     const edges = RAW_EDGES.map(([a, b, label]) => ({ a: byId.get(a), b: byId.get(b), label })).filter((e) => e.a && e.b);
+    // Same sizing as the local app: a tight range that grows a little with links; hubs 1.3x, raw context fixed.
+    {
+      const deg = new Map();
+      for (const e of edges) { deg.set(e.a.id, (deg.get(e.a.id) || 0) + 1); deg.set(e.b.id, (deg.get(e.b.id) || 0) + 1); }
+      for (const n of nodes) {
+        const d = deg.get(n.id) || 0;
+        n.r = (n.type === 'raw' ? 4 : 4.6 + Math.min(d * 0.45, 3)) * (n.type === 'hub' ? 1.3 : 1);
+      }
+    }
 
     let W = 1140, H = 580;
     let camX = 0, camY = 0, camZ = 1;
@@ -2849,7 +2850,7 @@
       const padY = W > 780 ? 104 : 74;
       const bw = Math.max(180, (maxX - minX) + padX * 2);
       const bh = Math.max(160, (maxY - minY) + padY * 2);
-      const panelReserve = W > 780 ? 304 : 0;
+      const panelReserve = W > 780 ? 330 : 0;
       const availW = Math.max(260, W - panelReserve);
       const availH = Math.max(240, H - (W > 780 ? 52 : 24));
       const z = Math.max(0.38, Math.min(1.42, Math.min(availW / bw, availH / bh)));
@@ -2864,7 +2865,7 @@
     }
 
     function focusPoint(wx, wy, z) {
-      const panelReserve = W > 780 ? 296 : 0;
+      const panelReserve = W > 780 ? 322 : 0;
       const availW = Math.max(260, W - panelReserve);
       targetZ = Math.max(0.6, Math.min(1.85, z));
       targetX = availW * 0.5 - wx * targetZ;
@@ -2926,26 +2927,27 @@
       camZ += (targetZ - camZ) * k;
     }
 
-    function drawArrow(x1, y1, x2, y2, color, dashed) {
+    function drawArrow(x1, y1, x2, y2, lineColor, headColor, dashed, width) {
       const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy);
       if (len < 12) return;
       const ux = dx / len, uy = dy / len;
+      const ah = 6.5, aw = 3;
       ctx.save();
       ctx.beginPath();
-      if (dashed) ctx.setLineDash([3, 3]);
+      if (dashed) ctx.setLineDash([4, 3]);
       ctx.moveTo(x1, y1);
-      ctx.lineTo(x2, y2);
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 1;
+      ctx.lineTo(x2 - ux * ah * 0.8, y2 - uy * ah * 0.8); // stop under the arrowhead
+      ctx.strokeStyle = lineColor;
+      ctx.lineWidth = width || 0.9;
+      ctx.lineCap = 'butt';
       ctx.stroke();
       ctx.setLineDash([]);
-      const ah = 5.5, aw = 2.7;
       ctx.beginPath();
       ctx.moveTo(x2, y2);
       ctx.lineTo(x2 - ux * ah - uy * aw, y2 - uy * ah + ux * aw);
       ctx.lineTo(x2 - ux * ah + uy * aw, y2 - uy * ah - ux * aw);
       ctx.closePath();
-      ctx.fillStyle = color;
+      ctx.fillStyle = headColor;
       ctx.fill();
       ctx.restore();
     }
@@ -2971,28 +2973,10 @@
         }
       }
 
-      // 1. Subtle hub & playbook micro-dust rays (matches Obsidian Ledger local app)
-      for (let i = 0; i < vNodes.length; i++) {
-        const n = vNodes[i];
-        if (!n.dust) continue;
-        const dim = focus && !connected.has(n.id) ? 0.22 : 1;
-        const p = worldToScreen(n.x, n.y);
-        for (let j = 0; j < n.dust.length; j++) {
-          const d = n.dust[j];
-          const px = p.x + d.dx * camZ;
-          const py = p.y + d.dy * camZ;
-          ctx.beginPath();
-          ctx.moveTo(p.x, p.y);
-          ctx.lineTo(px, py);
-          ctx.strokeStyle = `rgba(255,255,255,${(d.ray * dim).toFixed(3)})`;
-          ctx.lineWidth = 0.7;
-          ctx.stroke();
-          ctx.fillStyle = `rgba(230,232,238,${(d.alpha * dim).toFixed(3)})`;
-          ctx.fillRect(px - d.sz * 0.5, py - d.sz * 0.5, d.sz, d.sz);
-        }
-      }
+      // Rendering mirrors the local app (src/ui): clean field, hairline edges with arrowheads,
+      // focused links in sage with three particles each, relationship labels only on focused links.
 
-      // 2. Directed edges + arrowheads
+      // 1. Directed edges + arrowheads
       for (let i = 0; i < vEdges.length; i++) {
         const e = vEdges[i];
         const isHit = focus && (e.a === focus || e.b === focus);
@@ -3002,49 +2986,29 @@
         const dx = pb.x - pa.x, dy = pb.y - pa.y, len = Math.hypot(dx, dy);
         if (len < 16) continue;
         const ux = dx / len, uy = dy / len;
-        const padA = (e.a.r + 4) * camZ;
-        const padB = (e.b.r + 6) * camZ;
+        const sz = Math.max(0.82, Math.min(1.25, camZ));
+        const padA = e.a.r * sz + 2.5;
+        const padB = e.b.r * sz + 3;
         const x1 = pa.x + ux * padA, y1 = pa.y + uy * padA;
         const x2 = pb.x - ux * padB, y2 = pb.y - uy * padB;
-        const col = isHit
-          ? 'rgba(126, 168, 149, 0.88)'
-          : (dim ? 'rgba(180, 184, 194, 0.09)' : 'rgba(204, 208, 218, 0.25)');
-        drawArrow(x1, y1, x2, y2, col, e.label === 'evidence');
+        ctx.save();
+        if (dim) ctx.globalAlpha = 0.38;
+        drawArrow(x1, y1, x2, y2, isHit ? '#7ea895' : 'rgba(210, 214, 224, 0.32)', isHit ? '#7ea895' : 'rgba(210, 214, 224, 0.58)', e.label === 'evidence', isHit ? 1.1 : 0.9);
+        ctx.restore();
 
-        // Subtle animated pulse dot gliding along active edge
+        // three particles stream along every focused link, source to target
         if (isHit && !reduceMotion) {
-          const t = (elapsed * 0.55 + i * 0.19) % 1;
-          const qx = x1 + (x2 - x1) * t;
-          const qy = y1 + (y2 - y1) * t;
-          ctx.beginPath();
-          ctx.arc(qx, qy, 1.8, 0, Math.PI * 2);
-          ctx.fillStyle = '#7ea895';
-          ctx.fill();
+          ctx.fillStyle = 'rgba(126, 168, 149, 0.95)';
+          for (let k = 0; k < 3; k++) {
+            const t = (elapsed * 0.36 + k / 3) % 1;
+            ctx.beginPath();
+            ctx.arc(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, 1.6, 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
       }
 
-      // 3. Monospace edge labels with background knockout (only on active edges or uncrowded long edges)
-      ctx.font = '400 8px "Geist Mono", ui-monospace, monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      for (let i = 0; i < vEdges.length; i++) {
-        const e = vEdges[i];
-        const isHit = focus && (e.a === focus || e.b === focus);
-        const pa = worldToScreen(e.a.x, e.a.y);
-        const pb = worldToScreen(e.b.x, e.b.y);
-        const edgeLen = Math.hypot(pb.x - pa.x, pb.y - pa.y);
-        const showQuiet = !focus && camZ >= 0.78 && edgeLen > 86 && (e.label !== 'indexes' || i % 3 === 0);
-        if (!isHit && !showQuiet) continue;
-        const mx = (pa.x + pb.x) * 0.5;
-        const my = (pa.y + pb.y) * 0.5;
-        const tw = ctx.measureText(e.label).width + 6;
-        ctx.fillStyle = 'rgba(6, 6, 7, 0.88)';
-        ctx.fillRect(mx - tw * 0.5, my - 5, tw, 10);
-        ctx.fillStyle = isHit ? '#7ea895' : 'rgba(120, 124, 134, 0.68)';
-        ctx.fillText(e.label, mx, my);
-      }
-
-      // 4. Circular Obsidian Ledger nodes
+      // 2. Nodes (unrelated nodes dim to 54%, as in the app)
       for (let i = 0; i < vNodes.length; i++) {
         const n = vNodes[i];
         const p = worldToScreen(n.x, n.y);
@@ -3054,7 +3018,7 @@
         const s = n.r * Math.max(0.82, Math.min(1.25, camZ));
 
         ctx.save();
-        if (dim) ctx.globalAlpha = 0.24;
+        if (dim) ctx.globalAlpha = 0.54;
 
         // Solid discs in one muted hue per kind (same palette as the local app);
         // the focused node keeps its colour inside a sage ring.
@@ -3073,28 +3037,73 @@
         ctx.restore();
       }
 
-      // 5. Crisp monospace node labels with dark mask
+      // 3. Monospace specimen labels, as in the app: sage for the focused node, bone for hubs,
+      //    ash for the rest, faint for unrelated nodes while something is focused. Labels are placed
+      //    by priority (focus, neighbours, hubs, well-linked pages) below or above their node, and a
+      //    label that would collide with one already placed, or with another node, is skipped.
       ctx.textAlign = 'center';
-      ctx.textBaseline = 'top';
-      for (let i = 0; i < vNodes.length; i++) {
-        const n = vNodes[i];
-        const p = worldToScreen(n.x, n.y);
+      ctx.textBaseline = 'middle';
+      const zs = Math.max(0.82, Math.min(1.25, camZ));
+      const discs = vNodes.map((n) => { const p = worldToScreen(n.x, n.y); return { n, x: p.x, y: p.y, r: n.r * zs + 2 }; });
+      const cands = [];
+      for (const d of discs) {
+        const n = d.n;
         const isFocus = focus === n;
-        const isNbr = focus && connected.has(n.id);
-        const dim = focus && !isNbr;
-        const s = n.r * Math.max(0.82, Math.min(1.25, camZ));
-        const showLabel = isFocus || isNbr || n.type === 'hub' || camZ >= 0.72;
-        if (!showLabel) continue;
-
-        ctx.font = (n.type === 'hub' ? '500 10.5px' : '400 9.5px') + ' "Geist Mono", ui-monospace, monospace';
-        const ly = p.y + s + (isFocus ? 8 : 5);
-        const tw = ctx.measureText(n.label).width + 6;
+        const isNbr = focus && connected.has(n.id) && !isFocus;
+        const hub = n.type === 'hub';
+        if (!(isFocus || isNbr || hub || camZ >= 0.6)) continue;
+        cands.push({ d, isFocus, isNbr, hub, dim: focus && !isNbr && !isFocus,
+          prio: isFocus ? 1e6 : isNbr ? 5e5 : (hub ? 1e4 : 0) + n.r * 10 });
+      }
+      // relationship labels on focused links share the same placement, so they never sit on a title
+      for (let i = 0; focus && i < vEdges.length; i++) {
+        const e = vEdges[i];
+        if (e.a !== focus && e.b !== focus) continue;
+        const pa = worldToScreen(e.a.x, e.a.y), pb = worldToScreen(e.b.x, e.b.y);
+        if (Math.hypot(pb.x - pa.x, pb.y - pa.y) < 60) continue;
+        cands.push({ edge: e, pa, pb, prio: 7e5 });
+      }
+      cands.sort((a, b) => b.prio - a.prio);
+      const placed = [];
+      const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
+      const overlaps = (x, y, w, h) =>
+        placed.some((q) => x < q.x + q.w && x + w > q.x && y < q.y + q.h && y + h > q.y) ||
+        discs.some((o) => Math.hypot(clampN(o.x, x, x + w) - o.x, clampN(o.y, y, y + h) - o.y) < o.r);
+      for (const c of cands) {
+        if (c.edge) {
+          ctx.font = '500 10px "Geist Mono", ui-monospace, monospace';
+          const tw = ctx.measureText(c.edge.label).width + 8, th = 14;
+          const spot = [0.5, 0.38, 0.62, 0.3, 0.7]
+            .map((t) => [c.pa.x + (c.pb.x - c.pa.x) * t - tw * 0.5, c.pa.y + (c.pb.y - c.pa.y) * t - th * 0.5])
+            .find(([x, y]) => !overlaps(x, y, tw, th));
+          if (!spot) continue;
+          const [ex, ey] = spot;
+          placed.push({ x: ex - 2, y: ey - 1, w: tw + 4, h: th + 2 });
+          ctx.fillStyle = 'rgba(6, 6, 7, 0.92)';
+          ctx.fillRect(ex, ey, tw, th);
+          ctx.fillStyle = '#7ea895';
+          ctx.fillText(c.edge.label, ex + tw * 0.5, ey + th * 0.5 + 0.5);
+          continue;
+        }
+        const { d, isFocus, isNbr, hub, dim } = c;
+        const n = d.n;
+        ctx.font = (isFocus || hub ? '500 11.5px' : '400 10.5px') + ' "Geist Mono", ui-monospace, monospace';
+        const tw = ctx.measureText(n.label).width + 8, th = 16, off = d.r - 2 + (isFocus ? 8 : 6);
+        const spots = [[d.x - tw * 0.5, d.y + off], [d.x - tw * 0.5, d.y - off - th]];
+        let spot = spots.find(([x, y]) => !overlaps(x, y, tw, th));
+        if (!spot) { if (!(isFocus || hub)) continue; spot = spots[0]; }
+        const [lx, ly] = spot;
+        placed.push({ x: lx - 2, y: ly - 1, w: tw + 4, h: th + 2 });
         ctx.save();
-        if (dim) ctx.globalAlpha = 0.20;
-        ctx.fillStyle = 'rgba(6, 6, 7, 0.78)';
-        ctx.fillRect(p.x - tw * 0.5, ly - 1, tw, 13);
-        ctx.fillStyle = isFocus ? '#7ea895' : (n.type === 'hub' || isNbr ? '#ececef' : '#a8abb4');
-        ctx.fillText(n.label, p.x, ly);
+        if (dim) ctx.globalAlpha = 0.6;
+        ctx.fillStyle = 'rgba(6, 6, 7, 0.92)';
+        ctx.fillRect(lx + 1, ly + 1, tw - 2, th - 2);
+        ctx.fillStyle = isFocus ? '#7ea895'
+          : dim ? 'rgba(182, 186, 196, 0.62)'
+          : hub ? '#ececef'
+          : isNbr ? 'rgba(236, 236, 239, 0.88)'
+          : 'rgba(216, 220, 228, 0.84)';
+        ctx.fillText(n.label, lx + tw * 0.5, ly + th * 0.5 + 0.5);
         ctx.restore();
       }
     }
@@ -3209,6 +3218,50 @@
       });
     });
 
+    // Token Meter: same layout and arithmetic as the local app's meter (sample local session).
+    // without = tokens before the firewall; with = tokens after + recalled context; net = trimmed − added.
+    const TM = {
+      today: { before: 18420, after: 1236, added: 96, calls: 6, inj: 4 },
+      '7d': { before: 71930, after: 4102, added: 188, calls: 21, inj: 11 },
+      '30d': { before: 148210, after: 8034, added: 371, calls: 39, inj: 20 },
+      all: { before: 166450, after: 9158, added: 417, calls: 44, inj: 23 }
+    };
+    const TM_DAYS = [[26, 2], [44, 3], [38, 1], [64, 4], [52, 2], [46, 3], [34, 2], [58, 3], [72, 5], [48, 2], [62, 4], [42, 2], [78, 5], [94, 6]];
+    const TM_TOP = [['Bash', 7512, 351, '2h ago'], ['Read', 7406, 223, '5h ago'], ['WebFetch', 6840, 412, '9h ago']];
+    const tmFmt = (n) => { const a = Math.abs(n); return (n < 0 ? '−' : '') + (a >= 1e4 ? Math.round(a / 1e3) + 'k' : a >= 1e3 ? (a / 1e3).toFixed(1) + 'k' : String(a)); };
+    const tmBody = document.getElementById('tmBody');
+    function renderMeter(range) {
+      const d = TM[range] || TM.all;
+      const trimmed = d.before - d.after, withOC = d.after + d.added, net = trimmed - d.added;
+      const pct = (net / d.before * 100).toFixed(1);
+      const w = (v) => Math.max(1.5, v / d.before * 100).toFixed(1) + '%';
+      const loc = (v) => v.toLocaleString('en-US');
+      tmBody.innerHTML =
+        '<div class="tm-big"><strong>' + tmFmt(net) + '</strong><span>tokens net saved</span></div>' +
+        '<div class="tm-sub">' + pct + '% fewer tokens on the tool output OneContext handled</div>' +
+        '<div class="tm-bars">' +
+          '<div><div class="tm-bar-r"><span>Without OneContext</span><span>' + loc(d.before) + '</span></div><div class="tm-track"><div class="tm-fill cost" style="width:100%"></div></div></div>' +
+          '<div><div class="tm-bar-r"><span>With OneContext</span><span>' + loc(withOC) + '</span></div><div class="tm-track"><div class="tm-fill with" style="width:' + w(withOC) + '"></div></div></div>' +
+        '</div>' +
+        '<dl class="tm-dl">' +
+          '<dt>Trimmed by the Token Firewall</dt><dd class="pos">−' + loc(trimmed) + '</dd>' +
+          '<dt class="sub">' + d.calls + ' large tool outputs</dt><dd class="sub">' + tmFmt(d.before) + ' → ' + tmFmt(d.after) + '</dd>' +
+          '<dt>Added as recalled context</dt><dd class="add">+' + loc(d.added) + '</dd>' +
+          '<dt class="sub">' + d.inj + ' injections</dt><dd class="sub">since 2026-12-02</dd>' +
+          '<dt class="net">Net</dt><dd class="net">−' + loc(net) + '</dd>' +
+        '</dl>' +
+        '<div class="tm-days" aria-hidden="true">' + TM_DAYS.map(([sv, ad]) => '<i><b style="height:' + sv + '%"></b><b class="a" style="height:' + ad + '%"></b></i>').join('') + '</div>' +
+        '<div class="tm-axis"><span>14 days ago</span><span><i class="k"></i>saved<i class="k a"></i>added</span><span>Today</span></div>' +
+        '<div class="tm-h">Biggest savings</div>' +
+        '<ul class="tm-top">' + TM_TOP.map(([tool, b0, a0, ago]) => '<li><span>' + tool + '</span><em>' + tmFmt(b0) + ' → ' + a0 + '</em><b>−' + tmFmt(b0 - a0) + '</b><em>' + ago + '</em></li>').join('') + '</ul>' +
+        '<div class="tm-note">Sample local session &middot; tokens ≈ bytes ÷ 4 &middot; click any node to inspect links</div>';
+      meterBtn.querySelector('span').textContent = tmFmt(net) + ' saved';
+      gpMeterSeg.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tr === range)));
+    }
+    const gpMeterSeg = Array.from(document.querySelectorAll('#gpMeter .tm-seg button'));
+    gpMeterSeg.forEach((b) => b.addEventListener('click', () => renderMeter(b.dataset.tr)));
+    renderMeter('all');
+
     // Panel tab & Token Meter toggle
     tabMeter.addEventListener('click', () => setPanel('meter'));
     tabInsp.addEventListener('click', () => {
@@ -3233,7 +3286,7 @@
       if (reduceMotion) render(0);
     });
     document.getElementById('gZoomIn').addEventListener('click', () => {
-      const panelReserve = W > 780 ? 296 : 0;
+      const panelReserve = W > 780 ? 322 : 0;
       const cx = (W - panelReserve) * 0.5, cy = H * 0.5;
       const nz = Math.min(1.9, targetZ * 1.24);
       const scale = nz / targetZ;
@@ -3243,7 +3296,7 @@
       if (reduceMotion) { camX = targetX; camY = targetY; camZ = targetZ; render(0); }
     });
     document.getElementById('gZoomOut').addEventListener('click', () => {
-      const panelReserve = W > 780 ? 296 : 0;
+      const panelReserve = W > 780 ? 322 : 0;
       const cx = (W - panelReserve) * 0.5, cy = H * 0.5;
       const nz = Math.max(0.55, targetZ / 1.24);
       const scale = nz / targetZ;
