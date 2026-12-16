@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-16T06:31:13.652Z"
+updated_at: "2026-12-16T06:34:20.360Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,7 +35,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `2a1b46a5ab`
+- **Branch:** `main` at `c285dc32cb`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
 - **Package:** `@wecre8agency/onecontext` v0.4.16 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=22.5.0
@@ -79,6 +79,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- c285dc3 2026-12-16 Update project memory snapshot
 - 2a1b46a 2026-12-16 Release 0.4.16
 - 29aba4e 2026-12-16 Website: make the 04 graph and token meter match the local app
 - 761da99 2026-12-16 UI: a little colour in the token meter
@@ -90,6 +91,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - 4b60b88 2026-12-16 Update project memory snapshot
 - 8d8f206 2026-12-16 Release 0.4.14
 - e397071 2026-12-16 Update project memory snapshot
-- 1b53f31 2026-12-16 Update project memory snapshot
 
-<!-- onecontext:repo-head 2a1b46a5ab3dfb722f8c7d06df2ff1df1672852f -->
+<!-- onecontext:repo-head c285dc32cb6a077a83751a12f3b7524cca71b4e5 -->
