@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-16T14:58:29.176Z"
+updated_at: "2026-12-16T15:13:29.842Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,7 +35,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `d415122201`
+- **Branch:** `main` at `80c4287c76`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
 - **Package:** `@wecre8agency/onecontext` v0.4.19 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=22.5.0
@@ -81,6 +81,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- 80c4287 2026-12-16 Update project memory snapshot
 - d415122 2026-12-16 Update project memory snapshot
 - de31e88 2026-12-16 Add paid plans: Dodo Payments billing, encrypted cloud sync, team vaults
 - b1dff59 2026-12-16 Update project memory snapshot
@@ -92,6 +93,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - d5c435e 2026-12-16 Pitch deck: remove footer stamp and benchmark caveats for cleaner slides
 - 1c813d4 2026-12-16 Pitch deck: add 5-page Obsidian Ledger Nosana Grants PDF and host on /launch/
 - 75107c1 2026-12-16 Update project memory snapshot
-- 381b602 2026-12-16 Update project memory: session notes and snapshot
 
-<!-- onecontext:repo-head d4151222012b038a66d8f032a084db38357540ca -->
+<!-- onecontext:repo-head 80c4287c764616138111fea732845d34d257af5c -->
