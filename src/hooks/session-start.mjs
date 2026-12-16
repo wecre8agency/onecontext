@@ -89,14 +89,14 @@ await runHook('session-start', async (input) => {
   const parts = [];
   if (snapshot) { const block = `Project snapshot (auto-built from the repo; read it before exploring):\n${snapshot}`; parts.push(block); budget -= block.length + 2; }
   for (const v of vaults) {
-    const share = v.scope === 'project' ? Math.min(5200, budget) : Math.min(budget, 4200);
+    const share = v.scope === 'project' ? Math.min(5200, budget) : v.scope === 'team' ? Math.min(budget, 2600) : Math.min(budget, 4200);
     let text = '';
     try {
       const wiki = await loadCore('core/wiki.mjs');
       text = wiki?.getCompactIndex ? clip(cleanIndex(wiki.getCompactIndex(v.dir, share * 2)), share) : clip(cleanIndex(indexText(v, share * 2)), share);
     } catch { text = clip(cleanIndex(indexText(v, share * 2)), share); }
     if (!text) continue;
-    const label = v.scope === 'project' ? `Project vault (${v.dir})` : `Personal vault (${v.dir})`;
+    const label = v.scope === 'project' ? `Project vault (${v.dir})` : v.scope === 'team' ? `Team vault "${v.name}" (shared with your team; ${v.dir})` : `Personal vault (${v.dir})`;
     const block = `${label}\n${text}`;
     parts.push(block);
     budget -= block.length + 2;

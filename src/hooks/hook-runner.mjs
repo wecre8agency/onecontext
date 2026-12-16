@@ -46,6 +46,13 @@ export function vaultsFor(cwd) {
   const pd = findProjectDir(cwd);
   if (pd) out.push({ scope: 'project', dir: path.join(pd, '.onecontext'), projectDir: pd });
   out.push({ scope: 'personal', dir: personalVault(), projectDir: null });
+  // Shared team vaults synced by OneContext Cloud (Team plan): recalled like personal memory.
+  try {
+    const c = JSON.parse(fs.readFileSync(path.join(memHome(), 'cloud.json'), 'utf8'));
+    for (const t of c.teamVaults || []) {
+      if (t && /^[A-Za-z0-9._-]+$/.test(t.dirName || '')) out.push({ scope: 'team', dir: path.join(memHome(), 'teams', t.dirName), projectDir: null, name: t.name, projectId: t.id });
+    }
+  } catch { /* no cloud */ }
   return out.filter((v) => fs.existsSync(v.dir));
 }
 

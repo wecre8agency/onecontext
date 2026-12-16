@@ -15,7 +15,7 @@ function metaFor(dir, meta = {}) {
   const projectId = scope === 'personal' ? null : meta.projectId || getProjectId(path.dirname(path.resolve(dir)));
   return { scope, projectId };
 }
-function prefix({scope, projectId}) { return scope === 'personal' ? scope : 'project:' + projectId; }
+function prefix({scope, projectId}) { return scope === 'personal' ? scope : scope === 'team' ? 'team:' + projectId : 'project:' + projectId; }
 function initial(file, content) {
   try { fs.writeFileSync(file, content, { mode: 0o600, flag: 'wx' }); }
   catch (err) { if (err.code !== 'EEXIST') throw err; }

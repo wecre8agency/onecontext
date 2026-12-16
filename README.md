@@ -162,11 +162,39 @@ ORDER BY updated_at DESC;
 
 ---
 
+## Pro and Team plans
+
+Everything above is free and stays free. **Pro** ($9/month) and **Team** ($20 per seat/month, minimum 2 seats) add managed sync and team features. Buy on the [pricing page](https://onecontext.wecre8agency.com/pricing/) or from the terminal; payments are handled by Dodo Payments.
+
+```bash
+onecontext plan buy pro               # opens checkout, activates this machine once paid
+onecontext plan buy team --seats 5
+onecontext plan activate oc_live_...  # other machines: paste the key from the email or success page
+onecontext plan                       # plan, seats, renewal date and features
+```
+
+| Command | What it does | Plan |
+| --- | --- | --- |
+| `onecontext plan manage` / `cancel` / `resume` / `seats N` / `recover --email` | Billing portal, cancel at period end, undo, change seats, re-send key | Pro, Team |
+| `onecontext cloud enable [--key ocsk_...]` · `onecontext sync` | End-to-end encrypted sync across your machines (the daemon syncs every minute) | Pro |
+| `onecontext skill packs [install\|update] <pack>` | Curated skill packs, kept up to date automatically | Pro |
+| `onecontext savings --history` | Token savings by month across all your devices | Pro |
+| `onecontext support "<message>"` | Priority support | Pro |
+| `onecontext team vault create <name>` · `team invite <email> --role member` · `team join <code>` | Shared knowledge vaults | Team |
+| `onecontext teach --scope team --vault <name> ...` | Team playbooks, recalled by every member's AI tools | Team |
+| `onecontext team role` / `grant` / `remove` / `policy --strict on\|off` | Roles (owner, admin, member, viewer), vault access, strict secret guardrails | Team |
+
+- **Encrypted end to end.** Notes are encrypted on your machine (AES-256-GCM) with a key only you hold; the server stores ciphertext. Keep the recovery code (`ocsk_...`) safe: it is the only way to add a new machine.
+- **Strict guardrails on shared vaults.** API keys, tokens, `.env` values, credentialed connection strings and high-entropy strings are blocked before they reach a team vault.
+- **Nothing is deleted if you cancel.** You drop back to Free and every vault stays on your machine. A failed renewal keeps paid features on for 7 days.
+
+---
+
 ## Privacy
 
 - Your notes live on your machine. The graph UI only listens on `127.0.0.1`.
 - Passwords, API keys, tokens, cookies, private keys and OTP codes are removed **before** anything is written to disk (and so before anything reaches Postgres).
-- Your notes leave your machine only if you connect your own Postgres database.
+- Your notes leave your machine only if you connect your own Postgres database, or turn on Pro/Team cloud sync, which is end-to-end encrypted.
 
 ---
 

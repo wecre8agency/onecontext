@@ -2,6 +2,13 @@
   "redirects": [
     { "source": "/pricing", "destination": "/pricing/", "permanent": true },
     { "source": "/docs", "destination": "/docs/", "permanent": true },
-    { "source": "/launch", "destination": "/launch/", "permanent": true }
-  ]
+    { "source": "/launch", "destination": "/launch/", "permanent": true },
+    { "source": "/billing/success", "destination": "/billing/success/", "permanent": true }
+  ],
+  "rewrites": [
+    { "source": "/api/v1/:path*", "destination": "/api/v1?__path=:path*" }
+  ],
+  "functions": {
+    "api/v1.mjs": { "maxDuration": 30 }
+  }
 }

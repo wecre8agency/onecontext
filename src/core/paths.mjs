@@ -54,3 +54,13 @@ export function registerProject(dir) {
     return record;
   });
 }
+/** Team vaults synced to this machine by OneContext Cloud (read from cloud.json; no network). */
+export function listTeamVaultDirs() {
+  try {
+    const c = JSON.parse(fs.readFileSync(path.join(getOneContextHome(), 'cloud.json'), 'utf8'));
+    return (c.teamVaults || [])
+      .filter((v) => v && typeof v.id === 'string' && /^[A-Za-z0-9._-]+$/.test(v.dirName || ''))
+      .map((v) => ({ id: v.id, name: v.name, dir: path.join(getOneContextHome(), 'teams', v.dirName), canWrite: !!v.canWrite }))
+      .filter((v) => fs.existsSync(path.join(v.dir, 'wiki')));
+  } catch { return []; }
+}

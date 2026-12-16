@@ -1,5 +1,6 @@
 // OneContext CLI. Core modules are imported lazily so `help` and `install-plugin`
-// work even before the vault exists. Zero dependencies. Network only for `skill add|find|auto`.
+// work even before the vault exists. Zero dependencies. Network only for `skill add|find|auto` and the
+// paid-plan commands (plan, cloud, team, support, skill packs, savings --history).
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -8,6 +9,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { cmdInstall as runInstall, cmdUninstall as runUninstall } from './installer.mjs';
+import { makePlanCommands } from './plan-commands.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(HERE, '..', '..');
@@ -131,8 +133,26 @@ Usage: onecontext <command> [options]
   db sync | db push | db pull      Sync now: both ways, local -> Postgres only, or Postgres -> local only
   db unset                         Stop syncing (remote data is kept)
 
+Plans (Free forever; Pro $9/mo; Team $20/seat/mo):
+  plan [status] [--json]           Your plan, what it unlocks, renewal date
+  plan buy pro|team [--seats n] [--email e] [--no-browser] [--no-wait]
+                                   Secure checkout (Dodo Payments); the license activates here automatically
+  plan activate <license-key>      Activate a key from your purchase email on this machine
+  plan manage | cancel | resume    Billing portal (invoices, card), cancel at period end, undo the cancel
+  plan seats <n> | recover <email> | rotate | logout
+  cloud enable [--key ocsk_...]    Pro: end-to-end encrypted multi-device sync of every vault (server sees ciphertext only)
+  cloud status | sync | push | pull | key | disable
+  team [status]                    Team: members, roles, seats, vaults
+  team vault create|delete <name>  Shared repo knowledge vault (synced to every member it is granted to)
+  team invite <email> [--role member|viewer|admin] [--vaults a,b]   |   team join <ocinv_code>
+  team role <email> <role> | remove <email> | grant|revoke <email> <vault> | policy [--strict on|off]
+  teach ... --scope team [--vault name]   Save a team playbook; synced to every member's agents
+  skill packs [install <id>|all | update | remove <id> | auto on|off]   Pro: curated auto-skill packs
+  savings --history [--months n]   Pro: long-term token savings across all your devices
+  support "<message>" [--email e]  Priority support for Pro and Team (standard for Free)
+
 Env: ONECONTEXT_HOME (default ~/.onecontext), ONECONTEXT_PROJECT_DIR, ONECONTEXT_BRAIN=0 (brief off), ONECONTEXT_{CLAUDE,CODEX,CURSOR,OPENCODE}_DIR, ONECONTEXT_PORT (default ${DEFAULT_PORT}),
-     ONECONTEXT_DATABASE_URL (overrides the URL saved by db set)`;
+     ONECONTEXT_DATABASE_URL (overrides the URL saved by db set), ONECONTEXT_LICENSE_KEY, ONECONTEXT_API_URL`;
 
 // ------------------------------------------------------------------ commands
 /** Idempotent vault bootstrap shared by `init` and `install`. */
@@ -337,20 +357,53 @@ function listExisting(vaultDir, rel, slug) {
   return fs.existsSync(path.join(vaultDir, 'wiki', rel, `${slug}.md`));
 }
 
-async function cmdTeach(args, { out, err }) {
+/** teach --scope team: save into a shared team vault, then push it to every member right away. */
+async function cmdTeach(args, io) {
+  if (args.values.scope !== 'team') return cmdTeachLocal(args, io);
+  const { out, err } = io;
+  const v = args.values;
+  const L = await core('core/license.mjs');
+  await L.requireFeature('team_playbooks', { version: VERSION, fetchImpl: io.fetchImpl });
+  const C = await core('core/cloud-sync.mjs');
+  const tv = C.findTeamVault(typeof v.vault === 'string' ? v.vault : undefined);
+  if (!tv) {
+    const names = C.listTeamVaults().map((t) => t.name);
+    err(names.length ? `pick a team vault with --vault (${names.join(', ')})` : 'no team vault on this machine yet: onecontext team vault create <name> (or onecontext cloud sync)');
+    return 2;
+  }
+  if (!tv.canWrite) { err(`you have read-only (viewer) access to "${tv.name}"; ask a team admin for the member role`); return 1; }
+  if ((C.getCloudConfig()?.policy || {}).strictRedaction !== false) {
+    const G = await core('core/guardrails.mjs');
+    const text = [typeof v.title === 'string' ? v.title : args.positionals.join(' '), v.steps === '-' ? '' : v.steps, v.gotchas, v.triggers].filter((x) => typeof x === 'string').join('\n');
+    const scan = G.strictScan(text);
+    if (!scan.ok) { err(`refused by your team's strict secret guardrail (${G.describeFindings(scan.findings)}). Remove the secret and save again.`); return 1; }
+  }
+  const rc = await cmdTeachLocal(args, io, { vaultDir: tv.dir, meta: { scope: 'team', projectId: tv.id, projectName: tv.name } });
+  if (rc !== 0) return rc;
+  try {
+    const res = await C.syncCloud({ only: 'team', version: VERSION, fetchImpl: io.fetchImpl });
+    const r = res.results.find((x) => x.vault === `team:${tv.name}`);
+    for (const b of r?.blocked || []) err(`  not shared (strict secret guardrail): ${b.rel} (${b.reason})`);
+    out(`  shared with your team in "${tv.name}"${r?.pushed ? ` (${r.pushed} page(s) pushed)` : ''}`);
+  } catch (e) { err(`  saved locally; team sync will retry (${e.message})`); }
+  return 0;
+}
+
+async function cmdTeachLocal(args, { out, err }, target = null) {
   const v = args.values;
   const title = typeof v.title === 'string' ? v.title.trim() : args.positionals.join(' ').trim();
   if (!title) { err('teach needs --title'); return 2; }
   const steps = v.steps === '-' ? linesFromStdin() : stepsOf(v.steps);
   const type = v.type === 'knowledge' ? 'knowledge' : 'playbook';
-  const scope = v.scope === 'project' ? 'project' : 'personal';
+  const scope = target ? 'team' : v.scope === 'project' ? 'project' : 'personal';
   const paths = await core('core/paths.mjs');
   const wiki = await core('core/wiki.mjs');
   const mdMod = await core('core/markdown.mjs');
   const idx = await core('core/index-db.mjs');
 
   let vaultDir, meta;
-  if (scope === 'project') {
+  if (target) ({ vaultDir, meta } = target);
+  else if (scope === 'project') {
     const dir = projectDirFor(typeof v.dir === 'string' ? v.dir : undefined);
     const rec = paths.registerProject(dir);
     vaultDir = paths.getProjectVaultDir(dir);
@@ -652,6 +705,7 @@ function printAttach(out, r) {
 
 async function cmdSkill(args, { out, err, fetchImpl }) {
   const [sub = 'list', ...rest] = args.positionals;
+  if (sub === 'packs' || sub === 'pack') return paid.cmdSkillPacks({ ...args, positionals: rest }, { out, err, fetchImpl });
   const reg = await core('core/skills-registry.mjs');
   if (sub === 'list') {
     const skills = reg.listSkills();
@@ -734,6 +788,7 @@ const installCtx = () => ({
   ROOT, home, personalDir, projectDirFor, core, initVaults,
   startDaemon: (io) => cmdDaemon({ positionals: ['start'], values: {} }, io),
 });
+export const paid = makePlanCommands({ core, home, version: VERSION, openBrowser, projectDirFor });
 const cmdInstall = (args, io) => runInstall(args, io, installCtx());
 const cmdUninstall = (args, io) => runUninstall(args, io, installCtx());
 
@@ -777,7 +832,9 @@ async function cmdUpdate(args, { out, err }) {
   return 0;
 }
 
-async function cmdSavings(args, { out }) {
+async function cmdSavings(args, io) {
+  const { out } = io;
+  if (args.values.history) return paid.cmdSavingsHistory(args, io);
   const idx = await core('core/index-db.mjs');
   const range = ['today', '7d', '30d', 'all'].includes(args.values.range) ? args.values.range : 'all';
   const db = idx.openIndexDb();
@@ -806,6 +863,9 @@ const OPTIONS = {
   'no-seed': { type: 'boolean' }, quiet: { type: 'boolean' }, attach: { type: 'boolean' }, offline: { type: 'boolean' }, 'no-browser': { type: 'boolean' },
   force: { type: 'boolean' }, update: { type: 'boolean' }, upgrade: { type: 'boolean' }, version: { type: 'boolean', short: 'v' },
   help: { type: 'boolean', short: 'h' },
+  seats: { type: 'string' }, email: { type: 'string' }, key: { type: 'string' }, role: { type: 'string' }, vaults: { type: 'string' },
+  vault: { type: 'string' }, strict: { type: 'string' }, history: { type: 'boolean' }, months: { type: 'string' }, subject: { type: 'string' },
+  'no-wait': { type: 'boolean' },
 };
 
 export async function main(argv = process.argv.slice(2), ioOverride) {
@@ -827,6 +887,7 @@ export async function main(argv = process.argv.slice(2), ioOverride) {
     update: cmdUpdate, upgrade: cmdUpdate, search: cmdSearch, link: cmdLink, relate: cmdLink, lint: cmdLint, status: cmdStatus, savings: cmdSavings, tokens: cmdSavings, 'export-skills': cmdExportSkills,
     brief: cmdBrief, skill: cmdSkill, skills: cmdSkill, brain: cmdBrain,
     db: cmdDb, database: cmdDb, 'set-database': cmdSetDatabase,
+    plan: paid.cmdPlan, billing: paid.cmdPlan, license: paid.cmdPlan, cloud: paid.cmdCloud, sync: (a, io) => paid.cmdCloud({ ...a, positionals: ['sync', ...a.positionals] }, io), team: paid.cmdTeam, support: paid.cmdSupport,
   };
   const fn = table[cmd];
   if (!fn) { io.err(`unknown command: ${cmd}\n`); io.out(HELP); return 2; }

@@ -2,7 +2,7 @@ import {terms as queryTerms} from './terms.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
-import { getOneContextHome, getPersonalVaultDir, getProjectVaultDir, getProjectId, listProjects, projectRoot } from './paths.mjs';
+import { getOneContextHome, getPersonalVaultDir, getProjectVaultDir, getProjectId, listProjects, listTeamVaultDirs, projectRoot } from './paths.mjs';
 import { listVaultPages } from './wiki.mjs';
 import { slugify } from './markdown.mjs';
 import { parseRelations } from './relations.mjs';
@@ -47,6 +47,7 @@ export function syncAllVaults(db,projectDir) {
   const projects = new Map(listProjects().map(p => [p.id,p.rootPath]));
   if (projectDir || process.env.ONECONTEXT_PROJECT_DIR) projects.set(getProjectId(projectDir),projectRoot(projectDir));
   for (const [projectId,dir] of projects) count += syncVaultToDb(db,getProjectVaultDir(dir),{scope:'project',projectId});
+  for (const t of listTeamVaultDirs()) count += syncVaultToDb(db,t.dir,{scope:'team',projectId:t.id});
   return count;
 }
 function record(r) {
@@ -65,7 +66,7 @@ export function searchPages(db,{ query = '',domain,tool,scope,projectId,type,lim
   for (const [column,value] of [['scope',scope],['type',type]]) {
     if (value && value !== 'all') {filters.push(column + '=?');args.push(value);}
   }
-  if (projectId) { filters.push(scope === 'project' ? 'project_id=?' : "(scope='personal' OR project_id=?)"); args.push(projectId); }
+  if (projectId) { filters.push(scope === 'project' ? 'project_id=?' : "(scope IN ('personal','team') OR project_id=?)"); args.push(projectId); }
   const candidates = [], candidateArgs = [];
   // Meaningful terms only (no "the/how/to"), matched by stem prefix so "tests" finds "test"
   // and "databases" finds "database". Falls back to raw tokens for all-stopword queries.
@@ -261,6 +262,17 @@ export function getSavings(db, { since = null, projectId = null } = {}) {
     percentSaved: without ? Math.round(((without - withOc) / without) * 1000) / 10 : 0,
     top, daily,
   };
+}
+/** One row per day (UTC) of firewall savings and injected context, for the long-term history (Pro). */
+export function getDailySavings(db) {
+  return db.prepare(`SELECT substr(ts,1,10) AS day,
+      sum(CASE WHEN event_type='firewall' THEN est_tokens_saved ELSE 0 END) AS saved,
+      sum(CASE WHEN event_type='context_injected' THEN bytes_out ELSE 0 END) AS added_bytes,
+      sum(CASE WHEN event_type='firewall' THEN 1 ELSE 0 END) AS calls,
+      sum(CASE WHEN event_type='context_injected' THEN 1 ELSE 0 END) AS injections
+    FROM telemetry_events WHERE event_type IN ('firewall','context_injected') GROUP BY day ORDER BY day`).all()
+    .filter((r) => /^\d{4}-\d{2}-\d{2}$/.test(r.day || ''))
+    .map((r) => ({ day: r.day, saved: Number(r.saved) || 0, added: toTokens(r.added_bytes), calls: Number(r.calls) || 0, injections: Number(r.injections) || 0 }));
 }
 /** "Today" / "7d" / "30d" / "all" → ISO start time (local midnight for today). */
 export function rangeSince(range) {

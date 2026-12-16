@@ -611,6 +611,14 @@
         </ul>
       </div>
       <div class="toc-group">
+        <p class="toc-label">Plans</p>
+        <ul>
+          <li><a href="#plans">Pro and Team</a></li>
+          <li><a href="#cloud">Encrypted cloud sync</a></li>
+          <li><a href="#team">Team vaults</a></li>
+        </ul>
+      </div>
+      <div class="toc-group">
         <p class="toc-label">Database</p>
         <ul>
           <li><a href="#database">Database support</a></li>
@@ -799,6 +807,56 @@
     </div>
     <p>Database commands are listed under <a class="inline" href="#db-commands">Database commands</a>.</p>
 
+    <!-- ============ PLANS ============ -->
+    <p class="group-label">Plans</p>
+    <h2 id="plans">Pro and Team</h2>
+    <p>Everything above is free and stays free. Pro ($9/month) and Team ($20 per seat/month, at least 2 seats) add managed sync and team features. Buy on the <a class="inline" href="/pricing/">pricing page</a> or from the terminal; payments are handled by Dodo Payments.</p>
+    <div class="code"><pre><code>onecontext plan buy pro            <span class="c"># opens checkout, activates this machine when paid</span>
+onecontext plan buy team --seats 5
+onecontext plan activate oc_live_…  <span class="c"># or paste the key from the email / success page</span>
+onecontext plan                     <span class="c"># plan, seats, renewal date and features</span></code></pre></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Command</th><th>What it does</th></tr></thead>
+        <tbody>
+          <tr><td><code>onecontext plan</code></td><td>Current plan and which features are on</td></tr>
+          <tr><td><code>onecontext plan buy pro|team [--seats N]</code></td><td>Open checkout in your browser and activate when payment completes</td></tr>
+          <tr><td><code>onecontext plan activate &lt;key&gt;</code></td><td>Activate on another machine with your license key</td></tr>
+          <tr><td><code>onecontext plan manage</code></td><td>Open the billing portal (card, invoices)</td></tr>
+          <tr><td><code>onecontext plan cancel</code> / <code>resume</code></td><td>Cancel at the end of the period, or undo it</td></tr>
+          <tr><td><code>onecontext plan seats N</code></td><td>Change Team seats (prorated)</td></tr>
+          <tr><td><code>onecontext plan recover --email you@…</code></td><td>Email yourself a fresh license key</td></tr>
+          <tr><td><code>onecontext skill packs [install|update] &lt;pack&gt;</code></td><td>Curated skill packs, kept up to date automatically (Pro)</td></tr>
+          <tr><td><code>onecontext savings --history</code></td><td>Token savings by month across all your devices (Pro)</td></tr>
+          <tr><td><code>onecontext support "&lt;message&gt;"</code></td><td>Contact support; paid plans are answered first</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note">If a subscription ends, you drop back to Free. Nothing is deleted: every vault stays on your machine. If a renewal payment fails, paid features keep working for 7 days while you update your card.</div>
+
+    <h2 id="cloud">Encrypted cloud sync</h2>
+    <p>Pro syncs your personal memory and project knowledge across your machines with no database to run.</p>
+    <div class="code"><pre><code>onecontext cloud enable             <span class="c"># first machine: prints your recovery code (ocsk_…)</span>
+onecontext cloud enable --key ocsk_… <span class="c"># every other machine</span>
+onecontext sync                     <span class="c"># sync now (the daemon also syncs every minute)</span></code></pre></div>
+    <ul class="bullets">
+      <li><span><strong>End-to-end encrypted.</strong> Notes are encrypted on your machine (AES-256-GCM) with a key only you hold. The server stores ciphertext and cannot read titles or content.</span></li>
+      <li><span><strong>Keep the recovery code safe.</strong> It is the only way to add a new machine. Lose it and the synced copy cannot be decrypted (your local files are unaffected).</span></li>
+      <li><span><strong>Local edits win</strong> if a note changed in two places, the same as Postgres sync.</span></li>
+    </ul>
+
+    <h2 id="team">Team vaults</h2>
+    <p>Team adds shared vaults: knowledge and playbooks taught by one person are recalled by everyone's AI tools.</p>
+    <div class="code"><pre><code>onecontext team vault create backend
+onecontext team invite dev@company.com --role member   <span class="c"># owner, admin, member or viewer</span>
+onecontext team join &lt;invite-code&gt;                      <span class="c"># on the teammate's machine</span>
+onecontext teach --scope team --vault backend --title "Deploy" --steps -</code></pre></div>
+    <ul class="bullets">
+      <li><span><strong>Roles and access.</strong> Owners and admins manage seats, invites and vault access (<code>team grant</code>, <code>team role</code>, <code>team remove</code>). Viewers can read but not write.</span></li>
+      <li><span><strong>Strict secret guardrails.</strong> Before anything is shared, OneContext blocks API keys, tokens, <code>.env</code> values, credentialed connection strings and high-entropy strings. Owners can turn this off with <code>team policy --strict off</code>.</span></li>
+      <li><span><strong>Encrypted per vault.</strong> Each team vault has its own key, shared with members' devices automatically. Removing a member revokes their access.</span></li>
+    </ul>
+
     <!-- ============ DATABASE ============ -->
     <p class="group-label">Database</p>
     <h2 id="database">Database support</h2>
@@ -865,7 +923,7 @@
     <ul class="bullets">
       <li><span>Your notes live on your machine. The graph UI only listens on <code>127.0.0.1</code>.</span></li>
       <li><span>Passwords, API keys, tokens, cookies, private keys and OTP codes are removed <strong>before</strong> anything is written to disk, and so before anything reaches Postgres.</span></li>
-      <li><span>Your notes leave your machine only if you connect your own Postgres database.</span></li>
+      <li><span>Your notes leave your machine only if you connect your own Postgres database, or turn on Pro/Team cloud sync, which is end-to-end encrypted.</span></li>
     </ul>
 
     <h2 id="update">Update and uninstall</h2>

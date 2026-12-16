@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-16T09:44:24.100Z"
+updated_at: "2026-12-16T09:47:33.353Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,7 +35,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `14c7e11314`
+- **Branch:** `main` at `b1dff5929c`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
 - **Package:** `@wecre8agency/onecontext` v0.4.19 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=22.5.0
@@ -80,6 +80,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- b1dff59 2026-12-16 Update project memory snapshot
 - 14c7e11 2026-12-16 Release 0.4.19: agents relate notes when it matters (optional), never the wrong page
 - ad12beb 2026-12-16 Update project memory snapshot
 - 908fb03 2026-12-16 Release 0.4.18: learn preferences in any wording, relate notes across projects
@@ -91,6 +92,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - 381b602 2026-12-16 Update project memory: session notes and snapshot
 - 4725f63 2026-12-16 Update project memory snapshot
 - c285dc3 2026-12-16 Update project memory snapshot
-- 2a1b46a 2026-12-16 Release 0.4.16
 
-<!-- onecontext:repo-head 14c7e11314817aaaceb58c954404461a84bf31bf -->
+<!-- onecontext:repo-head b1dff5929ca61fdc4a5e601a1725b87f48f3ad9b -->

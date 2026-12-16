@@ -8,33 +8,34 @@ projectId: "onecontext-8a8aa5"
 status: "draft"
 triggers:
   - "20 email rules task"
+  - "Where it is saved?"
   - "I gave task to complete 20 rules for email went was noted in one context just…"
 domains: []
 tools:
   - "Bash"
 anchors: []
 evidence:
-  - "raw/traces/event-bd86ceb045edffbf422e9ba8.json"
-  - "raw/traces/event-d00a42b826afbbac372f40c6.json"
-  - "raw/traces/event-048a2e923c6d557fca0a9c74.json"
-  - "raw/traces/event-7f83e9a2f1ac4f21af6c9b53.json"
-  - "raw/traces/event-892ce65d853629bd8f267aa5.json"
-  - "raw/traces/event-c873bd28da4aec86c5a85039.json"
-  - "raw/traces/event-48bc98b5b130be9fa3e45f9c.json"
-  - "raw/traces/event-78b7a4b80a87ab2ff99b0479.json"
-  - "raw/traces/event-9fcac5ee73573d7e6af8b84a.json"
-  - "raw/traces/event-d31ebdb93fd743b43b91a32d.json"
-  - "raw/traces/event-efc27e51bb642edf57a77dc9.json"
-  - "raw/traces/event-20cf7532e0324d9eca8137e3.json"
-  - "raw/traces/event-d19f5212a33d5099bc0d80db.json"
-  - "raw/traces/event-73bb3b46de880add8c8260f4.json"
-  - "raw/traces/event-363cc29cf6350f7b0cf83747.json"
+  - "raw/traces/event-fa6859a1524e3d077712f2b1.json"
+  - "raw/traces/event-d6a19a8cb69b679936994ac3.json"
+  - "raw/traces/event-2689043d56ac4138d0b4710c.json"
+  - "raw/traces/event-3f7d3039fdd50b7137654b8d.json"
+  - "raw/traces/event-8edbb88d40e1cf5f41c5c3c5.json"
+  - "raw/traces/event-c490c231e3f0aadf0ef3e8ff.json"
+  - "raw/traces/event-c3771bb7fe2eb2a9e786b7bc.json"
+  - "raw/traces/event-454a42624b6179d370e2e7b1.json"
+  - "raw/traces/event-99c1fe3eca90f4a99e912d4f.json"
+  - "raw/traces/event-0c0c1aeef024650d333aa8cb.json"
+  - "raw/traces/event-b49edb8e60a91954ef94c918.json"
+  - "raw/traces/event-4deb7e06d35d5654ad64ce69.json"
+  - "raw/traces/event-60af83b8f86da41761a0b843.json"
+  - "raw/traces/event-5ed4f4d6986547caebe9958e.json"
+  - "raw/traces/event-ca1398cca0a679b5059e4d30.json"
 tags:
   - "auto-captured"
 parent: "decision-log"
 anchorCommits: {}
 last_verified_at: null
-updated_at: "2026-12-16T09:21:33.097Z"
+updated_at: "2026-12-16T09:49:08.851Z"
 ---
 
 # 20 email rules task
@@ -43,7 +44,7 @@ Auto-captured from a session in `onecontext` on 2026-12-16. Draft: these steps r
 
 Part of [[decision-log]].
 
-**Goal:** I gave task to complete 20 rules for email went was noted in one context just…
+**Goal:** Where it is saved?
 
 ## Steps
 

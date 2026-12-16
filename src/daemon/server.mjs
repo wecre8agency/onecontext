@@ -248,10 +248,49 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
   const pruneTimer=setInterval(pruneVaults,6*3600e3);pruneTimer.unref();
   setTimeout(pruneVaults,5000).unref();
   if (process.env.ONECONTEXT_DB_SYNC!=='0') scheduleRemoteSync(3000);
+  // OneContext Cloud (Pro/Team): encrypted vault sync every minute; savings history and skill-pack
+  // updates a few times a day. Every step is a no-op without a license and cloud enabled on this device.
+  let cloudTimer=null,cloudBusy=false,lastPaidChores=0;
+  async function cloudCycle() {
+    if (closed || cloudBusy) return;
+    cloudBusy=true;
+    try {
+      const L=await import('../core/license.mjs');
+      if (!L.licenseKey()) return;
+      const cs=await import('../core/cloud-sync.mjs');
+      const cfg=cs.getCloudConfig();
+      if (cfg?.syncKey && !cfg.paused) {
+        const ent=await L.entitlement();
+        if (ent.features?.includes('cloud_sync')) {
+          const res=await cs.syncCloud();
+          if (res.results.some(r=>r.touchedLocal) && !closed) syncAllVaults(db,projectDir);
+        }
+      }
+      if (Date.now()-lastPaidChores>6*3600e3) {
+        lastPaidChores=Date.now();
+        const ent=await L.entitlement();
+        const home=(await import('../core/paths.mjs')).getOneContextHome;
+        const {makePlanCommands}=await import('../cli/plan-commands.mjs');
+        const paid=makePlanCommands({core:(rel)=>import(new URL('../'+rel,import.meta.url).href),home,version:null,openBrowser:()=>false,projectDirFor:()=>projectDir});
+        if (ent.features?.includes('savings_history')) await paid.pushSavings({}).catch(e=>console.error('OneContext savings history:',redactText(e.message).text));
+        if (ent.features?.includes('skill_packs') && paid.readPacks().auto!==false && Object.keys(paid.readPacks().installed||{}).length) {
+          await paid.updatePacks({}).catch(e=>console.error('OneContext skill packs:',redactText(e.message).text));
+        }
+      }
+    } catch(err) {console.error('OneContext cloud sync:',redactText(String(err.message || err)).text);}
+    finally {cloudBusy=false;}
+  }
+  function scheduleCloud(delay) {
+    if (closed) return;
+    clearTimeout(cloudTimer);
+    cloudTimer=setTimeout(()=>{cloudCycle().finally(()=>scheduleCloud(Number(process.env.ONECONTEXT_CLOUD_SYNC_MS)||60000));},delay);
+    cloudTimer.unref?.();
+  }
+  if (process.env.ONECONTEXT_CLOUD_SYNC!=='0') scheduleCloud(8000);
   let closing;
   function close() {
     if (!closing) {
-      closed=true;clearInterval(timer);clearInterval(repoTimer);clearInterval(pruneTimer);clearTimeout(remoteTimer);
+      closed=true;clearInterval(timer);clearInterval(repoTimer);clearInterval(pruneTimer);clearTimeout(remoteTimer);clearTimeout(cloudTimer);
       closing=new Promise((resolve,reject)=>server.close(err=>{
         try {drainQueue(db);} catch(e) {err ||= e;} finally {db.close();}
         if (err) reject(err);else resolve();
