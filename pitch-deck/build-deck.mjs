@@ -70,7 +70,7 @@ function chrome(idx, section, { footer = true } = {}) {
   <svg class="abs" style="left:96px;top:101px" width="1729" height="8" viewBox="0 0 1729 8" fill="none" stroke="#2c2c32">${ticks}</svg>
   ${footer ? `
   <div class="abs" style="left:96px;top:1000px;width:1728px;height:1px;background:var(--line)"></div>
-  <div class="footer"><span class="meta">NOSANA GRANTS APPLICATION  /  ONECONTEXT V${VERSION}</span><span class="meta">${idx} / 05</span></div>` : ''}`;
+  <div class="footer"><span></span><span class="meta">${idx} / 05</span></div>` : ''}`;
 }
 
 // ---------------------------------------------------------------- page 1 plate
@@ -206,7 +206,7 @@ function page2() {
     </div>
   </div>
   <div class="abs panel" style="left:880px;top:356px;width:944px;padding:34px 40px 30px">
-    <div class="ph"><span class="meta bone">SHIPPED TODAY: THE LOCAL BASELINE</span><span class="meta">APPLE M4  /  <span style="text-transform:none">BENCHMARKS.md</span></span></div>
+    <div class="ph"><span class="meta bone">SHIPPED TODAY: THE LOCAL BASELINE</span><span class="meta"><span style="text-transform:none">BENCHMARKS.md</span></span></div>
     <div class="mrow">
       <div class="big">~76%</div>
       <div class="md">
@@ -226,10 +226,9 @@ function page2() {
     </div>
     <div class="mrow last">
       <div class="big">0.41<span class="unit">ms</span></div>
-      <div class="md"><p class="mt">p50 local SQLite FTS5 lookup</p><p class="note" style="margin-top:8px">0.47 ms p95  ·  23 indexed pages  ·  excludes process startup</p></div>
+      <div class="md"><p class="mt">p50 local SQLite FTS5 lookup</p><p class="note" style="margin-top:8px">0.47 ms p95  ·  23 indexed pages</p></div>
     </div>
   </div>
-  <p class="abs foot" style="left:880px;top:934px">Measured on Apple M4, Node 25.8, ceil(chars / 4). Actual savings vary with log volume and host replacement.</p>
 </section>`;
 }
 
@@ -277,7 +276,6 @@ function page3() {
       <div class="mr"><span>Kept on disk</span><span>46,567</span></div>
       <div class="mr tot"><span>Reduction</span><span class="sage">99.21%</span></div>
       <div class="mbar"><span></span></div>
-      <div class="mf">tokens = ceil(chars / 4)</div>
     </div>
   </div>
 
