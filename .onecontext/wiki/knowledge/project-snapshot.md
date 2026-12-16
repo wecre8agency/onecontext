@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-16T06:23:13.786Z"
+updated_at: "2026-12-16T06:31:13.652Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,9 +35,9 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `c0e7110ed5`
+- **Branch:** `main` at `2a1b46a5ab`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
-- **Package:** `@wecre8agency/onecontext` v0.4.15 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
+- **Package:** `@wecre8agency/onecontext` v0.4.16 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=22.5.0
 - **Scripts:** `npm run test` (node --test test/*.test.mjs), `npm run daemon` (node ./bin/onecontext.mjs daemon start), `npm run postinstall` (node bin/postinstall.mjs)
 - **Dependencies:** none (zero-dependency)
@@ -79,6 +79,9 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- 2a1b46a 2026-12-16 Release 0.4.16
+- 29aba4e 2026-12-16 Website: make the 04 graph and token meter match the local app
+- 761da99 2026-12-16 UI: a little colour in the token meter
 - c0e7110 2026-12-16 Update project memory snapshot
 - 80320e2 2026-12-16 Website: colour the 04 knowledge-graph nodes by type to match the app
 - 31d9a82 2026-12-16 Update project memory snapshot
@@ -88,8 +91,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - 8d8f206 2026-12-16 Release 0.4.14
 - e397071 2026-12-16 Update project memory snapshot
 - 1b53f31 2026-12-16 Update project memory snapshot
-- 0626450 2026-12-16 UI: polish Black & White theme contrast, clean circular graph clarity, and mobile bottom sheet
-- e825cf3 2026-12-16 UI: tighten boxy Obsidian Ledger right inspector, Token Meter card, and legend plate
-- bfe6808 2026-12-16 Launch kit: embed 45s 1080p 60fps launch video player and download on /launch/
 
-<!-- onecontext:repo-head c0e7110ed56c133000840542498ecec2aecedc8b -->
+<!-- onecontext:repo-head 2a1b46a5ab3dfb722f8c7d06df2ff1df1672852f -->
