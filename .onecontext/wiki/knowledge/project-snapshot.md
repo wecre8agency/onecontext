@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-16T06:02:52.339Z"
+updated_at: "2026-12-16T06:03:52.433Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,9 +35,9 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `e397071aa6`
+- **Branch:** `main` at `8d8f20677d`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
-- **Package:** `@wecre8agency/onecontext` v0.4.13 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
+- **Package:** `@wecre8agency/onecontext` v0.4.14 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=22.5.0
 - **Scripts:** `npm run test` (node --test test/*.test.mjs), `npm run daemon` (node ./bin/onecontext.mjs daemon start), `npm run postinstall` (node bin/postinstall.mjs)
 - **Dependencies:** none (zero-dependency)
@@ -79,6 +79,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- 8d8f206 2026-12-16 Release 0.4.14
 - e397071 2026-12-16 Update project memory snapshot
 - 1b53f31 2026-12-16 Update project memory snapshot
 - 0626450 2026-12-16 UI: polish Black & White theme contrast, clean circular graph clarity, and mobile bottom sheet
@@ -90,6 +91,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - f86bb9b 2026-12-15 UI: full-page ambient dot field, monumental footer, and Obsidian Ledger local graph app
 - 7378a1c 2026-12-15 Website: remove duplicate hero logo, frameless particle field, no extra boxes, keep pricing on /pricing/
 - 9333d4b 2026-12-15 Website: rebuild main landing page in Obsidian Ledger style matching /launch/ plates
-- d4f4a1c 2026-12-15 Update project memory snapshot
 
-<!-- onecontext:repo-head e397071aa699dfdc6dd880a5f8142f073ae9b702 -->
+<!-- onecontext:repo-head 8d8f20677ddc3b87fbcf1e857343370071046f98 -->
