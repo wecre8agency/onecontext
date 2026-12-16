@@ -11,3 +11,8 @@ video/
 web/launch/*.mp4
 
 .vercel
+
+# Local secrets (never commit)
+.env
+.env.*
+!.env.example
