@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-16T09:47:33.353Z"
+updated_at: "2026-12-16T14:50:28.717Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,7 +35,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `b1dff5929c`
+- **Branch:** `main` at `de31e8887f`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
 - **Package:** `@wecre8agency/onecontext` v0.4.19 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=22.5.0
@@ -60,26 +60,28 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - Example: teach a workflow once
 - Database support
 - Connect PostgreSQL
+- Pro and Team plans
 - Privacy
 - Update and uninstall
 - Troubleshooting
 - Where things are stored
 - How memory is organised
 - MCP tools
-- Claude Code hooks
 
 ## Layout
 
 - `bin/` — onecontext.mjs, postinstall.mjs
 - `pitch-deck/` — OneContext-Nosana-Grants-Deck.pdf, assets/, build-deck.mjs, fonts/, philosophy.md
 - `plugin/` — README.md, hooks/, skills/
+- `scripts/` — billing-sandbox.mjs
 - `src/` — cli/, core/, daemon/, hooks/, mcp/, ui/
-- `test/` — brain.test.mjs, core.test.mjs, e2e-hooks-and-ui.test.mjs, mcp-and-installer.test.mjs, qa-hardening.test.mjs, relations.test.mjs, remote-db.test.mjs, repo-snapshot.test.mjs, savings.test.mjs, teaching.test.mjs, … (11 entries)
-- `web/` — api/, docs/, evolution-dark.png, evolution.png, favicon.svg, hero-quiet.jpg, index.html, launch/, logo-black.svg, logo.svg, … (13 entries)
+- `test/` — billing.test.mjs, brain.test.mjs, core.test.mjs, dodo-live.test.mjs, e2e-hooks-and-ui.test.mjs, mcp-and-installer.test.mjs, qa-hardening.test.mjs, relations.test.mjs, remote-db.test.mjs, repo-snapshot.test.mjs, … (13 entries)
+- `web/` — api/, billing/, docs/, evolution-dark.png, evolution.png, favicon.svg, hero-quiet.jpg, index.html, launch/, logo-black.svg, … (14 entries)
 - Root files: `BENCHMARKS.md`, `CONTRACT.md`, `LICENSE`, `README.md`, `package.json`
 
 ## Recent commits
 
+- de31e88 2026-12-16 Add paid plans: Dodo Payments billing, encrypted cloud sync, team vaults
 - b1dff59 2026-12-16 Update project memory snapshot
 - 14c7e11 2026-12-16 Release 0.4.19: agents relate notes when it matters (optional), never the wrong page
 - ad12beb 2026-12-16 Update project memory snapshot
@@ -91,6 +93,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - 75107c1 2026-12-16 Update project memory snapshot
 - 381b602 2026-12-16 Update project memory: session notes and snapshot
 - 4725f63 2026-12-16 Update project memory snapshot
-- c285dc3 2026-12-16 Update project memory snapshot
 
-<!-- onecontext:repo-head b1dff5929ca61fdc4a5e601a1725b87f48f3ad9b -->
+<!-- onecontext:repo-head de31e8887f6971b57980d9b94e6ca3ffaccfdec1 -->
