@@ -628,24 +628,25 @@ kbd{border-color:var(--line);background:transparent;color:var(--faint);font-size
 .mt-bar>div:first-child{font:11px var(--mono);letter-spacing:.02em;color:var(--muted);margin-bottom:6px}
 .mt-bar>div:first-child b{font-weight:500;color:var(--text)}
 .mt-track{height:4px;background:var(--hover);box-shadow:inset 0 0 0 1px var(--line)}
-.mt-fill{background:var(--ash)}
-.mt-fill.with{background:var(--calm)}
+.mt-fill{background:var(--bad);opacity:.78}
+.mt-fill.with{background:var(--calm);opacity:1}
 #meterPop dl{margin:16px 0 0;padding:0;border-top:1px solid var(--line);gap:0}
 #meterPop dl dt,#meterPop dl dd{padding:7px 0;border-bottom:1px solid var(--line);font-size:12px}
 #meterPop dl dt{color:var(--text2)}
 #meterPop dl dd{font:12px var(--mono);font-variant-numeric:tabular-nums;color:var(--text2)}
 #meterPop dd.pos{color:var(--calm)}
 #meterPop dd.neg{color:var(--text2)}
+#meterPop dd.add{color:var(--warn)}
 #meterPop dl dt:last-of-type,#meterPop dl dd:last-of-type{border-bottom:0}
 .mt-days{gap:2px;height:52px;margin:16px 0 6px;border-bottom:1px solid var(--line2)}
 .mt-days i b{background:var(--calm)}
-.mt-days i b.a{background:var(--ash);opacity:.7}
+.mt-days i b.a{background:var(--warn);opacity:.9}
 .mt-axis{font:10px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
 .mt-k{display:inline-block;width:6px;height:6px;margin:0 5px 1px 0;vertical-align:middle;background:var(--calm)}
-.mt-k.a{background:var(--ash);opacity:.7}
+.mt-k.a{background:var(--warn);opacity:.9}
 .mt-top{margin:10px 0 0}
 .mt-top li{gap:10px;padding:6px 0;border-top:1px solid var(--line);font:11.5px var(--mono);color:var(--muted)}
-.mt-top li span{color:var(--text2)}
+.mt-top li span{color:var(--knowledge)}
 .mt-top li em{color:var(--faint)}
 .mt-top li b{color:var(--calm);font-weight:500}
 .mt-note{color:var(--faint)!important;line-height:1.5}
@@ -2644,7 +2645,7 @@ const Meter = {
       <div class="mt-bar"><div><span>With OneContext</span><b>${d.withOneContext.toLocaleString()}</b></div><div class="mt-track"><div class="mt-fill with" style="width:${pct(d.withOneContext)}"></div></div></div>
       <dl><dt>Trimmed by the Token Firewall</dt><dd class="pos">−${d.saved.tokens.toLocaleString()}</dd>
       <dt style="color:var(--muted);padding-left:10px">${d.saved.calls} large tool outputs</dt><dd style="color:var(--muted)">${this.fmt(d.saved.tokensBefore)} → ${this.fmt(d.saved.tokensAfter)}</dd>
-      <dt>Added as recalled context</dt><dd class="neg">+${d.added.tokens.toLocaleString()}</dd>
+      <dt>Added as recalled context</dt><dd class="add">+${d.added.tokens.toLocaleString()}</dd>
       <dt style="color:var(--muted);padding-left:10px">${d.added.injections} injections</dt><dd style="color:var(--muted)">${d.added.trackedSince ? 'since ' + esc(d.added.trackedSince.slice(0, 10)) : 'tracking from now'}</dd>
       <dt><b>Net</b></dt><dd class="${d.net < 0 ? 'neg' : 'pos'}"><b>${d.net < 0 ? '+' : '−'}${Math.abs(d.net).toLocaleString()}</b></dd></dl>
       <div class="mt-days" aria-label="Last 14 days">${days}</div><div class="mt-axis"><span>14 days ago</span><span><i class="mt-k"></i>saved <i class="mt-k a" style="margin-left:8px"></i>added</span><span>today</span></div>
