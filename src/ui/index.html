@@ -14,9 +14,10 @@
   --text:#ececef; --text2:#b9bbc2; --muted:#82858e; --faint:#5e616a; --ash:#9a9da6;
   --calm:#7ea895; --calm-soft:rgba(126,168,149,.08); --calm-line:rgba(126,168,149,.34);
   --accent:var(--calm); --accent-soft:rgba(126,168,149,.12); --accent-ink:#060607; --link:#9dbcae;
-  /* node kinds: a monochrome scale, sage reserved for the living (focused) thing */
-  --index:#ececef; --playbook:#b6b8bf; --knowledge:#9a9da6; --raw:#82858e; --ghost:#5e616a;
-  --out:#b6b8bf; --in:#9a9da6; --dom:#82858e; --tag:#71747e; --callout:#9a9da6;
+  /* node kinds: one muted ledger hue each (brass, violet, steel, rose, copper) so types read at a glance;
+     sage stays reserved for the living (focused) thing */
+  --index:#d9bd7c; --playbook:#a595e0; --knowledge:#7fa9d6; --raw:#c993ae; --ghost:#5e616a;
+  --out:#b6b8bf; --in:#9a9da6; --dom:#82858e; --tag:#d6a07c; --callout:#9a9da6;
   --warn:#b89a6a; --bad:#c0847b; --ok:var(--calm);
   --edge:rgba(200,202,208,.28); --edge-arrow:rgba(200,202,208,.52); --grid:#ffffff; --grid-a:.05; --cpill:rgba(6,6,7,.9);
   --topbar:#0a0a0b; --float:rgba(13,13,16,.94);
@@ -32,8 +33,8 @@
   --text:#111113; --text2:#2e3036; --muted:#565861; --faint:#6e717b; --ash:#61646d;
   --calm:#2f634f; --calm-soft:rgba(47,99,79,.08); --calm-line:rgba(47,99,79,.42);
   --accent:var(--calm); --accent-soft:rgba(47,99,79,.11); --accent-ink:#f6f6f4; --link:#255240;
-  --index:#111113; --playbook:#3a3c44; --knowledge:#52555e; --raw:#61646d; --ghost:#8d9099;
-  --out:#3a3c44; --in:#52555e; --dom:#61646d; --tag:#6c6f79; --callout:#52555e;
+  --index:#94741f; --playbook:#6550bd; --knowledge:#2f68a3; --raw:#9c4f77; --ghost:#8d9099;
+  --out:#3a3c44; --in:#52555e; --dom:#61646d; --tag:#a65d33; --callout:#52555e;
   --warn:#8a6a34; --bad:#9a4a40; --ok:var(--calm);
   --edge:rgba(17,17,19,.28); --edge-arrow:rgba(17,17,19,.56); --grid:#111113; --grid-a:.06; --cpill:rgba(246,246,244,.94);
   --topbar:#f6f6f4; --float:rgba(252,252,251,.96);
@@ -665,10 +666,8 @@ kbd{border-color:var(--line);background:transparent;color:var(--faint);font-size
 #legend .lg-row{gap:4px 16px}
 #legend .lg-dot{width:8px;height:8px;background:var(--c);border-radius:50%!important}
 #legend .lg-dot.ring{background:transparent;box-shadow:none;border:1px dashed var(--c);border-radius:50%!important}
-#legend .lg-dot.hollow{background:transparent;box-shadow:inset 0 0 0 1px var(--c);border-radius:50%!important}
-#legend .lg-dot.frame{box-shadow:inset 0 0 0 1px var(--c),inset 0 0 0 2.5px var(--stage);border-radius:50%!important}
 #legend .lg-dot.dia{width:6px;height:6px;margin:0 1px;transform:none;border-radius:50%!important}
-#legend .lg-dot.live{background:var(--calm);outline:1px solid var(--calm-line);outline-offset:2px;margin:0 2px;border-radius:50%!important}
+#legend .lg-dot.live{background:var(--text2);outline:1px solid var(--calm);outline-offset:2px;margin:0 2px;border-radius:50%!important}
 #legend .lg-q{font:10px var(--mono);text-transform:none;letter-spacing:.02em}
 .gs{background:var(--panel);border:1px solid var(--line2)}
 .gs-h span{font:500 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--text2)}
@@ -1154,12 +1153,13 @@ const Graph = (() => {
     unresolved: { base: 14, grow: false, glow: 0 },
     tag: { base: 11, grow: true, glow: .14 },
   };
-  /* Obsidian Ledger: square specimens on matte glass. Hub bone white, playbook framed silver, knowledge ash,
-     raw context hollow, tags as small diamonds, unresolved as faint dashed frames. Sage marks only the living node. */
+  /* Obsidian Ledger: solid specimens on matte glass, one muted hue per kind so types read at a glance.
+     Hub brass, playbook violet, knowledge steel, raw context rose, tags copper (small), unresolved as faint
+     dashed frames. Sage marks only the living node, as a ring around its own colour. */
   const PALETTES = {
     dark: {
-      index: '#ececef', playbook: '#c2c5ce', knowledge: '#9a9da6',
-      raw: '#82858e', unresolved: '#676b75', tag: '#787b86',
+      index: '#d9bd7c', playbook: '#a595e0', knowledge: '#7fa9d6',
+      raw: '#c993ae', unresolved: '#676b75', tag: '#d6a07c',
       bg: '#060607', text: '#ececef', text2: 'rgba(236,236,239,0.88)',
       muted: '#9497a1', faint: 'rgba(182,186,196,0.62)', rest: 'rgba(216,220,228,0.84)',
       edge: 'rgba(210,214,224,0.32)', arrow: 'rgba(210,214,224,0.58)', edgeFocus: '#7ea895',
@@ -1169,10 +1169,10 @@ const Graph = (() => {
       calm: '#7ea895', calmLine: 'rgba(126,168,149,0.62)', dust: '255,255,255', dustA: 0,
       focus: { index: '#7ea895', playbook: '#7ea895', knowledge: '#7ea895', raw: '#7ea895', unresolved: '#7ea895', tag: '#7ea895' },
     },
-    /* Same plate printed on crisp white paper: deep ink specimens, clear graphite links, high-contrast sage. */
+    /* Same plate printed on crisp white paper: the same hues in deep ink, clear graphite links, high-contrast sage. */
     light: {
-      index: '#111113', playbook: '#3a3c44', knowledge: '#52555e',
-      raw: '#61646d', unresolved: '#8d9099', tag: '#6c6f79',
+      index: '#94741f', playbook: '#6550bd', knowledge: '#2f68a3',
+      raw: '#9c4f77', unresolved: '#8d9099', tag: '#a65d33',
       bg: '#f6f6f4', text: '#111113', text2: 'rgba(17,17,19,0.88)',
       muted: '#565861', faint: 'rgba(17,17,19,0.52)', rest: 'rgba(17,17,19,0.78)',
       edge: 'rgba(17,17,19,0.28)', arrow: 'rgba(17,17,19,0.56)', edgeFocus: '#2f634f',
@@ -1818,37 +1818,22 @@ const Graph = (() => {
     const { x, y, r } = n.s, col = colorOf(n);
     if (x + r * 3 < 0 || x - r * 3 > W || y + r * 3 < 0 || y - r * 3 > H) return;
     ctx.globalAlpha = n.vis;
-    // Circular specimens. The focused / selected node turns sage inside a concentric 1px sage ring;
-    // user-coloured groups keep their own colour and still get the ring.
+    // Solid circular specimens, each filled in its kind (or group) colour so types stay readable.
+    // The focused / selected node keeps that colour and gains a concentric sage ring.
     const lit = n.id === f || n.id === selected;
-    const custom = !!n.gc && n.gc[0] === '#';
-    const fill = lit && !custom ? colors.calm : col;
     const rad = Math.max(2.5, r);
     if (lit) {
       ctx.beginPath(); ctx.arc(x, y, rad + 4, 0, TAU);
-      ctx.lineWidth = 1; ctx.strokeStyle = colors.calmLine; ctx.stroke();
+      ctx.lineWidth = 1.4; ctx.strokeStyle = colors.calm; ctx.stroke();
     }
     ctx.lineWidth = 1.15;
-    if (n.kind === 'tag') {
-      ctx.beginPath(); ctx.arc(x, y, Math.max(2, rad * .78), 0, TAU);
-      ctx.fillStyle = fill; ctx.fill();
-    } else if (n.kind === 'unresolved' && !lit) {
+    if (n.kind === 'unresolved') {
       ctx.beginPath(); ctx.arc(x, y, rad, 0, TAU);
       ctx.fillStyle = colors.bg; ctx.fill();
       ctx.setLineDash([2, 2]); ctx.strokeStyle = col; ctx.stroke(); ctx.setLineDash([]);
-    } else if (n.kind === 'raw' && !lit) {
-      ctx.beginPath(); ctx.arc(x, y, rad, 0, TAU);
-      ctx.fillStyle = colors.bg; ctx.fill();
-      ctx.strokeStyle = col; ctx.stroke();
-    } else if (n.kind === 'playbook' && rad >= 4) {
-      ctx.beginPath(); ctx.arc(x, y, rad, 0, TAU);
-      ctx.fillStyle = colors.bg; ctx.fill();
-      ctx.strokeStyle = fill; ctx.stroke();
-      ctx.beginPath(); ctx.arc(x, y, Math.max(1.8, rad * .5), 0, TAU);
-      ctx.fillStyle = fill; ctx.fill();
     } else {
-      ctx.beginPath(); ctx.arc(x, y, rad, 0, TAU);
-      ctx.fillStyle = fill; ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y, n.kind === 'tag' ? Math.max(2, rad * .78) : rad, 0, TAU);
+      ctx.fillStyle = col; ctx.fill();
     }
     if (n.status === 'stale' || n.status === 'drifted') {
       const mr = Math.max(2, rad * .36), mx = x + rad * .72, my = y - rad * .72;
@@ -2215,7 +2200,7 @@ function renderLegend() {
   const _unusedArrowKey = (col, dashed, rev) => `<svg width="26" height="10" viewBox="0 0 26 10" aria-hidden="true">${rev ? '<path d="M1 5l6-3.6v7.2z" fill="' + col + '"/>' : ''}<path d="M${rev ? 6 : 1} 5H${rev ? 25 : 19}" stroke="${col}" stroke-width="1.8" ${dashed ? 'stroke-dasharray="3.5 3"' : ''}/>${!rev && !dashed ? '<path d="M25 5l-6-3.6v7.2z" fill="' + col + '"/>' : ''}${dashed ? '<path d="M13 2l3 3-3 3-3-3z" fill="' + col + '"/>' : ''}</svg>`;
   $('#legend').innerHTML = '<div class="lg-row">' + kinds.map(([k, label]) => {
     const c = colorVar(GS.colorOf(sample(k)), k);
-    const shape = { unresolved: ' ring', raw: ' hollow', playbook: ' frame', tag: ' dia' }[k] || '';
+    const shape = { unresolved: ' ring', tag: ' dia' }[k] || '';
     return `<span><i class="lg-dot${shape}" style="--c:${esc(c)}"></i>${label}</span>`;
   }).join('') + '<span><i class="lg-dot live"></i>Selected</span>' + custom.slice(0, 4).map((g) => `<span><i class="lg-dot" style="--c:${esc(g.c)}"></i><span class="lg-q">${esc(g.q)}</span></span>`).join('') + '</div>';
 }
