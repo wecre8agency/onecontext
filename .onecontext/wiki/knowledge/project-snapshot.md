@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-16T09:20:58.448Z"
+updated_at: "2026-12-16T09:44:24.100Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,9 +35,9 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `ad12beb002`
+- **Branch:** `main` at `14c7e11314`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
-- **Package:** `@wecre8agency/onecontext` v0.4.18 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
+- **Package:** `@wecre8agency/onecontext` v0.4.19 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=22.5.0
 - **Scripts:** `npm run test` (node --test test/*.test.mjs), `npm run daemon` (node ./bin/onecontext.mjs daemon start), `npm run postinstall` (node bin/postinstall.mjs)
 - **Dependencies:** none (zero-dependency)
@@ -47,10 +47,9 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ---
 - **Learns once.** Tell your AI tool a rule or preference ("keep in mind…", "from now on…", "whenever you…", "I prefer…", a list, or a screenshot of rules) and it is saved. Every later session recalls it; you never repeat yourself.
-- **Connects what it learns.** Agents relate notes inside a project, across projects and with your personal notes (`onecontext link "Checkout flow" "Payments API" --as "depends on"`).
+- **Connects what it learns, when it matters.** After a save, OneContext points the agent to notes that may be connected (same project, other projects, your personal notes). The agent links one only when it truly relates (`onecontext link "Checkout flow" "Payments API" --as "depends on"`); nothing is linked automatically.
 - **Remembers.** Project knowledge, decisions and step-by-step workflows, saved as plain Markdown on your machine.
-- **Recalls on its own.** The right notes are handed to your AI tool before each prompt and tool call. You don't have to ask.
-- **Saves tokens.** Long command and te
+- **Recalls on its own.**
 
 ## README sections
 
@@ -81,6 +80,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- 14c7e11 2026-12-16 Release 0.4.19: agents relate notes when it matters (optional), never the wrong page
 - ad12beb 2026-12-16 Update project memory snapshot
 - 908fb03 2026-12-16 Release 0.4.18: learn preferences in any wording, relate notes across projects
 - baf6196 2026-12-16 Release 0.4.17: learn rules from screenshots, lists and "keep in mind"
@@ -92,6 +92,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - 4725f63 2026-12-16 Update project memory snapshot
 - c285dc3 2026-12-16 Update project memory snapshot
 - 2a1b46a 2026-12-16 Release 0.4.16
-- 29aba4e 2026-12-16 Website: make the 04 graph and token meter match the local app
 
-<!-- onecontext:repo-head ad12beb002198e174fae642aa3526de83aabbd68 -->
+<!-- onecontext:repo-head 14c7e11314817aaaceb58c954404461a84bf31bf -->
