@@ -12,8 +12,10 @@ import {
 export function teachLine(cli = 'onecontext') {
   return 'Teach once, recalled everywhere: when the user gives you a rule, preference or workflow to keep (typed, in a screenshot or in a file), '
     + `save it before you finish: \`${cli} teach --type knowledge --title "<topic>" --steps -\` with one rule per line on stdin `
-    + '(`--type playbook` for step-by-step flows), or the onecontext_teach MCP tool. Never save secrets. '
-    + `When two notes are connected (inside this project, across projects, or with a personal note), relate them: \`${cli} link "<page>" "<page>" --as "depends on"\` (or onecontext_link).`;
+    + '(`--type playbook` for step-by-step flows; add `--scope project` when it is only about this repo, otherwise it is personal and recalled in every project), '
+    + 'or the onecontext_teach MCP tool. Never save secrets. '
+    + 'Relating notes is optional: only when two notes truly depend on or affect each other (inside this project, across projects, or with a personal note), '
+    + `relate them with \`${cli} link "<page>" "<page>" --as "depends on"\` (or onecontext_link); a save lists notes that may be connected, ignore them when none fit.`;
 }
 
 function indexText(v, max) {

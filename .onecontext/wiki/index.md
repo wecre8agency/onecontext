@@ -2,6 +2,7 @@
 
 - [[architecture-overview|Architecture overview]] · knowledge · verified
 - [[decision-log|Decision log]] · knowledge · verified
+  - [[workflow-20-email-rules-task|20 email rules task]] · playbook · draft
   - [[workflow-onecontext-local-graph-ui|OneContext local graph UI]] · playbook · draft
   - [[workflow-onecontext-repo-logo|Onecontext repo logo]] · playbook · draft
   - [[workflow-swayam-s-ui-inn-changes|Swayam's UI inn changes]] · playbook · draft

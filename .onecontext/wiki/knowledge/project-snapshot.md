@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-16T09:18:31.237Z"
+updated_at: "2026-12-16T09:20:58.448Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,7 +35,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `908fb03fd7`
+- **Branch:** `main` at `ad12beb002`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
 - **Package:** `@wecre8agency/onecontext` v0.4.18 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=22.5.0
@@ -81,6 +81,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- ad12beb 2026-12-16 Update project memory snapshot
 - 908fb03 2026-12-16 Release 0.4.18: learn preferences in any wording, relate notes across projects
 - baf6196 2026-12-16 Release 0.4.17: learn rules from screenshots, lists and "keep in mind"
 - 52f08ad 2026-12-16 Pitch deck: update Shreyash photo/bio/links and use hello@wecre8agency.com only
@@ -92,6 +93,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - c285dc3 2026-12-16 Update project memory snapshot
 - 2a1b46a 2026-12-16 Release 0.4.16
 - 29aba4e 2026-12-16 Website: make the 04 graph and token meter match the local app
-- 761da99 2026-12-16 UI: a little colour in the token meter
 
-<!-- onecontext:repo-head 908fb03fd72e8818c58aba9a33dce70d0a7ee2d0 -->
+<!-- onecontext:repo-head ad12beb002198e174fae642aa3526de83aabbd68 -->

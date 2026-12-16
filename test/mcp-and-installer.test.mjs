@@ -81,6 +81,12 @@ test('MCP stdio server: initialize, tools/list, teach (redacted), recall, read, 
     assert.ok(!read.includes('482913'));
     assert.ok((await tool('onecontext_read', { id: 'nope' })).isError);
 
+    // a knowledge save hints at notes that may be connected; optional, nothing linked on its own
+    const note = JSON.parse((await tool('onecontext_teach', { title: 'Acme portal sessions', type: 'knowledge', steps: ['Acme portal sessions expire after an hour'] })).content[0].text);
+    assert.ok((note.maybeRelated || []).some((x) => x.id === saved.saved && x.where === 'personal'), JSON.stringify(note));
+    assert.match(note.relateHint, /^Optional: .*only if/);
+    assert.doesNotMatch(fs.readFileSync(note.file, 'utf8'), /## Related/);
+
     const lint = JSON.parse((await tool('onecontext_lint', {})).content[0].text);
     assert.ok('stalePages' in lint || 'checkedCount' in lint);
 

@@ -31,7 +31,7 @@
 ## What it does
 
 - **Learns once.** Tell your AI tool a rule or preference ("keep in mind…", "from now on…", "whenever you…", "I prefer…", a list, or a screenshot of rules) and it is saved. Every later session recalls it; you never repeat yourself.
-- **Connects what it learns.** Agents relate notes inside a project, across projects and with your personal notes (`onecontext link "Checkout flow" "Payments API" --as "depends on"`).
+- **Connects what it learns, when it matters.** After a save, OneContext points the agent to notes that may be connected (same project, other projects, your personal notes). The agent links one only when it truly relates (`onecontext link "Checkout flow" "Payments API" --as "depends on"`); nothing is linked automatically.
 - **Remembers.** Project knowledge, decisions and step-by-step workflows, saved as plain Markdown on your machine.
 - **Recalls on its own.** The right notes are handed to your AI tool before each prompt and tool call. You don't have to ask.
 - **Saves tokens.** Long command and test output is stored on disk; the AI gets a short summary instead.

@@ -11,6 +11,7 @@ import { slugify } from './markdown.mjs';
 import { listVaultPages, savePage, readPageByPath } from './wiki.mjs';
 import { isRecallNoise, isJunkPage } from './recall-filter.mjs';
 import { searchPages, syncVaultToDb } from './index-db.mjs';
+import { listProjects } from './paths.mjs';
 import { withRelation, inverseRelation, cleanRelation } from './relations.mjs';
 import { stem, terms, topicTerms } from './terms.mjs';
 export { stem, terms, topicTerms };
@@ -204,11 +205,56 @@ export function resolvePageRef(db, ref, { preferVaultDir } = {}) {
   const slug = slugify(r.replace(/\.md$/i, ''));
   const exact = prefer(rows.filter((x) => x.slug === slug || x.title.toLowerCase() === r.toLowerCase()));
   if (exact) return exact;
-  const ids = new Set(rows.map((x) => x.id));
-  const hits = searchPages(db, { query: r, limit: 10 }).filter((h) => ids.has(h.id));
+  // A few words work too, but only when every meaningful word is in the page's title or slug:
+  // a loose search hit would relate the wrong page ("API rate limits" is not "Payments API").
+  const want = terms(r);
+  if (!want.length) return null;
+  const byRow = new Map(rows.map((x) => [x.id, x]));
+  const hits = searchPages(db, { query: r, limit: 20 }).filter((h) => byRow.has(h.id))
+    .filter((h) => { const t = set(terms(h.title + ' ' + h.slug.replace(/-/g, ' '))); return want.every((w) => t.has(w)); });
   if (!hits.length) return null;
   const top = hits.filter((h) => h.score >= hits[0].score * 0.999);
-  return prefer(top.map((h) => rows.find((x) => x.id === h.id)));
+  return prefer(top.map((h) => byRow.get(h.id)));
+}
+/** Titles of the closest pages to a reference that matched nothing, for a "did you mean" hint. */
+function nearTitles(db, ref, limit = 3) {
+  return searchPages(db, { query: String(ref || ''), limit: 12 })
+    .filter((h) => (h.type === 'knowledge' || h.type === 'playbook') && !isRecallNoise(h))
+    .slice(0, limit).map((h) => h.title);
+}
+
+/**
+ * Notes elsewhere in OneContext that look connected to a page and are not linked to it yet:
+ * the same project, other projects and the personal vault. A candidate must share a title word
+ * with the page in one direction or the other, so a common body word alone never suggests it.
+ * The agent decides which really connect and relates them with link.
+ * @returns {{id, title, where}[]}
+ */
+export function suggestRelated(db, pageId, { limit = 3 } = {}) {
+  const me = db.prepare('SELECT id, slug, title, body, vault_dir FROM pages WHERE id=?').get(pageId);
+  if (!me) return [];
+  const body = String(me.body || '');
+  const myText = set(topicTerms(me.title + ' ' + body));
+  const myTitle = set(topicTerms(me.title));
+  const linked = new Set([...body.matchAll(/\[\[([^\]|]+)/g)].map((m) => m[1].trim()));
+  const names = projectNames();
+  const query = (me.title + ' ' + body.replace(/^#.*$/gm, ' ').replace(/\[\[[^\]]*\]\]/g, ' ')).slice(0, 600);
+  const out = [];
+  for (const h of searchPages(db, { query, limit: 30 })) {
+    if (h.id === me.id || (h.type !== 'knowledge' && h.type !== 'playbook') || h.status !== 'verified' || isRecallNoise(h)) continue;
+    if (h.slug === 'project-snapshot' || linked.has(h.id) || (h.vaultDir === me.vault_dir && linked.has(h.slug))) continue;
+    const row = db.prepare('SELECT body FROM pages WHERE id=?').get(h.id);
+    if (String(row?.body || '').includes('[[' + me.id) || (h.vaultDir === me.vault_dir && String(row?.body || '').includes('[[' + me.slug))) continue;
+    const theirTitle = topicTerms(h.title), theirText = set(topicTerms(h.title + ' ' + (row?.body || '')));
+    const shares = theirTitle.some((t) => myText.has(t)) || [...myTitle].some((t) => theirText.has(t));
+    if (!shares) continue;
+    out.push({ id: h.id, title: h.title, where: h.scope === 'personal' ? 'personal' : 'project ' + (names.get(h.projectId) || h.projectId) });
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+function projectNames() {
+  try { return new Map(listProjects().map((p) => [p.id, p.name || p.id])); } catch { return new Map(); }
 }
 
 /**
@@ -219,7 +265,10 @@ export function resolvePageRef(db, ref, { preferVaultDir } = {}) {
  */
 export function linkPages(db, { from, to, relation, preferVaultDir } = {}) {
   const a = resolvePageRef(db, from, { preferVaultDir }), b = resolvePageRef(db, to, { preferVaultDir });
-  if (!a || !b) return { error: `no page matches ${!a ? JSON.stringify(from) : JSON.stringify(to)}; use a title or id from onecontext_recall` };
+  if (!a || !b) {
+    const ref = !a ? from : to, near = nearTitles(db, ref);
+    return { error: `no page matches ${JSON.stringify(ref)}${near.length ? '; closest: ' + near.map((t) => JSON.stringify(t)).join(', ') : ''}. Use an exact title or id (onecontext search / onecontext_recall), or save that note first`, candidates: near };
+  }
   if (a.id === b.id) return { error: 'a page cannot be related to itself' };
   const rel = cleanRelation(relation), inv = inverseRelation(rel);
   const write = (row, other, label) => {

@@ -9,7 +9,7 @@ import { ensureVault, savePage, getCompactIndex, readPageByPath, listVaultPages 
 import { openIndexDb, syncAllVaults, syncVaultToDb, searchPages, buildGraph, getSavings, rangeSince, formatSavings } from '../core/index-db.mjs';
 import { isRecallNoise, isJunkPage } from '../core/recall-filter.mjs';
 import { ensureRepoMemory } from '../core/repo-snapshot.mjs';
-import { saveToTopic, findTopic, topicPages, linkPages } from '../core/topics.mjs';
+import { saveToTopic, findTopic, topicPages, linkPages, suggestRelated } from '../core/topics.mjs';
 import { recall, neighbours } from '../core/recall.mjs';
 import { runLint } from '../core/compiler.mjs';
 import { slugify } from '../core/markdown.mjs';
@@ -17,7 +17,7 @@ import { redactText } from '../core/redactor.mjs';
 import { buildBrief } from '../core/brain.mjs';
 import { discoverSkills, autoAttachSkill } from '../core/skills-registry.mjs';
 
-const VERSION = '0.4.18';
+const VERSION = '0.4.19';
 let fetchImpl = globalThis.fetch;
 const PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 const INDEX_URI = 'onecontext://index';
@@ -101,7 +101,7 @@ const TOOLS = [
   },
   {
     name: 'onecontext_teach',
-    description: 'Save a verified playbook or knowledge locally after the user teaches a repeatable flow, fact, rule or preference (rules shown in a screenshot or file count too: transcribe them, one per step). Knowledge (type knowledge) is filed INTO the topic page it belongs to, at the deepest fitting subtopic and section (e.g. Architecture › Backend › API), or added as a subtopic under it; a new top-level topic only when nothing fits. The result shows where it went. Keep it short (a title, up to ~12 steps, a few gotchas); never paste logs, diffs or transcripts. A save with the same or a similar title merges into the existing page, and a save with nothing new is skipped. Secrets, tokens and OTPs are redacted before anything touches disk.',
+    description: 'Save a verified playbook or knowledge locally after the user teaches a repeatable flow, fact, rule or preference (rules shown in a screenshot or file count too: transcribe them, one per step). Knowledge (type knowledge) is filed INTO the topic page it belongs to, at the deepest fitting subtopic and section (e.g. Architecture › Backend › API), or added as a subtopic under it; a new top-level topic only when nothing fits. The result shows where it went. Keep it short (a title, up to ~12 steps, a few gotchas); never paste logs, diffs or transcripts. A save with the same or a similar title merges into the existing page, and a save with nothing new is skipped. Use scope project for notes only about this repo; the user’s own rules and preferences stay personal (default). The result may list maybeRelated notes: optional, link one with onecontext_link only if it truly relates. Secrets, tokens and OTPs are redacted before anything touches disk.',
     inputSchema: {
       type: 'object', required: ['title'], additionalProperties: false,
       properties: {
@@ -116,7 +116,7 @@ const TOOLS = [
   },
   {
     name: 'onecontext_link',
-    description: 'Relate two existing memory pages (any depth: topics, subtopics, playbooks, decisions; inside one project, across projects, or with the personal vault) with a named relation, e.g. from "Backend caching" to "Decision: use Redis" as "decided by", or "Checkout flow" depends on "Payments API". Written to both pages (the other end gets the inverse: decides, required by...), shown in the graph and returned by onecontext_recall, so related context is found together. Use it when you learn that two things are connected; do not duplicate content across pages, link them. Re-linking the same pair relabels it.',
+    description: 'Relate two existing memory pages (any depth: topics, subtopics, playbooks, decisions; inside one project, across projects, or with the personal vault) with a named relation, e.g. from "Backend caching" to "Decision: use Redis" as "decided by", or "Checkout flow" depends on "Payments API". Written to both pages (the other end gets the inverse: decides, required by...), shown in the graph and returned by onecontext_recall, so related context is found together. Optional: use it only when two notes truly depend on or affect each other (onecontext_teach lists maybeRelated candidates; ignore them when none fit). Do not duplicate content across pages, link them. Re-linking the same pair relabels it.',
     inputSchema: {
       type: 'object', required: ['from', 'to'], additionalProperties: false,
       properties: {
@@ -237,12 +237,12 @@ function toolTeach(a) {
     const facts = [...(body ? body.split(/\n+/).map((l) => l.trim()).filter(Boolean).slice(0, 12) : []), ...steps, ...gotchas.map((g) => 'Gotcha: ' + g)];
     const r = saveToTopic(vaultDir, meta, {
       title, lines: facts.length ? facts : [title], status: 'verified', triggers, tags: list(a.tags),
-      domains: list(a.domains).map((d) => d.toLowerCase()), minLinesForSubtopic: 2,
+      domains: list(a.domains).map((d) => d.toLowerCase()), minLinesForSubtopic: 1,
     });
     if (r.page) withDb((db) => syncVaultToDb(db, vaultDir, meta));
     const linked = applyLinks(r.page?.id, a.links, dir);
     if (r.action === 'unchanged') return json({ saved: r.page.id, file: r.page.filePath, path: r.path, unchanged: !linked?.some((l) => l.changed), linked, note: 'Already in memory; nothing new to save.' });
-    return json({ saved: r.page?.id, file: r.page?.filePath, action: r.action, path: r.path, linked });
+    return json({ saved: r.page?.id, file: r.page?.filePath, action: r.action, path: r.path, linked, ...maybeRelated(r.page?.id, dir) });
   }
   const pages = listVaultPages(vaultDir, meta).filter((p) => p.type === type && !isRecallNoise(p));
   const existing = pages.find((p) => p.slug === slugify(title)) || pages.find((p) => similar(p.title, title) >= 0.6);
@@ -278,7 +278,19 @@ function toolTeach(a) {
   });
   withDb((db) => syncVaultToDb(db, vaultDir, meta));
   const linked = applyLinks(page.id, a.links, dir);
-  return json({ saved: page.id, file: page.filePath, status: page.status, merged: !!existing || undefined, linked });
+  return json({ saved: page.id, file: page.filePath, status: page.status, merged: !!existing || undefined, linked, ...maybeRelated(page.id, dir) });
+}
+
+/**
+ * Notes that may be connected to a just-saved page (this project, other projects, personal vault).
+ * Only a hint: nothing is linked automatically, and the agent links one only if it truly relates.
+ */
+function maybeRelated(pageId, dir) {
+  if (!pageId) return {};
+  try {
+    const near = withDb((db) => { syncAllVaults(db, dir); return suggestRelated(db, pageId); });
+    return near?.length ? { maybeRelated: near, relateHint: 'Optional: link one with onecontext_link only if it truly relates (from = saved, to = its id, a relation such as depends on or applies to). Otherwise ignore these.' } : {};
+  } catch { return {}; }
 }
 
 /** Apply teach's `links` from a just-saved page. Returns undefined when none were asked for. */

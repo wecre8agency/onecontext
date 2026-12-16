@@ -49,7 +49,7 @@ function saveRequest(cli) {
     `  ${cli} teach --type knowledge --title "<short topic, e.g. Cold email rules>" --steps - <<'EOF'`,
     '  <rule 1>', '  <rule 2>', '  EOF',
     '(or the onecontext_teach MCP tool; `--type playbook` for a step-by-step flow, `--scope project` for rules only for this repo). Leave out secrets.',
-    `If they belong with an existing note (in this project, another project or the personal vault), relate them: ${cli} link "<new page>" "<existing page>" --as "applies to".`,
+    `Optional, only if they truly relate to an existing note (in this project, another project or the personal vault; the save lists likely ones): ${cli} link "<new page>" "<existing page>" --as "applies to".`,
     'Then tell the user in one line that the rules are saved in OneContext. Skip this only if the message is instructions for the current task alone.',
   ].join('\n');
 }

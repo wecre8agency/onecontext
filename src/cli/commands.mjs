@@ -12,7 +12,7 @@ import { cmdInstall as runInstall, cmdUninstall as runUninstall } from './instal
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(HERE, '..', '..');
 const DEFAULT_PORT = 41973;
-const VERSION = '0.4.18';
+const VERSION = '0.4.19';
 
 const home = () => path.resolve(process.env.ONECONTEXT_HOME || path.join(os.homedir(), '.onecontext'));
 const personalDir = () => path.join(home(), 'personal');
@@ -371,16 +371,16 @@ async function cmdTeach(args, { out, err }) {
   const parentSlug = typeof v.parent === 'string' && v.parent.trim() ? mdMod.slugify(v.parent) : '';
   if (type === 'knowledge' && !parentSlug && typeof v.slug !== 'string') {
     // Knowledge goes INTO the topic it belongs to instead of always becoming a new page.
+    // An explicit title names its own note: a distinct one becomes a subtopic even with one line,
+    // so the agent can relate it by that title afterwards.
     const r = topics.saveToTopic(vaultDir, meta, {
       title, lines: steps.length ? steps : stepsOf(v.gotchas), status: v.status || 'verified',
-      triggers, domains, tags: csv(v.tags), minLinesForSubtopic: 2,
+      triggers, domains, tags: csv(v.tags), minLinesForSubtopic: 1,
     });
     if (r.action === 'skipped') { err('teach --type knowledge needs --steps "fact one; fact two"'); return 2; }
-    const db = idx.openIndexDb();
-    idx.syncVaultToDb(db, vaultDir, meta);
-    db.close?.();
     out(`${r.action} ${r.page.id}${r.path ? '  (' + r.path + ')' : ''}`);
     out(`  ${r.page.filePath}`);
+    await relateSaved(r.page, related, v.as, { out, err, idx, topics, paths, vaultDir, meta });
     return 0;
   }
   // Playbooks keep their own page, attached under the topic they belong to.
@@ -405,12 +405,36 @@ async function cmdTeach(args, { out, err }) {
     triggers, domains, tools: csv(v.tools), tags: csv(v.tags), anchors: csv(v.anchors), ...meta,
     ...(topic.page?.slug && topic.page.slug !== slug ? { parent: topic.page.slug } : {}),
   });
-  const db = idx.openIndexDb();
-  idx.syncVaultToDb(db, vaultDir, meta);
-  db.close?.();
   out(`saved ${page.id}`);
   out(`  ${page.filePath}`);
+  await relateSaved(page, [], v.as, { out, err, idx, topics, paths, vaultDir, meta });
   return 0;
+}
+
+/**
+ * After a save: relate the note to the pages named in --links (named relation from --as, across
+ * projects and the personal vault too), then list notes that may be connected and are not linked yet,
+ * each with the exact link command. Linking is never automatic or required: the agent links one only
+ * when it truly relates.
+ */
+async function relateSaved(page, links, relation, { out, err, idx, topics, paths, vaultDir, meta }) {
+  const db = idx.openIndexDb();
+  const dir = projectDirFor();
+  idx.syncVaultToDb(db, vaultDir, meta);
+  try {
+    idx.syncAllVaults(db, dir);
+    for (const to of links) {
+      const r = topics.linkPages(db, { from: page.id, to, relation, preferVaultDir: paths.getProjectVaultDir(dir) });
+      if (r.error) err(`  not linked: ${r.error}`);
+      else out(`  linked: ${r.from.title} -${r.relation}-> ${r.to.title}`);
+    }
+    const near = topics.suggestRelated(db, page.id);
+    if (near.length) {
+      out('Optional: notes that may be connected. Link one only if it truly relates; otherwise ignore this:');
+      for (const s of near) out(`  - ${s.title} (${s.where}): onecontext link "${page.id}" "${s.id}" --as "<relation>"`);
+    }
+  } catch { /* relating is a bonus; the note is already saved */ }
+  finally { db.close?.(); }
 }
 
 async function cmdSearch(args, { out, err }) {
