@@ -28,3 +28,9 @@ Pass each fixture through `PostToolUse`. Count visible stdout plus stderr or MCP
 Direct SQLite FTS5 search took **0.41 ms p50 / 0.47 ms p95**. With 23 indexed pages, warm up three times, then time 30 calls to `searchPages` with a monotonic clock. Use the same project-scoped query (“Perform the portal sign-in check.”), limit 1, and verify the matching playbook each time. Sort durations and use nearest-rank percentiles. This excludes process startup, hooks, and MCP transport.
 
 The fixtures describe one run. Paths, versions, index size, and log volume affect results. Short outputs leave less to filter, and reading full logs adds context back. Actual savings depend on the host applying the replacement, the provider tokenizer, and cache hits. No provider billing or cache hit rates were measured.
+
+## Runtime regression checks
+
+Run `TMPDIR=/tmp node --test test/runtime-hardening.test.mjs`. A roughly 50 KB log places 100 passing tests and warnings before an assertion. The test requires the original assertion, expected and received values, and stack locations to survive while removing at least 90% of the bytes. Separate fixtures modeled on the suite, 535-route diff and 355-record inventory above must each remove at least 95%. These are regression thresholds. The table records the original December 13 run.
+
+Two cold `SessionStart` calls with different session IDs and reordered catalog entries must produce byte-identical context for unchanged notes. Stable ordering preserves the shared prefix for providers that support prompt caching. This check measures neither cache hits nor billing.

@@ -5,7 +5,8 @@ import {redactObject,redactText} from './redactor.mjs';
 import {slugify} from './markdown.mjs';
 import {registerProject,getPersonalVaultDir,getProjectVaultDir,projectRoot,getProjectId} from './paths.mjs';
 import {ensureVault,listVaultPages,readPageByPath,savePage,writeRawArtifact,anchorVersion} from './wiki.mjs';
-import {syncVaultToDb,syncAllVaults,buildGraph,recordTelemetry,indexFreshPage} from './index-db.mjs';
+import {eventTransaction} from './event-store.mjs';
+import {noteRows,syncVaultToDb,syncAllVaults,buildGraph,recordTelemetry,indexFreshPage} from './index-db.mjs';
 import {refreshRepoSnapshot} from './repo-snapshot.mjs';
 import {saveToTopic,findTopic,topicPages} from './topics.mjs';
 
@@ -85,6 +86,7 @@ function clipStep(text) {
 /** The part of a shell command worth replaying, or '' when it only reads or probes. */
 export function meaningfulCommand(command) {
   let c = String(command || '');
+  if (/^\s*\{\s*"command"\s*:/.test(c)) return '';
   c = c.replace(/<<-?\s*['"]?(\w+)['"]?[\s\S]*$/, '<<…');                 // heredoc bodies
   const parts = [];
   for (let seg of c.split(/\s*(?:&&|\|\||;)\s*/)) {
@@ -95,7 +97,7 @@ export function meaningfulCommand(command) {
     const [bin, ...rest] = seg.split(/\s+/);
     const name = path.basename(bin), args = rest.join(' ');
     if (READ_ONLY.has(name)) continue;
-    if (name === 'sed' && !/(^|\s)-i/.test(args)) continue;
+    if (name === 'sed' || seg.includes('/tmp/') || /^\{\s*"command"\s*:/.test(seg)) continue;
     if (READ_ONLY_SUB[name]?.test(args)) continue;
     if (/^(node|python3?|deno|bun|ruby|perl)$/.test(name) && /^(-e|-p|-c|--check|--version|-v)\b/.test(args)) continue;
     if (/(^|\s)(--version|-v|--help|-h)$/.test(args) && rest.length === 1) continue;
@@ -128,27 +130,15 @@ function withRecovery(body,failed,replacement) {
   }
   return lines.join('\n');
 }
-function eventState(db) {
-  db.exec('CREATE TABLE IF NOT EXISTS compiled_events(id TEXT PRIMARY KEY); CREATE TABLE IF NOT EXISTS trace_steps(id INTEGER PRIMARY KEY, event_id TEXT UNIQUE, session TEXT, vault TEXT, tool TEXT, action TEXT, evidence TEXT, domains TEXT); CREATE TABLE IF NOT EXISTS failed_steps(page_id TEXT PRIMARY KEY, action TEXT, session TEXT)');
-}
 export function processEvent(db,input) {
   const clean = redactObject(input);
   const e = {...clean.value,id:clean.value.id || randomUUID()};
   const kind = e.type || e.eventType;
   if (!kind) throw new Error('Missing event type');
-  eventState(db);
-  db.exec('BEGIN IMMEDIATE');
-  try {
-    const result = compile(db,e,kind,clean.redactedCount);
-    db.exec('COMMIT');
-    return result;
-  } catch (err) {
-    db.exec('ROLLBACK');
-    throw err;
-  }
+  return eventTransaction(db, events => compile(db,e,kind,clean.redactedCount,events));
 }
-function compile(db,e,kind,redactedCount) {
-  if (db.prepare('SELECT id FROM compiled_events WHERE id=?').get(e.id)) return {duplicate:true};
+function compile(db,e,kind,redactedCount,events) {
+  if (events.seen(e.id)) return {duplicate:true};
   const vault = resolveVault(e), session = String(e.sessionId || e.session_id || '');
   ensureVault(vault.vaultDir,vault);
   const domains = unique([...(e.domains || []),...(e.hosts || []),e.domain,...domainsIn(details(e))]);
@@ -197,25 +187,29 @@ function compile(db,e,kind,redactedCount) {
     const step = session && !failed && action ? (browser ? clipStep(action) : /bash|shell|terminal|command|(?:^|_)cli(?:$|_)|exec/i.test(tool) ? meaningfulCommand(action) : '') : '';
     if (step) {
       const source = evidence(vault,'traces',compactTrace(e));
-      db.prepare('INSERT OR IGNORE INTO trace_steps(event_id,session,vault,tool,action,evidence,domains) VALUES(?,?,?,?,?,?,?)').run(e.id,session,vault.vaultDir,tool,step,source,JSON.stringify(browser ? domains : []));
+      events.trace(e.id,session,vault.vaultDir,tool,step,source,JSON.stringify(browser ? domains : []));
     }
   } else if (kind === 'post_compact' || kind === 'session_complete') {
-    const steps = session ? db.prepare('SELECT * FROM trace_steps WHERE session=? AND vault=? ORDER BY id').all(session,vault.vaultDir) : [];
+    const steps = session ? events.steps(session,vault.vaultDir) : [];
     // Name what a session saves after what it was about (session title, else its first real
     // prompt, else its main commands), never after its id, so agents can tell what it is.
     const named = clean => String(clean || '').replace(/\s+/g,' ').trim().slice(0,80);
     const sessionName = named(e.title) || named(e.sessionTitle) || named(e.topic);
     const topic = named(e.topic);
     const seen = new Set(), kept = [];
-    for (const st of steps) if (!seen.has(st.action)) {seen.add(st.action);kept.push(st);}
-    if (kept.length >= 3) {
+    for (const st of steps) {
+      if (seen.has(st.action) || !meaningfulCommand(st.action)) continue;
+      seen.add(st.action);
+      kept.push(st);
+    }
+    if (kept.length >= 2) {
       const title = sessionName || 'Workflow: ' + commandSummary(kept.map(st=>st.action));
       const slug = slugify(e.slug || 'workflow ' + title);
       const previous = listVaultPages(vault.vaultDir,vault).find(p=>p.slug===slug && p.type==='playbook');
       const oldSteps = previous ? (String(previous.body).match(/^\d+\.\s+.*$/gm) || []).map(l=>l.replace(/^\d+\.\s+/,'')) : [];
       const fresh = kept.map(st=>'`'+st.action.replace(/`/g,"'")+'`').filter(x=>!oldSteps.includes(x));
       const all = [...oldSteps,...fresh].slice(0,MAX_WORKFLOW_STEPS);
-      if (!previous || fresh.length) {
+      if (!previous || (previous.status === 'draft' && previous.tags?.includes('auto-captured') && !previous.last_verified_at && fresh.length)) {
         const hosts = unique([...(previous?.domains || []),...kept.flatMap(st=>JSON.parse(st.domains))]);
         const where = vault.scope === 'project' ? ' in `' + path.basename(path.dirname(vault.vaultDir)) + '`' : '';
         const parentTopic = previous?.frontmatter?.parent ? {slug:previous.frontmatter.parent} : findTopic(topicPages(vault.vaultDir,vault),[title,topic,...kept.map(st=>st.action)].join(' ')).page;
@@ -259,7 +253,7 @@ function compile(db,e,kind,redactedCount) {
     if (kind === 'session_complete' && vault.scope === 'project') {
       try {const r = refreshRepoSnapshot(e.projectDir || path.dirname(vault.vaultDir)); if (r.page) {saved.push(r.page);changed.set(vault.vaultDir,vault);}} catch {}
     }
-    if (session && (steps.length>=3 || kind==='session_complete')) db.prepare('DELETE FROM trace_steps WHERE session=? AND vault=?').run(session,vault.vaultDir);
+    if (session && (kept.length>=2 || kind==='session_complete')) events.clear(session,vault.vaultDir);
   } else if (kind === 'repo_refresh') {
     if (vault.scope === 'project') {
       const r = refreshRepoSnapshot(e.projectDir || path.dirname(vault.vaultDir),{force:!!e.force});
@@ -267,33 +261,33 @@ function compile(db,e,kind,redactedCount) {
     }
   } else if ((kind==='tool_failure' || kind==='tool_recovery') && !e.isInterrupt) {
     const ids = unique([...(e.pageIds || []),e.playbookId,e.pageId,e.activePlaybookId]);
-    const rows = db.prepare("SELECT * FROM pages WHERE type='playbook' AND (scope='personal' OR project_id=?)").all(vault.projectId);
+    const rows = noteRows(db).filter(r=>r.type==='playbook' && (r.scope==='personal' || (vault.projectId && r.project_id===vault.projectId)));
     const explicit = rows.filter(row=>ids.includes(row.id));
     const candidates = explicit.length ? explicit : rows.filter(row=>JSON.parse(row.domains_json).some(d=>domains.includes(d)));
     const row = candidates.length === 1 ? candidates[0] : null;
     if (row) {
       const page = readPageByPath(row.file_path,{vaultDir:row.vault_dir});
       const target = {vaultDir:page.vaultDir,scope:page.scope,projectId:page.projectId};
-      const previous = db.prepare('SELECT * FROM failed_steps WHERE page_id=?').get(page.id);
+      const previous = events.failed(page.id);
       const action = details(e), failed = details({input:e.failedInput || previous?.action || ''});
       if (kind==='tool_failure') {
         save(target,{...page.frontmatter,body:page.body,status:'drifted',logDetail:'Failed step: '+action+' '+(e.error || ''),evidence:unique([...page.evidence,evidence(target,'runs',e)])});
-        db.prepare('INSERT OR REPLACE INTO failed_steps(page_id,action,session) VALUES(?,?,?)').run(page.id,action,session);
+        events.fail(page.id,action,session);
       } else if (page.status==='drifted' && (!previous || session===previous.session) && action && action!==failed && e.ok!==false && e.success!==false && !e.error) {
         save(target,{...page.frontmatter,status:'verified',last_verified_at:new Date().toISOString(),body:withRecovery(page.body,failed,action),evidence:unique([...page.evidence,evidence(target,'runs',e)])});
-        db.prepare('DELETE FROM failed_steps WHERE page_id=?').run(page.id);
+        events.forget(page.id);
       }
     }
   }
   for (const [dir,meta] of changed) syncVaultToDb(db,dir,meta);
   recordTelemetry(db,{...e,type:kind,projectId:e.projectId || vault.projectId,redactedCount:(e.redactedCount || 0)+redactedCount});
-  db.prepare('INSERT INTO compiled_events(id) VALUES(?)').run(e.id);
+  events.mark(e.id);
   return {processed:true,pages:saved};
 }
 export function runLint(db,{projectDir}={}) {
   const root=projectRoot(projectDir), id=getProjectId(root);
   syncAllVaults(db,root);
-  const rows=db.prepare("SELECT * FROM pages WHERE (project_id=? OR scope='personal') AND type IN ('knowledge','playbook')").all(id);
+  const rows=noteRows(db).filter(r=>r.scope==='personal' || r.project_id===id);
   const stalePages=[],driftedPlaybooks=[],orphans=[],unresolvedLinks=[];
   const changed=new Map();
   for (const row of rows) {

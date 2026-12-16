@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { atomicWrite, getOneContextHome, withLock } from './paths.mjs';
-import { ensureVault, rebuildCatalog, readPageByPath, vaultPath } from './wiki.mjs';
+import { isConflictCopy, ensureVault, rebuildCatalog, readPageByPath, vaultPath } from './wiki.mjs';
 import { listVaults as listLocalVaults } from './remote-db.mjs';
 import { api, requireFeature, verify } from './license.mjs';
 import { identityFrom, keyCheck, newSyncKey, parseRecoveryCode, personalVaultKey, personalVaultName, recoveryCode, unwrapKey, vaultCipher, wrapKey } from './cloud-crypto.mjs';
@@ -77,7 +77,7 @@ export function disableCloud() {
 }
 
 /* ------------------------------------------------------------ local files */
-const validRel = (rel) => /^wiki\/(knowledge|playbooks)\/(?:[A-Za-z0-9._-]+\/)*[A-Za-z0-9._-]+\.md$/.test(rel) && !rel.split('/').includes('..');
+const validRel = (rel) => !isConflictCopy(rel) && /^wiki\/(knowledge|playbooks)\/(?:[A-Za-z0-9._-]+\/)*[A-Za-z0-9._-]+\.md$/.test(rel) && !rel.split('/').includes('..');
 function walk(dir, base, out = []) {
   if (!fs.existsSync(dir)) return out;
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -88,9 +88,13 @@ function walk(dir, base, out = []) {
   }
   return out;
 }
-function localFiles(vaultDir, cipher) {
+function localFiles(vaultDir, cipher, pending) {
   const files = new Map();
   for (const rel of [...walk(path.join(vaultDir, 'wiki/knowledge'), vaultDir), ...walk(path.join(vaultDir, 'wiki/playbooks'), vaultDir)]) {
+    if (isConflictCopy(rel)) {
+      pending.set(rel, rel.replace(/\.conflict-[^/]+\.md$/i, '.md'));
+      continue;
+    }
     if (!validRel(rel)) continue;
     const abs = vaultPath(vaultDir, rel);
     if (fs.statSync(abs).size > MAX_PAGE_BYTES) continue;
@@ -98,6 +102,22 @@ function localFiles(vaultDir, cipher) {
     files.set(rel, { rel, abs, content, hash: cipher.hash(content) });
   }
   return files;
+}
+// Keep every remote revision until the user merges it and removes the sidecar.
+// Exclusive creation also handles two revisions arriving in the same second.
+function saveConflict(vaultDir, rel, content, pending) {
+  for (const [copy, original] of pending) {
+    if (original === rel && fs.readFileSync(vaultPath(vaultDir,copy),'utf8') === content) return;
+  }
+  for (let time = Date.now(); ; time += 1000) {
+    const stamp = new Date(time).toISOString().slice(0,19).replace(/[-:]/g,'').replace('T','-');
+    const copy = rel.slice(0,-3) + '.conflict-' + stamp + '.md';
+    try {
+      fs.writeFileSync(vaultPath(vaultDir,copy), content, {flag:'wx',mode:0o600});
+      pending.set(copy,rel);
+      return;
+    } catch (e) { if (e.code !== 'EEXIST') throw e; }
+  }
 }
 function isStarter(abs, vaultDir) {
   try { return (readPageByPath(abs, { vaultDir }).frontmatter?.tags || []).includes('starter'); } catch { return false; }
@@ -107,33 +127,48 @@ function isStarter(abs, vaultDir) {
 async function syncOne({ vaultId, vaultDir, meta, cipher, canWrite, strict, state, push = true, pull = true, fetchImpl }) {
   const vs = (state.vaults[vaultId] ||= { cursor: 0, files: {}, ids: {} });
   vs.ids ||= {};
-  const result = { pushed: 0, pulled: 0, deletedRemote: 0, deletedLocal: 0, conflicts: 0, blocked: [], readOnly: !canWrite, touchedLocal: false };
+  const result = { pushed: 0, pulled: 0, deletedRemote: 0, deletedLocal: 0, conflicts: 0, conflictFiles: [], blocked: [], readOnly: !canWrite, touchedLocal: false };
   ensureVault(vaultDir, meta);
-  const local = localFiles(vaultDir, cipher);
+  const pending = new Map(), blocked = new Set();
+  const local = localFiles(vaultDir, cipher, pending);
 
-  if (pull) {
-    let more = true;
+  // Push-only also checks for divergent edits, without consuming the pull cursor.
+  if (pull || (push && canWrite)) {
+    let more = true, cursor = vs.cursor;
     while (more) {
-      const r = await api('POST', 'sync/pull', { vaultId, cursor: vs.cursor, limit: 500 }, { fetchImpl });
+      const r = await api('POST', 'sync/pull', { vaultId, cursor, limit: 500 }, { fetchImpl });
       withLock(vaultPath(vaultDir, '.onecontext-lock'), () => {
         for (const it of r.items) {
           let rel = vs.ids[it.objectId], content = null;
           if (!it.deleted) {
-            try { ({ rel, content } = cipher.decrypt(it.blob, it.objectId)); } catch { result.conflicts++; continue; } // wrong key / tampered: never written
+            try { ({ rel, content } = cipher.decrypt(it.blob, it.objectId)); } catch { blocked.add(it.objectId); result.conflicts++; continue; }
           }
           if (!rel || !validRel(rel)) continue;
           vs.ids[it.objectId] = rel;
-          const known = vs.files[rel], cur = local.get(rel);
+          const known = vs.files[rel];
+          const abs = vaultPath(vaultDir,rel);
+          // The user may have edited the page while the request was in flight.
+          let cur = local.get(rel);
+          if (fs.existsSync(abs)) {
+            const current = fs.readFileSync(abs,'utf8');
+            cur = {rel,abs,content:current,hash:cipher.hash(current)};
+            local.set(rel,cur);
+          } else { local.delete(rel); cur = null; }
           const editedLocally = cur && (!known || known !== cur.hash);
           if (it.deleted) {
+            if (!pull || [...pending.values()].includes(rel)) continue;
             if (cur && !editedLocally) { fs.rmSync(cur.abs, { force: true }); local.delete(rel); result.deletedLocal++; result.touchedLocal = true; }
             delete vs.files[rel];
             continue;
           }
           if (cur && cur.hash === it.hash) { vs.files[rel] = it.hash; continue; }
-          if (!cur && known === it.hash) continue; // deleted here; the push marks it deleted remotely
-          if (editedLocally && !(!known && isStarter(cur.abs, vaultDir))) { result.conflicts++; continue; } // local edit wins, pushed below
-          const abs = vaultPath(vaultDir, rel);
+          if (known === it.hash) continue; // our own previous upload, possibly edited again locally
+          if ((editedLocally && !(!known && isStarter(cur.abs,vaultDir))) || [...pending.values()].includes(rel)) {
+            saveConflict(vaultDir,rel,content,pending);
+            vs.files[rel] = it.hash;
+            continue;
+          }
+          if (!pull) { blocked.add(it.objectId); continue; }
           fs.mkdirSync(path.dirname(abs), { recursive: true, mode: 0o700 });
           atomicWrite(abs, content);
           local.set(rel, { rel, abs, content, hash: it.hash });
@@ -142,11 +177,15 @@ async function syncOne({ vaultId, vaultDir, meta, cipher, canWrite, strict, stat
         }
         if (result.touchedLocal) rebuildCatalog(vaultDir, meta);
       });
-      vs.cursor = r.cursor;
+      cursor = r.cursor;
+      if (pull) vs.cursor = cursor;
       more = r.more;
     }
   }
 
+  result.conflictFiles = [...pending.keys()].sort();
+  result.conflicts += pending.size;
+  for (const rel of pending.values()) blocked.add(cipher.objectId(rel));
   if (push && canWrite) {
     let batch = [], bytes = 0;
     const done = [];
@@ -157,7 +196,7 @@ async function syncOne({ vaultId, vaultDir, meta, cipher, canWrite, strict, stat
       batch = []; bytes = 0; done.length = 0;
     };
     for (const f of local.values()) {
-      if (vs.files[f.rel] === f.hash) continue;
+      if (blocked.has(cipher.objectId(f.rel)) || vs.files[f.rel] === f.hash) continue;
       if (strict) {
         const scan = strictScan(f.content);
         if (!scan.ok) { result.blocked.push({ rel: f.rel, reason: describeFindings(scan.findings) }); continue; }
@@ -171,7 +210,7 @@ async function syncOne({ vaultId, vaultDir, meta, cipher, canWrite, strict, stat
       done.push(() => { vs.files[f.rel] = f.hash; result.pushed++; });
     }
     for (const rel of Object.keys(vs.files)) {
-      if (local.has(rel)) continue;
+      if (!validRel(rel) || blocked.has(cipher.objectId(rel)) || local.has(rel)) continue;
       batch.push({ objectId: cipher.objectId(rel), hash: cipher.hash('\u0000deleted\u0000' + rel), deleted: true });
       done.push(() => { delete vs.files[rel]; result.deletedRemote++; });
       if (batch.length >= 400) await flush();

@@ -439,16 +439,47 @@ function approveCursorCli(projectDir) {
   }
   return notes;
 }
+function cursorHooks(ctx, dir, remove = false, dry = false) {
+  const file = path.join(dir,'hooks.json');
+  if (remove && !fs.existsSync(file)) return [];
+  const cfg = readJson(file);
+  if ((cfg.version !== undefined && cfg.version !== 1) ||
+      (cfg.hooks !== undefined && (!cfg.hooks || typeof cfg.hooks !== 'object' || Array.isArray(cfg.hooks)))) {
+    throw new Error(`${file} has an unsupported hook configuration and was left untouched`);
+  }
+  const hooks = cfg.hooks ||= {};
+  let changed = false;
+  const quote = value => "'" + value.replaceAll("'", "'\\''") + "'";
+  const home = mcpEnv()?.ONECONTEXT_HOME;
+  const command = TAG + (home ? ' ONECONTEXT_HOME=' + quote(home) : '') + ' node ' + quote(path.join(ctx.ROOT,'src/hooks/cursor-hook.mjs'));
+  for (const event of ['beforeSubmitPrompt','afterShellExecution']) {
+    const existing = hooks[event] ?? [];
+    if (!Array.isArray(existing)) throw new Error(`${file} has an invalid ${event} array and was left untouched`);
+    const kept = existing.filter(h => !(isOurs(h) && h.command.includes('cursor-hook.mjs') && h.command.endsWith('--event ' + event)));
+    if (remove && kept.length === existing.length) continue;
+    if (!remove) kept.push({command:command + ' --event ' + event});
+    if (kept.length) hooks[event] = kept;
+    else delete hooks[event];
+    changed = true;
+  }
+  if (!changed) return [];
+  if (!dry) {
+    if (remove && !Object.keys(hooks).length && Object.keys(cfg).every(k => ['version','hooks'].includes(k))) fs.rmSync(file,{force:true});
+    else writeJson(file,{...cfg, version:1});
+  }
+  return [(remove ? 'removed OneContext lifecycle hooks from ' : 'lifecycle hooks in ') + file];
+}
 function installCursor(ctx, o) {
   const dir = dirFor.cursor(), file = path.join(dir, 'mcp.json');
   const rule = path.join(o.projectDir, '.cursor', 'rules', 'onecontext.mdc');
   const projectOk = fs.existsSync(o.projectDir) && path.resolve(o.projectDir) !== os.homedir();
-  if (o.dry) return { target: 'cursor', notes: [`would merge mcpServers.onecontext into ${file}`, ...(projectOk ? [`would write ${rule}`] : [])] };
+  if (o.dry) return { target: 'cursor', notes: [`would merge mcpServers.onecontext into ${file}`, `would merge lifecycle hooks into ${path.join(dir,"hooks.json")}`, ...(projectOk ? [`would write ${rule}`] : [])] };
   const cfg = readJson(file);
   const entry = { ...mcpCommand(ctx), ...(mcpEnv() ? { env: mcpEnv() } : {}) };
   cfg.mcpServers = { ...(cfg.mcpServers || {}), onecontext: entry };
+  const hookNotes = cursorHooks(ctx,dir);
   writeJson(file, cfg);
-  const notes = [`mcpServers.onecontext in ${file}`];
+  const notes = [`mcpServers.onecontext in ${file}`, ...hookNotes];
   if (projectOk) {
     const existing = readText(rule);
     if (existing === null || existing.includes(RULE_MARK)) { writeAtomic(rule, cursorRule(ctx)); notes.push(`project rule ${rule}`); }
@@ -458,7 +489,7 @@ function installCursor(ctx, o) {
   return { target: 'cursor', notes, next: 'Cursor CLI: in other folders, approve `onecontext` once when it asks (or run `cursor-agent mcp enable onecontext` there).' };
 }
 function uninstallCursor(ctx, o) {
-  const dir = dirFor.cursor(), file = path.join(dir, 'mcp.json'), notes = [];
+  const dir = dirFor.cursor(), file = path.join(dir, 'mcp.json'), notes = cursorHooks(ctx,dir,true,o.dry);
   if (fs.existsSync(file)) {
     const cfg = readJson(file);
     if (cfg.mcpServers && 'onecontext' in cfg.mcpServers) {

@@ -9,7 +9,7 @@ import { isRecallNoise, isJunkPage } from './recall-filter.mjs';
 
 const dirs = ['raw/traces', 'raw/corrections', 'raw/runs', 'wiki/knowledge', 'wiki/playbooks'];
 const listFields = ['triggers', 'domains', 'tools', 'anchors', 'evidence', 'tags'];
-const statuses = new Set(['verified','drifted','stale','draft']);
+const statuses = new Set(['verified','active','drifted','stale','draft']);
 function metaFor(dir, meta = {}) {
   const scope = meta.scope || (path.resolve(dir) === getPersonalVaultDir() || path.basename(dir) === 'personal' ? 'personal' : 'project');
   const projectId = scope === 'personal' ? null : meta.projectId || getProjectId(path.dirname(path.resolve(dir)));
@@ -72,10 +72,11 @@ function walk(dir, deep = false) {
     return deep && entry.isDirectory() ? walk(file, true) : [];
   });
 }
+export const isConflictCopy = name => /\.conflict-[^/]+\.md$/i.test(name);
 export function listVaultPages(vaultDir, meta = {}) {
   const index = vaultPath(vaultDir,'wiki/index.md');
   const files = fs.existsSync(index) ? [index] : [];
-  for (const name of ['wiki/knowledge','wiki/playbooks']) files.push(...walk(vaultPath(vaultDir,name)).filter(p => p.endsWith('.md')));
+  for (const name of ['wiki/knowledge','wiki/playbooks']) files.push(...walk(vaultPath(vaultDir,name)).filter(p => p.endsWith('.md') && !isConflictCopy(p)));
   if (meta.includeRaw) files.push(...walk(vaultPath(vaultDir,'raw'),true));
   return files.map(file => readPageByPath(file,{ ...meta,vaultDir }));
 }
@@ -205,20 +206,24 @@ export function pruneRaw(vaultDir,{maxAgeDays = 14,maxFiles = 150,now = Date.now
  * file back into wiki/ to restore it. Returns the archived titles.
  */
 export function archiveJunkPages(vaultDir) {
+  return archivePages(vaultDir, isJunkPage);
+}
+export function archivePages(vaultDir, eligible) {
+  return withLock(vaultPath(vaultDir,'.onecontext-lock'), () => archiveLocked(vaultDir,eligible));
+}
+function archiveLocked(vaultDir,eligible) {
   const moved = [];
-  let pages;
-  try {pages = listVaultPages(vaultDir,{});} catch {return moved;}
+  const pages = listVaultPages(vaultDir,{});
   for (const page of pages) {
-    if (!isJunkPage(page) || !page.filePath) continue;
+    if (!eligible(page) || !page.filePath) continue;
     const rel = path.relative(vaultPath(vaultDir,'wiki'),page.filePath);
     if (rel.startsWith('..')) continue;
-    const dest = path.join(vaultDir,'archive',rel);
-    try {
-      fs.mkdirSync(path.dirname(dest),{recursive:true,mode:0o700});
-      fs.renameSync(page.filePath,dest);
-      log(vaultDir,'archive',page.title);
-      moved.push(page.title);
-    } catch {}
+    let dest = vaultPath(vaultDir,path.join('archive',rel));
+    if (fs.existsSync(dest)) dest = dest.slice(0,-3) + '-' + randomUUID() + '.md';
+    fs.mkdirSync(path.dirname(dest),{recursive:true,mode:0o700});
+    fs.renameSync(page.filePath,dest);
+    moved.push(page.title);
+    log(vaultDir,'archive',page.title);
   }
   if (moved.length) rebuildCatalog(vaultDir);
   return moved;

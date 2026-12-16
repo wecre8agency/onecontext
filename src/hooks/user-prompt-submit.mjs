@@ -4,7 +4,7 @@
 // (3) detect user teaching: save a one-line rule async, or ask the agent to save rules the
 // hook cannot read (screenshots, files, long lists).
 import {
-  runHook, daemonRequest, searchKnowledge, formatHits, hostsIn, enqueue, redact, loadCore, readState, writeState, clip, findProjectDir, topicFrom, cliCommand,
+  runHook, daemonRequest, promptRecall, formatHits, hostsIn, enqueue, redact, loadCore, readState, writeState, clip, findProjectDir, topicFrom, cliCommand,
 } from './hook-runner.mjs';
 
 // Explicit "keep this" phrasing (same as core/compiler TEACH_PHRASE, kept here so ordinary prompts never load core).
@@ -78,7 +78,7 @@ await runHook('user-prompt-submit', async (input, ctx) => {
 
   // ---- recall
   const hosts = hostsIn(prompt);
-  const hits = await searchKnowledge({ text: prompt, domains: hosts, cwd, limit: 3 });
+  const hits = await promptRecall(prompt, cwd);
   const state = readState(input.session_id);
   const injected = new Set(state.injected || []);
   // Deterministic: same prompt -> same text. Skip pages already injected this session

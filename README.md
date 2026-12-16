@@ -10,13 +10,13 @@
 <h1 align="center">OneContext</h1>
 
 <p align="center">
-  <strong>Local memory for your AI coding tools.</strong><br />
-  Share memory across Claude Code, Codex, Cursor, OpenCode, plus Gemini CLI, Hermes, and any MCP agent.
+  <strong>Cross-harness memory and a failure-preserving Token Firewall for your AI coding tools.</strong><br />
+  One local vault shared by Claude Code, Codex, Cursor, OpenCode, plus Gemini CLI, Hermes, and any MCP agent.
 </p>
 
 <p align="center">
   <a href="https://www.npmjs.com/package/@wecre8agency/onecontext"><img src="https://img.shields.io/npm/v/@wecre8agency/onecontext" alt="npm version" /></a>
-  <img src="https://img.shields.io/badge/node-%3E%3D22.5-brightgreen" alt="Node 22.5 or newer" />
+  <img src="https://img.shields.io/badge/node-%3E%3D20-brightgreen" alt="Node 20 or newer" />
   <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license" />
 </p>
 
@@ -30,11 +30,12 @@
 
 ## What it does
 
+- **Travels across tools.** `CLAUDE.md` and `.cursor/rules` only work inside one tool. OneContext is one vault that every connected harness reads, so a rule taught in Claude Code is recalled in Codex, Cursor and OpenCode.
 - **Learns once.** Tell your AI tool a rule or preference ("keep in mind…", "from now on…", "whenever you…", "I prefer…", a list, or a screenshot of rules) and it is saved. Every later session recalls it; you never repeat yourself.
 - **Connects what it learns, when it matters.** After a save, OneContext points the agent to notes that may be connected (same project, other projects, your personal notes). The agent links one only when it truly relates (`onecontext link "Checkout flow" "Payments API" --as "depends on"`); nothing is linked automatically.
 - **Remembers.** Project knowledge, decisions and step-by-step workflows, saved as plain Markdown on your machine.
 - **Recalls on its own.** The right notes are handed to your AI tool before each prompt and tool call. You don't have to ask.
-- **Saves tokens.** Long command and test output is stored on disk; the AI gets a short summary instead.
+- **Saves tokens without hiding failures.** The Token Firewall stores long command and test output on disk and hands the AI a short summary that keeps real stack frames, assertion diffs and compiler errors. It runs where the host lets hooks rewrite output: Claude Code and Codex (see the [matrix](#tool-support-matrix)).
 - **Shows a graph.** Browse, search and edit your memory in a local web UI.
 
 No account, no cloud, no extra npm dependencies. Everything stays on your computer.
@@ -43,7 +44,7 @@ No account, no cloud, no extra npm dependencies. Everything stays on your comput
 
 ## Install
 
-You need **Node.js 22.5 or newer** (check with `node -v`).
+You need **Node.js 20 or newer** (check with `node -v`). Node 22.5+ is recommended: it uses the built-in SQLite full-text index (FTS5). On Node 20 LTS, OneContext switches to a built-in pure-JS index automatically, with nothing to install.
 
 ```bash
 npm i -g @wecre8agency/onecontext
@@ -59,17 +60,19 @@ onecontext status
 
 > **Nothing connected?** Some npm versions block install scripts. Run `onecontext install` once and you're set.
 
-### Supported AI tools
+### Tool support matrix
 
-| Tool | How it connects |
-| --- | --- |
-| Claude Code | Hooks: recalls notes before every prompt and tool call |
-| Codex | Hooks + MCP server (approve the hooks once in `/hooks`) |
-| Cursor | MCP server + an always-on rule |
-| OpenCode | MCP server + a rule in your global `AGENTS.md` |
-| Gemini CLI | MCP server + a rule in `GEMINI.md` |
-| Hermes | MCP server |
-| Any other MCP agent | Add `onecontext mcp` as a local stdio server |
+Every tool shares the same memory. What differs is how much each host lets OneContext do.
+
+| Tool | Lifecycle hooks | Token Firewall | Memory channel |
+| --- | --- | --- | --- |
+| Claude Code | Full: session start, every prompt, every tool call, compaction, session end | Yes: shell and MCP output trimmed, failures kept | MCP + skills export |
+| Codex | Full (trust them once in `/hooks`) | Yes | MCP |
+| Cursor | Native `beforeSubmitPrompt` + `afterShellExecution` trace hooks (`~/.cursor/hooks.json`) | No: Cursor does not let hooks rewrite shell output | MCP + `.cursor/rules/onecontext.mdc` |
+| OpenCode | None that can rewrite output | No | MCP + recall directive in global `AGENTS.md` |
+| Gemini CLI | None that can rewrite output | No | MCP + recall directive in `GEMINI.md` |
+| Hermes | None | No | MCP |
+| Any other MCP agent | None | No | Add `onecontext mcp` as a local stdio server |
 
 Installed a new AI tool later? Run `onecontext install` again. It's safe to re-run and never touches your own settings.
 
@@ -94,6 +97,7 @@ Commands you'll actually use:
 | `onecontext teach --title "..." --steps "a; b; c"` | Save a workflow yourself |
 | `onecontext link "Page A" "Page B" --as "depends on"` | Connect two notes |
 | `onecontext lint` | Find stale, outdated or broken notes |
+| `onecontext prune` | Preview noisy auto-captured drafts; `--apply` archives them |
 | `onecontext update` | Update to the latest version |
 | `onecontext uninstall` | Disconnect from your AI tools (your notes are kept) |
 | `onecontext help` | Every command and option |
@@ -109,6 +113,15 @@ onecontext teach --title "Get Gmail OTP" \
 
 From now on, whenever a connected AI tool opens `mail.google.com` or you mention an OTP, it gets these steps. Codes and secrets are removed before anything is saved.
 
+### Keep memory clean
+
+```bash
+onecontext prune           # preview: lists the drafts that would be archived
+onecontext prune --apply   # archive them (moved to .onecontext/archive/, never deleted)
+```
+
+Recall ranks notes you taught or verified above auto-captured drafts, expands common synonyms, and falls back to fuzzy matching, so a typo or a different word still finds the note.
+
 ---
 
 ## Database support
@@ -118,7 +131,7 @@ OneContext works out of the box with nothing to set up. Postgres is optional, fo
 | What | Uses | Setup |
 | --- | --- | --- |
 | Your notes | Plain Markdown files in `~/.onecontext/` and `<your-repo>/.onecontext/`. Open them in any editor or Obsidian. | None |
-| Search index | SQLite with full-text search, built into Node | None |
+| Search index | SQLite full-text search (FTS5) built into Node 22.5+; a pure-JS index on Node 20, chosen automatically | None |
 | Sync across machines *(optional)* | Any PostgreSQL: **Neon, Supabase, AWS RDS, or self-hosted** | One command |
 
 The Markdown files are always the source of truth. The search index is rebuilt from them whenever needed.
@@ -184,9 +197,18 @@ onecontext plan                       # plan, seats, renewal date and features
 | `onecontext teach --scope team --vault <name> ...` | Team playbooks, recalled by every member's AI tools | Team |
 | `onecontext team role` / `grant` / `remove` / `policy --strict on\|off` | Roles (owner, admin, member, viewer), vault access, strict secret guardrails | Team |
 
+- **Conflict-safe.** If a note changed on two machines at once, your local edit stays and the other version is saved next to it as a `.conflict-*.md` file. Nothing is silently overwritten.
 - **Encrypted end to end.** Notes are encrypted on your machine (AES-256-GCM) with a key only you hold; the server stores ciphertext. Keep the recovery code (`ocsk_...`) safe: it is the only way to add a new machine.
 - **Strict guardrails on shared vaults.** API keys, tokens, `.env` values, credentialed connection strings and high-entropy strings are blocked before they reach a team vault.
 - **Nothing is deleted if you cancel.** You drop back to Free and every vault stays on your machine. A failed renewal keeps paid features on for 7 days.
+
+### Why pay when Markdown fits in Git?
+
+Committing `.onecontext/wiki/` works for one repo, and it stays free. Paid plans cover what Git does not:
+
+1. **Zero repo pollution.** Personal preferences, cross-repo playbooks and private workflows sync across your machines with end-to-end encryption, without committing `.onecontext/` into client or open-source repos.
+2. **Team guardrails Git does not give you.** Role-based vault access (`owner`, `admin`, `member`, `viewer`), strict secret redaction before anything is shared, conflict-safe sync (`.conflict-*.md`, no silent overwrites), and curated skill packs.
+3. **One memory across every repo, with a savings audit.** Verified playbooks follow you into every repo instead of living in one branch history, and token savings are tracked across all your devices over time.
 
 ---
 
@@ -256,7 +278,7 @@ Your notes in `~/.onecontext/` stay until you delete them.
 
 Knowledge is a tree of topics (for example *Architecture › Backend › Rate limiting*). A new fact is filed into the deepest topic it fits: appended to that page without duplicates, added as a subtopic, or, only if nothing fits, started as a new topic. `--parent <slug>` places a page explicitly.
 
-Search matches word stems, then follows the graph 1 to 2 hops (parent topic, subtopics, linked notes), so related decisions and gotchas come back with the match. `onecontext link` adds a named relation to both pages (for example "decided by" on one side and "decides" on the other), and it shows up as a labelled edge in the graph.
+Search matches word stems and common synonyms, falls back to fuzzy matching for typos, ranks verified notes above drafts, then follows the graph 1 to 2 hops (parent topic, subtopics, linked notes), so related decisions and gotchas come back with the match. `onecontext link` adds a named relation to both pages (for example "decided by" on one side and "decides" on the other), and it shows up as a labelled edge in the graph.
 
 ### MCP tools
 
@@ -276,15 +298,15 @@ Search matches word stems, then follows the graph 1 to 2 hops (parent topic, sub
 
 | Hook | What it does |
 | --- | --- |
-| `SessionStart` | Adds the short memory index to the session |
-| `UserPromptSubmit` | Recalls matching notes and saves rules you teach |
+| `SessionStart` | Adds the short memory index, built the same way every time so the prompt cache stays warm |
+| `UserPromptSubmit` | Recalls high-confidence matching notes and saves rules you teach |
 | `PreToolUse` | Adds workflows for the website or tool being used |
-| `PostToolUse` | Stores long output on disk and passes a summary (token saver) |
+| `PostToolUse` | Token Firewall: stores long output on disk and passes a summary that keeps stack frames, assertion diffs and compiler errors |
 | `PostToolUseFailure` | Marks a workflow as outdated so the next success fixes it |
 | `PreCompact` / `PostCompact` | Keeps decisions when the conversation is compacted |
 | `SessionEnd` | Queues the session to be filed into memory |
 
-Hooks leave earlier messages unchanged. Cache hits depend on the provider.
+Hooks leave earlier messages unchanged. Cache hits depend on the provider. Codex runs the same hooks once you trust them in `/hooks`. Cursor gets `beforeSubmitPrompt` (note attribution) and `afterShellExecution` (trace capture), while MCP and `.cursor/rules/onecontext.mdc` deliver notes to the model; Cursor does not let hooks rewrite shell output, so output trimming stays Claude Code and Codex only.
 
 ### Install options
 

@@ -34,3 +34,22 @@ const INSTRUCTION = new Set(['always', 'never', 'ever', 'next', 'remember', 'for
 export function topicTerms(text) {
   return terms(text).filter((t) => !INSTRUCTION.has(t));
 }
+
+// Search only: avoid routing a teaching to a different topic based on a synonym.
+const aliases = new Map();
+for (const group of [
+  'deploy release vercel publish ship', 'auth login signin oauth jwt session',
+  'db database postgres sqlite sql neon', 'billing payment checkout stripe dodo pricing',
+  'test tests spec assert vitest jest', 'secret token apikey credential env',
+  'bug error crash fix debug', 'ui style css theme layout',
+]) {
+  const stems = [...new Set(group.split(' ').map(stem))];
+  for (const key of stems) aliases.set(key, stems);
+}
+export function searchTerms(text) {
+  const words = String(text).toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
+  const meaningful = words.filter(w => (w.length > 2 || aliases.has(w)) && !STOP.has(w) && !/^\d+$/.test(w));
+  const exact = new Set(meaningful.slice(0, 24).map(stem));
+  const related = new Set([...exact].flatMap(t => aliases.get(t) || []).filter(t => !exact.has(t)));
+  return { exact: [...exact], related: [...related], words: [...new Set(meaningful)].slice(0, 24) };
+}

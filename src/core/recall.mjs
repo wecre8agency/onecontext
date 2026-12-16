@@ -3,18 +3,15 @@
 // pages a match depends on: its parent topic, its subtopics, the gotchas and decisions it
 // links to. Each hop counts for less than a direct match; every related result says how it
 // was reached.
-import { searchPages } from './index-db.mjs';
+import { searchPages, noteRows } from './index-db.mjs';
 import { isJunkPage } from './recall-filter.mjs';
 import { parseRelations, inverseRelation } from './relations.mjs';
 
 const HOP_DECAY = [1, 0.5, 0.25];
 
-function rowsFor(db) {
-  return db.prepare("SELECT id, slug, title, type, scope, project_id, status, vault_dir, wikilinks_json, tags_json, body FROM pages WHERE type IN ('knowledge','playbook')").all();
-}
 /** Undirected adjacency over knowledge/playbook pages, with how each edge reads from both ends. */
 export function memoryGraph(db) {
-  const rows = rowsFor(db).filter((r) => !isJunkPage({ slug: r.slug, title: r.title }));
+  const rows = noteRows(db).filter((r) => !isJunkPage({ slug: r.slug, title: r.title }));
   const byId = new Map(rows.map((r) => [r.id, r]));
   const bySlug = new Map();
   for (const r of rows) (bySlug.get(r.slug) || bySlug.set(r.slug, []).get(r.slug)).push(r);
@@ -65,17 +62,16 @@ export function memoryGraph(db) {
  */
 export function recall(db, { query = '', domain, tool, scope, projectId, limit = 5, depth = 1, include = (p) => true } = {}) {
   const hops = Math.max(0, Math.min(2, Number.isFinite(Number(depth)) ? Number(depth) : 1));
-  const direct = searchPages(db, { query, domain, tool, scope, projectId, limit: 60 })
-    .filter((p) => (p.type === 'playbook' || p.type === 'knowledge') && (p.status === 'verified' || p.status === 'draft') && !isJunkPage(p) && include(p))
-    .sort((a, b) => (a.status === 'draft') - (b.status === 'draft') || b.score - a.score)
+  const direct = searchPages(db, { query, domain, tool, scope, projectId, notesOnly: true, limit: 60 })
+    .filter((p) => ['verified','active','draft'].includes(p.status) && !isJunkPage(p) && include(p))
     .slice(0, Math.max(1, Math.min(20, Number(limit) || 5)));
   const graph = memoryGraph(db);
   const results = direct.map((p) => ({ ...p, path: graph.crumb(p.id) }));
   if (!hops || !results.length) return { results, related: [] };
-  const top = results[0].score || 1;
+  const top = Math.max(1,...results.map(r => r.score));
   const best = new Map();                    // id -> {score, via, relation, hop}
   const taken = new Set(results.map((r) => r.id));
-  let frontier = results.map((r) => ({ id: r.id, score: (r.score || 1) / top, title: r.title }));
+  let frontier = results.map((r) => ({ id: r.id, score: Math.max(1,r.score) / top, title: r.title }));
   for (let hop = 1; hop <= hops; hop++) {
     const next = [];
     for (const f of frontier) {

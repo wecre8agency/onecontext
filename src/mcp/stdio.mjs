@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getPersonalVaultDir, getProjectVaultDir, getProjectId, registerProject, projectRoot } from '../core/paths.mjs';
 import { ensureVault, savePage, getCompactIndex, readPageByPath, listVaultPages } from '../core/wiki.mjs';
-import { openIndexDb, syncAllVaults, syncVaultToDb, searchPages, buildGraph, getSavings, rangeSince, formatSavings } from '../core/index-db.mjs';
+import { getPageRow, openIndexDb, syncAllVaults, syncVaultToDb, searchPages, buildGraph, getSavings, rangeSince, formatSavings } from '../core/index-db.mjs';
 import { isRecallNoise, isJunkPage } from '../core/recall-filter.mjs';
 import { ensureRepoMemory } from '../core/repo-snapshot.mjs';
 import { saveToTopic, findTopic, topicPages, linkPages, suggestRelated } from '../core/topics.mjs';
@@ -175,7 +175,7 @@ function toolRecall(a) {
       limit: a.limit, depth: a.depth ?? 1,
     });
     const shaped = results.map((p) => {
-      const row = db.prepare('SELECT body FROM pages WHERE id=?').get(p.id);
+      const row = getPageRow(db,p.id);
       const steps = sectionLines(row?.body, /^#{1,6}\s+(?:Verified )?Steps\s*$/i).slice(0, 12);
       return {
         id: p.id, title: p.title, path: p.path || undefined, type: p.type, scope: p.scope, status: p.status,
@@ -197,7 +197,7 @@ function toolRead(a) {
   const dir = resolveProjectDir();
   return withDb((db) => {
     syncAllVaults(db, dir);
-    const row = db.prepare('SELECT file_path, vault_dir FROM pages WHERE id=?').get(id);
+    const row = getPageRow(db,id);
     if (!row) return fail(`no page with id ${id}`);
     const page = readPageByPath(row.file_path, { vaultDir: row.vault_dir });
     // Neighbours with a one-line excerpt each, so the agent can decide which to read next.

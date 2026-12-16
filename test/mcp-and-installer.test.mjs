@@ -114,6 +114,8 @@ test('install / re-install / uninstall: preserves user config, idempotent, rever
     }, null, 2));
     fs.writeFileSync(path.join(e.dirs.codex, 'config.toml'), 'model = "gpt-5"\n\n[mcp_servers.other]\ncommand = "other"\n');
     fs.writeFileSync(path.join(e.dirs.codex, 'AGENTS.md'), '# My rules\n\n- be nice\n');
+    const userHooks = {version:1,hooks:{beforeSubmitPrompt:[{command:'echo user'}],afterShellExecution:[{command:'echo audit'}],stop:[{command:'echo stop'}]}};
+    fs.writeFileSync(path.join(e.dirs.cursor,'hooks.json'),JSON.stringify(userHooks));
     fs.writeFileSync(path.join(e.dirs.cursor, 'mcp.json'), JSON.stringify({ mcpServers: { existing: { command: 'x', args: ['y'] } } }));
     fs.writeFileSync(path.join(e.dirs.opencode, 'opencode.json'), JSON.stringify({ theme: 'dark', mcp: { keep: { type: 'local', command: ['k'] } } }));
     fs.writeFileSync(path.join(e.dirs.codex, 'hooks.json'), JSON.stringify({ hooks: { SessionStart: [{ hooks: [{ type: 'command', command: 'echo other-tool', timeout: 10 }] }] } }, null, 2));
@@ -159,6 +161,17 @@ test('install / re-install / uninstall: preserves user config, idempotent, rever
     assert.equal(skillIndex.skills.filter((x) => x.source === 'builtin').length, 10, 'install pre-warms the skill index');
 
     // cursor
+    const cursorHooks = readJ(path.join(e.dirs.cursor,'hooks.json'));
+    assert.equal(cursorHooks.version,1);
+    for (const event of ['beforeSubmitPrompt','afterShellExecution']) {
+      assert.equal(cursorHooks.hooks[event].length,2);
+      assert.deepEqual(cursorHooks.hooks[event][0],userHooks.hooks[event][0]);
+      const command = cursorHooks.hooks[event][1].command;
+      assert.ok(command.includes('cursor-hook.mjs') && command.endsWith('--event '+event));
+      const ran = spawnSync('/bin/sh',['-c',command],{env:e.env,cwd:e.dirs.project,input:'{}',encoding:'utf8'});
+      assert.equal(ran.status,0,ran.stderr);
+      assert.equal(JSON.parse(ran.stdout).continue,true);
+    }
     const cur = readJ(path.join(e.dirs.cursor, 'mcp.json'));
     assert.deepEqual(Object.keys(cur.mcpServers).sort(), ['existing', 'onecontext']);
     assert.deepEqual(cur.mcpServers.onecontext.args.slice(-1), ['mcp']);
@@ -207,6 +220,7 @@ test('install / re-install / uninstall: preserves user config, idempotent, rever
     assert.deepEqual(back, JSON.parse(snapshot['claude/settings.json']));
     assert.equal(fs.readFileSync(path.join(e.dirs.codex, 'config.toml'), 'utf8').trim(), snapshot['codex/config.toml'].trim());
     assert.equal(fs.readFileSync(path.join(e.dirs.codex, 'AGENTS.md'), 'utf8').trim(), snapshot['codex/AGENTS.md'].trim());
+    assert.deepEqual(readJ(path.join(e.dirs.cursor,'hooks.json')),userHooks);
     assert.deepEqual(readJ(path.join(e.dirs.cursor, 'mcp.json')), JSON.parse(snapshot['cursor/mcp.json']));
     assert.deepEqual(readJ(path.join(e.dirs.opencode, 'opencode.json')), JSON.parse(snapshot['opencode/opencode.json']));
     assert.deepEqual(readJ(path.join(e.dirs.codex, 'hooks.json')), JSON.parse(snapshot['codex/hooks.json']));

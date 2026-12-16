@@ -111,7 +111,8 @@ Usage: onecontext <command> [options]
   link <from> <to> [--as relation] Relate two pages, e.g. link "Backend caching" "Decision: use Redis" --as "decided by"
                                    (written to both pages; the other end gets the inverse: "decides")
   lint [--json]                    Stale anchors, drifted playbooks, orphans, unresolved links
-  status [--json]                  Daemon, vault counts, queue, telemetry
+  prune [--days 14] [--noisy] [--apply]  Preview or archive old auto-captured drafts in personal and current project vaults
+  status [--json]                  Daemon, vault counts, queue, telemetry and tool capabilities
   savings [--range today|7d|30d|all] [--json]
                                    Token meter: tokens saved by the firewall, tokens added as context, net (alias: tokens)
   export-skills [--to dir] [--user] [--scope personal|project|all]
@@ -556,9 +557,57 @@ async function cmdLint(args, { out }) {
   return bad ? 1 : 0;
 }
 
+async function cmdPrune(args, {out,err}) {
+  const days = Number(args.values.days ?? 14);
+  if (!Number.isSafeInteger(days) || days < 0 || !/^\d+$/.test(args.values.days ?? '14')) {
+    err('--days requires a non-negative whole number');
+    return 2;
+  }
+  const apply = args.values.apply === true && !args.values['dry-run'];
+  const wiki = await core('core/wiki.mjs');
+  const paths = await core('core/paths.mjs');
+  const { meaningfulCommand } = await core('core/compiler.mjs');
+  const cutoff = Date.now() - days * 864e5;
+  function eligible(p) {
+    if (p.type !== 'playbook' || p.status !== 'draft' || p.last_verified_at ||
+        !Array.isArray(p.tags) || !p.tags.includes('auto-captured')) return false;
+    if (Date.parse(p.updated_at) < cutoff) return true;
+    if (!args.values.noisy) return false;
+    const steps = [...p.body.matchAll(/^\s*(?:\d+[.)]|[-*])\s+(.+)$/gm)].map(m => m[1].replace(/^`|`$/g,''));
+    return new Set(steps.map(meaningfulCommand).filter(Boolean)).size < 2;
+  }
+  const results = [];
+  for (const dir of [personalDir(),paths.getProjectVaultDir(projectDirFor())]) {
+    if (!fs.existsSync(path.join(dir,'wiki'))) continue;
+    const candidates = wiki.listVaultPages(dir).filter(eligible);
+    if (!candidates.length) continue;
+    if (apply) {
+      const ids = new Set(candidates.map(p => p.id));
+      const archived = wiki.archivePages(dir,p => ids.has(p.id) && eligible(p));
+      const idx = await core('core/index-db.mjs'), db = idx.openIndexDb();
+      try { idx.syncVaultToDb(db,dir); } finally { db.close(); }
+      for (const title of archived) results.push({dir,title});
+    } else for (const p of candidates) results.push({dir,title:p.title});
+  }
+  if (args.values.json) out(JSON.stringify({apply,days,results},null,2));
+  else {
+    out((apply ? 'Archived' : 'Dry run, eligible to archive') + ' ' + results.length + ' auto-captured draft(s).');
+    for (const r of results) out('  ' + r.title + ' (' + r.dir + ')');
+    if (!apply && results.length) out('Use --apply to move these pages into archive/playbooks/.');
+  }
+  return 0;
+}
+
+const capabilities = {
+  'Claude Code / Codex': 'hooks + Token Firewall + MCP (output replacement depends on host support)',
+  Cursor: 'MCP + rules + lifecycle hooks (no shell output rewrite or prompt injection)',
+  'OpenCode / Gemini CLI': 'MCP + auto-recall rules',
+  Hermes: 'MCP',
+};
+
 async function cmdStatus(args, { out }) {
   const health = await daemonHealth();
-  const info = { version: VERSION, home: home(), daemon: health ? { running: true, url: `http://127.0.0.1:${health.port}` } : { running: false }, vaults: [], queue: 0 };
+  const info = { version: VERSION, capabilities, home: home(), daemon: health ? { running: true, url: `http://127.0.0.1:${health.port}` } : { running: false }, vaults: [], queue: 0 };
   try {
     const wiki = await core('core/wiki.mjs');
     const paths = await core('core/paths.mjs');
@@ -580,6 +629,8 @@ async function cmdStatus(args, { out }) {
   out(`daemon : ${info.daemon.running ? info.daemon.url : 'stopped (onecontext daemon start)'}`);
   for (const v of info.vaults) out(`${v.scope.padEnd(8)} : ${v.exists ? `${v.knowledge} knowledge, ${v.playbooks} playbooks, ${v.drifted} drifted, ${v.stale} stale` : 'not initialised'}  ${v.dir}`);
   out(`queue  : ${info.queue} pending`);
+  out('Supported integrations (installation and trust are host-specific)');
+  for (const [tool,features] of Object.entries(capabilities)) out(`  ${tool}  ${features}`);
   if (info.telemetry) out(`telemetry: ${JSON.stringify(info.telemetry)}`);
   try {
     const rdb = await core('core/remote-db.mjs'), pg = await core('core/pg.mjs');
@@ -857,7 +908,7 @@ const OPTIONS = {
   title: { type: 'string' }, steps: { type: 'string' }, domains: { type: 'string' }, triggers: { type: 'string' },
   tools: { type: 'string' }, tags: { type: 'string' }, anchors: { type: 'string' }, gotchas: { type: 'string' }, links: { type: 'string' }, parent: { type: 'string' }, depth: { type: 'string' }, as: { type: 'string' },
   type: { type: 'string' }, scope: { type: 'string' }, status: { type: 'string' }, slug: { type: 'string' }, dir: { type: 'string' },
-  range: { type: 'string' }, domain: { type: 'string' }, limit: { type: 'string' }, to: { type: 'string' }, port: { type: 'string' },
+  days: { type: 'string' }, noisy: { type: 'boolean' }, range: { type: 'string' }, domain: { type: 'string' }, limit: { type: 'string' }, to: { type: 'string' }, port: { type: 'string' },
   user: { type: 'boolean' }, json: { type: 'boolean' }, apply: { type: 'boolean' }, 'dry-run': { type: 'boolean' },
   only: { type: 'string' }, project: { type: 'string' }, 'no-daemon': { type: 'boolean' }, ref: { type: 'string' }, skill: { type: 'string' },
   'no-seed': { type: 'boolean' }, quiet: { type: 'boolean' }, attach: { type: 'boolean' }, offline: { type: 'boolean' }, 'no-browser': { type: 'boolean' },
@@ -884,7 +935,7 @@ export async function main(argv = process.argv.slice(2), ioOverride) {
     init: cmdInit, install: cmdInstall, uninstall: cmdUninstall, mcp: cmdMcp, daemon: cmdDaemon,
     open: cmdOpen, graph: cmdOpen, ui: cmdOpen,
     'install-plugin': cmdInstallPlugin, teach: cmdTeach,
-    update: cmdUpdate, upgrade: cmdUpdate, search: cmdSearch, link: cmdLink, relate: cmdLink, lint: cmdLint, status: cmdStatus, savings: cmdSavings, tokens: cmdSavings, 'export-skills': cmdExportSkills,
+    update: cmdUpdate, upgrade: cmdUpdate, search: cmdSearch, link: cmdLink, relate: cmdLink, lint: cmdLint, prune: cmdPrune, status: cmdStatus, savings: cmdSavings, tokens: cmdSavings, 'export-skills': cmdExportSkills,
     brief: cmdBrief, skill: cmdSkill, skills: cmdSkill, brain: cmdBrain,
     db: cmdDb, database: cmdDb, 'set-database': cmdSetDatabase,
     plan: paid.cmdPlan, billing: paid.cmdPlan, license: paid.cmdPlan, cloud: paid.cmdCloud, sync: (a, io) => paid.cmdCloud({ ...a, positionals: ['sync', ...a.positionals] }, io), team: paid.cmdTeam, support: paid.cmdSupport,

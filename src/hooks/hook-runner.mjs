@@ -104,10 +104,12 @@ function logError(name, err) {
  *   - object              -> JSON.stringify'd
  * Never throws; always exits 0 within the budget.
  */
-export async function runHook(name, handler, { budgetMs = 2500 } = {}) {
+export async function runHook(name, handler, { budgetMs = 2500, fallback } = {}) {
   const started = Date.now();
   const deadline = started + budgetMs;
-  const watchdog = setTimeout(() => { process.exit(0); }, budgetMs + 150);
+  let responded = false;
+  const failOpen = () => { if (!responded && fallback) writeOut(JSON.stringify(fallback)); };
+  const watchdog = setTimeout(() => { failOpen(); process.exit(0); }, budgetMs + 150);
   watchdog.unref?.();
   try {
     const raw = await readStdin(Math.min(700, Math.max(100, budgetMs / 3)));
@@ -119,8 +121,10 @@ export async function runHook(name, handler, { budgetMs = 2500 } = {}) {
     const result = await handler(input, ctx);
     if (typeof result === 'string') writeOut(result);
     else if (result && typeof result === 'object') writeOut(JSON.stringify(result));
+    responded = true;
     await meterInjected(name, input, result);
   } catch (err) {
+    failOpen();
     logError(name, err);
   }
   clearTimeout(watchdog);
@@ -339,7 +343,7 @@ export function scanVaults(cwd, { types = ['playbooks', 'knowledge'] } = {}) {
     for (const t of types) {
       const dir = path.join(v.dir, 'wiki', t);
       let files = [];
-      try { files = fs.readdirSync(dir).filter((f) => f.endsWith('.md')); } catch { continue; }
+      try { files = fs.readdirSync(dir).filter((f) => f.endsWith('.md') && !/\.conflict-[^/]+\.md$/i.test(f)); } catch { continue; }
       for (const f of files) {
         try {
           const filePath = path.join(dir, f);
@@ -382,7 +386,7 @@ export function scorePages(pages, { text = '', domains = [], tool = '' }) {
     }
     for (const t of p.triggers) {
       const tl = t.toLowerCase();
-      if (tl && lower.includes(tl)) { score += 6; why.push(t); continue; }
+      if (tl && (tl.includes(' ') ? lower.includes(tl) : words.has(tl))) { score += 6; why.push(t); continue; }
       const tw = tokens(tl);
       if (tw.length && tw.every((w) => words.has(w))) { score += 4; why.push(t); }
     }
@@ -444,31 +448,28 @@ export function connections(hit, pages) {
   for (const p of pages) if (p.parent === hit.slug && !isRecallNoise(p)) linked.add(p.title);
   return { path: chain.length > 1 ? chain.join(' › ') : '', linked: [...linked].slice(0, 4) };
 }
+// Keep the relevance threshold independent of verification and recency bonuses.
+export async function promptRecall(text, cwd) {
+  const hits = await searchKnowledge({text,domains:hostsIn(text),cwd,limit:3});
+  return hits.filter(hit => hit.score >= 6);
+}
 export async function searchKnowledge({ text, domains = [], tool = '', cwd, limit = 3, types = ['playbooks', 'knowledge'] }) {
   const all = scanVaults(cwd, { types });
-  const pages = all.filter((p) => !isRecallNoise(p));
+  const pages = all.filter((p) => !isRecallNoise(p) && ['verified','active'].includes(p.status));
   const hits = scorePages(pages, { text, domains, tool }).filter((p) => p.score >= 4);
   try {
-    const r = await daemonRequest('POST', '/api/search', { query: text, domain: domains[0], tool: tool || undefined, limit: limit + 2 }, 450);
-    const list = r?.json?.results || r?.json?.pages || (Array.isArray(r?.json) ? r.json : null);
-    if (list?.length) {
-      const have = new Set(hits.map((h) => h.id));
-      for (const h of normalizeHits(list.filter((x) => (x.score ?? 0) >= 10), cwd)) if (!have.has(h.id) && !isRecallNoise(h) && h.status !== 'draft') hits.push(h);
+    const r = await daemonRequest('POST', '/api/search', { query: text, domain: domains[0], tool: tool || undefined, notesOnly:true, limit: limit + 2 }, 450);
+    const list = r?.json?.results || r?.json?.pages || (Array.isArray(r?.json) ? r.json : []);
+    const byId = new Map(pages.map(p => [p.id,p]));
+    const have = new Set(hits.map(h => h.id));
+    for (const h of list) {
+      const page = byId.get(h.id);
+      if (!page || have.has(h.id) || (h.signal ?? h.score ?? 0) < 10) continue;
+      hits.push({...page,score:h.signal ?? h.score,why:[]});
+      have.add(h.id);
     }
   } catch { /* fs result stands */ }
-  return hits.slice(0, limit).map((h) => ({ ...h, ...connections(all.find((p) => p.id === h.id) || h, all) }));
-}
-function normalizeHits(list, cwd) {
-  // Daemon rows may lack body; enrich from disk when possible.
-  const byId = new Map(scanVaults(cwd).map((p) => [p.id, p]));
-  const out = [];
-  for (const h of list) {
-    const disk = byId.get(h.id) || [...byId.values()].find((p) => p.slug === h.slug && p.scope === (h.scope || p.scope));
-    const base = disk || { id: h.id, slug: h.slug, title: h.title, type: h.type, scope: h.scope, status: h.status, domains: h.domains || [], triggers: h.triggers || [], tools: [], tags: [], body: h.body || h.snippet || '', filePath: h.filePath || h.file_path };
-    if (base.type === 'index' || base.type === 'raw') continue;
-    out.push({ ...base, score: h.score ?? 5, why: [] });
-  }
-  return out;
+  return hits.slice(0, limit).map(h => ({...h, ...connections(h, pages)}));
 }
 
 /** Compose compact, factual context lines for matching pages. */

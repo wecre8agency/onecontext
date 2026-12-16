@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { connect, parseDatabaseUrl, redactDatabaseUrl } from './pg.mjs';
 import { atomicWrite, getOneContextHome, getPersonalVaultDir, getProjectVaultDir, listProjects, withLock } from './paths.mjs';
-import { ensureVault, readPageByPath, rebuildCatalog, vaultPath } from './wiki.mjs';
+import { isConflictCopy, ensureVault, readPageByPath, rebuildCatalog, vaultPath } from './wiki.mjs';
 
 export const SCHEMA_VERSION = 1;
 const MAX_FILE_BYTES = 2 * 1024 * 1024; // raw evidence larger than this stays local-only
@@ -131,7 +131,7 @@ function localFiles(vaultDir) {
   const rels = [...walk(path.join(vaultDir, 'wiki/knowledge'), vaultDir), ...walk(path.join(vaultDir, 'wiki/playbooks'), vaultDir), ...walk(path.join(vaultDir, 'raw'), vaultDir)];
   const files = new Map();
   for (const rel of rels) {
-    if (rel.startsWith('wiki/') && !rel.endsWith('.md')) continue;
+    if (rel.startsWith('wiki/') && (!rel.endsWith('.md') || isConflictCopy(rel))) continue;
     const abs = vaultPath(vaultDir, rel);
     const st = fs.statSync(abs);
     if (st.size > MAX_FILE_BYTES) continue;

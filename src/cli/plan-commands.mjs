@@ -41,10 +41,11 @@ export function makePlanCommands({ core, home, version, openBrowser, projectDirF
       const parts = [`${r.pushed} pushed`, `${r.pulled} pulled`];
       if (r.deletedRemote) parts.push(`${r.deletedRemote} deleted remotely`);
       if (r.deletedLocal) parts.push(`${r.deletedLocal} deleted locally`);
-      if (r.conflicts) parts.push(`${r.conflicts} local edits kept`);
+      if (r.conflicts) parts.push(`${r.conflicts} sync conflicts`);
       if (r.sharedKeys) parts.push(`vault key shared with ${r.sharedKeys} teammate(s)`);
       if (r.readOnly) parts.push('read-only (viewer)');
       out(`  ${String(r.vault).slice(0, 34).padEnd(34)} ${parts.join(', ')}`);
+      for (const rel of r.conflictFiles || []) out(`    Merge the remote copy at ${path.join(r.dir,rel)}, then remove that copy to resume syncing this page.`);
       for (const b of r.blocked || []) out(`    blocked by strict secret guardrail: ${b.rel} (${b.reason}). Remove the secret, then sync again.`);
     }
   }

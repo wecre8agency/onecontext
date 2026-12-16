@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { DatabaseSync } from 'node:sqlite';
+import { sqliteDriver } from './sqlite.mjs';
 import { createHash, randomUUID } from 'node:crypto';
 import { slugify } from './markdown.mjs';
 import { redactText } from './redactor.mjs';
@@ -24,6 +24,8 @@ export function atomicWrite(file, data) {
 
 // Keep synchronous read/modify/write operations consistent across hook and daemon processes.
 export function withLock(file, work) {
+  const DatabaseSync = sqliteDriver();
+  if (!DatabaseSync) return withFileLock(file + '.pid', work);
   // SQLite releases its OS lock when a process dies, including after SIGKILL.
   const lock = new DatabaseSync(file);
   try {
@@ -63,4 +65,28 @@ export function listTeamVaultDirs() {
       .map((v) => ({ id: v.id, name: v.name, dir: path.join(getOneContextHome(), 'teams', v.dirName), canWrite: !!v.canWrite }))
       .filter((v) => fs.existsSync(path.join(v.dir, 'wiki')));
   } catch { return []; }
+}
+
+// Publish the PID atomically. A leftover lock is reclaimable only after its owner dies.
+export function withFileLock(file, work) {
+  const tmp = file + '.' + randomUUID();
+  const until = Date.now() + 5000;
+  fs.writeFileSync(tmp, String(process.pid), {flag:'wx', mode:0o600});
+  try {
+    for (;;) {
+      try { fs.linkSync(tmp, file); break; }
+      catch (err) { if (err.code !== 'EEXIST') throw err; }
+      try {
+        const pid = Number(fs.readFileSync(file, 'utf8'));
+        if (Number.isSafeInteger(pid) && pid > 0) process.kill(pid, 0);
+      } catch (err) {
+        if (err.code === 'ENOENT') continue;
+        if (err.code === 'ESRCH') { fs.rmSync(file, {force:true}); continue; }
+        if (err.code !== 'EPERM') throw err;
+      }
+      if (Date.now() >= until) throw new Error('Timed out acquiring vault lock');
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 15);
+    }
+    try { return work(); } finally { fs.unlinkSync(file); }
+  } finally { fs.rmSync(tmp, {force:true}); }
 }

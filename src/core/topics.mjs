@@ -10,7 +10,7 @@
 import { slugify } from './markdown.mjs';
 import { listVaultPages, savePage, readPageByPath } from './wiki.mjs';
 import { isRecallNoise, isJunkPage } from './recall-filter.mjs';
-import { searchPages, syncVaultToDb } from './index-db.mjs';
+import { searchPages, syncVaultToDb, getPageRow, noteRows } from './index-db.mjs';
 import { listProjects } from './paths.mjs';
 import { withRelation, inverseRelation, cleanRelation } from './relations.mjs';
 import { stem, terms, topicTerms } from './terms.mjs';
@@ -197,7 +197,7 @@ function updateIn(vaultDir, meta, target, lines, text, extra, note, bySlug) {
 export function resolvePageRef(db, ref, { preferVaultDir } = {}) {
   const r = String(ref || '').trim();
   if (!r) return null;
-  const rows = db.prepare("SELECT id, slug, title, type, scope, project_id, status, file_path, vault_dir, tags_json FROM pages WHERE type IN ('knowledge','playbook')").all()
+  const rows = noteRows(db)
     .filter((x) => !isJunkPage({ slug: x.slug, title: x.title }));
   const prefer = (xs) => xs.find((x) => x.vault_dir === preferVaultDir) || xs[0] || null;
   const byId = rows.find((x) => x.id === r);
@@ -231,7 +231,7 @@ function nearTitles(db, ref, limit = 3) {
  * @returns {{id, title, where}[]}
  */
 export function suggestRelated(db, pageId, { limit = 3 } = {}) {
-  const me = db.prepare('SELECT id, slug, title, body, vault_dir FROM pages WHERE id=?').get(pageId);
+  const me = getPageRow(db,pageId);
   if (!me) return [];
   const body = String(me.body || '');
   const myText = set(topicTerms(me.title + ' ' + body));
@@ -243,7 +243,7 @@ export function suggestRelated(db, pageId, { limit = 3 } = {}) {
   for (const h of searchPages(db, { query, limit: 30 })) {
     if (h.id === me.id || (h.type !== 'knowledge' && h.type !== 'playbook') || h.status !== 'verified' || isRecallNoise(h)) continue;
     if (h.slug === 'project-snapshot' || linked.has(h.id) || (h.vaultDir === me.vault_dir && linked.has(h.slug))) continue;
-    const row = db.prepare('SELECT body FROM pages WHERE id=?').get(h.id);
+    const row = getPageRow(db,h.id);
     if (String(row?.body || '').includes('[[' + me.id) || (h.vaultDir === me.vault_dir && String(row?.body || '').includes('[[' + me.slug))) continue;
     const theirTitle = topicTerms(h.title), theirText = set(topicTerms(h.title + ' ' + (row?.body || '')));
     const shares = theirTitle.some((t) => myText.has(t)) || [...myTitle].some((t) => theirText.has(t));

@@ -18,6 +18,7 @@ export function teachLine(cli = 'onecontext') {
     + `relate them with \`${cli} link "<page>" "<page>" --as "depends on"\` (or onecontext_link); a save lists notes that may be connected, ignore them when none fit.`;
 }
 
+const compare = (a,b) => a < b ? -1 : a > b ? 1 : 0;
 function indexText(v, max) {
   try { return clip(fs.readFileSync(path.join(v.dir, 'wiki', 'index.md'), 'utf8').replace(/^---[\s\S]*?\n---\n?/, '').trim(), max); } catch { return ''; }
 }
@@ -26,12 +27,14 @@ function indexText(v, max) {
 // agent/system messages saved by older versions, and unverified drafts.
 // The pages stay on disk and in the graph; they are just not injected.
 export function cleanIndex(text) {
-  return String(text || '').split('\n').filter((line) => {
-    const m = line.match(/^\s*-\s*\[\[([^|\]]+)\|?([^\]]*)\]\]\s*(.*)$/);
-    if (!m) return true;
-    if (/·\s*draft\b/.test(m[3])) return false;
-    return !isRecallNoise({ slug: m[1], title: m[2] || m[1] });
-  }).join('\n');
+  const entries = [];
+  for (const line of String(text || '').split('\n')) {
+    const m = line.match(/^\s*-\s*\[\[([^|\]]+)\|?([^\]]*)\]\]\s*·\s*(knowledge|playbook)\s*·\s*verified\s*$/);
+    if (!m || isRecallNoise({slug:m[1],title:m[2] || m[1]})) continue;
+    entries.push({key:m[3] + ':' + m[1], line:line.trim()});
+  }
+  entries.sort((a,b) => compare(a.key,b.key));
+  return entries.length ? ['# Context Index', ...entries.map(e => e.line)].join('\n') : '';
 }
 
 await runHook('session-start', async (input) => {
@@ -56,7 +59,8 @@ await runHook('session-start', async (input) => {
   if (!vaultsFor(cwd).some((v) => v.scope === 'project')) {
     try { (await loadCore('core/repo-snapshot.mjs'))?.ensureRepoMemory?.(cwd); } catch { /* degrade */ }
   }
-  const vaults = vaultsFor(cwd);
+  const vaults = vaultsFor(cwd).sort((a,b) => compare(a.scope,b.scope)
+    || compare(a.projectId || a.dir,b.projectId || b.dir));
   const watchPaths = vaults.map((v) => path.join(v.dir, 'wiki', 'index.md')).filter((p) => fs.existsSync(p));
 
   // Background daemon: fire-and-forget so queued events get compiled.
@@ -93,8 +97,8 @@ await runHook('session-start', async (input) => {
     let text = '';
     try {
       const wiki = await loadCore('core/wiki.mjs');
-      text = wiki?.getCompactIndex ? clip(cleanIndex(wiki.getCompactIndex(v.dir, share * 2)), share) : clip(cleanIndex(indexText(v, share * 2)), share);
-    } catch { text = clip(cleanIndex(indexText(v, share * 2)), share); }
+      text = wiki?.getCompactIndex ? clip(cleanIndex(wiki.getCompactIndex(v.dir, 9500)), share) : clip(cleanIndex(indexText(v, 9500)), share);
+    } catch { text = clip(cleanIndex(indexText(v, 9500)), share); }
     if (!text) continue;
     const label = v.scope === 'project' ? `Project vault (${v.dir})` : v.scope === 'team' ? `Team vault "${v.name}" (shared with your team; ${v.dir})` : `Personal vault (${v.dir})`;
     const block = `${label}\n${text}`;

@@ -88,6 +88,7 @@
   h1, h2 { font-weight: 300; letter-spacing: -0.038em; line-height: 1.03; color: var(--ink); margin: 0; text-wrap: balance; }
   h2 { font-size: clamp(32px, 4.3vw, 50px); margin-top: 16px; }
   .sub { font-size: 17px; line-height: 1.45; color: var(--ink-soft); letter-spacing: -0.005em; margin: 16px 0 0; max-width: 640px; }
+  .sub code { font-family: var(--font-mono); font-size: 0.84em; color: var(--ink); letter-spacing: 0; }
   .meta { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .14em; color: var(--faint); text-transform: uppercase; }
   .tnum { font-variant-numeric: tabular-nums; }
 
@@ -303,6 +304,22 @@
     .rail { grid-template-rows: none; gap: 10px; }
     .met { grid-template-columns: minmax(0, 1fr); gap: 24px; margin-top: 48px; }
     .mb { grid-template-columns: 128px minmax(0, 1fr) 64px; }
+  }
+  .caps { margin-top: 40px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--line); background: var(--surface); }
+  .cap-i { padding: 16px 18px 18px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+  .cap-i:last-child { border-right: none; }
+  .cap-t { font-size: 13.5px; color: var(--ink); letter-spacing: -0.005em; }
+  .cap-v { font-family: var(--font-mono); font-size: 11px; letter-spacing: .02em; line-height: 1.55; color: var(--muted); }
+  .cap-v b { font-weight: 400; color: var(--calm); }
+  @media (max-width: 959px) {
+    .caps { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 32px; }
+    .cap-i:nth-child(2n) { border-right: none; }
+    .cap-i:nth-child(-n + 2) { border-bottom: 1px solid var(--line); }
+  }
+  @media (max-width: 520px) {
+    .caps { grid-template-columns: minmax(0, 1fr); }
+    .cap-i { border-right: none; border-bottom: 1px solid var(--line); }
+    .cap-i:last-child { border-bottom: none; }
   }
   @media (max-width: 420px) { .met .big { font-size: 30px; } .mb { grid-template-columns: 112px minmax(0, 1fr) 56px; font-size: 10px; } .f { padding: 0 14px; font-size: 12.5px; } .vh { padding: 16px 14px 12px; } }
 
@@ -646,7 +663,7 @@
         <div class="hero-copy">
           <div class="kicker">Free &middot; MIT &middot; no account</div>
           <h1>Local memory for every&nbsp;AI coding&nbsp;tool.</h1>
-          <p class="lede">One shared memory on your machine. Your agents stop re-reading the repo and pick up where the last session left off.</p>
+          <p class="lede">One memory vault on your machine, shared by every harness. Your agents stop re-reading the repo and pick up where the last session left off.</p>
           <button class="install" type="button" data-copy="install" aria-label="Copy install command: npm i -g @wecre8agency/onecontext && onecontext install">
             <span class="cmd"><span class="p" aria-hidden="true">$</span><span class="cmd-t">npm i -g @wecre8agency/onecontext &amp;&amp; onecontext install</span></span>
             <span class="cs">Copy</span>
@@ -694,7 +711,7 @@
         <div>
           <div class="kicker"><i>02</i>Intelligent token firewall</div>
           <h2 id="fw-h">Noisy output stays on disk.</h2>
-          <p class="sub">Test runs, diffs and JSON are kept locally. Your AI gets the summary.</p>
+          <p class="sub">Test runs, diffs and JSON are kept locally. Your AI gets the summary, with real stack frames, assertion diffs and compiler errors kept intact.</p>
         </div>
         <div class="stat"><div class="k">Up to</div><div class="n">98%</div><div class="l">kept on disk</div></div>
       </div>
@@ -723,7 +740,7 @@
         <div class="row"><span>Raw</span><div class="track"><div class="fill" style="width:100%;background:#2b2c31"></div></div><span class="v" id="fwBarRaw">46,938 tok</span></div>
         <div class="row"><span style="color:var(--ink-soft)">Sent to AI</span><div class="track"><div class="fill" id="fwBarFill" style="width:10px;background:var(--calm)"></div></div><span class="v" style="color:var(--ink)" id="fwBarSent">371 tok</span></div>
       </div>
-      <p class="note">Illustrative logs &middot; sizes measured on our runs &middot; ~4 chars/token</p>
+      <p class="note">Illustrative logs &middot; sizes measured on our runs &middot; ~4 chars/token &middot; output trimming runs in Claude Code + Codex hooks</p>
     </div>
   </section>
 
@@ -732,7 +749,7 @@
     <div class="wrap">
       <div class="kicker"><i>03</i>Shared memory across tools</div>
       <h2 id="mem-h">Teach one tool. Every tool remembers.</h2>
-      <p class="sub">One local Markdown vault that Claude Code, Codex, Cursor and OpenCode all read before every prompt.</p>
+      <p class="sub">One local Markdown vault shared by Claude Code, Codex, Cursor and OpenCode. <code>CLAUDE.md</code> or <code>.cursor/rules</code> stay locked to one tool; this memory travels with you.</p>
 
       <div class="mem-flow">
         <div class="card mem-a">
@@ -787,14 +804,14 @@
             <div class="row1"><span class="tn"><span class="logo"><svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true">
 <path d="M22.106 5.68L12.5.135a.998.998 0 00-.998 0L1.893 5.68a.84.84 0 00-.419.726v11.186c0 .3.16.577.42.727l9.607 5.547a.999.999 0 00.998 0l9.608-5.547a.84.84 0 00.42-.727V6.407a.84.84 0 00-.42-.726zm-.603 1.176L12.228 22.92c-.063.108-.228.064-.228-.061V12.34a.59.59 0 00-.295-.51l-9.11-5.26c-.107-.062-.063-.228.062-.228h18.55c.264 0 .428.286.296.514z"/>
 </svg></span>Cursor</span><span class="meta">Ships</span></div>
-            <div class="desc">Zero re-explaining.</div>
+            <div class="desc">MCP, rules and native hooks.</div>
           </div>
           <div class="card rc">
             <div class="row1"><span class="tn"><span class="logo"><svg viewBox="80 80 352 352" fill="none" aria-hidden="true">
 <path d="M320 224V352H192V224H320Z" fill="currentColor" opacity="0.42"/>
 <path fill-rule="evenodd" clip-rule="evenodd" d="M384 416H128V96H384V416ZM320 160H192V352H320V160Z" fill="currentColor"/>
 </svg></span>OpenCode</span><span class="meta">Ships</span></div>
-            <div class="desc">Zero re-explaining.</div>
+            <div class="desc">MCP + AGENTS.md recall.</div>
           </div>
         </div>
       </div>
@@ -805,6 +822,12 @@
           <div class="mb"><span>Without</span><div class="t"><div style="position:absolute;inset:0;width:100%;background:#2b2c31"></div></div><span class="v">12,252</span></div>
           <div class="mb"><span style="color:var(--ink-soft)">With OneContext</span><div class="t"><div style="position:absolute;top:0;bottom:0;left:0;width:23.44%;background:var(--calm)"></div></div><span class="v" style="color:var(--ink)">2,872</span></div>
         </div>
+      </div>
+      <div class="caps" aria-label="What each tool gets">
+        <div class="cap-i"><span class="cap-t">Claude Code</span><span class="cap-v">Lifecycle hooks &middot; <b>Token Firewall</b> &middot; MCP &middot; skills export</span></div>
+        <div class="cap-i"><span class="cap-t">Codex</span><span class="cap-v">Lifecycle hooks (trust once in /hooks) &middot; <b>Token Firewall</b> &middot; MCP</span></div>
+        <div class="cap-i"><span class="cap-t">Cursor</span><span class="cap-v">MCP &middot; .cursor/rules &middot; lifecycle trace hooks &middot; no output rewrite</span></div>
+        <div class="cap-i"><span class="cap-t">OpenCode &middot; Gemini CLI</span><span class="cap-v">MCP &middot; AGENTS.md / GEMINI.md recall directives &middot; no output hooks</span></div>
       </div>
       <p class="note">our runs on one repo &middot; ~4 chars/token</p>
     </div>
@@ -973,7 +996,7 @@
   <div class="wrap foot-bottom">
     <span>&copy; 2026 OneContext &middot; wecre8agency</span>
     <div class="foot-bottom-r">
-      <span>MIT License &middot; Node 22.5+</span>
+      <span>MIT License &middot; Node 20+</span>
       <a class="foot-top-link" href="#top">Back to top &uarr;</a>
     </div>
   </div>

@@ -12,17 +12,42 @@ const cleanLine = line => (line.replace(ANSI, '').split('\r').filter(Boolean).po
 function compact(text) {
   if (!text) return '';
   const lines = text.split(/\r?\n/).map(cleanLine);
-  const positions = new Set([0,1,lines.length-2,lines.length-1]);
-  let diagnostics = 0;
-  for (let i=0;i<lines.length && diagnostics<8;i++) {
-    if (/\b(?:error|fatal|failed|failure|exception|exit(?:ed)?(?: code| status)?|warning|tests?)\b/i.test(lines[i])) {
-      positions.add(i); diagnostics++;
+  const failure = /\b(?:AssertionError|TypeError|ReferenceError|SyntaxError|RangeError|Error:|ERR_|FAIL\b|not ok\s|Expected\b|Actual\b|Received\b|Assertion\b|Traceback\b|panic:|fatal:|exit code [1-9]|exited with [1-9]|TS\d{4}:|error\[E\d+\])|✖/i;
+  const hunk = /^(?:diff --git |\+\+\+ |--- |@@ )/;
+  const frame = /^\s+(?:at\s+|File\s+")/;
+  const primary = [], frames = [], headers = [], secondary = [];
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (/^\s*(?:PASS\b|ok\s+\d+\b|✓|✔|(?:#\s*)?fail\s+0\b|warnings?\b)/i.test(line)) secondary.push(i);
+    else if (failure.test(line)) primary.push(i);
+    else if (frame.test(line)) frames.push(i);
+    else if (hunk.test(line)) headers.push(i);
+    else if (/\b(?:warnings?|tests?|pass(?:ed)?|fail(?:ed|ure)?|duration|summary)\b/i.test(line)) secondary.push(i);
+  }
+  // Select before rendering. Repeated diff headers and passing tests cannot hide an exception.
+  const positions = new Set();
+  function take(indices, limit) {
+    for (const i of indices) {
+      if (positions.size >= limit) break;
+      if (i >= 0 && i < lines.length) positions.add(i);
     }
   }
-  return [...positions].filter(i => i>=0 && i<lines.length).sort((a,b)=>a-b).map(i => {
+  take(primary, 20);
+  take(frames, 20);
+  take(primary.slice(0, 20).flatMap(i => [i - 1, i + 1]), 20);
+  take(headers, 20);
+  take(headers.slice(0, 20).flatMap(i => [i - 1, i + 1]), 20);
+  take(secondary.slice(0, 6), 20);
+  take([0, 1, lines.length - 2, lines.length - 1], 24);
+  const out = [];
+  let last = -1;
+  for (const i of [...positions].sort((a,b) => a-b)) {
+    if (i > last + 1) out.push('... [' + (i - last - 1) + ' lines omitted]');
     const line = lines[i];
-    return line.length>240 ? line.slice(0,145) + ' … ' + line.slice(-80) : line;
-  }).join('\n');
+    out.push(line.length > 240 ? line.slice(0,145) + ' … ' + line.slice(-80) : line);
+    last = i;
+  }
+  return out.join('\n');
 }
 export function filterToolOutput({toolName,toolInput,toolResponse,vaultDir=getPersonalVaultDir(),thresholdBytes=8192}) {
   const bash = String(toolName).toLowerCase() === 'bash' && toolResponse && typeof toolResponse === 'object';

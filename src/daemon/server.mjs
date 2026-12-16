@@ -7,7 +7,7 @@ import {getOneContextHome,getPersonalVaultDir,getProjectVaultDir,projectRoot,reg
 import {ensureVault,seedStarterExamples,savePage,deletePage,readPageByPath,exportPlaybooksToClaudeSkills,vaultPath} from '../core/wiki.mjs';
 import {parseMarkdownPage} from '../core/markdown.mjs';
 import {redactText} from '../core/redactor.mjs';
-import {openIndexDb,syncAllVaults,syncVaultToDb,searchPages,buildGraph,getTelemetrySummary,projectNameFor,getSavings,rangeSince,formatSavings} from '../core/index-db.mjs';
+import {getPageRow,matchingPageIds,openIndexDb,syncAllVaults,syncVaultToDb,searchPages,buildGraph,getTelemetrySummary,projectNameFor,getSavings,rangeSince,formatSavings} from '../core/index-db.mjs';
 import {runLint} from '../core/compiler.mjs';
 import {enqueueEvent,drainQueue} from './queue.mjs';
 import {snapshotStale} from '../core/repo-snapshot.mjs';
@@ -146,13 +146,13 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
         const term=(q.q || '').trim().toLowerCase();
         let pages=buildGraph(db,q).nodes.filter(p=>!p.unresolved);
         if (term) {
-          const ids=new Set(db.prepare('SELECT id FROM pages WHERE instr(lower(body),?)>0 OR instr(lower(title),?)>0 OR instr(lower(slug),?)>0').all(term,term,term).map(p=>p.id));
+          const ids=matchingPageIds(db,term);
           pages=pages.filter(p=>ids.has(p.id));
         }
         return json(200,{pages});
       }
       if ((method==='GET' || method==='DELETE') && route==='/api/page') {
-        const row=db.prepare('SELECT * FROM pages WHERE id=?').get(q.id || '');
+        const row=getPageRow(db,q.id || '');
         if (!row) throw error(404,'Page not found');
         const meta={vaultDir:row.vault_dir,scope:row.scope,projectId:row.project_id};
         if (method==='DELETE') {

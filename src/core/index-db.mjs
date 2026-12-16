@@ -1,5 +1,7 @@
-import {terms as queryTerms} from './terms.mjs';
-import { DatabaseSync } from 'node:sqlite';
+import { draftPenalty, fuzzyMatcher, prefixMatch, searchableText } from './search.mjs';
+import { searchTerms } from './terms.mjs';
+import { sqliteDriver } from './sqlite.mjs';
+import { JsonIndex, pageRow, jsonDaily, jsonSavings } from './json-index.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { getOneContextHome, getPersonalVaultDir, getProjectVaultDir, getProjectId, listProjects, listTeamVaultDirs, projectRoot } from './paths.mjs';
@@ -8,8 +10,11 @@ import { slugify } from './markdown.mjs';
 import { parseRelations } from './relations.mjs';
 import { redactObject, redactText } from './redactor.mjs';
 
-export function openIndexDb(dbPath = path.join(getOneContextHome(),'index.sqlite')) {
+export function openIndexDb(dbPath = path.join(getOneContextHome(),'index.sqlite'), options = {}) {
+  if (typeof dbPath === 'object') { options = dbPath; dbPath = options.dbPath || path.join(getOneContextHome(),'index.sqlite'); }
+  const DatabaseSync = options.forceFallback ? null : sqliteDriver();
   if (dbPath !== ':memory:') fs.mkdirSync(path.dirname(dbPath),{recursive:true,mode:0o700});
+  if (!DatabaseSync) return new JsonIndex(dbPath === ':memory:' ? null : path.join(path.dirname(dbPath),'index-fallback.json'));
   const db = new DatabaseSync(dbPath);
   db.exec("PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL;");
   db.exec("CREATE TABLE IF NOT EXISTS pages (id TEXT PRIMARY KEY, slug TEXT, title TEXT, type TEXT, scope TEXT, project_id TEXT, status TEXT, file_path TEXT, vault_dir TEXT, domains_json TEXT, triggers_json TEXT, anchors_json TEXT, evidence_json TEXT, tags_json TEXT, wikilinks_json TEXT, updated_at TEXT, body TEXT, tools_json TEXT); CREATE INDEX IF NOT EXISTS vault_pages ON pages(vault_dir);");
@@ -26,11 +31,31 @@ function pageWriter(db) {
       fts.run(page.id,page.title,(page.triggers || []).join(' '),(page.domains || []).join(' '),(page.tags || []).join(' '),page.body);
     }
 }
+export function getPageRow(db, id) {
+  return db instanceof JsonIndex ? db.read().pages.find(p => p.id === id) : db.prepare('SELECT * FROM pages WHERE id=?').get(id);
+}
+export function noteRows(db) {
+  return db instanceof JsonIndex ? db.read().pages.filter(p => ['knowledge','playbook'].includes(p.type))
+    : db.prepare("SELECT * FROM pages WHERE type IN ('knowledge','playbook')").all();
+}
+export function matchingPageIds(db, term) {
+  const rows = db instanceof JsonIndex ? db.read().pages.filter(p => [p.body,p.title,p.slug].some(s => s.toLowerCase().includes(term)))
+    : db.prepare('SELECT id FROM pages WHERE instr(lower(body),?)>0 OR instr(lower(title),?)>0 OR instr(lower(slug),?)>0').all(term,term,term);
+  return new Set(rows.map(p=>p.id));
+}
 export function indexFreshPage(db, page) {
+  if (db instanceof JsonIndex) return db.update(data => {
+    if (!data.pages.some(p => p.id === page.id)) data.pages.push(pageRow(page));
+  });
   if (!db.prepare('SELECT 1 FROM pages WHERE id=?').get(page.id)) pageWriter(db)(page);
 }
 export function syncVaultToDb(db,vaultDir,meta = {}) {
   const dir = path.resolve(vaultDir);
+  if (db instanceof JsonIndex) return db.update(data => {
+    const rows = listVaultPages(dir,{...meta,includeRaw:true}).map(pageRow);
+    data.pages = data.pages.filter(p => p.vault_dir !== dir).concat(rows);
+    return rows.length;
+  });
   db.exec('SAVEPOINT sync_vault');
   try {
     const pages = listVaultPages(dir,{...meta,includeRaw:true});
@@ -58,38 +83,76 @@ function domainName(str) {
   if (!str) return '';
   try {return new URL(str.includes('://') ? str : 'https://' + str).hostname.toLowerCase();} catch {return String(str).toLowerCase();}
 }
-export function searchPages(db,{ query = '',domain,tool,scope,projectId,type,limit = 6 } = {}) {
+export function searchPages(db,{ query = '',domain,tool,scope,projectId,type,notesOnly = false,limit = 6 } = {}) {
   const cleaned = redactText(query).text.trim().toLowerCase();
-  const tokens = [...new Set(cleaned.match(/[\p{L}\p{N}]+/gu) || [])].slice(0,40);
-  const host = domainName(domain);
+  const {exact, related, words} = searchTerms(cleaned);
+  const host = domainName(domain), toolName = String(tool || '').toLowerCase();
+  const count = Math.min(100, Math.max(0, Number(limit) || 0));
+  if (!count || (!exact.length && !host && !toolName)) return [];
   const filters = [], args = [];
+  if (notesOnly) filters.push("type IN ('knowledge','playbook')");
   for (const [column,value] of [['scope',scope],['type',type]]) {
-    if (value && value !== 'all') {filters.push(column + '=?');args.push(value);}
+    if (value && value !== 'all') { filters.push(column + '=?'); args.push(value); }
   }
   if (projectId) { filters.push(scope === 'project' ? 'project_id=?' : "(scope IN ('personal','team') OR project_id=?)"); args.push(projectId); }
-  const candidates = [], candidateArgs = [];
-  // Meaningful terms only (no "the/how/to"), matched by stem prefix so "tests" finds "test"
-  // and "databases" finds "database". Falls back to raw tokens for all-stopword queries.
-  const stems = [...new Set(queryTerms(cleaned))].slice(0,24);
-  if (stems.length || tokens.length) {
-    candidates.push('SELECT id,-bm25(pages_fts,0,8,6,4,3,1) AS relevance FROM pages_fts WHERE pages_fts MATCH ?');
-    candidateArgs.push(stems.length ? stems.map(t => '"' + t.replace(/"/g,'') + '"*').join(' OR ') : tokens.map(t => '"' + t + '"').join(' OR '));
-  }
-  if (host) { candidates.push('SELECT id,0 FROM pages WHERE EXISTS(SELECT 1 FROM json_each(domains_json) WHERE lower(value)=?)'); candidateArgs.push(host); }
-  if (tool) { candidates.push('SELECT id,0 FROM pages WHERE EXISTS(SELECT 1 FROM json_each(tools_json) WHERE lower(value)=?)'); candidateArgs.push(String(tool).toLowerCase()); }
-  if (!candidates.length) return [];
-  const sql = 'WITH hits(id,relevance) AS MATERIALIZED (' + candidates.join(' UNION ALL ') + ') SELECT p.*, (SELECT max(relevance) FROM hits WHERE hits.id=p.id) AS relevance FROM pages p WHERE id IN (SELECT id FROM hits)' + filters.map(f => ' AND ' + f).join('');
-  const rows = db.prepare(sql).all(...candidateArgs,...args);
-  return rows.map(r => {
-    const page = record(r);
+  const where = filters.length ? ' WHERE ' + filters.join(' AND ') : '';
+  const hits = new Map(), now = Date.now();
+  const tokens = new Set(cleaned.match(/[\p{L}\p{N}]+/gu) || []);
+  function add(row, weight, relevance = 0) {
+    if (hits.has(row.id)) return;
+    const page = record(row);
     const domainHit = host && page.domains.some(d => domainName(d) === host);
-    const trigger = cleaned && page.triggers.some(t => cleaned.includes(t.toLowerCase()) && t);
-    const toolHit = tool && page.tools.some(t => t.toLowerCase() === String(tool).toLowerCase());
-    const score = r.relevance + (domainHit ? 20 : 0) + (trigger ? 32 : 0) + (toolHit ? 5 : 0) + (cleaned === page.title.toLowerCase() ? 20 : 0);
-    const pos = tokens.length ? r.body.toLowerCase().indexOf(tokens[0]) : 0;
+    const toolHit = toolName && page.tools.some(t => t.toLowerCase() === toolName);
+    if (!weight && !domainHit && !toolHit) return;
+    const trigger = cleaned && page.triggers.some(t => t && (/^[\p{L}\p{N}]+$/u.test(t)
+      ? tokens.has(t.toLowerCase()) : cleaned.includes(t.toLowerCase())));
+    const title = page.title.toLowerCase();
+    const strength = weight === 1 ? exact : related;
+    const titleHit = weight >= 0.5 && prefixMatch(title, strength);
+    const signal = (domainHit ? 20 : 0) + (trigger ? 32 : 0) + (toolHit ? 5 : 0)
+      + (cleaned === title ? 20 : 0) + weight * (4 + (titleHit ? 8 : 0) + Math.min(4,relevance));
+    const score = signal + draftPenalty(page, now);
+    const pos = words.length ? row.body.toLowerCase().indexOf(words[0]) : 0;
     const start = Math.max(0,pos-45);
-    return {...page, score, snippet:r.body.slice(start,start+240).replace(/\s+/g,' ').trim()};
-  }).sort((a,b) => b.score-a.score || a.id.localeCompare(b.id)).slice(0,Math.min(100,Math.max(0,Number(limit) || 0)));
+    hits.set(page.id, {...page, score, signal, weight, snippet:row.body.slice(start,start+240).replace(/\s+/g,' ').trim()});
+  }
+  let pool;
+  if (db instanceof JsonIndex) {
+    pool = db.read().pages.filter(r => (!notesOnly || ['knowledge','playbook'].includes(r.type))
+      && (!scope || scope === 'all' || r.scope === scope)
+      && (!type || type === 'all' || r.type === type) && (!projectId || r.scope !== 'project' || r.project_id === projectId));
+    for (const row of pool) {
+      const text = searchableText(row);
+      add(row, prefixMatch(text, exact) ? 1 : prefixMatch(text, related) ? 0.5 : 0);
+    }
+  } else {
+    for (const [stems, weight] of [[exact,1],[related,0.5]]) {
+      if (!stems.length) continue;
+      const match = stems.map(t => '"' + t + '"' + (t.length < 3 ? '' : '*')).join(' OR ');
+      const sql = 'SELECT p.*, -bm25(pages_fts,0,8,6,4,3,1) relevance FROM pages_fts JOIN pages p ON p.id=pages_fts.id WHERE pages_fts MATCH ?'
+        + filters.map(f => ' AND ' + f).join('');
+      for (const row of db.prepare(sql).all(match,...args)) add(row,weight,row.relevance);
+    }
+    for (const [column, value] of [['domains_json',host],['tools_json',toolName]]) {
+      if (!value) continue;
+      const sql = 'SELECT * FROM pages WHERE EXISTS(SELECT 1 FROM json_each('+column+') WHERE lower(value)=?)'
+        + filters.map(f => ' AND ' + f).join('');
+      for (const row of db.prepare(sql).all(value,...args)) add(row,0);
+    }
+  }
+  if (hits.size < count && words.some(w => w.length >= 3)) {
+    const fuzzy = fuzzyMatcher(words);
+    pool ||= db.prepare('SELECT * FROM pages' + where + (where ? ' AND ' : ' WHERE ') + "type IN ('knowledge','playbook')").all(...args);
+    for (const row of pool) {
+      if (hits.has(row.id) || !['knowledge','playbook'].includes(row.type)) continue;
+      const similarity = fuzzy(searchableText(row));
+      if (similarity) add(row,0.4*similarity);
+    }
+  }
+  // Prefer reviewed pages over scratch workflows, then exact matches over aliases and typos.
+  const draft = p => Number(['draft','auto-captured'].includes(p.status));
+  const tier = p => p.weight === 1 || !p.weight ? 2 : p.weight === 0.5 ? 1 : 0;
+  return [...hits.values()].sort((a,b) => draft(a)-draft(b) || tier(b)-tier(a) || b.score-a.score || a.id.localeCompare(b.id)).slice(0,count);
 }
 
 /** One clean line of plain text from a page body: no title heading, no Markdown syntax, at most 180 chars. */
@@ -130,7 +193,7 @@ export function projectNameFor(scope,projectId,names=projectNameLookup()) {
 }
 
 export function buildGraph(db,{vault='all',focusId=null,depth='all',type='all',status='all'}={}) {
-  const rows = db.prepare('SELECT id, slug, title, type, scope, project_id, status, file_path, vault_dir, domains_json, triggers_json, tags_json, tools_json, anchors_json, updated_at, wikilinks_json, evidence_json, body FROM pages ORDER BY id').all();
+  const rows = db instanceof JsonIndex ? [...db.read().pages].sort((a,b) => a.id < b.id ? -1 : 1) : db.prepare('SELECT * FROM pages ORDER BY id').all();
   const projectNames = projectNameLookup();
   const nodes = new Map(), groups = new Map(), links = new Map(), edges = new Map();
   const domains = new Map();
@@ -215,10 +278,21 @@ export function buildGraph(db,{vault='all',focusId=null,depth='all',type='all',s
 }
 export function recordTelemetry(db,input) {
   const e = redactObject(input).value;
+  const values = [e.ts || new Date().toISOString(),e.event_type || e.eventType || e.type || 'event',e.project_id ?? e.projectId ?? null,e.bytes_in ?? e.bytesIn ?? e.bytesBefore ?? 0,e.bytes_out ?? e.bytesOut ?? e.bytesAfter ?? 0,e.est_tokens_saved ?? e.estTokensSaved ?? 0,e.redactions_count ?? e.redactionsCount ?? e.redactedCount ?? 0,(e.cache_safe ?? e.cacheSafe ?? true) ? 1 : 0, JSON.stringify(e.detail ?? e.details ?? {})];
+  if (db instanceof JsonIndex) return db.update(data => {
+    const keys = ['ts','event_type','project_id','bytes_in','bytes_out','est_tokens_saved','redactions_count','cache_safe','detail_json'];
+    data.events.push(Object.fromEntries(keys.map((k,i) => [k,values[i]])));
+    return { changes:1, lastInsertRowid:data.events.length };
+  });
   return db.prepare('INSERT INTO telemetry_events(ts,event_type,project_id,bytes_in,bytes_out,est_tokens_saved,redactions_count,cache_safe,detail_json) VALUES(?,?,?,?,?,?,?,?,?)')
-    .run(e.ts || new Date().toISOString(),e.event_type || e.eventType || e.type || 'event',e.project_id ?? e.projectId ?? null,e.bytes_in ?? e.bytesIn ?? e.bytesBefore ?? 0,e.bytes_out ?? e.bytesOut ?? e.bytesAfter ?? 0,e.est_tokens_saved ?? e.estTokensSaved ?? 0,e.redactions_count ?? e.redactionsCount ?? e.redactedCount ?? 0,(e.cache_safe ?? e.cacheSafe ?? true) ? 1 : 0, JSON.stringify(e.detail ?? e.details ?? {}));
+    .run(...values);
 }
 export function getTelemetrySummary(db,projectId) {
+  if (db instanceof JsonIndex) {
+    const events = db.read().events.filter(e => !projectId || e.project_id === projectId);
+    const sum = key => events.reduce((n,e) => n + Number(e[key]), 0);
+    return {totalEvents:events.length, bytesIn:sum('bytes_in'), bytesOut:sum('bytes_out'), estTokensSaved:sum('est_tokens_saved'), redactionsCount:sum('redactions_count'), cacheSafeEvents:sum('cache_safe')};
+  }
   const sql = 'SELECT count(*) AS totalEvents,coalesce(sum(bytes_in),0) AS bytesIn,coalesce(sum(bytes_out),0) AS bytesOut,coalesce(sum(est_tokens_saved),0) AS estTokensSaved,coalesce(sum(redactions_count),0) AS redactionsCount,coalesce(sum(cache_safe),0) AS cacheSafeEvents FROM telemetry_events';
   return {...db.prepare(sql + (projectId ? ' WHERE project_id=?' : '')).get(...(projectId ? [projectId] : []))};
 }
@@ -233,23 +307,10 @@ const toTokens = (bytes) => Math.round((Number(bytes) || 0) / BYTES_PER_TOKEN);
  *  - without / with OneContext: the tool output the model would have read, vs what it read plus what was added.
  */
 export function getSavings(db, { since = null, projectId = null } = {}) {
-  const where = (type) => {
-    const c = ['event_type=?'], a = [type];
-    if (since) { c.push('ts>=?'); a.push(since); }
-    if (projectId) { c.push('project_id=?'); a.push(projectId); }
-    return [' WHERE ' + c.join(' AND '), a];
-  };
-  const [fw, fa] = where('firewall'), [ij, ia] = where('context_injected');
-  const f = db.prepare('SELECT count(*) AS n,coalesce(sum(bytes_in),0) AS bin,coalesce(sum(bytes_out),0) AS bout,coalesce(sum(est_tokens_saved),0) AS saved FROM telemetry_events' + fw).get(...fa);
-  const i = db.prepare('SELECT count(*) AS n,coalesce(sum(bytes_out),0) AS bytes,min(ts) AS first FROM telemetry_events' + ij).get(...ia);
-  const firstInjected = db.prepare("SELECT min(ts) AS t FROM telemetry_events WHERE event_type='context_injected'").get().t || null;
-  const top = db.prepare('SELECT ts,bytes_in,bytes_out,est_tokens_saved,detail_json FROM telemetry_events' + fw + ' ORDER BY est_tokens_saved DESC LIMIT 5').all(...fa)
+  const stats = db instanceof JsonIndex ? jsonSavings(db.read().events, projectId, since) : sqliteSavings(db,projectId,since);
+  const { f, i, firstInjected, daysSaved, daysAdded } = stats;
+  const top = stats.top
     .map((r) => { let d = {}; try { d = JSON.parse(r.detail_json || '{}'); } catch { /* ignore */ } return { ts: r.ts, tool: d.tool || null, tokensBefore: toTokens(r.bytes_in), tokensAfter: toTokens(r.bytes_out), tokensSaved: Number(r.est_tokens_saved) || 0 }; });
-  const dayStart = new Date(Date.now() - 13 * 864e5).toISOString().slice(0, 10);
-  const dayWhere = (type) => `SELECT substr(ts,1,10) AS day,sum(${type === 'firewall' ? 'est_tokens_saved' : 'bytes_out'}) AS v FROM telemetry_events WHERE event_type='${type}' AND ts>=?${projectId ? ' AND project_id=?' : ''} GROUP BY day`;
-  const dargs = projectId ? [dayStart, projectId] : [dayStart];
-  const daysSaved = new Map(db.prepare(dayWhere('firewall')).all(...dargs).map((r) => [r.day, Number(r.v) || 0]));
-  const daysAdded = new Map(db.prepare(dayWhere('context_injected')).all(...dargs).map((r) => [r.day, toTokens(r.v)]));
   const daily = Array.from({ length: 14 }, (_, k) => { const day = new Date(Date.now() - (13 - k) * 864e5).toISOString().slice(0, 10); return { day, saved: daysSaved.get(day) || 0, added: daysAdded.get(day) || 0 }; });
   const saved = Number(f.saved) || 0, added = toTokens(i.bytes);
   const without = toTokens(f.bin), withOc = toTokens(f.bout) + added;
@@ -263,15 +324,34 @@ export function getSavings(db, { since = null, projectId = null } = {}) {
     top, daily,
   };
 }
+function sqliteSavings(db,projectId,since) {
+  const where = (type) => {
+    const c = ['event_type=?'], a = [type];
+    if (since) { c.push('ts>=?'); a.push(since); }
+    if (projectId) { c.push('project_id=?'); a.push(projectId); }
+    return [' WHERE ' + c.join(' AND '), a];
+  };
+  const [fw, fa] = where('firewall'), [ij, ia] = where('context_injected');
+  const f = db.prepare('SELECT count(*) AS n,coalesce(sum(bytes_in),0) AS bin,coalesce(sum(bytes_out),0) AS bout,coalesce(sum(est_tokens_saved),0) AS saved FROM telemetry_events' + fw).get(...fa);
+  const i = db.prepare('SELECT count(*) AS n,coalesce(sum(bytes_out),0) AS bytes,min(ts) AS first FROM telemetry_events' + ij).get(...ia);
+  const firstInjected = db.prepare("SELECT min(ts) AS t FROM telemetry_events WHERE event_type='context_injected'").get().t || null;
+  const top = db.prepare('SELECT ts,bytes_in,bytes_out,est_tokens_saved,detail_json FROM telemetry_events' + fw + ' ORDER BY est_tokens_saved DESC LIMIT 5').all(...fa);
+  const dayStart = new Date(Date.now() - 13 * 864e5).toISOString().slice(0, 10);
+  const dayWhere = (type) => `SELECT substr(ts,1,10) AS day,sum(${type === 'firewall' ? 'est_tokens_saved' : 'bytes_out'}) AS v FROM telemetry_events WHERE event_type='${type}' AND ts>=?${projectId ? ' AND project_id=?' : ''} GROUP BY day`;
+  const dargs = projectId ? [dayStart, projectId] : [dayStart];
+  const daysSaved = new Map(db.prepare(dayWhere('firewall')).all(...dargs).map((r) => [r.day, Number(r.v) || 0]));
+  const daysAdded = new Map(db.prepare(dayWhere('context_injected')).all(...dargs).map((r) => [r.day, toTokens(r.v)]));
+  return {f, i, firstInjected, top, daysSaved, daysAdded};
+}
 /** One row per day (UTC) of firewall savings and injected context, for the long-term history (Pro). */
 export function getDailySavings(db) {
-  return db.prepare(`SELECT substr(ts,1,10) AS day,
+  const rows = db instanceof JsonIndex ? jsonDaily(db.read().events) : db.prepare(`SELECT substr(ts,1,10) AS day,
       sum(CASE WHEN event_type='firewall' THEN est_tokens_saved ELSE 0 END) AS saved,
       sum(CASE WHEN event_type='context_injected' THEN bytes_out ELSE 0 END) AS added_bytes,
       sum(CASE WHEN event_type='firewall' THEN 1 ELSE 0 END) AS calls,
       sum(CASE WHEN event_type='context_injected' THEN 1 ELSE 0 END) AS injections
-    FROM telemetry_events WHERE event_type IN ('firewall','context_injected') GROUP BY day ORDER BY day`).all()
-    .filter((r) => /^\d{4}-\d{2}-\d{2}$/.test(r.day || ''))
+    FROM telemetry_events WHERE event_type IN ('firewall','context_injected') GROUP BY day ORDER BY day`).all();
+  return rows.filter((r) => /^\d{4}-\d{2}-\d{2}$/.test(r.day || ''))
     .map((r) => ({ day: r.day, saved: Number(r.saved) || 0, added: toTokens(r.added_bytes), calls: Number(r.calls) || 0, injections: Number(r.injections) || 0 }));
 }
 /** "Today" / "7d" / "30d" / "all" → ISO start time (local midnight for today). */
