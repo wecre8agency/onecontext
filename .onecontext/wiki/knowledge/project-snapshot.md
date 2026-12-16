@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-16T04:14:16.334Z"
+updated_at: "2026-12-16T06:02:52.339Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,7 +35,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `1b53f315fc`
+- **Branch:** `main` at `e397071aa6`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
 - **Package:** `@wecre8agency/onecontext` v0.4.13 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=22.5.0
@@ -79,6 +79,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- e397071 2026-12-16 Update project memory snapshot
 - 1b53f31 2026-12-16 Update project memory snapshot
 - 0626450 2026-12-16 UI: polish Black & White theme contrast, clean circular graph clarity, and mobile bottom sheet
 - e825cf3 2026-12-16 UI: tighten boxy Obsidian Ledger right inspector, Token Meter card, and legend plate
@@ -90,6 +91,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - 7378a1c 2026-12-15 Website: remove duplicate hero logo, frameless particle field, no extra boxes, keep pricing on /pricing/
 - 9333d4b 2026-12-15 Website: rebuild main landing page in Obsidian Ledger style matching /launch/ plates
 - d4f4a1c 2026-12-15 Update project memory snapshot
-- 76dd749 2026-12-15 Update project memory snapshot
 
-<!-- onecontext:repo-head 1b53f315fcdb21448adf91df4830e7e84c2062ad -->
+<!-- onecontext:repo-head e397071aa699dfdc6dd880a5f8142f073ae9b702 -->
