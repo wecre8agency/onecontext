@@ -340,7 +340,7 @@ function page5(P) {
   ].map(([v, l, s, hi]) => `<div class="st"><div class="sv">${v}</div><div class="sl">${hi ? '<span class="sq sagebg"></span>' : ''}${l}</div><div class="ss">${s}</div></div>`).join('');
   const person = (img, name, role, bio, handle) => `<div class="pp"><img src="${img}" alt=""><div class="pd"><div class="meta">CO-CREATOR</div><div class="pn">${name}</div><div class="pr">${role}</div><p class="pbio">${bio}</p><div class="ph2">${handle}</div></div></div>`;
   const links = [['Website', 'onecontext.wecre8agency.com'], ['Docs', 'onecontext.wecre8agency.com/docs/'], ['Package', 'npmjs.com/package/@wecre8agency/onecontext'],
-    ['Demo trailer  ·  45 s 1080p', 'onecontext.wecre8agency.com/launch/onecontext-launch-1080p.mp4'], ['GitHub', 'github.com/wecre8agency/onecontext'], ['Contact', 'swayamsharma7021@gmail.com  /  hello@wecre8agency.com']]
+    ['Demo trailer  ·  45 s 1080p', 'onecontext.wecre8agency.com/launch/onecontext-launch-1080p.mp4'], ['GitHub', 'github.com/wecre8agency/onecontext'], ['Contact', 'hello@wecre8agency.com']]
     .map(([k, v]) => `<div class="lk"><div class="meta">${k}</div><div class="lv">${v}</div></div>`).join('');
   return `<section class="page">
   ${chrome('05', '05 / SHIPPED TODAY & TEAM')}
@@ -351,8 +351,8 @@ function page5(P) {
   <div class="abs sts" style="left:96px;top:262px;width:1728px">${S}</div>
   <div class="abs zl" style="left:96px;top:444px"><span class="sq bone"></span>CO-BUILDERS  ·  WECRE8AGENCY  ·  READY TO START WITHIN 1 WEEK</div>
   <div class="abs pps" style="left:96px;top:480px;width:1728px">
-    ${person(P.swayam, 'Swayam Sharma', 'Product architecture, AI agent workflows + UX systems', 'Builds production AI agent workflows and developer tooling. Leads OneContext product design, hook and skill orchestration, knowledge graph UX and ecosystem integrations.', 'swayamsharma7021@gmail.com')}
-    ${person(P.shreyash, 'Shreyash Singh', 'Core systems engineering, CLI + storage runtime', 'Leads the Node.js core runtime, SQLite FTS5 indexing, MCP stdio server, Token Firewall, Token Meter telemetry and the test suite.', 'github.com/ShreyashSingh1')}
+    ${person(P.swayam, 'Swayam Sharma', 'Product architecture, AI agent workflows + UX systems', 'Builds production AI agent workflows and developer tooling. Leads OneContext product design, hook and skill orchestration, knowledge graph UX and ecosystem integrations.', 'hello@wecre8agency.com')}
+    ${person(P.shreyash, 'Shreyash Singh', 'Agent architecture, agent design + infrastructure at scale', "Leads multi-agent system engineering end to end: agents that run sub-agents, job pipelines, MCP servers, Postgres storage and production deploys. Builds OneContext's core logic engine and runs its testing and release cycle.", 'github.com/ShreyashSingh1<br>linkedin.com/in/shreyashsingh865')}
   </div>
   <div class="abs lks" style="left:96px;top:776px;width:1728px">${links}</div>
 </section>`;
@@ -494,7 +494,7 @@ body{font-family:'Geist',sans-serif;color:var(--bone);-webkit-font-smoothing:ant
 .pn{margin-top:16px;font-size:32px;letter-spacing:-.025em;font-weight:400}
 .pr{margin-top:10px;font-size:15.5px;color:var(--bone);font-weight:350}
 .pbio{margin-top:14px;font-size:15px;line-height:1.55;color:var(--ash);font-weight:350;max-width:560px}
-.ph2{margin-top:14px;font:400 12.5px/1 'Geist Mono';color:var(--ash)}
+.ph2{margin-top:12px;font:400 12.5px/1.55 'Geist Mono';color:var(--ash)}
 .lks{display:grid;grid-template-columns:600px 470px 1fr;border:1px solid var(--line);background:var(--panel)}
 .lk{padding:22px 26px;border-left:1px solid var(--line);border-top:1px solid var(--line)}
 .lk:nth-child(3n+1){border-left:0}
@@ -526,16 +526,22 @@ const portrait = async (file, crop, target) => page.evaluate(async ({ src, crop,
   const sorted = Float32Array.from(L).sort();
   const lo = sorted[Math.floor(sorted.length * 0.005)], hi = sorted[Math.floor(sorted.length * 0.995)];
   const norm = (v) => Math.min(1, Math.max(0, (v - lo) / (hi - lo)));
-  let mean = 0; for (let i = 0; i < L.length; i++) mean += norm(L[i]); mean /= L.length;
-  const gamma = Math.log(target) / Math.log(mean);
-  const curve = (v) => { v = Math.pow(v, gamma); const k = 1.08; v = 0.5 + (v - 0.5) * k; return 0.035 + Math.min(1, Math.max(0, v)) * 0.925; };
-  for (let i = 0; i < L.length; i++) { const x = (i % S) / S - 0.5, y = Math.floor(i / S) / S - 0.42; const dd = Math.hypot(x, y); const t = Math.min(1, Math.max(0, (dd - 0.3) / 0.42)); const vig = 1 - 0.3 * t * t * (3 - 2 * t); const v = Math.round(curve(norm(L[i])) * vig * 255); px[i * 4] = px[i * 4 + 1] = px[i * 4 + 2] = v; px[i * 4 + 3] = 255; }
+  let mean = 0, cnt = 0;
+  for (let py = Math.floor(S * 0.25); py < Math.floor(S * 0.68); py++) {
+    for (let px0 = Math.floor(S * 0.30); px0 < Math.floor(S * 0.70); px0++) {
+      mean += norm(L[py * S + px0]); cnt++;
+    }
+  }
+  mean /= Math.max(1, cnt);
+  const gamma = Math.log(target) / Math.log(Math.min(0.92, Math.max(0.08, mean)));
+  const curve = (v) => { v = Math.pow(v, gamma); const k = 1.08; v = 0.5 + (v - 0.5) * k; return 0.035 + Math.min(1, Math.max(0, v)) * 0.86; };
+  for (let i = 0; i < L.length; i++) { const x = (i % S) / S - 0.5, y = Math.floor(i / S) / S - 0.42; const dd = Math.hypot(x, y); const t = Math.min(1, Math.max(0, (dd - 0.3) / 0.42)); const vig = 1 - 0.34 * t * t * (3 - 2 * t); const v = Math.round(curve(norm(L[i])) * vig * 255); px[i * 4] = px[i * 4 + 1] = px[i * 4 + 2] = v; px[i * 4 + 3] = 255; }
   g.putImageData(d, 0, 0);
   return c.toDataURL('image/jpeg', 0.9);
 }, { src: 'data:image/png;base64,' + b64(file), crop, target });
 const P = {
-  swayam: await portrait(path.join(HERE, 'assets', 'swayam.png'), [140, 34, 470], 0.34),
-  shreyash: await portrait(path.join(HERE, 'assets', 'shreyash.png'), [96, 46, 610], 0.34),
+  swayam: await portrait(path.join(HERE, 'assets', 'swayam.png'), [140, 34, 470], 0.46),
+  shreyash: await portrait(path.join(HERE, 'assets', 'shreyash.png'), [83, 120, 940], 0.46),
 };
 for (const [k, v] of Object.entries(P)) fs.writeFileSync(path.join(HERE, 'assets', `${k}-bw.jpg`), Buffer.from(v.split(',')[1], 'base64'));
 
