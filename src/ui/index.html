@@ -936,6 +936,16 @@ html.hud-mode .sh-foot>span:last-child{min-width:0;overflow:hidden;text-overflow
 .mt-ctx-h span{font:500 10.5px/1.3 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .mt-ctx-h b{font:600 17px/1 var(--mono);letter-spacing:-.01em;color:var(--calm);font-variant-numeric:tabular-nums;white-space:nowrap}
 .mt-ctx p{margin:6px 0 0!important;font:10.5px/1.5 var(--mono)!important;letter-spacing:.01em;color:var(--faint)!important}
+.mt-side{display:grid;grid-template-columns:1fr 1fr;margin:0 0 14px;border:1px solid var(--line);border-radius:0}
+.mt-side[hidden]{display:none}
+.mt-side button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;padding:9px 10px;border:0;border-left:1px solid var(--line);border-radius:0;background:transparent;text-align:left;cursor:pointer;transition:background-color .12s ease}
+.mt-side button:first-child{border-left:0}
+.mt-side button:hover{background:var(--hover)}
+.mt-side button.act{background:var(--calm-soft)}
+.mt-side span{font:500 9.5px/1.2 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
+.mt-side b{font:500 18px/1.1 var(--mono);font-variant-numeric:tabular-nums;color:var(--text);white-space:nowrap}
+.mt-side button:first-child b{color:var(--calm)}
+.mt-side em{font:10px/1.35 var(--mono);font-style:normal;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .us-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,.8fr) auto;gap:6px;margin:8px 0 4px}
 .us-form[hidden]{display:none}
 .us-form input{min-width:0;height:30px;padding:0 8px;border:1px solid var(--line);border-radius:0;background:var(--bg);color:var(--text);font:11.5px var(--mono);outline:none}
@@ -2879,6 +2889,7 @@ const Usage = {
     if (state === 'ok') this.data = next;
     this.state = state; this.err = err;
     this.paint();
+    Meter.paintSide();
   },
   root(body) {
     if ($('#usRoot', body)) return;
@@ -2970,7 +2981,8 @@ const Meter = {
   data: null, tab: 'saved',
   fmt(n) { const a = Math.abs(n); return (n < 0 ? '−' : '') + (a >= 1e6 ? (a / 1e6).toFixed(2) + 'M' : a >= 1e4 ? Math.round(a / 1e3) + 'k' : a >= 1e3 ? (a / 1e3).toFixed(1) + 'k' : String(a)); },
   async refresh() {
-    if (this.tab === 'use' && $('#meterPop').classList.contains('on')) Usage.load();
+    const open = $('#meterPop').classList.contains('on');
+    if (open && (this.tab === 'use' || !Usage.data || Usage.reqRange !== this.range)) Usage.load();
     const pid = S.vault && S.vault.startsWith('project:') ? `&projectId=${encodeURIComponent(S.vault.slice(8))}` : '';
     try { this.data = await api('GET', `/api/savings?range=${this.range}${pid}`); } catch { return; }
     const d = this.data, b = $('#meterBtn');
@@ -2978,7 +2990,25 @@ const Meter = {
     b.classList.toggle('neg', d.net < 0);
     OC.from(d);
     this.title();
-    if ($('#meterPop').classList.contains('on')) this.render();
+    if (open) this.render();
+  },
+  paintSide() {
+    const box = $('#mtSide'); if (!box) return;
+    const d = this.data, u = Usage.data;
+    if (!d || !u || Usage.state === 'unsupported') { box.hidden = true; return; }
+    const ci = d.contextImpact, ctxN = ci ? Number(ci.contextReadsAvoided) || 0 : 0;
+    const direct = (Number(d.saved?.tokens) || 0) + (Number(d.savedByProxy) || 0);
+    const kept = Math.max(Number(d.net) || 0, (ci ? Number(ci.totalContextAvoided) || 0 : 0) + (Number(d.savedByProxy) || 0));
+    const agents = u.byAgent || [], total = Number(u.totals?.totalTokens) || 0;
+    const prot = agents.filter((a) => (typeof a.firewallSupported === 'boolean' ? a.firewallSupported : /claude|codex/i.test(`${a.agent || ''} ${a.label || ''}`))).reduce((s, a) => s + (Number(a.totalTokens) || 0), 0);
+    const denom = prot > 0 ? prot : total;
+    const pctVal = denom > 0 && kept > 0 ? (kept / (denom + kept)) * 100 : 0;
+    const pctTxt = pctVal >= 1 ? pctVal.toFixed(1) + '%' : pctVal > 0 ? pctVal.toFixed(2) + '%' : '0%';
+    const leftSub = ctxN > 0 ? `${this.fmt(direct)} + ${this.fmt(ctxN)} re-reads` : Number(d.savedByProxy) > 0 ? `${this.fmt(d.saved?.tokens || 0)} fw · ${this.fmt(d.savedByProxy)} proxy` : `${this.fmt(direct)} direct trimmed`;
+    const rightLbl = prot > 0 && prot < total ? 'Protected used' : 'Consumed';
+    const rightSub = prot > 0 && prot < total ? `${pctTxt} · ${Usage.tk(total)} all` : `${pctTxt} saved`;
+    box.hidden = false;
+    box.innerHTML = `<button type="button" data-mtab="saved" class="${this.tab === 'saved' ? 'act' : ''}" title="Total tokens kept out of context (${kept.toLocaleString()})"><span>Kept clean</span><b>${this.fmt(kept)}</b><em>${esc(leftSub)}</em></button><button type="button" data-mtab="use" class="${this.tab === 'use' ? 'act' : ''}" title="${rightLbl}: ${denom.toLocaleString()} tokens (${total.toLocaleString()} across all agents)"><span>${rightLbl}</span><b>${Usage.tk(denom)}</b><em>${esc(rightSub)}</em></button>`;
   },
   title() {
     const d = this.data, b = $('#meterBtn');
@@ -2992,6 +3022,7 @@ const Meter = {
     el.innerHTML = `<div class="mt-h"><h4>Token meter</h4><div class="mt-hr"><div class="mt-seg" role="group" aria-label="Range">${R.map(([k, l]) => `<button type="button" data-mr="${k}" aria-pressed="${k === this.range}">${l}</button>`).join('')}</div><button type="button" id="meterRefreshBtn" class="oc-rf sm" aria-label="Refresh graph and savings" title="Refresh vaults &amp; token savings">${RF_ICON(14)}</button></div></div>
       <div class="mt-tabs" role="tablist" aria-label="Token meter view"><button type="button" role="tab" id="mtTabSaved" data-mtab="saved" aria-selected="${this.tab === 'saved'}" aria-controls="mtBody">Saved</button><button type="button" role="tab" id="mtTabUse" data-mtab="use" aria-selected="${this.tab === 'use'}" aria-controls="mtBody">Consumption</button></div>
       <div id="mtStatus" class="mt-status"><div class="mt-st"><b id="mtStLbl">Protection active</b><em id="mtStSub">Trimming large tool output</em></div><button type="button" id="meterToggleBtn" class="oc-sw" role="switch" aria-checked="true" aria-label="OneContext protection"><i aria-hidden="true"></i><span>ON</span></button></div>
+      <div id="mtSide" class="mt-side" role="group" aria-label="Saved versus consumed" hidden></div>
       <div id="mtBody"></div>
       <div class="mt-cta"><button type="button" id="shareCardBtn" class="mt-share"><span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.5 4.5 2.5 6.5 7 7-4.5.5-6.5 2.5-7 7-.5-4.5-2.5-6.5-7-7 4.5-.5 6.5-2.5 7-7Z"/><path d="M19 15.5c.2 1.6.9 2.3 2.5 2.5-1.6.2-2.3.9-2.5 2.5-.2-1.6-.9-2.3-2.5-2.5 1.6-.2 2.3-.9 2.5-2.5Z"/></svg>Share Savings Card</span><small>1200 × 675 PNG</small></button></div>`;
     OC.paint();
@@ -3000,8 +3031,9 @@ const Meter = {
     const d = this.data, el = $('#meterPop');
     if (!$('#mtBody', el)) this.shell(el);
     $$('[data-mr]', el).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mr === this.range)));
-    $$('[data-mtab]', el).forEach((b) => b.setAttribute('aria-selected', String(b.dataset.mtab === this.tab)));
+    $$('[role="tab"][data-mtab]', el).forEach((b) => b.setAttribute('aria-selected', String(b.dataset.mtab === this.tab)));
     el.dataset.tab = this.tab;
+    this.paintSide();
     const body = $('#mtBody', el);
     if (this.tab === 'use') { Usage.render(); return; }
     if (body.firstElementChild && body.firstElementChild.id === 'usRoot') body.innerHTML = '';

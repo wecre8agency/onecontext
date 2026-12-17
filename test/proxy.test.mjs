@@ -323,7 +323,7 @@ test('proxy_compress telemetry reaches /api/savings and the CLI text; /api/healt
   assert.ok(st.requestsCompressed >= 3 && st.tokensSavedSession > 0);
   assert.deepEqual(st.providersSeen.sort(), ['anthropic', 'openai']);
   assert.equal(st.anthropicUrl, url + '/proxy/anthropic');
-  assert.deepEqual(await (await fetch(url + '/api/health')).json(), { ok: true, localOnly: true, host: '127.0.0.1', port: daemon.port, pid: process.pid, version: '0.4.21' });
+  assert.deepEqual(await (await fetch(url + '/api/health')).json(), { ok: true, localOnly: true, host: '127.0.0.1', port: daemon.port, pid: process.pid, version: '0.4.22' });
 });
 
 test('onecontext proxy enable/disable touches only ANTHROPIC_BASE_URL and restores the previous value', async () => {
