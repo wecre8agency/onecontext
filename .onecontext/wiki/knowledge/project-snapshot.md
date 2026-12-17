@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-17T02:00:42.809Z"
+updated_at: "2026-12-17T02:02:14.337Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,7 +35,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `4fc253e1b0` (1 uncommitted change when captured)
+- **Branch:** `main` at `831aa2db78`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
 - **Package:** `@wecre8agency/onecontext` v0.4.21 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
@@ -82,7 +82,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
-- 4fc253e 2026-12-17 Release 0.4.21: keep the graph readable when dragging the split bar
+- 831aa2d 2026-12-17 Release 0.4.21: keep the graph readable when dragging the split bar
 - 5290beb 2026-12-17 Add real per-agent/model usage scanner, Consumption UI tab, local Chrome credit tracker, and cleaner share card
 - 7e36042 2026-12-17 Update project memory snapshot
 - fd066ec 2026-12-17 HUD: add 1-click edge collapse tab, global Option+Shift+O hide/unhide hotkey, right-click menu, and LaunchServices relaunch retry
@@ -95,4 +95,4 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - 38d5892 2026-12-16 Update project memory snapshot
 - 9d6f0cd 2026-12-16 Ignore local .env files
 
-<!-- onecontext:repo-head 4fc253e1b04d5a2e428e71a2f98fd8ab4192852c -->
+<!-- onecontext:repo-head 831aa2db7851e79847187d3df0e70fe2a88f3903 -->
