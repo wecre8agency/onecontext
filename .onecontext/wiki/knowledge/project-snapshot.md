@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-17T01:49:33.127Z"
+updated_at: "2026-12-17T02:00:42.809Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,9 +35,9 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `fd066ec911` (2 uncommitted changes when captured)
+- **Branch:** `main` at `4fc253e1b0` (1 uncommitted change when captured)
 - **Remote:** https://github.com/wecre8agency/onecontext.git
-- **Package:** `@wecre8agency/onecontext` v0.4.20 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
+- **Package:** `@wecre8agency/onecontext` v0.4.21 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
 - **Scripts:** `npm run test` (node --test test/*.test.mjs), `npm run daemon` (node ./bin/onecontext.mjs daemon start), `npm run postinstall` (node bin/postinstall.mjs)
 - **Dependencies:** none (zero-dependency)
@@ -70,17 +70,21 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Layout
 
 - `bin/` — onecontext.mjs, postinstall.mjs
+- `extensions/` — chrome-usage/
 - `macos/` — OneContextBar.swift
 - `pitch-deck/` — OneContext-Nosana-Grants-Deck.pdf, assets/, build-deck.mjs, fonts/, philosophy.md
 - `plugin/` — README.md, hooks/, skills/
 - `scripts/` — billing-sandbox.mjs
 - `src/` — cli/, core/, daemon/, hooks/, mcp/, ui/
-- `test/` — billing.test.mjs, brain.test.mjs, core.test.mjs, dodo-live.test.mjs, e2e-hooks-and-ui.test.mjs, mcp-and-installer.test.mjs, qa-hardening.test.mjs, relations.test.mjs, remote-db.test.mjs, repo-snapshot.test.mjs, … (16 entries)
+- `test/` — billing.test.mjs, brain.test.mjs, core.test.mjs, dodo-live.test.mjs, e2e-hooks-and-ui.test.mjs, mcp-and-installer.test.mjs, qa-hardening.test.mjs, relations.test.mjs, remote-db.test.mjs, repo-snapshot.test.mjs, … (17 entries)
 - `web/` — api/, billing/, docs/, evolution-dark.png, evolution.png, favicon.svg, hero-quiet.jpg, index.html, launch/, logo-black.svg, … (16 entries)
 - Root files: `BENCHMARKS.md`, `CONTRACT.md`, `LICENSE`, `README.md`, `package.json`
 
 ## Recent commits
 
+- 4fc253e 2026-12-17 Release 0.4.21: keep the graph readable when dragging the split bar
+- 5290beb 2026-12-17 Add real per-agent/model usage scanner, Consumption UI tab, local Chrome credit tracker, and cleaner share card
+- 7e36042 2026-12-17 Update project memory snapshot
 - fd066ec 2026-12-17 HUD: add 1-click edge collapse tab, global Option+Shift+O hide/unhide hotkey, right-click menu, and LaunchServices relaunch retry
 - 437f11d 2026-12-17 Add floating full-screen Obsidian HUD pill, native share popup, and macOS install auto-start
 - 890c7ae 2026-12-17 Add dynamic Vercel X share card (/s + /api/card.png) and wire into Post on X
@@ -90,8 +94,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - 9c2854c 2026-12-16 Update project memory snapshot
 - 38d5892 2026-12-16 Update project memory snapshot
 - 9d6f0cd 2026-12-16 Ignore local .env files
-- 80c4287 2026-12-16 Update project memory snapshot
-- d415122 2026-12-16 Update project memory snapshot
-- de31e88 2026-12-16 Add paid plans: Dodo Payments billing, encrypted cloud sync, team vaults
 
-<!-- onecontext:repo-head fd066ec9118143a9802ddef4b4625af66776252e -->
+<!-- onecontext:repo-head 4fc253e1b04d5a2e428e71a2f98fd8ab4192852c -->

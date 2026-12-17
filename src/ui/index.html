@@ -1442,8 +1442,13 @@ const Graph = (() => {
     const dw = nw - W, dh = nh - H, had = W > 1 && H > 1;
     W = nw; H = nh; dpr = Math.min(window.devicePixelRatio || 1, 2.5);
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-    if (changed && autoFit && nodes.length) fitView(false);
-    else if (changed && had) { cam.x += dw / 2; cam.y += dh / 2; } // keep whatever was centred still centred
+    if (changed && autoFit && nodes.length) {
+      // Growing the pane may zoom in to use the room; shrinking it (dragging the split bar) never zooms out,
+      // which made the graph collapse into a faded speck. It just keeps the graph centred at the current zoom.
+      const to = fitTarget();
+      if (!had || !to || to.k >= cam.k) fitView(false);
+      else { cam.x += dw / 2; cam.y += dh / 2; camAnim = null; }
+    } else if (changed && had) { cam.x += dw / 2; cam.y += dh / 2; } // keep whatever was centred still centred
     kick();
   }
 
@@ -1679,10 +1684,16 @@ const Graph = (() => {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, lab = 0;
     for (const n of nodes) { x0 = Math.min(x0, n.x - n.r); y0 = Math.min(y0, n.y - n.r); x1 = Math.max(x1, n.x + n.r); y1 = Math.max(y1, n.y + n.r); lab = Math.max(lab, n.lw); }
     const m = N <= 10 ? .17 : N <= 40 ? .1 : .06;
-    const availW = Math.max(80, viewW * (1 - 2 * m) - Math.min(lab, 220)), availH = Math.max(80, viewH * (1 - 2 * m) - 30);
+    // label room is capped by the pane width, or a narrow split pane leaves almost nothing for the graph itself
+    const availW = Math.max(80, viewW * (1 - 2 * m) - Math.min(lab, 220, viewW * .2)), availH = Math.max(80, viewH * (1 - 2 * m) - 30);
     const kMax = N <= 10 ? 1.45 : N <= 40 ? 1.25 : 1.1;
     const k = N === 1 ? 1.2 : clamp(Math.min(availW / Math.max(1, x1 - x0), availH / Math.max(1, y1 - y0)), .08, kMax);
-    return { k, x: v.x0 + viewW / 2 - ((x0 + x1) / 2) * k, y: v.y0 + viewH / 2 - ((y0 + y1) / 2) * k - 12 };
+    return centred(k, (x0 + x1) / 2, (y0 + y1) / 2);
+  }
+  /** Camera that puts graph point (cx, cy) at the middle of the visible stage at zoom k. */
+  function centred(k, cx, cy) {
+    const v = view();
+    return { k, x: (v.x0 + v.x1) / 2 - cx * k, y: (v.y0 + v.y1) / 2 - cy * k - 12 };
   }
   function fitView(animate = true) {
     const to = fitTarget(); if (!to) return;
