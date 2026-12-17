@@ -14,7 +14,7 @@ import { makePlanCommands } from './plan-commands.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(HERE, '..', '..');
 const DEFAULT_PORT = 41973;
-const VERSION = '0.4.23';
+const VERSION = '0.4.24';
 
 const home = () => path.resolve(process.env.ONECONTEXT_HOME || path.join(os.homedir(), '.onecontext'));
 const personalDir = () => path.join(home(), 'personal');
@@ -93,7 +93,7 @@ Usage: onecontext <command> [options]
   update [--dry-run] [--force]      Update to the latest version from npm, re-wire your AI tools, restart the daemon
                                    (also: onecontext --update, onecontext upgrade)
   version                          Print the installed version (also: -v, --version)
-  install [--dry-run] [--no-daemon] [--no-menubar] [--project dir] [--only claude,codex,cursor,opencode,gemini,hermes]
+  install [--dry-run] [--no-daemon] [--no-menubar] [--project dir] [--only claude,codex,cursor,opencode,gemini,antigravity,hermes]
                                    One command: init vaults, start daemon, auto-wire every detected LLM harness
                                    (macOS: also launches the floating OneContext Bar and adds it as a login item)
   uninstall [--dry-run] [--only ..]  Remove only OneContext entries from those harnesses (vaults untouched)

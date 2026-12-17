@@ -11,15 +11,24 @@
 // already expired (an idle gap past its TTL, so the next turn pays a full cache write anyway), otherwise only when
 // the saving is large next to the prefix it re-writes. Two profiles: balanced (default) and max, picked by
 // <home>/proxy.json ({"mode":"max"}), re-read by mtime on each request, or by ONECONTEXT_PROXY_MODE.
-// Anything unexpected (non-JSON, encoded body, over 50 MB, any throw) forwards the original bytes untouched.
+// gzip, deflate and br request bodies are decompressed (size capped) to be inspected; when compressed they go upstream as
+// plain JSON with content-encoding removed. Anything unexpected (non-JSON, unknown encoding, corrupt or oversized body,
+// over 50 MB, any throw) forwards the original bytes and headers untouched.
 import http from 'node:http';
 import https from 'node:https';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import zlib from 'node:zlib';
 
 export const PROXY_MAX_INSPECT_BYTES = 50 * 1024 * 1024;
+const DECODERS = {
+  identity: null,
+  gzip: zlib.gunzipSync, 'x-gzip': zlib.gunzipSync,
+  deflate: zlib.inflateSync,
+  br: zlib.brotliDecompressSync,
+};
 export const KEEP_RECENT = 8;
 export const TOOL_DESC_MAX = 180;
 export const PROP_DESC_MAX = 90;
@@ -551,10 +560,20 @@ export function createProxy({ isEnabled = () => true, record = () => {}, env = p
     tokensSavedSession: 0, schemaTokensSaved: 0, evictionTokensSaved: 0, imagesEvicted: 0, epochsAdvanced: 0,
     toolInputsFolded: 0, toolInputTokensSaved: 0, assistantBlocksFolded: 0, assistantTokensSaved: 0, ttlSweeps: 0, prefixSweeps: 0,
     lastRequestAt: null, providersSeen: [], startedAt: new Date().toISOString() };
+  // Passthrough diagnostics: counters and a small ring of safe metadata only (never headers, prompts or credentials).
+  const passthroughReasons = { nonInspectRoute: 0, disabled: 0, overflow: 0, nonJson: 0, unsupportedEncoding: 0, noSavings: 0, failOpen: 0 };
+  const recentRequests = [];
+  function note(provider, path, reason, encoding, bytesIn, bytesOut, saved) {
+    if (reason) passthroughReasons[reason]++;
+    recentRequests.push({ ts: new Date().toISOString(), provider, path: String(path).slice(0, 120), status: reason ? 'passthrough' : 'compressed',
+      reason: reason || null, encoding, bytesIn, bytesOut, saved });
+    if (recentRequests.length > 8) recentRequests.shift();
+  }
 
   function status() {
     const mode = modeOf();
     return { ...stats, mode, profile: { ...PROFILES[mode] }, providersSeen: [...stats.providersSeen], conversationsTracked: store.size,
+      passthroughReasons: { ...passthroughReasons }, recentRequests: recentRequests.map((r) => ({ ...r })),
       upstreams: { anthropic: safeBase(upstreamFor('anthropic', env)), openai: safeBase(upstreamFor('openai', env)) } };
   }
 
@@ -582,7 +601,9 @@ export function createProxy({ isEnabled = () => true, record = () => {}, env = p
     if (!format) {
       if (req.headers['content-length']) headers['content-length'] = req.headers['content-length'];
       forward(req.method, req, res, target, headers, null, provider);
-      stats.requestsPassthrough++; return true;
+      stats.requestsPassthrough++;
+      note(provider, rest, 'nonInspectRoute', String(req.headers['content-encoding'] || 'identity').toLowerCase(), Number(req.headers['content-length']) || 0, Number(req.headers['content-length']) || 0, 0);
+      return true;
     }
 
     // Buffer up to the inspection limit; past it, replay what was read and pipe the rest untouched.
@@ -598,25 +619,37 @@ export function createProxy({ isEnabled = () => true, record = () => {}, env = p
     } catch { if (!res.headersSent) sendError(res, 400, provider, 'OneContext proxy: client request aborted'); return true; }
     if (overflow) {
       stats.failOpen++; stats.requestsPassthrough++;
+      note(provider, rest, 'overflow', String(req.headers['content-encoding'] || 'identity').toLowerCase(), length, length, 0);
       if (req.headers['content-length']) headers['content-length'] = req.headers['content-length'];
       else headers['transfer-encoding'] = 'chunked';
       forward(req.method, req, res, target, headers, Buffer.concat(chunks), provider, true);
       return true;
     }
     const raw = Buffer.concat(chunks);
-    let out = raw, result = null;
-    if (isEnabled()) {
+    let out = raw, result = null, bytesIn = raw.length, reason = null;
+    const enc = String(req.headers['content-encoding'] || 'identity').trim().toLowerCase();
+    if (!isEnabled()) reason = 'disabled';
+    else {
       try {
         const ctype = String(req.headers['content-type'] || 'application/json');
-        const enc = String(req.headers['content-encoding'] || 'identity').toLowerCase();
-        if (/json/i.test(ctype) && enc === 'identity' && raw.length) {
-          const body = JSON.parse(raw.toString('utf8'));
+        const decode = Object.hasOwn(DECODERS, enc) ? DECODERS[enc] : null;
+        if (!/json/i.test(ctype) || !raw.length) reason = 'nonJson';
+        else if (enc !== 'identity' && !decode) reason = 'unsupportedEncoding';
+        else {
+          const plain = enc === 'identity' ? raw : decode(raw, { maxOutputLength: PROXY_MAX_INSPECT_BYTES });
+          const body = JSON.parse(plain.toString('utf8'));
           const mode = modeOf();
           result = transformBody(body, format, store, env, { profile: PROFILES[mode], now });
-          if (result) result.mode = mode;
-          if (result) out = Buffer.from(JSON.stringify(body), 'utf8');
+          if (!result) reason = 'noSavings';
+          else {
+            result.mode = mode;
+            out = Buffer.from(JSON.stringify(body), 'utf8');
+            bytesIn = plain.length;
+            // The body is now plain UTF-8 JSON, so a request that arrived encoded must not claim an encoding upstream.
+            for (const k of Object.keys(headers)) if (k.toLowerCase() === 'content-encoding') delete headers[k];
+          }
         }
-      } catch { result = null; out = raw; stats.failOpen++; }
+      } catch { result = null; out = raw; bytesIn = raw.length; reason = 'failOpen'; stats.failOpen++; }
     }
     if (result && out !== raw) {
       stats.requestsCompressed++;
@@ -630,14 +663,15 @@ export function createProxy({ isEnabled = () => true, record = () => {}, env = p
       if (result.epochAdvanced) stats.epochsAdvanced++;
       if (result.ttlSweep) stats.ttlSweeps++;
       if (result.prefixSweep) stats.prefixSweeps++;
+      note(provider, rest, null, enc, bytesIn, out.length, result.estTokensSaved);
       if (result.estTokensSaved >= RECORD_MIN_TOKENS) {
         try {
-          record({ eventType: 'proxy_compress', bytesIn: raw.length, bytesOut: out.length, estTokensSaved: result.estTokensSaved, cacheSafe: true,
+          record({ eventType: 'proxy_compress', bytesIn, bytesOut: out.length, estTokensSaved: result.estTokensSaved, cacheSafe: true,
             detail: { provider, format, mode: result.mode, schemaSaved: result.schemaTokensSaved, evictionSaved, imagesEvicted: result.imagesEvicted,
               toolInputsFolded: result.toolInputsFolded, assistantBlocksFolded: result.assistantBlocksFolded, epochAdvanced: result.epochAdvanced, ttlSweep: result.ttlSweep, prefixSweep: result.prefixSweep } });
         } catch { /* metering never blocks a request */ }
       }
-    } else stats.requestsPassthrough++;
+    } else { stats.requestsPassthrough++; note(provider, rest, reason || 'noSavings', enc, raw.length, raw.length, 0); }
     headers['content-length'] = String(out.length);
     forward(req.method, null, res, target, headers, out, provider);
     return true;

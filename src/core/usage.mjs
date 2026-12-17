@@ -382,11 +382,26 @@ const FIREWALL_SUPPORT = {
   antigravity: { firewallSupported: false, firewallNote: 'No host PostToolUse hooks (MCP recall only)' },
   opencode: { firewallSupported: false, firewallNote: 'No host output-rewrite hooks (MCP only)' },
 };
-export function firewallSupport(agent) {
+/**
+ * Antigravity's firewall runs once `onecontext install --only antigravity` wired its hooks: the install
+ * manifest under this OneContext home names it AND hooks.json still carries the "onecontext" set.
+ */
+export function antigravityHooksInstalled(homeDir = getOneContextHome()) {
+  try {
+    const manifest = JSON.parse(fs.readFileSync(path.join(path.resolve(homeDir), 'install-manifest.json'), 'utf8'));
+    if (!manifest?.antigravity) return false;
+    const dir = path.resolve(process.env.ONECONTEXT_ANTIGRAVITY_DIR || manifest.antigravity.dir || path.join(os.homedir(), '.gemini', 'config'));
+    const hooks = JSON.parse(fs.readFileSync(path.join(dir, 'hooks.json'), 'utf8'));
+    return !!(hooks && typeof hooks === 'object' && hooks.onecontext && typeof hooks.onecontext === 'object');
+  } catch { return false; }
+}
+const ANTIGRAVITY_ON = { firewallSupported: true, firewallNote: 'Hooks + Token Firewall active (PostToolUse overwriteResult)' };
+export function firewallSupport(agent, { homeDir } = {}) {
+  if (agent === 'antigravity' && antigravityHooksInstalled(homeDir)) return { ...ANTIGRAVITY_ON };
   return { ...(FIREWALL_SUPPORT[agent] || { firewallSupported: false, firewallNote: 'No host output-rewrite hooks' }) };
 }
 
-function aggregate(files, since) {
+function aggregate(files, since, homeDir) {
   const totals = { ...zero(), sessions: 0 };
   const agents = new Map();
   const claudeSeen = new Map(); // message id -> record; forks and resumes copy earlier turns into new files
@@ -415,7 +430,7 @@ function aggregate(files, since) {
   }
   for (const { r, session } of claudeSeen.values()) count('claude', session, r);
   const byDesc = (a, b) => b.totalTokens - a.totalTokens;
-  const byAgent = [...agents.values()].map((a) => ({ ...a, sessions: a.sessions.size, models: [...a.models.values()].sort(byDesc), ...firewallSupport(a.agent) })).sort(byDesc);
+  const byAgent = [...agents.values()].map((a) => ({ ...a, sessions: a.sessions.size, models: [...a.models.values()].sort(byDesc), ...firewallSupport(a.agent, { homeDir }) })).sort(byDesc);
   for (const a of byAgent) { for (const k of Object.keys(zero())) totals[k] += a[k]; totals.sessions += a.sessions; }
   const byModel = byAgent.flatMap((a) => a.models.map((m) => ({ agent: a.agent, label: a.label, ...m }))).sort(byDesc);
   return { totals, byAgent, byModel };
@@ -434,7 +449,7 @@ export async function getUsage({ range = 'all', homeDir = getOneContextHome(), s
     range,
     since: since == null ? null : new Date(since).toISOString(),
     updatedAt: new Date(now).toISOString(),
-    ...aggregate(m.files, since),
+    ...aggregate(m.files, since, homeDir),
     platforms: listPlatformUsage({ range, homeDir, now }),
   };
 }
@@ -445,16 +460,18 @@ export async function getUsage({ range = 'all', homeDir = getOneContextHome(), s
 // every later call did not have to read again. Everything below is counted from the session logs.
 const UUID_AT_END = /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jsonl$/i;
 const SUBAGENT = path.sep + 'subagents' + path.sep;
+const AG_CONVERSATION = /[\\/]brain[\\/]([^\\/]+)[\\/]\.system_generated[\\/]logs[\\/]transcript\.jsonl$/;
 /** The host session id a log file belongs to (Claude: the JSONL file name; Codex: the rollout's session_id). */
 function sessionIdOf(agent, file) {
   if (agent === 'claude') return file.includes(SUBAGENT) ? null : path.basename(file, '.jsonl'); // a subagent never re-reads its parent's context
   if (agent === 'codex') return UUID_AT_END.exec(file)?.[1] || null;
+  if (agent === 'antigravity') return AG_CONVERSATION.exec(file)?.[1] || null; // = the hook's conversationId
   return null;
 }
 
 /**
- * Map<sessionId, number[]>: the sorted timestamps (ms) of every real model call in each Claude Code and
- * Codex session, from the incremental usage cache (no extra reads when it is warm).
+ * Map<sessionId, number[]>: the sorted timestamps (ms) of every real model call in each Claude Code,
+ * Codex and Antigravity session (keyed by Antigravity conversationId), from the incremental usage cache (no extra reads when it is warm).
  */
 export async function getSessionCallTimestamps({ homeDir = getOneContextHome(), sources, force = false } = {}) {
   const m = await loadFiles(path.resolve(homeDir), sources, force);
@@ -480,7 +497,7 @@ export async function getSessionCallTimestamps({ homeDir = getOneContextHome(), 
 }
 
 // Compaction boundaries, read only for the sessions asked about and only from bytes not seen before.
-const COMPACT_MARKERS = { claude: [Buffer.from('"compact_boundary"')], codex: [Buffer.from('"compacted"')] };
+const COMPACT_MARKERS = { claude: [Buffer.from('"compact_boundary"')], codex: [Buffer.from('"compacted"')], antigravity: [Buffer.from('"CHECKPOINT"')] };
 const compactMemo = new Map(); // file -> { ino, size, offset, ts: number[] }
 /** Map<sessionId, number[]>: sorted timestamps (ms) at which each session's context was compacted. */
 export async function getSessionCompactions({ homeDir = getOneContextHome(), sources, sessionIds } = {}) {
@@ -497,8 +514,9 @@ export async function getSessionCompactions({ homeDir = getOneContextHome(), sou
       try {
         memo.offset = await scanLines(file, memo.offset, COMPACT_MARKERS[e.agent], (line) => {
           let d; try { d = JSON.parse(line); } catch { return; }
-          const real = e.agent === 'claude' ? d?.type === 'system' && d.subtype === 'compact_boundary' : d?.type === 'compacted';
-          const t = real ? tsOf(d.timestamp) : 0;
+          const real = e.agent === 'claude' ? d?.type === 'system' && d.subtype === 'compact_boundary'
+            : e.agent === 'antigravity' ? d?.type === 'CHECKPOINT' : d?.type === 'compacted';
+          const t = real ? tsOf(e.agent === 'antigravity' ? d.created_at : d.timestamp) : 0;
           if (t) memo.ts.push(t);
         }, st.size);
       } catch { continue; }

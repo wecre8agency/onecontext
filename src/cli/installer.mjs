@@ -7,7 +7,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 
-export const TARGETS = ['claude', 'codex', 'cursor', 'opencode', 'gemini', 'hermes'];
+export const TARGETS = ['claude', 'codex', 'cursor', 'opencode', 'gemini', 'antigravity', 'hermes'];
 const TAG = 'ONECONTEXT_MANAGED=1';
 const TOML_START = '# onecontext:start';
 const TOML_END = '# onecontext:end';
@@ -44,8 +44,12 @@ const dirFor = {
   opencode: () => path.resolve(process.env.ONECONTEXT_OPENCODE_DIR || path.join(os.homedir(), '.config', 'opencode')),
   gemini: () => path.resolve(process.env.ONECONTEXT_GEMINI_DIR || path.join(os.homedir(), '.gemini')),
   hermes: () => path.resolve(process.env.ONECONTEXT_HERMES_DIR || process.env.HERMES_HOME || path.join(os.homedir(), '.hermes')),
+  // Antigravity App, CLI, IDE and ACP clients (T3 Code) all read <gemini home>/config, so an
+  // ONECONTEXT_GEMINI_DIR override (tests, profiles) moves it too and never touches the real ~/.gemini.
+  antigravity: () => path.resolve(process.env.ONECONTEXT_ANTIGRAVITY_DIR || path.join(dirFor.gemini(), 'config')),
 };
-const detected = (t) => configDirs(t).some((d) => fs.existsSync(d));
+const detected = (t) => configDirs(t).some((d) => fs.existsSync(d))
+  || (t === 'antigravity' && !process.env.ONECONTEXT_ANTIGRAVITY_DIR && !process.env.ONECONTEXT_GEMINI_DIR && fs.existsSync(path.join(os.homedir(), '.t3', 'userdata', 'providers', 'antigravity')));
 
 // ------------------------------------------------------------------ fs helpers
 function writeAtomic(file, data) {
@@ -649,8 +653,51 @@ function uninstallHermes(ctx, o) {
   return { target: 'hermes', notes: [`removed mcp_servers.onecontext from ${file}`] };
 }
 
-const INSTALL = { claude: installClaude, codex: installCodex, cursor: installCursor, opencode: installOpencode, gemini: installGemini, hermes: installHermes };
-const UNINSTALL = { claude: uninstallClaude, codex: uninstallCodex, cursor: uninstallCursor, opencode: uninstallOpencode, gemini: uninstallGemini, hermes: uninstallHermes };
+// ------------------------------------------------------------------ Antigravity (~/.gemini/config/hooks.json + mcp_config.json)
+// hooks.json maps a hook-set name to its events; OneContext owns only the "onecontext" key.
+const ANTIGRAVITY_KEY = 'onecontext';
+const ANTIGRAVITY_MATCHER = 'run_command|read_file|view_file|search_web|read_url_content|call_mcp_tool|mcp_.*|read_resource';
+export function antigravityHooks(ctx) {
+  const command = `${TAG} node ${JSON.stringify(path.join(ctx.ROOT, 'src', 'hooks', 'antigravity-hook.mjs'))}`;
+  const hook = (timeout) => ({ type: 'command', command, timeout });
+  return {
+    SessionStart: [hook(5)],
+    PreInvocation: [hook(4)],
+    PostToolUse: [{ matcher: ANTIGRAVITY_MATCHER, hooks: [hook(5)] }],
+    Stop: [hook(2)],
+  };
+}
+function installAntigravity(ctx, o) {
+  const dir = dirFor.antigravity(), hooksFile = path.join(dir, 'hooks.json'), mcpFile = path.join(dir, 'mcp_config.json');
+  if (o.dry) return { target: 'antigravity', notes: [`would set "${ANTIGRAVITY_KEY}" hooks (SessionStart, PreInvocation, PostToolUse, Stop) in ${hooksFile}`, `would merge mcpServers.onecontext into ${mcpFile}`] };
+  // Parse both files before writing either, so a malformed file leaves everything untouched.
+  const hooks = readJson(hooksFile), mcp = readJson(mcpFile);
+  hooks[ANTIGRAVITY_KEY] = antigravityHooks(ctx);
+  const servers = mcp.mcpServers && typeof mcp.mcpServers === 'object' && !Array.isArray(mcp.mcpServers) ? mcp.mcpServers : {};
+  mcp.mcpServers = { ...servers, onecontext: { ...mcpCommand(ctx), env: { ONECONTEXT_ROOT: ctx.ROOT, ...(mcpEnv() || {}) } } };
+  writeJson(hooksFile, hooks);
+  writeJson(mcpFile, mcp);
+  return { target: 'antigravity', notes: [`"${ANTIGRAVITY_KEY}" hooks in ${hooksFile} (Token Firewall via PostToolUse overwriteResult)`, `mcpServers.onecontext in ${mcpFile}`], manifest: { dir } };
+}
+function uninstallAntigravity(ctx, o) {
+  const dir = dirFor.antigravity(), hooksFile = path.join(dir, 'hooks.json'), mcpFile = path.join(dir, 'mcp_config.json'), notes = [];
+  const hooks = readText(hooksFile) === null ? null : readJson(hooksFile);
+  if (hooks && Object.hasOwn(hooks, ANTIGRAVITY_KEY)) {
+    delete hooks[ANTIGRAVITY_KEY];
+    if (!o.dry) writeAtomic(hooksFile, JSON.stringify(hooks, null, 2) + '\n');
+    notes.push(`removed "${ANTIGRAVITY_KEY}" hooks from ${hooksFile}`);
+  }
+  const mcp = readText(mcpFile) === null ? null : readJson(mcpFile);
+  if (mcp?.mcpServers && typeof mcp.mcpServers === 'object' && Object.hasOwn(mcp.mcpServers, 'onecontext')) {
+    delete mcp.mcpServers.onecontext;
+    if (!o.dry) writeAtomic(mcpFile, JSON.stringify(mcp, null, 2) + '\n');
+    notes.push(`removed mcpServers.onecontext from ${mcpFile}`);
+  }
+  return { target: 'antigravity', notes };
+}
+
+const INSTALL = { claude: installClaude, codex: installCodex, cursor: installCursor, opencode: installOpencode, gemini: installGemini, antigravity: installAntigravity, hermes: installHermes };
+const UNINSTALL = { claude: uninstallClaude, codex: uninstallCodex, cursor: uninstallCursor, opencode: uninstallOpencode, gemini: uninstallGemini, antigravity: uninstallAntigravity, hermes: uninstallHermes };
 
 // ------------------------------------------------------------------ commands
 function selected(args, io) {

@@ -323,7 +323,7 @@ test('proxy_compress telemetry reaches /api/savings and the CLI text; /api/healt
   assert.ok(st.requestsCompressed >= 3 && st.tokensSavedSession > 0);
   assert.deepEqual(st.providersSeen.sort(), ['anthropic', 'openai']);
   assert.equal(st.anthropicUrl, url + '/proxy/anthropic');
-  assert.deepEqual(await (await fetch(url + '/api/health')).json(), { ok: true, localOnly: true, host: '127.0.0.1', port: daemon.port, pid: process.pid, version: '0.4.23' });
+  assert.deepEqual(await (await fetch(url + '/api/health')).json(), { ok: true, localOnly: true, host: '127.0.0.1', port: daemon.port, pid: process.pid, version: '0.4.24' });
 });
 
 test('onecontext proxy enable/disable touches only ANTHROPIC_BASE_URL and restores the previous value', async () => {
@@ -585,7 +585,7 @@ test('max vs balanced: proxy.json + onecontext proxy mode / enable --mode switch
   assert.ok(!/[\u2013\u2014]/.test(text), 'no em or en dashes in CLI output');
   assert.equal(await main(['proxy', 'disable'], io), 0);
   await main(['proxy', 'mode', 'balanced'], io);
-  assert.deepEqual(await (await fetch(url + '/api/health')).json(), { ok: true, localOnly: true, host: '127.0.0.1', port: daemon.port, pid: process.pid, version: '0.4.23' });
+  assert.deepEqual(await (await fetch(url + '/api/health')).json(), { ok: true, localOnly: true, host: '127.0.0.1', port: daemon.port, pid: process.pid, version: '0.4.24' });
 });
 
 test('stub and marker strings carry no em or en dashes', () => {
@@ -599,4 +599,74 @@ test('Claude Code harness tools (PascalCase) keep their rules; mcp__ tools are c
   P.compressTools(body, 'anthropic');
   for (const t of body.tools.slice(0, 4)) assert.equal(t.description, long, t.name);
   assert.ok(body.tools[4].description.length <= P.TOOL_DESC_MAX);
+});
+
+// ------------------------------------------------------------------ request body compression + passthrough diagnostics
+const zlibMod = await import('node:zlib');
+const encodedPost = (p, buf, encoding, extra = {}) => fetch(url + p, { method: 'POST', body: buf,
+  headers: { 'content-type': 'application/json', 'content-encoding': encoding, 'x-api-key': SECRET_KEY, authorization: SECRET_BEARER, cookie: SECRET_COOKIE, ...extra } });
+const proxyStatus = async () => (await fetch(url + '/api/proxy/status')).json();
+const verbosePayload = () => JSON.stringify({ model: 'claude-test', max_tokens: 64, tools: [mcpTool(), bashTool()], messages: conversation(2) });
+
+for (const [enc, encode] of [['gzip', zlibMod.gzipSync], ['br', zlibMod.brotliCompressSync]]) {
+  test(`content-encoding ${enc}: decompressed, schemas compressed, encoding header stripped upstream`, async () => {
+    const plain = Buffer.from(verbosePayload(), 'utf8');
+    const before = await proxyStatus();
+    const res = await encodedPost('/proxy/anthropic/v1/messages', encode(plain), enc);
+    assert.equal(res.status, 200);
+    const up = lastSeen();
+    assert.equal(up.headers['content-encoding'], undefined, 'upstream gets clean JSON, no content-encoding');
+    assert.equal(up.headers['content-length'], String(up.raw.length), 'content-length matches the rewritten body');
+    assert.equal(up.headers['x-api-key'], SECRET_KEY, 'auth still forwarded');
+    const sent = JSON.parse(up.raw.toString('utf8'));
+    const mcp = sent.tools.find((t) => t.name === 'mcp__docs__search');
+    assert.ok(mcp.description.length < ESSAY.length, 'mcp tool description compressed');
+    assert.equal(sent.tools.find((t) => t.name === 'Bash').name, 'Bash');
+    assert.ok(up.raw.length < plain.length, 'smaller than the decompressed original');
+    const st = await proxyStatus();
+    assert.equal(st.requestsCompressed, before.requestsCompressed + 1);
+    const entry = st.recentRequests.at(-1);
+    assert.equal(entry.status, 'compressed');
+    assert.equal(entry.encoding, enc);
+    assert.equal(entry.bytesIn, plain.length, 'bytesIn is the decompressed JSON size, not the gzip size');
+    assert.equal(entry.bytesOut, up.raw.length);
+    assert.ok(entry.saved > 0 && entry.saved <= plain.length - up.raw.length, 'saved is an honest token estimate from decompressed bytes');
+  });
+}
+
+test('corrupt gzip body fails open: raw bytes and content-encoding forwarded untouched, never a 500', async () => {
+  const before = await proxyStatus();
+  const bad = Buffer.from('this is definitely not a gzip stream, just padding bytes ' + 'z'.repeat(200));
+  const res = await encodedPost('/proxy/anthropic/v1/messages', bad, 'gzip');
+  assert.notEqual(res.status, 500);
+  assert.equal(res.status, 400, 'upstream status passed through');
+  const up = lastSeen();
+  assert.equal(up.headers['content-encoding'], 'gzip');
+  assert.ok(up.raw.equals(bad), 'original bytes forwarded');
+  const st = await proxyStatus();
+  assert.equal(st.passthroughReasons.failOpen, before.passthroughReasons.failOpen + 1);
+  assert.equal(st.failOpen, before.failOpen + 1);
+  assert.equal(st.requestsCompressed, before.requestsCompressed);
+});
+
+test('already-small gzip body with nothing to compress is forwarded byte-for-byte with its encoding', async () => {
+  const gz = zlibMod.gzipSync(Buffer.from('{"model":"claude-test","messages":[{"role":"user","content":"hi"}]}'));
+  const before = await proxyStatus();
+  const res = await encodedPost('/proxy/anthropic/v1/messages', gz, 'gzip');
+  assert.notEqual(res.status, 500); // the mock upstream cannot parse gzip, so its own status is not asserted
+  assert.equal(lastSeen().headers['content-encoding'], 'gzip');
+  assert.ok(lastSeen().raw.equals(gz));
+  assert.equal((await proxyStatus()).passthroughReasons.noSavings, before.passthroughReasons.noSavings + 1);
+});
+
+test('status exposes passthroughReasons and a bounded recentRequests ring with no credentials or prompt text', async () => {
+  for (let i = 0; i < 10; i++) await encodedPost('/proxy/anthropic/v1/messages', zlibMod.gzipSync(Buffer.from('{"model":"m","messages":[]}')), 'gzip');
+  const st = await proxyStatus();
+  assert.deepEqual(Object.keys(st.passthroughReasons).sort(), ['disabled', 'failOpen', 'nonInspectRoute', 'noSavings', 'nonJson', 'overflow', 'unsupportedEncoding'].sort());
+  assert.ok(st.recentRequests.length <= 8 && st.recentRequests.length > 0);
+  for (const r of st.recentRequests) assert.deepEqual(Object.keys(r).sort(), ['bytesIn', 'bytesOut', 'encoding', 'path', 'provider', 'reason', 'saved', 'status', 'ts']);
+  const dump = JSON.stringify(st);
+  for (const s of [SECRET_KEY, SECRET_BEARER, SECRET_COOKIE, 'PROXYSECRET', 'search the internal documentation'.toLowerCase()]) assert.ok(!dump.toLowerCase().includes(s.toLowerCase()), 'no leak of ' + s.slice(0, 12));
+  assert.ok(typeof st.requestsTotal === 'number' && st.mode, 'existing status fields intact');
+  assert.ok(!/[\u2013\u2014]/.test(dump), 'no em or en dashes in status');
 });
