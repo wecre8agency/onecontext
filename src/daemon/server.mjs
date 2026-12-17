@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
 import {fileURLToPath} from 'node:url';
-import {getOneContextHome,getPersonalVaultDir,getProjectVaultDir,projectRoot,registerProject,listProjects} from '../core/paths.mjs';
+import {getOneContextHome,getPersonalVaultDir,getProjectVaultDir,projectRoot,registerProject,listProjects,getToggleState,setEnabled,toggleEnabled} from '../core/paths.mjs';
 import {ensureVault,seedStarterExamples,savePage,deletePage,readPageByPath,exportPlaybooksToClaudeSkills,vaultPath} from '../core/wiki.mjs';
 import {parseMarkdownPage} from '../core/markdown.mjs';
 import {redactText} from '../core/redactor.mjs';
@@ -136,10 +136,11 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
         const telemetry=getTelemetrySummary(db,q.projectId);
         return json(200,{...telemetry,...graph.stats,telemetry,counts:graph.stats});
       }
+      if (method==='GET' && route==='/api/toggle') return json(200,{ok:true,...getToggleState()});
       if (method==='GET' && route==='/api/savings') {
         const range=['today','7d','30d','all'].includes(q.range) ? q.range : 'all';
         const sv=getSavings(db,{since:rangeSince(range),projectId:q.projectId || null});
-        return json(200,{range,...sv,text:formatSavings(sv,{today:'today','7d':'last 7 days','30d':'last 30 days',all:'all time'}[range])});
+        return json(200,{range,...sv,enabled:getToggleState().enabled,text:formatSavings(sv,{today:'today','7d':'last 7 days','30d':'last 30 days',all:'all time'}[range])});
       }
       if (method==='GET' && route==='/api/graph') return json(200,buildGraph(db,{...q,focusId:q.focus || q.focusId || null}));
       if (method==='GET' && route==='/api/pages') {
@@ -178,6 +179,14 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
       }
       if (method==='POST') {
         const data=await readBody(req);
+        if (route==='/api/toggle') {
+          const next=Object.hasOwn(data,'enabled') ? setEnabled(data.enabled) : toggleEnabled();
+          return json(200,{ok:true,...next});
+        }
+        if (route==='/api/refresh') {
+          const pagesSynced=syncAllVaults(db,projectDir);
+          return json(200,{ok:true,pagesSynced,...getToggleState(),savings:getSavings(db,{range:'all'})});
+        }
         if (route==='/api/ingest/event') {
           enqueueEvent(data);json(202,{queued:true});scheduleDrain();return;
         }

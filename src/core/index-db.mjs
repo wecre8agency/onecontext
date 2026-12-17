@@ -1,3 +1,4 @@
+import { BYTES_PER_TOKEN, toTokens, savingsTotals } from './savings-totals.mjs';
 import { draftPenalty, fuzzyMatcher, prefixMatch, searchableText } from './search.mjs';
 import { searchTerms } from './terms.mjs';
 import { sqliteDriver } from './sqlite.mjs';
@@ -297,9 +298,7 @@ export function getTelemetrySummary(db,projectId) {
   return {...db.prepare(sql + (projectId ? ' WHERE project_id=?' : '')).get(...(projectId ? [projectId] : []))};
 }
 
-/** Bytes → tokens, the same ratio the firewall uses (≈4 bytes per token for English text and code). */
-export const BYTES_PER_TOKEN = 4;
-const toTokens = (bytes) => Math.round((Number(bytes) || 0) / BYTES_PER_TOKEN);
+export { BYTES_PER_TOKEN };
 /**
  * The token meter, from recorded events only (nothing estimated beyond bytes ÷ 4):
  *  - saved: what the Token Firewall trimmed from large tool outputs (bytes before vs after),
@@ -312,15 +311,9 @@ export function getSavings(db, { since = null, projectId = null } = {}) {
   const top = stats.top
     .map((r) => { let d = {}; try { d = JSON.parse(r.detail_json || '{}'); } catch { /* ignore */ } return { ts: r.ts, tool: d.tool || null, tokensBefore: toTokens(r.bytes_in), tokensAfter: toTokens(r.bytes_out), tokensSaved: Number(r.est_tokens_saved) || 0 }; });
   const daily = Array.from({ length: 14 }, (_, k) => { const day = new Date(Date.now() - (13 - k) * 864e5).toISOString().slice(0, 10); return { day, saved: daysSaved.get(day) || 0, added: daysAdded.get(day) || 0 }; });
-  const saved = Number(f.saved) || 0, added = toTokens(i.bytes);
-  const without = toTokens(f.bin), withOc = toTokens(f.bout) + added;
   return {
     since, projectId, bytesPerToken: BYTES_PER_TOKEN,
-    saved: { tokens: saved, calls: f.n, tokensBefore: without, tokensAfter: toTokens(f.bout) },
-    added: { tokens: added, injections: i.n, trackedSince: firstInjected },
-    net: saved - added,
-    withoutOneContext: without, withOneContext: withOc,
-    percentSaved: without ? Math.round(((without - withOc) / without) * 1000) / 10 : 0,
+    ...savingsTotals(f, i, firstInjected),
     top, daily,
   };
 }

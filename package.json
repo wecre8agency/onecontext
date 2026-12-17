@@ -11,6 +11,7 @@
     "bin/",
     "src/",
     "plugin/",
+    "macos/",
     "README.md"
   ],
   "homepage": "https://onecontext.wecre8agency.com",

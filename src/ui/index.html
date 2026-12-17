@@ -757,7 +757,103 @@ textarea#editor:focus,#teach input:focus,#teach textarea:focus,#teach select:foc
   .mt-big b{font-size:38px}
   #graphPane.sheet #insp{height:46%}
 }
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* ---------- protection switch + refresh (nav ribbon, token meter, share modal) ---------- */
+.oc-sw{position:relative;display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 10px 0 9px;border:1px solid var(--calm-line);background:transparent;color:var(--text2);font:500 11px/1 var(--mono);letter-spacing:.12em;white-space:nowrap;flex:none;transition:background-color .14s ease,border-color .14s ease,color .14s ease,transform .12s var(--ease-out)}
+.oc-sw::after,.oc-rf::after{content:"";position:absolute;inset:-3px}
+.oc-sw:hover{background:var(--hover);color:var(--text)}
+.oc-sw:active{transform:scale(.97)}
+.oc-sw i{width:7px;height:7px;flex:none;background:var(--calm);box-shadow:inset 0 0 0 1px var(--calm);transition:background-color .14s ease,box-shadow .14s ease}
+.oc-sw span{display:inline-block;min-width:3ch;text-align:left}
+.oc-sw[aria-checked="false"]{border-color:var(--line2);color:var(--muted)}
+.oc-sw[aria-checked="false"] i{background:transparent;box-shadow:inset 0 0 0 1px var(--ash)}
+.oc-sw[aria-busy="true"]{cursor:progress}
+.oc-rf{position:relative;width:28px;height:28px;flex:none;display:inline-grid;place-items:center;padding:0;border:1px solid var(--line);background:transparent;color:var(--muted);transition:background-color .14s ease,border-color .14s ease,color .14s ease,transform .12s var(--ease-out)}
+.oc-rf:hover{background:var(--hover);border-color:var(--line2);color:var(--text)}
+.oc-rf:active{transform:scale(.97)}
+.oc-rf svg{grid-area:1/1;transition:opacity .2s cubic-bezier(.2,0,0,1),transform .2s cubic-bezier(.2,0,0,1),filter .2s cubic-bezier(.2,0,0,1)}
+.oc-rf .ck{opacity:0;transform:scale(.25);filter:blur(4px);color:var(--calm)}
+.oc-rf.done{border-color:var(--calm-line);color:var(--calm)}
+.oc-rf.done .ar{opacity:0;transform:scale(.25);filter:blur(4px)}
+.oc-rf.done .ck{opacity:1;transform:none;filter:none}
+.oc-rf[aria-busy="true"]{color:var(--text);cursor:progress}
+.oc-rf.sm{width:26px;height:26px}
+.rb-meter.paused::before{background:transparent;box-shadow:inset 0 0 0 1px var(--ash)}
+.rb-meter.paused b{color:var(--text2)}
+/* token meter: header tools, protection strip, share CTA */
+#meterPop{width:392px}
+.mt-h{flex-wrap:wrap;row-gap:10px}
+.mt-h h4,.mt-seg button{white-space:nowrap}
+.mt-hr{display:flex;align-items:center;gap:6px;margin-left:auto}
+.mt-status{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 18px;padding:9px 9px 9px 12px;border:1px solid var(--calm-line);background:var(--calm-soft);transition:background-color .16s ease,border-color .16s ease}
+.mt-status.off{border-color:var(--line);background:transparent}
+.mt-st{display:flex;flex-direction:column;gap:4px;min-width:0}
+.mt-st b{display:flex;align-items:center;gap:8px;font:500 10.5px/1.2 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--calm)}
+.mt-st b::before{content:"";width:6px;height:6px;flex:none;background:currentColor}
+.mt-status.off .mt-st b{color:var(--ash)}
+.mt-status.off .mt-st b::before{background:transparent;box-shadow:inset 0 0 0 1px currentColor}
+.mt-st em{font-style:normal;font-size:11.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mt-cta{position:sticky;bottom:-14px;margin:16px -18px -14px;padding:12px 18px 14px;background:inherit;border-top:1px solid var(--line)}
+.mt-share{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;height:38px;padding:0 12px;border:1px solid var(--calm-line);background:transparent;color:var(--text);font:500 12.5px var(--ui);transition:background-color .14s ease,border-color .14s ease,transform .12s var(--ease-out)}
+.mt-share:hover{background:var(--calm-soft);border-color:var(--calm)}
+.mt-share:active{transform:scale(.98)}
+.mt-share span{display:flex;align-items:center;gap:9px}
+.mt-share svg{color:var(--calm)}
+.mt-share small{font:500 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
+/* share savings modal: live 1200x675 canvas that settles into the exported PNG */
+#scrim.sh{backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#shareModal{top:50%;transform:translate(-50%,-50%);width:calc(100% - 32px);max-width:720px;max-height:calc(100% - 32px);overflow:auto;overscroll-behavior:contain;background:#0a0a0b;border:1px solid rgba(255,255,255,.18);box-shadow:0 32px 80px rgba(0,0,0,.7);opacity:1;transition:opacity .2s var(--ease-out),transform .28s var(--ease-out)}
+:root[data-theme="light"] #shareModal{background:#f6f6f4;border-color:var(--line2);box-shadow:0 24px 64px rgba(17,17,19,.16),0 1px 3px rgba(17,17,19,.06)}
+@starting-style{#shareModal.on{opacity:0;transform:translate(-50%,calc(-50% + 8px)) scale(.985)}}
+#shareModal:focus{outline:none}
+.sh-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 12px 12px 18px;border-bottom:1px solid var(--line)}
+.sh-h h3{display:flex;align-items:center;gap:9px;margin:0 auto 0 0;font:500 10.5px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--text2);white-space:nowrap}
+.sh-h h3::before{content:"";width:6px;height:6px;background:var(--calm)}
+.sh-ctrls{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.sh-seg{display:inline-flex;height:26px;border:1px solid var(--line)}
+.sh-seg button{border:0;border-left:1px solid var(--line);background:transparent;color:var(--faint);font:500 10px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;padding:0 9px;transition:color .14s ease,background-color .14s ease}
+.sh-seg button:first-child{border-left:0}
+.sh-seg button:hover{color:var(--text2)}
+.sh-seg button[aria-pressed="true"]{background:var(--hover);color:var(--text);box-shadow:inset 0 -1px 0 var(--calm)}
+.sh-stage{margin:16px 18px 0;line-height:0;background:#060607}
+#shareCardCanvas{display:block;width:100%;height:auto;aspect-ratio:1200/675;outline:1px solid rgba(255,255,255,.1);outline-offset:-1px}
+.sh-stage.light #shareCardCanvas{outline-color:rgba(0,0,0,.1)}
+.sh-msgs{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:12px 18px 0}
+.sh-msgs>span{margin-right:4px;font:500 10px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+.sh-chip{height:28px;padding:0 11px;border:1px solid var(--line);background:transparent;color:var(--muted);font-size:12.5px;transition:color .14s ease,border-color .14s ease,background-color .14s ease,transform .12s var(--ease-out)}
+.sh-chip:hover{color:var(--text);border-color:var(--line2)}
+.sh-chip:active{transform:scale(.97)}
+.sh-chip[aria-pressed="true"]{border-color:var(--calm-line);background:var(--calm-soft);color:var(--text)}
+.sh-acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 18px 0}
+.sh-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:0;height:40px;padding:0 12px;border:1px solid var(--line2);background:transparent;color:var(--text);font:500 13px var(--ui);white-space:nowrap;transition:background-color .14s ease,border-color .14s ease,color .14s ease,transform .12s var(--ease-out)}
+.sh-btn span{overflow:hidden;text-overflow:ellipsis}
+.sh-btn svg{color:var(--muted)}
+.sh-btn:hover{background:var(--hover)}
+.sh-btn:active{transform:scale(.97)}
+.sh-btn.x{border-color:var(--calm);background:var(--calm-soft);color:var(--calm)}
+.sh-btn.x svg{color:currentColor}
+.sh-btn.x:hover{background:color-mix(in srgb,var(--calm) 16%,transparent)}
+.sh-btn.ok{border-color:var(--calm-line);color:var(--calm)}
+.sh-btn.ok svg{color:var(--calm)}
+.sh-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 18px 16px;font:11px/1.4 var(--mono);letter-spacing:.03em;color:var(--faint)}
+.sh-st{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.sh-st::before{content:"";width:6px;height:6px;flex:none;background:transparent;box-shadow:inset 0 0 0 1px var(--ash)}
+.sh-st.ready{color:var(--calm)}
+.sh-st.ready::before{background:var(--calm);box-shadow:none;animation:shPulse .9s var(--ease-out) 1}
+@keyframes shPulse{from{box-shadow:0 0 0 0 var(--calm-line)}to{box-shadow:0 0 0 7px transparent}}
+@media (max-width:620px){
+  .sh-h{padding:10px 10px 10px 14px}
+  .sh-ctrls{order:3;width:100%;gap:4px}
+  .sh-seg button{padding:0 6px}
+  .sh-stage{margin:12px 14px 0}
+  .sh-msgs{margin:10px 14px 0}
+  .sh-acts{grid-template-columns:1fr;margin:12px 14px 0}
+  .sh-foot{margin:10px 14px 14px;flex-direction:column;align-items:flex-start;gap:6px}
+}
+@media (max-width:820px){
+  .oc-sw{padding:0 8px 0 7px;gap:6px}
+  #meterPop{width:auto}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}.sh-st.ready::before{animation:none}}
 </style>
 </head>
 <body class="v-split">
@@ -788,8 +884,10 @@ textarea#editor:focus,#teach input:focus,#teach textarea:focus,#teach select:foc
   <span class="nav-sep" aria-hidden="true"></span>
   <button id="meterBtn" class="rb-meter" aria-haspopup="dialog" aria-controls="meterPop" title="Token meter: saved vs added by OneContext">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>
-    <b id="meterVal">–</b><span>saved</span>
+    <b id="meterVal">…</b><span>saved</span>
   </button>
+  <button id="ocToggleBtn" class="oc-sw" type="button" role="switch" aria-checked="true" aria-label="OneContext protection" title="OneContext is on. Click to pause token saving."><i aria-hidden="true"></i><span>ON</span></button>
+  <button id="topRefreshBtn" class="oc-rf" type="button" aria-label="Refresh graph and savings" title="Refresh vaults &amp; token savings"><svg class="ar" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg><svg class="ck" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
   <div class="rb-grp">
     <button id="localBtn" class="rb-ib" aria-haspopup="dialog" aria-label="Local daemon · 127.0.0.1" data-tip="Local · 127.0.0.1"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z"/><path d="M20.054 15.987H3.946"/></svg><i class="rb-dot"></i></button>
     <button id="themeBtn" class="rb-ib" aria-label="Toggle light / dark theme" data-tip="Theme">
@@ -879,6 +977,26 @@ textarea#editor:focus,#teach input:focus,#teach textarea:focus,#teach select:foc
     <label>Gotchas (one per line, optional)<textarea name="gotchas" rows="2" placeholder="Code arrives in Promotions tab on slow networks"></textarea></label>
     <div class="acts"><button type="button" class="btn" id="teachCancel">Cancel</button><button class="btn primary" type="submit">Save playbook</button></div>
   </form>
+</div>
+<div id="shareModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="shTitle" tabindex="-1">
+  <header class="sh-h">
+    <h3 id="shTitle">Share your savings</h3>
+    <div class="sh-ctrls">
+      <div class="sh-seg" role="group" aria-label="Savings range"><button type="button" data-shr="today" aria-pressed="false">Today</button><button type="button" data-shr="7d" aria-pressed="false">7D</button><button type="button" data-shr="30d" aria-pressed="false">30D</button><button type="button" data-shr="all" aria-pressed="true">All</button></div>
+      <button type="button" id="shRefreshBtn" class="oc-rf sm" aria-label="Refresh savings" title="Refresh vaults &amp; token savings"><svg class="ar" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg><svg class="ck" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+      <div class="sh-seg" role="group" aria-label="Card theme"><button type="button" data-sht="dark" aria-pressed="true">Dark</button><button type="button" data-sht="light" aria-pressed="false">Light</button></div>
+      <button type="button" id="shReplayBtn" class="oc-rf sm" aria-label="Replay the reveal" title="Replay the reveal"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button>
+    </div>
+    <button type="button" id="shClose" class="oc-rf sm" aria-label="Close" title="Close · Esc"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8"/></svg></button>
+  </header>
+  <div class="sh-stage"><canvas id="shareCardCanvas" width="1200" height="675" role="img" aria-label="OneContext token savings card, 1200 by 675"></canvas></div>
+  <div class="sh-msgs" role="group" aria-label="Card message"><span>Message</span><button type="button" class="sh-chip" data-shm="0" aria-pressed="true">Playful</button><button type="button" class="sh-chip" data-shm="1" aria-pressed="false">Dev flex</button><button type="button" class="sh-chip" data-shm="2" aria-pressed="false">Short &amp; cute</button></div>
+  <div class="sh-acts">
+    <button type="button" id="shCopyBtn" class="sh-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8"/><path d="M4 16V4h12"/></svg><span>Copy Card PNG</span></button>
+    <button type="button" id="shDlBtn" class="sh-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg><span>Download PNG</span></button>
+    <button type="button" id="shPostBtn" class="sh-btn x"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg><span>Post on X</span></button>
+  </div>
+  <div class="sh-foot"><span id="shStatus" class="sh-st" role="status" aria-live="polite">Revealing your savings…</span><span>1200 × 675 PNG · paste into your post</span></div>
 </div>
 <div id="localPop" class="pop" role="dialog" aria-label="Privacy"></div>
 <div id="meterPop" class="pop" role="dialog" aria-label="Token meter"></div>
@@ -2552,6 +2670,7 @@ function pickQ(i) { const n = qItems[i]; if (!n) return; closeOverlays(); go(n.i
 
 /* ------------------------------------------ 8. modals & popovers */
 function closeOverlays() {
+  if ($('#shareModal')?.classList.contains('on') && typeof ShareCard !== 'undefined') ShareCard.closed();
   $('#scrim').classList.remove('on');
   $$('.modal.on,.pop.on,.drawer.on').forEach((m) => m.classList.remove('on'));
   $('#meterBtn')?.setAttribute('aria-expanded', 'false');
@@ -2625,21 +2744,37 @@ const Meter = {
     const d = this.data, b = $('#meterBtn');
     $('#meterVal').textContent = this.fmt(d.net);
     b.classList.toggle('neg', d.net < 0);
-    b.title = `Token meter: ${d.net.toLocaleString()} tokens net saved (${{ today: 'today', '7d': 'last 7 days', '30d': 'last 30 days', all: 'all time' }[this.range]})`;
+    OC.from(d);
+    this.title();
     if ($('#meterPop').classList.contains('on')) this.render();
+  },
+  title() {
+    const d = this.data, b = $('#meterBtn');
+    if (!OC.enabled) { b.title = OC_PAUSED_TIP; return; }
+    b.title = d ? `Token meter: ${d.net.toLocaleString()} tokens net saved (${{ today: 'today', '7d': 'last 7 days', '30d': 'last 30 days', all: 'all time' }[this.range]})` : 'Token meter: saved vs added by OneContext';
+  },
+  /** Header, protection strip and share CTA are built once so a refresh in flight keeps its spinning icon. */
+  shell(el) {
+    const R = [['today', 'Today'], ['7d', '7 days'], ['30d', '30 days'], ['all', 'All']];
+    el.innerHTML = `<div class="mt-h"><h4>Token meter</h4><div class="mt-hr"><div class="mt-seg" role="group" aria-label="Range">${R.map(([k, l]) => `<button type="button" data-mr="${k}" aria-pressed="${k === this.range}">${l}</button>`).join('')}</div><button type="button" id="meterRefreshBtn" class="oc-rf sm" aria-label="Refresh graph and savings" title="Refresh vaults &amp; token savings">${RF_ICON(14)}</button></div></div>
+      <div id="mtStatus" class="mt-status"><div class="mt-st"><b id="mtStLbl">Protection active</b><em id="mtStSub">Trimming large tool output</em></div><button type="button" id="meterToggleBtn" class="oc-sw" role="switch" aria-checked="true" aria-label="OneContext protection"><i aria-hidden="true"></i><span>ON</span></button></div>
+      <div id="mtBody"></div>
+      <div class="mt-cta"><button type="button" id="shareCardBtn" class="mt-share"><span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.5 4.5 2.5 6.5 7 7-4.5.5-6.5 2.5-7 7-.5-4.5-2.5-6.5-7-7 4.5-.5 6.5-2.5 7-7Z"/><path d="M19 15.5c.2 1.6.9 2.3 2.5 2.5-1.6.2-2.3.9-2.5 2.5-.2-1.6-.9-2.3-2.5-2.5 1.6-.2 2.3-.9 2.5-2.5Z"/></svg>Share Savings Card</span><small>1200 × 675 PNG</small></button></div>`;
+    OC.paint();
   },
   render() {
     const d = this.data, el = $('#meterPop');
-    if (!d) { el.innerHTML = '<h4>Token meter</h4><p>Loading…</p>'; return; }
-    const R = [['today', 'Today'], ['7d', '7 days'], ['30d', '30 days'], ['all', 'All']];
+    if (!$('#mtBody', el)) this.shell(el);
+    $$('[data-mr]', el).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mr === this.range)));
+    const body = $('#mtBody', el);
+    if (!d) { body.innerHTML = '<p>Loading…</p>'; return; }
     const max = Math.max(d.withoutOneContext, d.withOneContext, 1);
     const pct = (v) => Math.max(0, Math.min(100, (v / max) * 100)).toFixed(1) + '%';
     const dmax = Math.max(1, ...d.daily.map((x) => x.saved + x.added));
     const days = d.daily.map((x) => `<i title="${esc(x.day)}: ${x.saved.toLocaleString()} saved, ${x.added.toLocaleString()} added"><b style="height:${(x.saved / dmax) * 100}%"></b><b class="a" style="height:${(x.added / dmax) * 100}%"></b></i>`).join('');
     const ago = (t) => { const m = Math.round((Date.now() - new Date(t)) / 6e4); return m < 60 ? m + 'm ago' : m < 1440 ? Math.round(m / 60) + 'h ago' : Math.round(m / 1440) + 'd ago'; };
     const top = d.top.filter((t) => t.tokensSaved > 0).map((t) => `<li><span>${esc(t.tool || 'tool output')}</span><em>${this.fmt(t.tokensBefore)} → ${this.fmt(t.tokensAfter)}</em><b>−${this.fmt(t.tokensSaved)}</b><em>${ago(t.ts)}</em></li>`).join('');
-    el.innerHTML = `<div class="mt-h"><h4>Token meter</h4><div class="mt-seg" role="group" aria-label="Range">${R.map(([k, l]) => `<button data-mr="${k}" aria-pressed="${k === this.range}">${l}</button>`).join('')}</div></div>
-      <div class="mt-big${d.net < 0 ? ' neg' : ''}"><b>${this.fmt(d.net)}</b><span>tokens ${d.net < 0 ? 'net added' : 'net saved'}</span></div>
+    body.innerHTML = `<div class="mt-big${d.net < 0 ? ' neg' : ''}"><b>${this.fmt(d.net)}</b><span>tokens ${d.net < 0 ? 'net added' : 'net saved'}</span></div>
       <p class="mt-sub">${d.withoutOneContext ? `${d.percentSaved}% fewer tokens on the tool output OneContext handled` : 'No large tool output in this range yet'}</p>
       <div class="mt-bar"><div><span>Without OneContext</span><b>${d.withoutOneContext.toLocaleString()}</b></div><div class="mt-track"><div class="mt-fill" style="width:${pct(d.withoutOneContext)}"></div></div></div>
       <div class="mt-bar"><div><span>With OneContext</span><b>${d.withOneContext.toLocaleString()}</b></div><div class="mt-track"><div class="mt-fill with" style="width:${pct(d.withOneContext)}"></div></div></div>
@@ -2659,11 +2794,443 @@ const Meter = {
   },
 };
 $('#meterBtn').onclick = (e) => { e.stopPropagation(); Meter.toggle(); };
-$('#meterPop').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-mr]'); if (!b) return;
-  Meter.range = b.dataset.mr; store.set('meter.range', Meter.range); Meter.refresh();
-});
 setInterval(() => { if (!document.hidden) Meter.refresh(); }, 10000);
+
+/* ---------- protection switch (GET/POST /api/toggle) and refresh (POST /api/refresh) ---------- */
+const OC_PAUSED_TIP = 'OneContext is paused. Click ON to resume saving tokens.';
+const MODK = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? 'Cmd' : 'Ctrl';
+const reducedMotion = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
+const RF_ICON = (s = 15) => `<svg class="ar" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg><svg class="ck" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>`;
+const OC = {
+  enabled: true, supported: true, busy: false,
+  /** One source of truth painted onto both switches, the saved pill and the meter's status strip. */
+  paint() {
+    const on = this.enabled;
+    $$('#ocToggleBtn,#meterToggleBtn').forEach((b) => {
+      b.setAttribute('aria-checked', String(on));
+      b.querySelector('span').textContent = on ? 'ON' : 'OFF';
+      b.title = on ? 'OneContext is on. Click to pause token saving.' : OC_PAUSED_TIP;
+      if (this.busy) b.setAttribute('aria-busy', 'true'); else b.removeAttribute('aria-busy');
+    });
+    $('#meterBtn').classList.toggle('paused', !on);
+    Meter.title();
+    const st = $('#mtStatus');
+    if (st) {
+      st.classList.toggle('off', !on);
+      $('#mtStLbl').textContent = on ? 'Protection active' : 'Protection paused';
+      $('#mtStSub').textContent = on ? 'Trimming large tool output' : 'Tool output passes through untrimmed';
+    }
+  },
+  from(r) { if (!this.busy && r && typeof r.enabled === 'boolean' && r.enabled !== this.enabled) { this.enabled = r.enabled; this.paint(); } },
+  async load() {
+    try {
+      const r = await fetch('/api/toggle', { cache: 'no-store' });
+      if (r.status === 404) { this.supported = false; return; } // older daemon: always on
+      if (!r.ok) return;
+      this.supported = true; this.from(await r.json());
+    } catch { /* daemon restarting */ }
+  },
+  async set(next) {
+    if (this.busy) return;
+    if (!this.supported) { toast('This OneContext daemon cannot pause yet. Update it to use ON / OFF.', 3800); return; }
+    const prev = this.enabled;
+    this.enabled = next; this.busy = true; this.paint(); // optimistic
+    try {
+      const r = await fetch('/api/toggle', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ enabled: next }) });
+      if (r.status === 404) { this.supported = false; throw new Error('this daemon cannot pause yet'); }
+      const j = await r.json().catch(() => null);
+      if (!r.ok || !j || typeof j.enabled !== 'boolean') throw new Error((j && (j.error || j.message)) || `${r.status} ${r.statusText}`);
+      this.enabled = j.enabled;
+      toast(j.enabled ? 'OneContext is ON. Saving tokens again.' : 'OneContext paused. Tool output passes through untrimmed.', 2600);
+    } catch (e) { this.enabled = prev; toast('Could not switch: ' + e.message, 3800); } // roll back
+    finally { this.busy = false; this.paint(); }
+  },
+};
+/** One eased turn per flight; a slow refresh keeps turning and always lands on a full rotation. */
+function spinIcon(btn) {
+  btn.setAttribute('aria-busy', 'true'); btn.classList.remove('done');
+  const svg = btn.querySelector('.ar'), D = 720;
+  const a = svg && svg.animate && !reducedMotion() ? svg.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], { duration: D, easing: 'cubic-bezier(.65,0,.35,1)', iterations: Infinity }) : null;
+  return {
+    async stop() {
+      if (a) {
+        const it = a.effect.getComputedTiming().currentIteration || 0;
+        a.effect.updateTiming({ iterations: it + 1 });
+        await Promise.race([a.finished.catch(() => {}), new Promise((r) => setTimeout(r, D + 80))]);
+        a.cancel();
+      }
+      btn.removeAttribute('aria-busy');
+    },
+  };
+}
+function flashDone(btn) { btn.classList.add('done'); clearTimeout(btn._dt); btn._dt = setTimeout(() => btn.classList.remove('done'), 1100); }
+const Refresh = {
+  busy: false,
+  async run() {
+    if (this.busy) return false;
+    this.busy = true;
+    const btns = $$('#topRefreshBtn,#meterRefreshBtn,#shRefreshBtn'), spins = btns.map(spinIcon);
+    let synced = null, ok = true, msg = '';
+    try {
+      const r = await fetch('/api/refresh', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+      if (r.ok) { const j = await r.json().catch(() => null); if (j) { if (Number.isFinite(j.pagesSynced)) synced = j.pagesSynced; OC.from(j); } }
+      /* 404 means an older daemon: fall through and re-read the graph and savings directly */
+    } catch { /* daemon restarting: the reloads below report it */ }
+    try {
+      await reloadAll({ keepSel: true, refit: false });
+      try { lastSig = sigOf({ nodes: S.full.nodes }); } catch { /* live poll not booted yet */ }
+      await Promise.all([Meter.refresh(), OC.load()]);
+    } catch (e) { ok = false; msg = e.message; }
+    await Promise.all(spins.map((s) => s.stop()));
+    if (ok) btns.forEach(flashDone);
+    toast(ok ? (synced !== null ? `Refreshed · ${synced.toLocaleString()} page${synced === 1 ? '' : 's'} synced` : 'Refreshed graph and token savings') : 'Refresh failed: ' + msg, ok ? 2200 : 4200);
+    this.busy = false;
+    return ok;
+  },
+};
+
+/* ---------- share savings card: the reveal is drawn on a 1200x675 canvas and settles into the exported PNG ---------- */
+const SITE = 'onecontext.wecre8agency.com';
+const LOGO_D = 'M 82 10 L 64 10 C 47 10, 38 15, 36 24 C 34 29, 28 31, 19 31 Q 16 31 16 34 L 16 42.5 Q 16 45.5 19 45.5 L 36 45.5 L 36 74 L 19 74 Q 16 74 16 77 L 16 87 Q 16 90 19 90 L 82 90 Q 85 90 85 87 L 85 77 Q 85 74 82 74 L 65 74 C 57 74, 53 69, 53 60 L 53 40 C 53 31, 57 26, 65 26 L 82 26 Q 85 26 85 23 L 85 13 Q 85 10 82 10 Z';
+const RANGE_TAG = { today: 'TODAY', '7d': '7 DAYS', '30d': '30 DAYS', all: 'ALL TIME' };
+const SH = {
+  W: 1200, H: 675, T: 2.1, apX: 736, apY0: 150, apY1: 500, cx: 948, cy: 310, scene: null, logo: null,
+  UI: '"Inter","SF Pro Display","SF Pro Text",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif',
+  MONO: 'ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace',
+  themes: {
+    dark: { bg: '#0a0a0b', ink: '#ececef', ink2: '#b9bbc2', ash: '#9a9da6', faint: '#6e717b', line: 'rgba(255,255,255,.1)', line2: 'rgba(255,255,255,.2)', sage: '#7ea895', sageLine: 'rgba(126,168,149,.55)', dot: '#ececef', log: '#b9bbc2', grid: 0.06 },
+    light: { bg: '#f6f6f4', ink: '#111113', ink2: '#2e3036', ash: '#61646d', faint: '#6e717b', line: 'rgba(17,17,19,.13)', line2: 'rgba(17,17,19,.26)', sage: '#2f634f', sageLine: 'rgba(47,99,79,.55)', dot: '#111113', log: '#2e3036', grid: 0.08 },
+  },
+};
+const fmtC = (n) => {
+  const a = Math.abs(Math.round(n)), trim = (s) => s.replace(/\.0+$/, '').replace(/(\.\d*?)0+$/, '$1');
+  return a >= 999500 ? trim((a / 1e6).toFixed(2)) + 'M' : a >= 1e4 ? Math.round(a / 1e3) + 'k' : a >= 1e3 ? trim((a / 1e3).toFixed(1)) + 'k' : String(a);
+};
+const fmtPct = (p) => String(Math.round(p * 10) / 10);
+/** Deterministic scene (seeded), so every replay and the exported PNG settle on the same frame. */
+function shScene() {
+  let s = 0x1c0ffee;
+  const rnd = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const { apX, apY0, apY1, cx, cy } = SH, streaks = [], dots = [], seeds = [], sparks = [], grid = [];
+  const rows = 18;
+  for (let i = 0; i < rows; i++) {
+    const segs = [], want = 140 + rnd() * 320; let L = 0;
+    while (L < want) { const w = 6 + rnd() * 54; segs.push([L, w]); L += w + 5 + rnd() * 9; }
+    streaks.push({ y: Math.round(apY0 + 10 + i * ((apY1 - apY0 - 20) / (rows - 1))), h: 1 + Math.round(rnd() * 3), a: 0.16 + rnd() * 0.4, v: 1300 + rnd() * 900, th: 0.06 + rnd() * 0.42, L, segs });
+  }
+  for (let r = 34, ring = 0; r <= 178; r += 18, ring++) {
+    const n = Math.round((2 * Math.PI * r) / (11 + ring * 0.6)), off = rnd() * Math.PI * 2;
+    for (let j = 0; j < n; j++) {
+      const ang = off + (j / n) * Math.PI * 2 + (rnd() - 0.5) * 0.05, rr = r + (rnd() - 0.5) * 2.4, arc = Math.sin(ang * 3 + ring) > 0.55;
+      dots.push({ x: cx + Math.cos(ang) * rr, y: cy + Math.sin(ang) * rr, r: 0.7 + rnd() * 0.7, a: (arc ? 0.2 : 0.09) + rnd() * 0.08, d: ring / 9, sage: false });
+    }
+  }
+  const emit = () => { const st = streaks[Math.floor(rnd() * rows)]; return { y0: st.y + (rnd() - 0.5) * 6, te: st.th + rnd() * Math.min(st.L / st.v, 0.3) }; };
+  for (let i = 0; i < 44; i++) {
+    let d; do d = dots[Math.floor(rnd() * dots.length)]; while (d.sage);
+    d.sage = true;
+    const e = emit();
+    seeds.push({ ...e, d, mx: (apX + d.x) / 2 + (rnd() - 0.5) * 40, my: e.y0 + (rnd() - 0.5) * 90, dur: 0.8 + rnd() * 0.45, r: 1.1 + rnd() * 0.9, a: 0.55 + rnd() * 0.4 });
+  }
+  for (let i = 0; i < 70; i++) sparks.push({ ...emit(), life: 0.5 + rnd() * 0.4, dx: 120 + rnd() * 300, dy: (rnd() - 0.5) * 60, s: rnd() > 0.6 ? 2 : 1, a: 0.35 + rnd() * 0.5 });
+  for (let x = 640; x <= 1136; x += 28) for (let y = 136; y <= 528; y += 28) grid.push({ x, y, w: Math.min(1, (x - 640) / 360) });
+  return { streaks, dots, seeds, sparks, grid };
+}
+function shWrap(ctx, text, maxW) {
+  const out = []; let line = '';
+  for (const w of String(text).split(/\s+/)) { const tryL = line ? line + ' ' + w : w; if (line && ctx.measureText(tryL).width > maxW) { out.push(line); line = w; } else line = tryL; }
+  if (line) out.push(line);
+  return out;
+}
+/** Draws digits on a fixed advance (canvas has no tabular-nums) so the count-up never jitters. */
+function shNum(ctx, str, x, y, draw = true) {
+  let dw = 0; for (const c of '0123456789') dw = Math.max(dw, ctx.measureText(c).width);
+  let w = 0;
+  for (const ch of str) {
+    const cw = ctx.measureText(ch).width, dig = ch >= '0' && ch <= '9';
+    if (draw) ctx.fillText(ch, x + w + (dig ? (dw - cw) / 2 : 0), y);
+    w += dig ? dw : cw;
+  }
+  return w;
+}
+/** Renders the card at time t (seconds). t >= SH.T is the settled frame that becomes the PNG. */
+function shDraw(ctx, m, t, k = 1) {
+  const C = SH.themes[m.theme] || SH.themes.dark, { W, H, apX, apY0, apY1 } = SH;
+  const sc = SH.scene || (SH.scene = shScene()), logo = SH.logo || (SH.logo = new Path2D(LOGO_D));
+  const p = (a, b) => clamp((t - a) / (b - a), 0, 1), eo = (x) => 1 - Math.pow(1 - x, 3);
+  const hasLs = 'letterSpacing' in ctx;
+  const font = (f, sp = 0) => { ctx.font = f; if (hasLs) ctx.letterSpacing = sp + 'px'; };
+  const mark = (x, y, s, col) => { ctx.save(); ctx.translate(x, y); ctx.scale(s / 100, s / 100); ctx.fillStyle = col; ctx.fill(logo); ctx.restore(); };
+  ctx.setTransform(k, 0, 0, k, 0, 0);
+  ctx.globalAlpha = 1; ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
+  ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+
+  /* ambient ledger dot field, fading toward the text column */
+  ctx.fillStyle = C.dot;
+  const gA = eo(p(0.1, 0.9));
+  for (const g of sc.grid) { if (!g.w) continue; ctx.globalAlpha = C.grid * g.w * gA; ctx.fillRect(g.x, g.y, 1, 1); }
+  /* circular constellation, staged from the inside out */
+  for (const d of sc.dots) {
+    if (d.sage) continue;
+    const f = eo(p(0.25 + d.d * 0.6, 0.75 + d.d * 0.6)); if (!f) continue;
+    ctx.globalAlpha = d.a * f; ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fill();
+  }
+  const oa = eo(p(0.3, 1.1));
+  ctx.globalAlpha = 0.6 * oa; ctx.strokeStyle = C.line; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(SH.cx, SH.cy, 188, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = C.faint; ctx.globalAlpha = oa;
+  for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) ctx.fillRect(SH.cx + dx * 188 - (dy ? 4 : 0), SH.cy + dy * 188 - (dx ? 4 : 0), dy ? 9 : 1, dx ? 9 : 1);
+
+  /* the Token Firewall aperture */
+  const ga = eo(p(0, 0.28)), mid = (apY0 + apY1) / 2, half = ((apY1 - apY0) / 2) * ga;
+  const glow = t < 0.9 ? Math.sin(Math.PI * p(0.05, 0.9)) : 0;
+  ctx.fillStyle = C.sage;
+  if (glow > 0) { ctx.globalAlpha = 0.16 * glow; ctx.fillRect(apX - 3, mid - half, 7, half * 2); }
+  ctx.globalAlpha = 0.5 + 0.5 * glow; ctx.fillRect(apX, mid - half, 1, half * 2);
+  ctx.fillStyle = C.faint; ctx.globalAlpha = 0.7 * ga;
+  for (let y = apY0; y <= apY1; y += 25) { ctx.fillRect(apX - 6, y, 4, 1); ctx.fillRect(apX + 3, y, 4, 1); }
+  ctx.globalAlpha = ga; mark(apX - 9, apY0 - 32, 18, C.sage);
+  font(`500 10px ${SH.MONO}`, 2); ctx.fillStyle = C.faint; ctx.fillText('TOKEN FIREWALL', apX + 18, apY0 - 19);
+
+  /* noisy log streaks collapse through the aperture */
+  if (t < 0.9) {
+    const env = eo(p(0, 0.12)) * (1 - p(0.6, 0.82));
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, apX, H); ctx.clip(); ctx.fillStyle = C.log;
+    for (const s of sc.streaks) {
+      const xh = apX + s.v * (t - s.th); if (xh - s.L > apX) continue;
+      ctx.globalAlpha = s.a * env;
+      for (const [o, w] of s.segs) { const x1 = xh - o - w; if (x1 > apX || xh - o < 0) continue; ctx.fillRect(x1, s.y - s.h / 2, w, s.h); }
+    }
+    ctx.restore();
+  }
+  /* fine sage particles shed at the aperture */
+  ctx.fillStyle = C.sage;
+  for (const q of sc.sparks) {
+    const u = (t - q.te) / q.life; if (u <= 0 || u >= 1) continue;
+    const e = eo(u); ctx.globalAlpha = q.a * (1 - u); ctx.fillRect(apX + q.dx * e, q.y0 + q.dy * e, q.s, q.s);
+  }
+  for (const q of sc.seeds) {
+    const u = (t - q.te) / q.dur; if (u <= 0) continue;
+    const e = eo(Math.min(1, u)), bz = (a, c, b) => (1 - e) * (1 - e) * a + 2 * (1 - e) * e * c + e * e * b;
+    ctx.globalAlpha = q.a * Math.min(1, u * 4); ctx.beginPath(); ctx.arc(bz(apX, q.mx, q.d.x), bz(q.y0, q.my, q.d.y), q.r, 0, Math.PI * 2); ctx.fill();
+  }
+
+  /* top bar: 1C mark, wordmark, specimen tag */
+  const tb = eo(p(0, 0.3));
+  ctx.globalAlpha = tb; mark(64, 52, 28, C.ink);
+  font(`600 15px ${SH.MONO}`, 3.2); ctx.fillStyle = C.ink; ctx.fillText('ONECONTEXT', 104, 71);
+  font(`500 13px ${SH.MONO}`, 2.4); ctx.textAlign = 'right'; ctx.fillStyle = C.ash;
+  const tag = `TOKEN METER · ${RANGE_TAG[m.range] || 'ALL TIME'}`; ctx.fillText(tag, 1136, 71);
+  const tw = ctx.measureText(tag).width; ctx.textAlign = 'left';
+  ctx.fillStyle = C.sage; ctx.fillRect(Math.round(1136 - tw - 18), 62, 6, 6);
+  ctx.fillStyle = C.line; ctx.fillRect(64, 108, 1072 * tb, 1);
+
+  /* hero metric: count-up with cubic ease-out */
+  const he = eo(p(0.45, 1.55)), ha = eo(p(0.45, 0.7));
+  const finalStr = m.starter ? 'Armed' : fmtC(m.net), label = m.starter ? 'and watching' : 'tokens saved';
+  let hs = 168;
+  font(`400 34px ${SH.UI}`, -0.3); const lw = ctx.measureText(label).width;
+  for (; hs > 96; hs -= 4) { font(`300 ${hs}px ${SH.UI}`, -hs * 0.035); if (shNum(ctx, finalStr, 0, 0, false) + 24 + lw <= 640) break; }
+  font(`300 ${hs}px ${SH.UI}`, -hs * 0.035);
+  const fw = shNum(ctx, finalStr, 0, 0, false);
+  ctx.globalAlpha = ha; ctx.fillStyle = C.ink;
+  shNum(ctx, m.starter ? finalStr : fmtC(m.net * he), 60, 300 + (1 - ha) * 8);
+  font(`400 34px ${SH.UI}`, -0.3); ctx.fillStyle = C.sage; ctx.globalAlpha = eo(p(0.9, 1.3));
+  ctx.fillText(label, 60 + fw + 24, 300);
+
+  /* stat pills */
+  const pills = m.starter ? ['Token Firewall armed', '100% local', 'Keep saving'] : [`${fmtPct(m.pct)}% less noise`, `${m.calls.toLocaleString()} log${m.calls === 1 ? '' : 's'} trimmed`, '100% local'];
+  font(`500 15px ${SH.MONO}`, 0.4); ctx.lineWidth = 1;
+  let px = 64;
+  pills.forEach((s, i) => {
+    const pa = eo(p(1.15 + i * 0.07, 1.5 + i * 0.07)), lead = i === 0 ? 14 : 0, w = Math.round(ctx.measureText(s).width + 28 + lead), dy = (1 - pa) * 6;
+    ctx.globalAlpha = pa; ctx.strokeStyle = i === 0 ? C.sageLine : C.line2; ctx.strokeRect(px + 0.5, 336.5 + dy, w - 1, 33);
+    if (i === 0) { ctx.fillStyle = C.sage; ctx.fillRect(px + 14, 350 + dy, 6, 6); }
+    ctx.fillStyle = i === 0 ? C.ink : C.ink2; ctx.fillText(s, px + 14 + lead, 358 + dy);
+    px += w + 10;
+  });
+
+  /* the cute editorial line */
+  const ma = eo(p(1.5, 1.95));
+  font(`400 28px ${SH.UI}`, -0.2); ctx.fillStyle = C.ink2; ctx.globalAlpha = ma;
+  shWrap(ctx, m.msg, 630).slice(0, 3).forEach((ln, i) => ctx.fillText(ln, 64, 440 + i * 38 + (1 - ma) * 8));
+
+  /* before / after meter: the With bar collapses into proportion */
+  const ca = eo(p(0.45, 0.8)), ratio = m.without > 0 ? clamp(m.with / m.without, 0, 1) : 0;
+  font(`500 13px ${SH.MONO}`, 0.8);
+  ctx.globalAlpha = ca;
+  if (m.without > 0) {
+    const live = Math.round(m.without + (m.with - m.without) * he);
+    ctx.fillStyle = C.sage; const wl = 'With OneContext '; ctx.fillText(wl, 64, 562);
+    ctx.fillStyle = C.ink; ctx.fillText(`(${fmtC(live)})`, 64 + ctx.measureText(wl).width, 562);
+    ctx.textAlign = 'right'; ctx.fillStyle = C.ink2; const wv = `(${fmtC(m.without)})`; ctx.fillText(wv, 1136, 562);
+    ctx.fillStyle = C.ash; ctx.fillText('Without OneContext ', 1136 - ctx.measureText(wv).width, 562); ctx.textAlign = 'left';
+  } else { ctx.fillStyle = C.ash; ctx.fillText('Waiting for the first large tool output', 64, 562); }
+  ctx.fillStyle = C.ash; ctx.globalAlpha = ca * (m.without > 0 ? 0.42 : 0.2); ctx.fillRect(64, 574, 1072, 6);
+  if (m.without > 0) { ctx.fillStyle = C.sage; ctx.globalAlpha = ca; ctx.fillRect(64, 574, Math.max(4, 1072 * (1 + (ratio - 1) * he)), 6); }
+
+  /* footer + corner reticles lock in */
+  const fa = eo(p(1.45, 1.8));
+  ctx.globalAlpha = fa; ctx.fillStyle = C.line; ctx.fillRect(64, 606, 1072, 1);
+  font(`400 14px ${SH.MONO}`, 0.4); ctx.fillStyle = C.sage; ctx.fillText('$', 64, 636);
+  ctx.fillStyle = C.ash; ctx.fillText('npm i -g @wecre8agency/onecontext', 64 + ctx.measureText('$ ').width, 636);
+  ctx.textAlign = 'right'; ctx.fillText(SITE, 1136, 636); ctx.textAlign = 'left';
+  const re = eo(p(1.45, 1.75)), off = (1 - re) * 16;
+  ctx.globalAlpha = re; ctx.fillStyle = C.ash;
+  for (const [x0, y0, sx, sy] of [[24, 24, 1, 1], [1176, 24, -1, 1], [24, 651, 1, -1], [1176, 651, -1, -1]]) {
+    const x = x0 - sx * off, y = y0 - sy * off;
+    ctx.fillRect(x, y, sx * 18, sy * 1.5); ctx.fillRect(x, y, sx * 1.5, sy * 18);
+  }
+  /* a single sage pulse from the aperture mark confirms the card is ready */
+  const pu = p(1.8, 2.1);
+  if (pu > 0 && pu < 1) { ctx.globalAlpha = 0.5 * (1 - pu); ctx.strokeStyle = C.sage; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(apX, apY0 - 23, 10 + 30 * eo(pu), 0, Math.PI * 2); ctx.stroke(); }
+  ctx.globalAlpha = 1;
+  if (hasLs) ctx.letterSpacing = '0px';
+}
+const ShareCard = {
+  range: 'all', theme: 'dark', preset: 0, data: null, raf: 0, done: false, opener: null, blobP: null, blobKey: '', seq: 0,
+  isOpen() { return $('#shareModal').classList.contains('on'); },
+  msgs(m) {
+    if (m.starter) return Array(3).fill('OneContext Token Firewall is armed and watching. Ready to keep saving.');
+    const c = fmtC(m.net);
+    return [`Saved ${c} tokens using OneContext. Less log noise, more shipping. Keep saving.`,
+      `${c} tokens kept out of my AI context window. Taught once, remembered locally.`,
+      `${Math.round(m.pct)}% less context clutter with OneContext. My agents actually remember now. Keep saving.`];
+  },
+  model() {
+    const d = this.data || {}, net = Number(d.net) || 0;
+    const m = { theme: this.theme, range: this.range, net: Math.max(0, Math.round(net)), starter: !(net > 0), pct: Number(d.percentSaved) || 0, calls: Number(d.saved?.calls) || 0, without: Number(d.withoutOneContext) || 0, with: Number(d.withOneContext) || 0 };
+    m.msg = this.msgs(m)[this.preset] || this.msgs(m)[0];
+    return m;
+  },
+  paintCtrls() {
+    $$('#shareModal [data-shr]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.shr === this.range)));
+    $$('#shareModal [data-sht]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sht === this.theme)));
+    $$('#shareModal [data-shm]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.shm) === this.preset)));
+    $('#shareModal .sh-stage').classList.toggle('light', this.theme === 'light');
+  },
+  open(range) {
+    const ae = document.activeElement, opener = ae && $('#meterPop').contains(ae) ? $('#meterBtn') : ae;
+    closeOverlays();
+    this.opener = opener;
+    this.range = ['today', '7d', '30d', 'all'].includes(range) ? range : Meter.range;
+    const st = store.get('share.theme'), sp = Number(store.get('share.preset', 0));
+    this.theme = st === 'light' || st === 'dark' ? st : document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+    this.preset = [0, 1, 2].includes(sp) ? sp : 0;
+    this.data = Meter.data && Meter.range === this.range ? Meter.data : null;
+    this.paintCtrls(); this.status(false);
+    $('#scrim').classList.add('on', 'sh');
+    const md = $('#shareModal'); md.classList.add('on'); md.focus({ preventScroll: true });
+    this.frame(0);
+    this.load().then((ok) => { if (ok && this.isOpen()) this.play(); });
+  },
+  closed() {
+    cancelAnimationFrame(this.raf); this.raf = 0;
+    $('#scrim').classList.remove('sh');
+    const o = this.opener; this.opener = null;
+    if (o && o.isConnected && o.focus) requestAnimationFrame(() => o.focus({ preventScroll: true }));
+  },
+  async load() {
+    const my = ++this.seq;
+    const pid = S.vault && S.vault.startsWith('project:') ? `&projectId=${encodeURIComponent(S.vault.slice(8))}` : '';
+    try { const d = await api('GET', `/api/savings?range=${this.range}${pid}`); if (my === this.seq) { this.data = d; OC.from(d); } }
+    catch (e) { if (my === this.seq) toast('Savings unavailable: ' + e.message, 3600); }
+    return my === this.seq;
+  },
+  size() {
+    const cv = $('#shareCardCanvas'), k = (window.devicePixelRatio || 1) > 1 ? 2 : 1;
+    if (cv.width !== SH.W * k) { cv.width = SH.W * k; cv.height = SH.H * k; }
+    return k;
+  },
+  frame(t) { const k = this.size(); shDraw($('#shareCardCanvas').getContext('2d'), this.model(), t, k); },
+  play() {
+    cancelAnimationFrame(this.raf); this.done = false; this.status(false);
+    if (reducedMotion()) { this.frame(SH.T); this.ready(); return; }
+    const t0 = performance.now();
+    const tick = (now) => {
+      const t = (now - t0) / 1000;
+      this.frame(Math.min(t, SH.T));
+      if (t < SH.T) this.raf = requestAnimationFrame(tick); else { this.raf = 0; this.ready(); }
+    };
+    this.raf = requestAnimationFrame(tick);
+  },
+  ready() { this.done = true; this.status(true); this.blob(); },
+  status(ready) {
+    const s = $('#shStatus');
+    s.classList.remove('ready');
+    if (ready) { void s.offsetWidth; s.classList.add('ready'); }
+    s.textContent = ready ? 'Card ready to share' : 'Revealing your savings…';
+  },
+  /** Theme or message changes re-render the settled card at once; a running reveal picks them up next frame. */
+  redraw() { this.paintCtrls(); if (this.done) this.frame(SH.T); },
+  blob() {
+    const key = JSON.stringify(this.model());
+    if (!this.blobP || this.blobKey !== key) {
+      this.blobKey = key;
+      const c = document.createElement('canvas'); c.width = SH.W; c.height = SH.H;
+      shDraw(c.getContext('2d'), this.model(), SH.T, 1);
+      this.blobP = new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('PNG export failed'))), 'image/png'));
+      this.blobP.catch(() => { this.blobP = null; });
+    }
+    return this.blobP;
+  },
+  slug() { const m = this.model(); return (m.starter ? 'armed' : fmtC(m.net).toLowerCase().replace(/[^a-z0-9]+/g, '-')) + '-' + m.range; },
+  async copyPng() {
+    if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined') throw new Error('Clipboard images are not supported here');
+    const pr = this.blob(); let item;
+    try { item = new ClipboardItem({ 'image/png': pr }); } catch { item = new ClipboardItem({ 'image/png': await pr }); }
+    await navigator.clipboard.write([item]);
+  },
+  flashBtn(btn, text, ms = 2600) {
+    const sp = btn.querySelector('span'); if (btn._l === undefined) btn._l = sp.textContent;
+    sp.textContent = text; btn.classList.add('ok');
+    clearTimeout(btn._t); btn._t = setTimeout(() => { sp.textContent = btn._l; btn.classList.remove('ok'); }, ms);
+  },
+  async copy() {
+    try { await this.copyPng(); this.flashBtn($('#shCopyBtn'), `Copied! Press ${MODK}+V on X`); }
+    catch {
+      try { await this.download(true); this.flashBtn($('#shCopyBtn'), 'Copy blocked. PNG saved'); toast('Clipboard images are blocked here, so the PNG was downloaded instead.', 3800); }
+      catch (e) { toast('Could not export the card: ' + e.message, 3800); }
+    }
+  },
+  async download(quiet) {
+    const blob = await this.blob(), url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = `onecontext-saved-${this.slug()}.png`;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    if (!quiet) this.flashBtn($('#shDlBtn'), 'Downloaded');
+  },
+  tweet() { return this.model().msg + '\n\n' + 'https://' + SITE; },
+  async post() {
+    let copied = false;
+    try { await this.copyPng(); copied = true; } catch { /* best effort */ }
+    const w = window.open('https://' + 'x.com/intent/tweet?text=' + encodeURIComponent(this.tweet()), '_blank');
+    if (w) { try { w.opener = null; } catch { /* cross-origin */ } }
+    if (copied) this.flashBtn($('#shCopyBtn'), `Copied! Press ${MODK}+V on X`);
+    toast(!w ? 'Pop-up blocked. Allow pop-ups for this page to open X.' : copied ? `Image copied: paste with ${MODK}+V in your X post` : 'X is open. Download the PNG and attach it to your post.', 4600);
+  },
+};
+$('#ocToggleBtn').onclick = () => OC.set(!OC.enabled);
+$('#topRefreshBtn').onclick = () => Refresh.run();
+$('#meterPop').addEventListener('click', (e) => {
+  const r = e.target.closest('[data-mr]');
+  if (r) { Meter.range = r.dataset.mr; store.set('meter.range', Meter.range); Meter.render(); Meter.refresh(); return; }
+  if (e.target.closest('#meterRefreshBtn')) Refresh.run();
+  else if (e.target.closest('#meterToggleBtn')) OC.set(!OC.enabled);
+  else if (e.target.closest('#shareCardBtn')) ShareCard.open(Meter.range);
+});
+$('#shareModal').addEventListener('click', async (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.shr) { if (b.dataset.shr === ShareCard.range) return; ShareCard.range = b.dataset.shr; ShareCard.paintCtrls(); if (await ShareCard.load() && ShareCard.isOpen()) ShareCard.play(); }
+  else if (b.dataset.sht) { ShareCard.theme = b.dataset.sht; store.set('share.theme', ShareCard.theme); ShareCard.redraw(); }
+  else if (b.dataset.shm) { ShareCard.preset = Number(b.dataset.shm); store.set('share.preset', String(ShareCard.preset)); ShareCard.redraw(); }
+  else if (b.id === 'shRefreshBtn') { await Refresh.run(); if (await ShareCard.load() && ShareCard.isOpen()) ShareCard.play(); }
+  else if (b.id === 'shReplayBtn') ShareCard.play();
+  else if (b.id === 'shClose') closeOverlays();
+  else if (b.id === 'shCopyBtn') ShareCard.copy();
+  else if (b.id === 'shDlBtn') ShareCard.download();
+  else if (b.id === 'shPostBtn') ShareCard.post();
+});
 
 async function runLintUi() {
   const el = $('#lintPop');
@@ -3073,7 +3640,7 @@ $('#lintPop').addEventListener('click', (e) => {
   const n = S.full.byId.get(o.id) || S.full.nodes.find((m) => m.slug === o.slug || m.title === o.title || (o.filePath && m.filePath === o.filePath) || (o.path && m.filePath === o.path));
   if (n && !n.unresolved) { closeOverlays(); go(n.id); } else if (o.target) { closeOverlays(); openTeach({ title: o.target, type: 'knowledge' }); }
 });
-document.addEventListener('click', (e) => { if (!e.target.closest('.pop,#localBtn,#lintBtn,#meterBtn')) $$('.pop.on').forEach((p) => p.classList.remove('on')); });
+document.addEventListener('click', (e) => { if (!e.target.closest('.pop,#localBtn,#lintBtn,#meterBtn,#ocToggleBtn,#topRefreshBtn')) $$('.pop.on').forEach((p) => p.classList.remove('on')); });
 
 $('#themeBtn').onclick = () => {
   const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
@@ -3159,7 +3726,9 @@ setInterval(async () => {
     await loadProjects();
     await reloadAll({ keepSel: false });
     lastSig = sigOf({ nodes: S.full.nodes });
-    Meter.refresh();
+    Meter.refresh(); OC.load();
+    const qs = new URLSearchParams(location.search);
+    if (qs.get('share') === '1') ShareCard.open(qs.get('range'));
   } catch (e) {
     const m = $('#gmsg'); m.style.display = 'flex';
     m.innerHTML = `<div><h2 style="color:var(--text2);font-weight:600;margin:0 0 6px">Can't reach the OneContext daemon</h2>Start it with <code>onecontext daemon start</code>, then reload.<br><small>${esc(e.message)}</small></div>`;

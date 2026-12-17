@@ -112,6 +112,11 @@ export async function runHook(name, handler, { budgetMs = 2500, fallback } = {})
   const watchdog = setTimeout(() => { failOpen(); process.exit(0); }, budgetMs + 150);
   watchdog.unref?.();
   try {
+    const toggle = await loadCore('core/toggle.mjs');
+    if (toggle?.getToggleState().paused) {
+      failOpen();
+      process.exit(0);
+    }
     const raw = await readStdin(Math.min(700, Math.max(100, budgetMs / 3)));
     let input = {};
     try { input = raw.trim() ? JSON.parse(raw) : {}; } catch { input = {}; }

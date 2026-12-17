@@ -1,12 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import os from 'node:os';
+import { getOneContextHome, getToggleState } from './toggle.mjs';
 import { sqliteDriver } from './sqlite.mjs';
 import { createHash, randomUUID } from 'node:crypto';
 import { slugify } from './markdown.mjs';
 import { redactText } from './redactor.mjs';
 
-export const getOneContextHome = () => path.resolve(process.env.ONECONTEXT_HOME || path.join(os.homedir(), '.onecontext'));
+export { getOneContextHome, getToggleState };
 export const projectRoot = dir => path.resolve(dir || process.env.ONECONTEXT_PROJECT_DIR || process.cwd());
 export const getPersonalVaultDir = () => path.join(getOneContextHome(), 'personal');
 export const getProjectVaultDir = dir => path.join(projectRoot(dir), '.onecontext');
@@ -35,6 +35,26 @@ export function withLock(file, work) {
     lock.close();
   }
 }
+
+function updateToggle(value) {
+  const home = getOneContextHome();
+  fs.mkdirSync(home, { recursive: true, mode: 0o700 });
+  // Use one lock across Node versions, including installations without node:sqlite.
+  return withFileLock(path.join(home, '.toggle-lock.pid'), () => {
+    const enabled = value ?? !getToggleState().enabled;
+    const state = { enabled, paused: !enabled, updatedAt: new Date().toISOString() };
+    atomicWrite(path.join(home, 'toggle.json'), JSON.stringify(state) + '\n');
+    return state;
+  });
+}
+export function setEnabled(enabled) {
+  if (typeof enabled !== 'boolean') throw new TypeError('enabled must be a boolean');
+  return updateToggle(enabled);
+}
+export function toggleEnabled() {
+  return updateToggle();
+}
+
 export function listProjects() {
   try { return JSON.parse(fs.readFileSync(path.join(getOneContextHome(), 'projects.json'), 'utf8')); }
   catch (err) { if (err.code === 'ENOENT') return []; throw err; }

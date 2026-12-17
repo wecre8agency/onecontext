@@ -99,6 +99,10 @@ Usage: onecontext <command> [options]
   mcp                              Run the local stdio MCP server (recall/read/teach/lint tools)
   init [dir]                       Create personal + project vaults with starter pages
   daemon start|stop|status         Run the 127.0.0.1-only server (UI + API)
+  on | off | toggle                Resume, pause or switch all automatic hooks
+  share [--range today|7d|30d|all] [--no-browser]
+                                   Open the local savings card (default: all)
+  menubar [--build-only]           Build and launch the macOS menu bar app
   graph|ui|open [--no-browser]     Start daemon if needed and open the local Knowledge Graph UI
   install-plugin [--apply]         Claude-only: load the Claude Code plugin (like install --only claude, via plugin marketplace)
   teach --title T --steps "a; b"   Save a playbook/knowledge page (--steps - reads one step/rule per line from stdin)
@@ -285,15 +289,48 @@ function openBrowser(url) {
   } catch { return false; }
 }
 
-async function cmdOpen(args, { out, err }) {
+async function ensureDaemon(err) {
   let h = await daemonHealth();
   if (!h || h.version !== VERSION) { // not running, or a stale daemon from before an upgrade: (re)start this version
     const rc = await cmdDaemon({ positionals: ['start'], values: {} }, { out: () => {}, err });
-    if (rc !== 0) return rc;
+    if (rc !== 0) return null;
     h = await daemonHealth();
   }
-  if (!h) { err('daemon did not start'); return 1; }
-  const url = `http://127.0.0.1:${h.port}`;
+  if (!h) err('daemon did not start');
+  return h;
+}
+
+async function cmdToggle(enabled, { out }) {
+  const paths = await core('core/paths.mjs');
+  const state = enabled === undefined ? paths.toggleEnabled() : paths.setEnabled(enabled);
+  out(state.enabled ? 'OneContext: ON' : 'OneContext: OFF (paused)');
+}
+
+async function cmdMenuBar(args, { out, err }) {
+  if (process.platform !== 'darwin') {
+    out('The menu bar pill is macOS-only. Try onecontext share or onecontext graph.');
+    return 0;
+  }
+  const { buildMenuBar } = await core('cli/menubar.mjs');
+  const app = buildMenuBar(ROOT, home(), projectDirFor(), VERSION);
+  if (!args.values['build-only']) {
+    if (!await ensureDaemon(err)) return 1;
+    const result = spawnSync('open', [app], { encoding: 'utf8' });
+    if (result.status !== 0) throw result.error || new Error(result.stderr.trim() || 'Could not open OneContext Bar');
+  }
+  out(app);
+  return 0;
+}
+
+async function cmdOpen(args, { out, err }, share = false) {
+  const range = args.values.range ?? 'all';
+  if (share && !['today', '7d', '30d', 'all'].includes(range)) {
+    err('Choose --range today, 7d, 30d or all');
+    return 2;
+  }
+  const h = await ensureDaemon(err);
+  if (!h) return 1;
+  const url = `http://127.0.0.1:${h.port}` + (share ? `/?share=1&range=${range}` : '');
   if (!args?.values?.['no-browser']) openBrowser(url);
   out(url);
   return 0;
@@ -916,7 +953,7 @@ const OPTIONS = {
   help: { type: 'boolean', short: 'h' },
   seats: { type: 'string' }, email: { type: 'string' }, key: { type: 'string' }, role: { type: 'string' }, vaults: { type: 'string' },
   vault: { type: 'string' }, strict: { type: 'string' }, history: { type: 'boolean' }, months: { type: 'string' }, subject: { type: 'string' },
-  'no-wait': { type: 'boolean' },
+  'no-wait': { type: 'boolean' }, 'build-only': { type: 'boolean' },
 };
 
 export async function main(argv = process.argv.slice(2), ioOverride) {
@@ -934,6 +971,8 @@ export async function main(argv = process.argv.slice(2), ioOverride) {
   const table = {
     init: cmdInit, install: cmdInstall, uninstall: cmdUninstall, mcp: cmdMcp, daemon: cmdDaemon,
     open: cmdOpen, graph: cmdOpen, ui: cmdOpen,
+    on: (_, io) => cmdToggle(true, io), off: (_, io) => cmdToggle(false, io), toggle: (_, io) => cmdToggle(undefined, io),
+    share: (args, io) => cmdOpen(args, io, true), menubar: cmdMenuBar,
     'install-plugin': cmdInstallPlugin, teach: cmdTeach,
     update: cmdUpdate, upgrade: cmdUpdate, search: cmdSearch, link: cmdLink, relate: cmdLink, lint: cmdLint, prune: cmdPrune, status: cmdStatus, savings: cmdSavings, tokens: cmdSavings, 'export-skills': cmdExportSkills,
     brief: cmdBrief, skill: cmdSkill, skills: cmdSkill, brain: cmdBrain,

@@ -304,6 +304,15 @@ function mergeHooks(existing = {}, ours) {
 }
 
 // ------------------------------------------------------------------ Claude Code
+function statusCommand(root) {
+  return 'node ' + JSON.stringify(path.join(root, 'src', 'hooks', 'statusline.mjs'));
+}
+function ownsStatusLine(settings, ctx) {
+  const line = settings.statusLine;
+  return line?.type === 'command' && [ctx.ROOT, settings.env?.ONECONTEXT_ROOT].some(
+    root => typeof root === 'string' && root && line.command === statusCommand(root)
+  );
+}
 async function wireClaudeDir(ctx, dir) {
   const file = path.join(dir, 'settings.json');
   const settings = readJson(file);
@@ -312,6 +321,10 @@ async function wireClaudeDir(ctx, dir) {
   stripTaggedHooks(settings);
   if (pluginOn) notes.push(`plugin onecontext@* already provides hooks in ${dir}; skipped duplicate hook registration`);
   else settings.hooks = mergeHooks(settings.hooks, claudeHooks(ctx));
+  if (settings.statusLine == null || ownsStatusLine(settings, ctx)) {
+    settings.statusLine = { type: 'command', command: statusCommand(ctx.ROOT) };
+    notes.push('OneContext status line in ' + file);
+  }
   settings.env = { ...(settings.env || {}), ONECONTEXT_ROOT: ctx.ROOT };
   writeJson(file, settings);
   notes.push(`hooks + env.ONECONTEXT_ROOT in ${file}`);
@@ -341,11 +354,13 @@ function uninstallClaude(ctx, o) {
     if (!fs.existsSync(file)) continue;
     const settings = readJson(file);
     const n = stripTaggedHooks(settings);
+    const hadStatus = ownsStatusLine(settings, ctx);
+    if (hadStatus) delete settings.statusLine;
     const hadEnv = settings.env?.ONECONTEXT_ROOT !== undefined;
     if (hadEnv) { delete settings.env.ONECONTEXT_ROOT; if (!Object.keys(settings.env).length) delete settings.env; }
-    if (n || hadEnv) {
+    if (n || hadEnv || hadStatus) {
       if (!o.dry) writeJson(file, settings);
-      notes.push(`removed ${n} hook(s)${hadEnv ? ' + env.ONECONTEXT_ROOT' : ''} from ${file}`);
+      notes.push(`removed ${n} hook(s)${hadEnv ? ' + env.ONECONTEXT_ROOT' : ''}${hadStatus ? ' + status line' : ''} from ${file}`);
     }
   }
   const roots = dirs.map((d) => path.join(d, 'skills') + path.sep);
