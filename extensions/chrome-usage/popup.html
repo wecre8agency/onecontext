@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=340">
+<title>OneContext Usage</title>
+<style>
+:root{--bg:#0a0a0b;--panel:#0d0d10;--hover:rgba(255,255,255,.05);--line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.18);--text:#ececef;--text2:#b9bbc2;--muted:#82858e;--faint:#5e616a;--calm:#7ea895;--calm-soft:rgba(126,168,149,.08);--calm-line:rgba(126,168,149,.34);--warn:#b89a6a;--bad:#c0847b;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;--ui:"Inter","SF Pro Text",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box;border-radius:0}
+html,body{margin:0;background:var(--bg);color:var(--text);font:12.5px/1.4 var(--ui);-webkit-font-smoothing:antialiased}
+body{width:340px;min-height:200px;padding:0 0 12px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+.hd{display:flex;align-items:center;gap:9px;padding:12px 14px;border-bottom:1px solid var(--line);border-top:2px solid var(--calm)}
+.hd .mk{width:18px;height:18px;color:var(--calm);flex:none}
+.hd b{font:500 11px/1 var(--mono);letter-spacing:.16em}
+.conn{margin-left:auto;display:flex;align-items:center;gap:6px;font:10.5px var(--mono);color:var(--muted)}
+.conn i{width:7px;height:7px;background:var(--faint);flex:none}
+.conn.on i{background:var(--calm)}
+.conn.off i{background:transparent;box-shadow:inset 0 0 0 1px var(--bad)}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:12px 14px 0}
+.btn{height:32px;border:1px solid var(--line2);background:transparent;color:var(--text2);font:500 10.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;transition:background-color .12s ease,border-color .12s ease,color .12s ease}
+.btn:hover{background:var(--hover);color:var(--text)}
+.btn.pri{border-color:var(--calm-line);color:var(--calm)}
+.btn.pri:hover{background:var(--calm-soft);border-color:var(--calm)}
+.btn[disabled]{opacity:.5;cursor:default}
+.msg{margin:8px 14px 0;font:11px/1.5 var(--mono);color:var(--muted);min-height:0}
+.msg:empty{display:none}
+.msg.ok{color:var(--calm)}.msg.bad{color:var(--warn)}
+.sh{display:flex;align-items:center;justify-content:space-between;margin:16px 14px 2px;padding-top:12px;border-top:1px solid var(--line)}
+.sh h2{margin:0;font:500 10.5px/1.4 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.sh em{font:10.5px var(--mono);font-style:normal;color:var(--faint)}
+.row{display:flex;align-items:center;gap:9px;margin:0 14px;padding:8px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.lg{display:block;flex:none;color:var(--text)}
+.fav{width:16px;height:16px;flex:none;object-fit:contain}
+.rn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500;color:var(--text)}
+.rn small{margin-left:7px;font:10px var(--mono);color:var(--faint);font-weight:400}
+.rv{font:11.5px var(--mono);color:var(--text2);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.rv small{display:block;font:10px var(--mono);color:var(--faint)}
+.badge{padding:2px 5px;border:1px solid var(--calm-line);color:var(--calm);font:500 9px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;margin-left:7px}
+.empty{margin:6px 14px 0;padding:9px 11px;border:1px solid var(--line);background:var(--calm-soft);font:11px/1.5 var(--mono);color:var(--muted)}
+.fold{display:flex;align-items:center;justify-content:space-between;width:calc(100% - 28px);margin:16px 14px 0;padding:12px 0 0;border:0;border-top:1px solid var(--line);background:transparent;color:var(--muted);font:500 10.5px/1.4 var(--mono);letter-spacing:.14em;text-transform:uppercase;text-align:left}
+.fold:hover{color:var(--text)}
+.form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,.8fr) auto;gap:6px;margin:8px 14px 0}
+.form[hidden]{display:none}
+.form input,.port input{min-width:0;height:30px;padding:0 8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:11.5px var(--mono);outline:none}
+.form input::placeholder{color:var(--faint)}
+.form input:focus,.port input:focus{border-color:var(--calm)}
+.form button,.port button{height:30px;padding:0 11px;border:1px solid var(--calm-line);background:transparent;color:var(--calm);font:500 10.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase}
+.form button:hover,.port button:hover{background:var(--calm-soft);border-color:var(--calm)}
+.port{display:flex;align-items:center;gap:8px;margin:16px 14px 0;padding-top:12px;border-top:1px solid var(--line);font:10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.port span{flex:1}
+.port input{width:76px;text-align:right;letter-spacing:0}
+.note{margin:12px 14px 0;font:10.5px/1.5 var(--mono);color:var(--faint)}
+</style>
+</head>
+<body>
+<div class="hd">
+  <svg class="mk" viewBox="0 0 100 100" fill="none" aria-hidden="true"><path d="M 82 10 L 64 10 C 47 10, 38 15, 36 24 C 34 29, 28 31, 19 31 Q 16 31 16 34 L 16 42.5 Q 16 45.5 19 45.5 L 36 45.5 L 36 74 L 19 74 Q 16 74 16 77 L 16 87 Q 16 90 19 90 L 82 90 Q 85 90 85 87 L 85 77 Q 85 74 82 74 L 65 74 C 57 74, 53 69, 53 60 L 53 40 C 53 31, 57 26, 65 26 L 82 26 Q 85 26 85 23 L 85 13 Q 85 10 82 10 Z" fill="currentColor"/></svg>
+  <b>ONECONTEXT</b>
+  <span class="conn" id="conn" title="Local OneContext daemon"><i></i><span id="connTxt">127.0.0.1:41973</span></span>
+</div>
+<div class="acts">
+  <button class="btn pri" id="scanBtn" type="button">Scan This Tab</button>
+  <button class="btn" id="openBtn" type="button">Open App</button>
+</div>
+<div class="msg" id="msg" role="status" aria-live="polite"></div>
+
+<div class="sh"><h2>Local agents &middot; 7d</h2><em id="agN"></em></div>
+<div id="agents"></div>
+
+<div class="sh"><h2>Web platforms</h2><em id="plN"></em></div>
+<div id="plats"></div>
+
+<button class="fold" id="logBtn" type="button" aria-expanded="false" aria-controls="logForm"><span>Quick manual log</span><span id="logSign">+</span></button>
+<form class="form" id="logForm" hidden autocomplete="off">
+  <input id="lgPlat" placeholder="Platform" maxlength="40" aria-label="Platform">
+  <input id="lgRem" placeholder="Remaining" inputmode="decimal" aria-label="Remaining">
+  <input id="lgUnit" placeholder="Unit" value="credits" maxlength="16" aria-label="Unit">
+  <button type="submit">Save</button>
+</form>
+
+<div class="port"><span>Daemon port</span><input id="port" inputmode="numeric" maxlength="5" aria-label="Daemon port"><button id="portBtn" type="button">Save</button></div>
+<p class="note">Local only. Reads short visible credit labels. Sends to 127.0.0.1 and nowhere else.</p>
+<script src="logos.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>

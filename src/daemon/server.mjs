@@ -14,6 +14,8 @@ import {snapshotStale} from '../core/repo-snapshot.mjs';
 import {pruneRaw,archiveJunkPages} from '../core/wiki.mjs';
 
 function error(status,message) {return Object.assign(new Error(message),{status});}
+// The local Chrome extension, or a page served from loopback on any port.
+const USAGE_ORIGIN=/^(?:chrome-extension:\/\/[a-z0-9]{1,64}|http:\/\/(?:127\.0\.0\.1|localhost)(?::\d{1,5})?)$/;
 async function readBody(req) {
   const chunks=[];let length=0;
   for await (const bytes of req) {
@@ -85,19 +87,34 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
     remoteTimer.unref?.();
   }
   const server=http.createServer(async (req,res)=>{
+    let cors=null;
     function json(code,data) {
-      res.writeHead(code,{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});
+      const headers={'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'};
+      if (cors) Object.assign(headers,{'access-control-allow-origin':cors,vary:'Origin'});
+      res.writeHead(code,headers);
       res.end(JSON.stringify(data));
     }
     try {
       const ownPort=server.address().port, authority='127.0.0.1:'+ownPort;
       const hosts=new Set([authority,'localhost:'+ownPort]);
       if (!hosts.has(req.headers.host)) throw error(403,'Invalid local host');
-      if (req.headers.origin && ![...hosts].some(host=>req.headers.origin==='http://'+host)) throw error(403,'Invalid request origin');
-      if (req.headers['sec-fetch-site']==='cross-site') throw error(403,'Cross-site request refused');
       const url=new URL(req.url,'http://'+authority), route=url.pathname;
       const q=Object.fromEntries(url.searchParams);
       const method=req.method;
+      // Usage routes also accept the local Chrome extension and other loopback pages (never a web origin).
+      const origin=req.headers.origin;
+      const usageRoute=route==='/api/usage' || route==='/api/usage/platform';
+      if (usageRoute && origin && USAGE_ORIGIN.test(origin)) {
+        cors=origin;
+        if (method==='OPTIONS') {
+          res.writeHead(204,{'access-control-allow-origin':origin,'access-control-allow-methods':route==='/api/usage' ? 'GET, OPTIONS' : 'POST, DELETE, OPTIONS','access-control-allow-headers':'Content-Type','access-control-max-age':'600',vary:'Origin'});
+          res.end();return;
+        }
+      } else {
+        if (origin && ![...hosts].some(host=>origin==='http://'+host)) throw error(403,'Invalid request origin');
+        if (req.headers['sec-fetch-site']==='cross-site') throw error(403,'Cross-site request refused');
+        if (usageRoute && method==='OPTIONS') throw error(403,'Invalid request origin');
+      }
       if ((method==='GET' || method==='HEAD') && (route==='/' || route.startsWith('/assets/'))) {
         const rel=route==='/' ? 'index.html' : decodeURIComponent(route.slice(1));
         const file=vaultPath(uiDir,rel);
@@ -109,6 +126,14 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
         res.end(fs.readFileSync(file));return;
       }
       if (method==='GET' && route==='/api/health') return json(200,{ok:true,localOnly:true,host:'127.0.0.1',port:ownPort,pid:process.pid,version:'0.4.20'});
+      if (method==='GET' && route==='/api/usage') {
+        const usage=await import('../core/usage.mjs');
+        return json(200,{ok:true,...await usage.getUsage({range:q.range,force:q.force==='1'})});
+      }
+      if (method==='DELETE' && route==='/api/usage/platform') {
+        const usage=await import('../core/usage.mjs');
+        return json(200,{ok:true,removed:usage.deletePlatformUsage(String(q.id || ''))});
+      }
       if (method==='GET' && route==='/api/brain') {
         // Read-only view. Network is used only by the explicit discover (?github=1) and attach routes below.
         const [brain,reg]=await Promise.all([import('../core/brain.mjs'),import('../core/skills-registry.mjs')]);
@@ -183,7 +208,13 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
           const next=Object.hasOwn(data,'enabled') ? setEnabled(data.enabled) : toggleEnabled();
           return json(200,{ok:true,...next});
         }
+        if (route==='/api/usage/platform') {
+          const usage=await import('../core/usage.mjs');
+          return json(200,{ok:true,platform:usage.recordPlatformUsage(data)});
+        }
         if (route==='/api/refresh') {
+          // Usage: drop the in-memory copy so the next /api/usage re-checks every log against the disk cache.
+          (await import('../core/usage.mjs')).invalidateUsageCache();
           const pagesSynced=syncAllVaults(db,projectDir);
           return json(200,{ok:true,pagesSynced,...getToggleState(),savings:getSavings(db,{range:'all'})});
         }

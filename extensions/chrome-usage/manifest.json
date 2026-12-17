@@ -1,0 +1,55 @@
+{
+  "manifest_version": 3,
+  "name": "OneContext Usage Tracker",
+  "version": "0.1.0",
+  "description": "Reads the credit balance shown on AI sites you already use and sends it only to your local OneContext (127.0.0.1). No passwords, no cookies, no cloud.",
+  "permissions": ["storage", "activeTab", "scripting"],
+  "host_permissions": [
+    "http://127.0.0.1/*",
+    "*://*.higgsfield.ai/*",
+    "*://*.morphic.com/*",
+    "*://*.morphic.studio/*",
+    "*://chatgpt.com/*",
+    "*://claude.ai/*",
+    "*://app.runwayml.com/*",
+    "*://*.cursor.com/*",
+    "*://*.klingai.com/*",
+    "*://*.midjourney.com/*",
+    "*://*.elevenlabs.io/*",
+    "*://*.suno.com/*",
+    "*://*.v0.dev/*",
+    "*://*.lovable.dev/*",
+    "*://*.openrouter.ai/*",
+    "*://*.perplexity.ai/*"
+  ],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.higgsfield.ai/*",
+        "*://*.morphic.com/*",
+        "*://*.morphic.studio/*",
+        "*://chatgpt.com/*",
+        "*://claude.ai/*",
+        "*://app.runwayml.com/*",
+        "*://*.cursor.com/*",
+        "*://*.klingai.com/*",
+        "*://*.midjourney.com/*",
+        "*://*.elevenlabs.io/*",
+        "*://*.suno.com/*",
+        "*://*.v0.dev/*",
+        "*://*.lovable.dev/*",
+        "*://*.openrouter.ai/*",
+        "*://*.perplexity.ai/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_title": "OneContext Usage",
+    "default_popup": "popup.html",
+    "default_icon": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png" }
+  },
+  "icons": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" }
+}

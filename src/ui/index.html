@@ -869,6 +869,67 @@ html.hud-mode .sh-foot>span:last-child{min-width:0;overflow:hidden;text-overflow
   #meterPop{width:auto}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}.sh-st.ready::before{animation:none}}
+/* token meter: SAVED / CONSUMPTION tabs, live usage per agent, model and web platform */
+.mt-tabs{display:flex;margin:-6px 0 14px;border:1px solid var(--line);border-radius:0}
+.mt-tabs button{flex:1;height:30px;padding:0 8px;border:0;border-left:1px solid var(--line);border-radius:0;background:transparent;color:var(--faint);font:500 10.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;transition:color .12s ease,background-color .12s ease}
+.mt-tabs button:first-child{border-left:0}
+.mt-tabs button:hover{color:var(--text2)}
+.mt-tabs button[aria-selected="true"]{background:var(--hover);color:var(--text);box-shadow:inset 0 -1px 0 var(--calm)}
+.mt-tabs button:focus-visible{outline:1px solid var(--calm);outline-offset:-2px}
+#meterPop[data-tab="use"] .mt-cta{display:none}
+#meterPop .lg{display:block;flex:none;color:var(--text2)}
+.us-hero{display:flex;align-items:baseline;gap:10px;margin:0 0 4px}
+.us-hero b{font:300 44px/1 var(--ui);letter-spacing:-.035em;color:var(--text);font-variant-numeric:tabular-nums}
+.us-hero span{font:11px var(--mono);letter-spacing:.04em;color:var(--muted)}
+.us-line{margin:0 0 14px!important;font:11.5px var(--mono)!important;letter-spacing:.01em;color:var(--faint)!important}
+.us-comp{display:flex;height:6px;background:var(--hover);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
+.us-comp i{display:block;height:100%;min-width:0}
+.us-comp .a{background:var(--ash);opacity:.6}
+.us-comp .b{background:var(--calm)}
+.us-comp .c{background:var(--text)}
+.us-leg{display:flex;flex-wrap:wrap;gap:4px 14px;margin:8px 0 0;font:10.5px var(--mono);color:var(--muted)}
+.us-leg span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.us-leg i{width:6px;height:6px;flex:none}
+.us-leg .a{background:var(--ash);opacity:.6}.us-leg .b{background:var(--calm)}.us-leg .c{background:var(--text)}
+.us-leg b{font-weight:500;color:var(--text2)}
+.us-sh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:18px 0 4px;padding-top:12px;border-top:1px solid var(--line)}
+.us-sh h5{margin:0;font:500 10.5px/1.4 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.us-sh em{font:10.5px var(--mono);font-style:normal;color:var(--faint)}
+.us-add{height:24px;padding:0 9px;border:1px solid var(--line2);border-radius:0;background:transparent;color:var(--text2);font:500 10.5px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;transition:background-color .12s ease,border-color .12s ease,color .12s ease}
+.us-add:hover,.us-add[aria-expanded="true"]{background:var(--hover);border-color:var(--calm-line);color:var(--text)}
+.us-ag{padding:9px 0 8px;border-bottom:1px solid var(--line)}
+.us-ag:last-child{border-bottom:0}
+.us-ah,.us-ph{display:flex;align-items:center;gap:8px;min-width:0}
+.us-ah .lg,.us-ph .lg{color:var(--text)}
+.us-an,.us-pn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 12.5px/1.2 var(--ui);color:var(--text)}
+.us-ah b{font:500 12.5px var(--mono);font-variant-numeric:tabular-nums;color:var(--text)}
+.us-hair{height:2px;margin:6px 0 2px;background:var(--line)}
+.us-hair i{display:block;height:100%;background:var(--calm);min-width:2px}
+.us-m{display:grid;grid-template-columns:14px minmax(0,1fr) auto;column-gap:8px;row-gap:1px;align-items:center;margin:7px 0 0;padding-left:0}
+.us-m .lg{color:var(--muted)}
+.us-mn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:11.5px var(--mono);color:var(--text2)}
+.us-m b{font:500 11.5px var(--mono);font-variant-numeric:tabular-nums;color:var(--text2)}
+.us-m em{grid-column:2/4;font:10.5px var(--mono);font-style:normal;color:var(--faint);font-variant-numeric:tabular-nums}
+.us-more{margin:6px 0 0;font:10.5px var(--mono);color:var(--faint)}
+.us-pl{padding:9px 0 8px;border-bottom:1px solid var(--line)}
+.us-pl:last-child{border-bottom:0}
+.us-badge{flex:none;padding:2px 6px;border:1px solid var(--calm-line);color:var(--calm);font:500 9.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase}
+.us-x{flex:none;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;border:1px solid transparent;border-radius:0;background:transparent;color:var(--faint);font:400 15px/1 var(--ui);transition:color .12s ease,border-color .12s ease,background-color .12s ease}
+.us-x:hover{color:var(--text);border-color:var(--line2);background:var(--hover)}
+.us-pv{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin:5px 0 0;padding-left:22px;font:11.5px var(--mono);font-variant-numeric:tabular-nums}
+.us-pv b{font-weight:500;color:var(--text)}
+.us-pv .u{color:var(--warn)}
+.us-pv em{margin-left:auto;font-style:normal;color:var(--faint)}
+.us-pl .us-hair{margin:6px 0 0 22px}
+.us-empty{margin:8px 0 0!important;padding:10px 12px;border:1px solid var(--line);background:var(--calm-soft);font:11.5px/1.5 var(--mono)!important;color:var(--muted)!important}
+.us-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,.8fr) auto;gap:6px;margin:8px 0 4px}
+.us-form[hidden]{display:none}
+.us-form input{min-width:0;height:30px;padding:0 8px;border:1px solid var(--line);border-radius:0;background:var(--bg);color:var(--text);font:11.5px var(--mono);outline:none}
+.us-form input::placeholder{color:var(--faint)}
+.us-form input:focus{border-color:var(--calm)}
+.us-form button{height:30px;padding:0 12px;border:1px solid var(--calm-line);border-radius:0;background:transparent;color:var(--calm);font:500 10.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase}
+.us-form button:hover{background:var(--calm-soft);border-color:var(--calm)}
+.us-form button[disabled]{opacity:.5;cursor:default}
 </style>
 </head>
 <body class="v-split">
@@ -1005,13 +1066,12 @@ html.hud-mode .sh-foot>span:last-child{min-width:0;overflow:hidden;text-overflow
     <button type="button" id="shClose" class="oc-rf sm" aria-label="Close" title="Close · Esc"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8"/></svg></button>
   </header>
   <div class="sh-stage"><canvas id="shareCardCanvas" width="1200" height="675" role="img" aria-label="OneContext token savings card, 1200 by 675"></canvas></div>
-  <div class="sh-msgs" role="group" aria-label="Card message"><span>Message</span><button type="button" class="sh-chip" data-shm="0" aria-pressed="true">Playful</button><button type="button" class="sh-chip" data-shm="1" aria-pressed="false">Dev flex</button><button type="button" class="sh-chip" data-shm="2" aria-pressed="false">Short &amp; cute</button></div>
   <div class="sh-acts">
     <button type="button" id="shCopyBtn" class="sh-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8"/><path d="M4 16V4h12"/></svg><span>Copy Card PNG</span></button>
     <button type="button" id="shDlBtn" class="sh-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg><span>Download PNG</span></button>
     <button type="button" id="shPostBtn" class="sh-btn x"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg><span>Post on X</span></button>
   </div>
-  <div class="sh-foot"><span id="shStatus" class="sh-st" role="status" aria-live="polite">Revealing your savings…</span><span>X auto-attaches the live 1200 x 675 card via link preview. Copy PNG if you want a raw image.</span></div>
+  <div class="sh-foot"><span id="shStatus" class="sh-st" role="status" aria-live="polite">Revealing your savings…</span></div>
 </div>
 <div id="localPop" class="pop" role="dialog" aria-label="Privacy"></div>
 <div id="meterPop" class="pop" role="dialog" aria-label="Token meter"></div>
@@ -2752,12 +2812,135 @@ async function showLocal() {
     <dt>Est. tokens saved</dt><dd>${n(/tokens?_?saved|estTokensSaved/i).toLocaleString()}</dd></dl>
     <p>Everything lives in Markdown files on this machine. The network is used only when you search for or attach a skill in Brain.</p>`;
 }
+/* ---------- provider and platform marks (Claude, OpenAI, Cursor, OpenCode and 1C are the exact SVGs from web/index.html) ---------- */
+const OC_LOGOS = {"claude": {"vb": "0 0 24 24", "fill": "currentColor", "fr": true, "body": "<path d=\"M4.709 15.955l4.72-2.647.08-.23-.08-.128H9.2l-.79-.048-2.698-.073-2.339-.097-2.266-.122-.571-.121L0 11.784l.055-.352.48-.321.686.06 1.52.103 2.278.158 1.652.097 2.449.255h.389l.055-.157-.134-.098-.103-.097-2.358-1.596-2.552-1.688-1.336-.972-.724-.491-.364-.462-.158-1.008.656-.722.881.06.225.061.893.686 1.908 1.476 2.491 1.833.365.304.145-.103.019-.073-.164-.274-1.355-2.446-1.446-2.49-.644-1.032-.17-.619a2.97 2.97 0 01-.104-.729L6.283.134 6.696 0l.996.134.42.364.62 1.414 1.002 2.229 1.555 3.03.456.898.243.832.091.255h.158V9.01l.128-1.706.237-2.095.23-2.695.08-.76.376-.91.747-.492.584.28.48.685-.067.444-.286 1.851-.559 2.903-.364 1.942h.212l.243-.242.985-1.306 1.652-2.064.73-.82.85-.904.547-.431h1.033l.76 1.129-.34 1.166-1.064 1.347-.881 1.142-1.264 1.7-.79 1.36.073.11.188-.02 2.856-.606 1.543-.28 1.841-.315.833.388.091.395-.328.807-1.969.486-2.309.462-3.439.813-.042.03.049.061 1.549.146.662.036h1.622l3.02.225.79.522.474.638-.079.485-1.215.62-1.64-.389-3.829-.91-1.312-.329h-.182v.11l1.093 1.068 2.006 1.81 2.509 2.33.127.578-.322.455-.34-.049-2.205-1.657-.851-.747-1.926-1.62h-.128v.17l.444.649 2.345 3.521.122 1.08-.17.353-.608.213-.668-.122-1.374-1.925-1.415-2.167-1.143-1.943-.14.08-.674 7.254-.316.37-.729.28-.607-.461-.322-.747.322-1.476.389-1.924.315-1.53.286-1.9.17-.632-.012-.042-.14.018-1.434 1.967-2.18 2.945-1.726 1.845-.414.164-.717-.37.067-.662.401-.589 2.388-3.036 1.44-1.882.93-1.086-.006-.158h-.055L4.132 18.56l-1.13.146-.487-.456.061-.746.231-.243 1.908-1.312-.006.006z\"/>"}, "openai": {"vb": "0 0 24 24", "fill": "currentColor", "fr": true, "body": "<path d=\"M9.205 8.658v-2.26c0-.19.072-.333.238-.428l4.543-2.616c.619-.357 1.356-.523 2.117-.523 2.854 0 4.662 2.212 4.662 4.566 0 .167 0 .357-.024.547l-4.71-2.759a.797.797 0 00-.856 0l-5.97 3.473zm10.609 8.8V12.06c0-.333-.143-.57-.429-.737l-5.97-3.473 1.95-1.118a.433.433 0 01.476 0l4.543 2.617c1.309.76 2.189 2.378 2.189 3.948 0 1.808-1.07 3.473-2.76 4.163zM7.802 12.703l-1.95-1.142c-.167-.095-.239-.238-.239-.428V5.899c0-2.545 1.95-4.472 4.591-4.472 1 0 1.927.333 2.712.928L8.23 5.067c-.285.166-.428.404-.428.737v6.898zM12 15.128l-2.795-1.57v-3.33L12 8.658l2.795 1.57v3.33L12 15.128zm1.796 7.23c-1 0-1.927-.332-2.712-.927l4.686-2.712c.285-.166.428-.404.428-.737v-6.898l1.974 1.142c.167.095.238.238.238.428v5.233c0 2.545-1.974 4.472-4.614 4.472zm-5.637-5.303l-4.544-2.617c-1.308-.761-2.188-2.378-2.188-3.948A4.482 4.482 0 014.21 6.327v5.423c0 .333.143.571.428.738l5.947 3.449-1.95 1.118a.432.432 0 01-.476 0zm-.262 3.9c-2.688 0-4.662-2.021-4.662-4.519 0-.19.024-.38.047-.57l4.686 2.71c.286.167.571.167.856 0l5.97-3.448v2.26c0 .19-.07.333-.237.428l-4.543 2.616c-.619.357-1.356.523-2.117.523zm5.899 2.83a5.947 5.947 0 005.827-4.756C22.287 18.339 24 15.84 24 13.296c0-1.665-.713-3.282-1.998-4.448.119-.5.19-.999.19-1.498 0-3.401-2.759-5.947-5.946-5.947-.642 0-1.26.095-1.88.31A5.962 5.962 0 0010.205 0a5.947 5.947 0 00-5.827 4.757C1.713 5.447 0 7.945 0 10.49c0 1.666.713 3.283 1.998 4.448-.119.5-.19 1-.19 1.499 0 3.401 2.759 5.946 5.946 5.946.642 0 1.26-.095 1.88-.309a5.96 5.96 0 004.162 1.713z\"/>"}, "cursor": {"vb": "0 0 24 24", "fill": "currentColor", "fr": true, "body": "<path d=\"M22.106 5.68L12.5.135a.998.998 0 00-.998 0L1.893 5.68a.84.84 0 00-.419.726v11.186c0 .3.16.577.42.727l9.607 5.547a.999.999 0 00.998 0l9.608-5.547a.84.84 0 00.42-.727V6.407a.84.84 0 00-.42-.726zm-.603 1.176L12.228 22.92c-.063.108-.228.064-.228-.061V12.34a.59.59 0 00-.295-.51l-9.11-5.26c-.107-.062-.063-.228.062-.228h18.55c.264 0 .428.286.296.514z\"/>"}, "opencode": {"vb": "80 80 352 352", "fill": "none", "fr": false, "body": "<path d=\"M320 224V352H192V224H320Z\" fill=\"currentColor\" opacity=\"0.42\"/>\n<path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M384 416H128V96H384V416ZM320 160H192V352H320V160Z\" fill=\"currentColor\"/>"}, "onecontext": {"vb": "0 0 100 100", "fill": "none", "fr": false, "body": "<path d=\"M 82 10 L 64 10 C 47 10, 38 15, 36 24 C 34 29, 28 31, 19 31 Q 16 31 16 34 L 16 42.5 Q 16 45.5 19 45.5 L 36 45.5 L 36 74 L 19 74 Q 16 74 16 77 L 16 87 Q 16 90 19 90 L 82 90 Q 85 90 85 87 L 85 77 Q 85 74 82 74 L 65 74 C 57 74, 53 69, 53 60 L 53 40 C 53 31, 57 26, 65 26 L 82 26 Q 85 26 85 23 L 85 13 Q 85 10 82 10 Z\" fill=\"currentColor\"/>"}, "gemini": {"vb": "0 0 24 24", "fill": "currentColor", "fr": false, "body": "<path d=\"M12 2C12.3 7.1 16.9 11.7 22 12C16.9 12.3 12.3 16.9 12 22C11.7 16.9 7.1 12.3 2 12C7.1 11.7 11.7 7.1 12 2Z\"/>"}, "morphic": {"vb": "0 0 17.5 20", "fill": "currentColor", "fr": false, "body": "<path d=\"M6.602 3.602C6.602 1.613 8.214 0 10.204 0C10.586 0 10.895 0.31 10.895 0.692V16.398C10.895 18.387 9.283 20 7.293 20C6.911 20 6.602 19.69 6.602 19.308V3.602ZM12.703 7.105C12.703 5.115 14.316 3.503 16.306 3.503C16.688 3.503 16.997 3.812 16.997 4.194V12.895C16.997 14.885 15.385 16.497 13.395 16.497C13.013 16.497 12.703 16.188 12.703 15.806V7.105ZM0.5 7.105C0.5 5.115 2.113 3.503 4.102 3.503C4.484 3.503 4.794 3.812 4.794 4.194V12.895C4.794 14.885 3.181 16.497 1.192 16.497C0.81 16.497 0.5 16.188 0.5 15.806V7.105Z\"/>"}};
+const ocLogoKey = (s) => {
+  s = String(s || '').toLowerCase();
+  if (/claude|anthropic/.test(s)) return 'claude';
+  if (/opencode/.test(s)) return 'opencode';
+  if (/cursor/.test(s)) return 'cursor';
+  if (/gemini|antigravity|google/.test(s)) return 'gemini';
+  if (/morphic/.test(s)) return 'morphic';
+  if (/onecontext/.test(s)) return 'onecontext';
+  if (/openai|chatgpt|codex|(^|[\/:\s])(gpt|o\d)/.test(s)) return 'openai';
+  return '';
+};
+const ocLogo = (key, label, size) => {
+  size = size || 14;
+  const l = OC_LOGOS[key];
+  if (l) return `<svg class="lg" width="${size}" height="${size}" viewBox="${l.vb}" fill="${l.fill}"${l.fr ? ' fill-rule="evenodd"' : ''} aria-hidden="true" focusable="false">${l.body}</svg>`;
+  const m = String(label || '?').trim().match(/[A-Za-z0-9]/);
+  const ch = (m ? m[0] : '?').toUpperCase();
+  return `<svg class="lg mono" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2.5" y="2.5" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.5"/><text x="12" y="16.6" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="12" font-weight="600" fill="currentColor">${ch}</text></svg>`;
+};
+/* ---------- token meter, CONSUMPTION tab: live numbers from /api/usage (never placeholder data) ---------- */
+const Usage = {
+  data: null, state: 'idle', err: '', reqRange: '', seq: 0, logOpen: false,
+  tk(n) { n = Number(n) || 0; const f = (v, d) => String(+v.toFixed(d)); return n >= 1e9 ? f(n / 1e9, 2) + 'B' : n >= 1e8 ? f(n / 1e6, 0) + 'M' : n >= 1e6 ? f(n / 1e6, 1) + 'M' : n >= 1e4 ? f(n / 1e3, 0) + 'k' : n >= 1e3 ? f(n / 1e3, 1) + 'k' : String(Math.round(n)); },
+  num(n) { n = Number(n) || 0; return n.toLocaleString('en-US', { maximumFractionDigits: Number.isInteger(n) ? 0 : 2 }); },
+  ago(t) { const ms = Date.now() - new Date(t).getTime(); if (!Number.isFinite(ms)) return ''; const m = Math.max(0, Math.round(ms / 6e4)); return m < 1 ? 'just now' : m < 60 ? m + 'm ago' : m < 1440 ? Math.round(m / 60) + 'h ago' : Math.round(m / 1440) + 'd ago'; },
+  async load() {
+    const range = Meter.range, seq = ++this.seq;
+    this.reqRange = range;
+    if (!this.data) { this.state = 'loading'; this.paint(); }
+    let next = null, state = 'ok', err = '';
+    try {
+      const res = await fetch(`/api/usage?range=${encodeURIComponent(range)}`);
+      if (res.status === 404) state = 'unsupported';
+      else if (!res.ok) { state = 'error'; err = `${res.status} ${res.statusText}`; }
+      else { next = await res.json(); if (!next || next.ok === false) { state = 'error'; err = (next && next.error) || 'bad response'; next = null; } }
+    } catch (e) { state = 'error'; err = e.message || 'daemon unreachable'; }
+    if (seq !== this.seq) return;
+    if (state === 'ok') this.data = next;
+    this.state = state; this.err = err;
+    this.paint();
+  },
+  root(body) {
+    if ($('#usRoot', body)) return;
+    body.innerHTML = `<div id="usRoot"><div id="usHero"></div>
+      <div class="us-sh"><h5>Local agents</h5><em id="usAgN"></em></div><div id="usAgents"></div>
+      <div class="us-sh"><h5>Web platforms</h5><button type="button" class="us-add" id="usAddBtn" aria-expanded="${this.logOpen}" aria-controls="usForm">+ Log</button></div>
+      <form class="us-form" id="usForm" autocomplete="off"${this.logOpen ? '' : ' hidden'}><input id="usfPlat" placeholder="Platform" maxlength="40" aria-label="Platform"><input id="usfRem" placeholder="Remaining" inputmode="decimal" aria-label="Remaining credits"><input id="usfUnit" placeholder="Unit" value="credits" maxlength="16" aria-label="Unit"><button type="submit">Save</button></form>
+      <div id="usPlats"></div></div>`;
+  },
+  render() { const body = $('#mtBody'); if (body && Meter.tab === 'use') { this.root(body); this.paint(); } },
+  paint() {
+    const body = $('#mtBody'); if (!body || Meter.tab !== 'use') return;
+    this.root(body);
+    const hero = $('#usHero'), ag = $('#usAgents'), pl = $('#usPlats'), agN = $('#usAgN');
+    const d = this.data;
+    if (this.state === 'unsupported') {
+      hero.innerHTML = '';
+      ag.innerHTML = '<p class="us-empty">This OneContext daemon has no usage API yet. Update and restart OneContext to see live consumption.</p>';
+      agN.textContent = ''; pl.innerHTML = ''; return;
+    }
+    if (!d) {
+      hero.innerHTML = '';
+      ag.innerHTML = `<p class="us-empty">${this.state === 'error' ? 'Could not read usage: ' + esc(this.err) : 'Loading usage...'}</p>`;
+      agN.textContent = ''; pl.innerHTML = ''; return;
+    }
+    const t = d.totals || {}, agents = [...(d.byAgent || [])].sort((a, b) => b.totalTokens - a.totalTokens);
+    const total = Number(t.totalTokens) || 0, cached = total ? Math.round(((Number(t.cacheRead) || 0) / total) * 100) : 0;
+    const inTok = (Number(t.uncachedInput) || 0) + (Number(t.cacheWrite) || 0), cr = Number(t.cacheRead) || 0, out = Number(t.output) || 0;
+    const seg = (v) => (total ? ((v / total) * 100).toFixed(2) : '0') + '%';
+    const nA = agents.filter((a) => a.totalTokens > 0).length;
+    hero.innerHTML = `<div class="us-hero"><b>${this.tk(total)}</b><span>tokens used</span></div>` + (total
+      ? `<p class="us-line">${nA} agent${nA === 1 ? '' : 's'} · ${this.num(t.calls)} calls · ${cached}% cached</p>
+        <div class="us-comp" role="img" aria-label="Input ${this.tk(inTok)}, cache read ${this.tk(cr)}, output ${this.tk(out)}"><i class="a" style="width:${seg(inTok)}"></i><i class="b" style="width:${seg(cr)}"></i><i class="c" style="width:${seg(out)}"></i></div>
+        <div class="us-leg"><span><i class="a"></i>input <b>${this.tk(inTok)}</b></span><span><i class="b"></i>cache read <b>${this.tk(cr)}</b></span><span><i class="c"></i>output <b>${this.tk(out)}</b></span></div>`
+      : '<p class="us-line">No local agent usage recorded in this range yet.</p>');
+    agN.textContent = agents.length ? `${agents.length} found` : '';
+    const amax = Math.max(1, ...agents.map((a) => a.totalTokens));
+    const mrow = (m) => {
+      const mi = (Number(m.uncachedInput) || 0) + (Number(m.cacheWrite) || 0);
+      return `<div class="us-m">${ocLogo(ocLogoKey(m.model), m.model, 12)}<span class="us-mn" title="${esc(m.model)}">${esc(m.model)}</span><b>${this.tk(m.totalTokens)}</b><em title="in = uncached input + cache writes">in ${this.tk(mi)} · cache ${this.tk(m.cacheRead)} · out ${this.tk(m.output)}</em></div>`;
+    };
+    ag.innerHTML = agents.length ? agents.map((a) => {
+      const ms = [...(a.models || [])].sort((x, y) => y.totalTokens - x.totalTokens), shown = ms.slice(0, 8);
+      return `<div class="us-ag"><div class="us-ah">${ocLogo(ocLogoKey(a.agent) || ocLogoKey(a.label), a.label, 16)}<span class="us-an" title="${esc(a.label)}">${esc(a.label)}</span><b>${this.tk(a.totalTokens)}</b></div>
+        <div class="us-hair"><i style="width:${((a.totalTokens / amax) * 100).toFixed(1)}%"></i></div>${shown.map(mrow).join('')}${ms.length > shown.length ? `<p class="us-more">+${ms.length - shown.length} more models</p>` : ''}</div>`;
+    }).join('') : '<p class="us-empty">No agent has recorded token usage in this range.</p>';
+    const plats = d.platforms || [];
+    pl.innerHTML = plats.length ? plats.map((p) => {
+      const unit = p.creditsUnit || 'credits', hasRem = Number.isFinite(p.creditsRemaining), tot = Number(p.creditsTotal) || 0;
+      let val;
+      if (!hasRem) val = esc(p.note || 'No balance reported');
+      else if (unit === '%') val = `${this.num(p.creditsRemaining)}% left`;
+      else if (unit === '$' || /^usd$/i.test(unit)) val = `$${this.num(p.creditsRemaining)}${tot ? ' / $' + this.num(tot) : ''}`;
+      else val = `${this.num(p.creditsRemaining)}${tot ? ' / ' + this.num(tot) : ''} ${esc(unit)}`;
+      const used = Number(p.creditsUsedInRange) > 0 ? `<span class="u">−${this.num(p.creditsUsedInRange)} used</span>` : '';
+      const bar = hasRem && tot > 0 ? `<div class="us-hair" role="img" aria-label="${Math.round((p.creditsRemaining / tot) * 100)}% remaining"><i style="width:${Math.max(0, Math.min(100, (p.creditsRemaining / tot) * 100)).toFixed(1)}%"></i></div>` : '';
+      return `<div class="us-pl"><div class="us-ph">${ocLogo(ocLogoKey(p.id) || ocLogoKey(p.platform) || ocLogoKey(p.domain), p.platform, 16)}<span class="us-pn" title="${esc(p.domain || p.platform)}">${esc(p.platform)}</span>${p.plan ? `<span class="us-badge">${esc(p.plan)}</span>` : ''}<button type="button" class="us-x" data-usrm="${esc(p.id)}" data-usname="${esc(p.platform)}" aria-label="Remove ${esc(p.platform)}" title="Remove ${esc(p.platform)}">×</button></div>
+        <div class="us-pv"><b>${val}</b>${used}<em>${esc(this.ago(p.observedAt))}</em></div>${bar}</div>`;
+    }).join('') : '<p class="us-empty">Load extensions/chrome-usage in Chrome to auto-track Higgsfield, Morphic, Runway &amp; other web credits locally (zero passwords).</p>';
+  },
+  async remove(id, name) {
+    try { const r = await fetch(`/api/usage/platform?id=${encodeURIComponent(id)}`, { method: 'DELETE' }); if (!r.ok) throw new Error(`${r.status} ${r.statusText}`); toast(`Removed ${name}`); await this.load(); }
+    catch (e) { toast('Could not remove: ' + e.message, 3600); }
+  },
+  async save(form) {
+    const platform = $('#usfPlat', form).value.trim(), raw = $('#usfRem', form).value.trim().replace(/,/g, ''), unit = $('#usfUnit', form).value.trim() || 'credits';
+    const rem = raw === '' ? null : Number(raw);
+    if (!platform) { toast('Enter a platform name'); $('#usfPlat', form).focus(); return; }
+    if (rem !== null && (!Number.isFinite(rem) || rem < 0)) { toast('Remaining must be a number'); $('#usfRem', form).focus(); return; }
+    const btn = $('button[type=submit]', form); btn.disabled = true;
+    try {
+      const body = { platform, creditsUnit: unit }; if (rem !== null) body.creditsRemaining = rem;
+      const r = await fetch('/api/usage/platform', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      if (!r.ok) throw new Error(`${r.status} ${r.statusText}`);
+      toast(`Saved ${platform}`); $('#usfPlat', form).value = ''; $('#usfRem', form).value = '';
+      await this.load();
+    } catch (e) { toast('Could not save: ' + e.message, 3600); }
+    btn.disabled = false;
+  },
+};
 /* ---------- token meter: real recorded numbers from /api/savings ---------- */
 const Meter = {
   range: ['today', '7d', '30d', 'all'].includes(store.get('meter.range')) ? store.get('meter.range') : 'all',
-  data: null,
+  data: null, tab: 'saved',
   fmt(n) { const a = Math.abs(n); return (n < 0 ? '−' : '') + (a >= 1e6 ? (a / 1e6).toFixed(2) + 'M' : a >= 1e4 ? Math.round(a / 1e3) + 'k' : a >= 1e3 ? (a / 1e3).toFixed(1) + 'k' : String(a)); },
   async refresh() {
+    if (this.tab === 'use' && $('#meterPop').classList.contains('on')) Usage.load();
     const pid = S.vault && S.vault.startsWith('project:') ? `&projectId=${encodeURIComponent(S.vault.slice(8))}` : '';
     try { this.data = await api('GET', `/api/savings?range=${this.range}${pid}`); } catch { return; }
     const d = this.data, b = $('#meterBtn');
@@ -2775,7 +2958,9 @@ const Meter = {
   /** Header, protection strip and share CTA are built once so a refresh in flight keeps its spinning icon. */
   shell(el) {
     const R = [['today', 'Today'], ['7d', '7 days'], ['30d', '30 days'], ['all', 'All']];
+    el.dataset.tab = this.tab;
     el.innerHTML = `<div class="mt-h"><h4>Token meter</h4><div class="mt-hr"><div class="mt-seg" role="group" aria-label="Range">${R.map(([k, l]) => `<button type="button" data-mr="${k}" aria-pressed="${k === this.range}">${l}</button>`).join('')}</div><button type="button" id="meterRefreshBtn" class="oc-rf sm" aria-label="Refresh graph and savings" title="Refresh vaults &amp; token savings">${RF_ICON(14)}</button></div></div>
+      <div class="mt-tabs" role="tablist" aria-label="Token meter view"><button type="button" role="tab" id="mtTabSaved" data-mtab="saved" aria-selected="${this.tab === 'saved'}" aria-controls="mtBody">Saved</button><button type="button" role="tab" id="mtTabUse" data-mtab="use" aria-selected="${this.tab === 'use'}" aria-controls="mtBody">Consumption</button></div>
       <div id="mtStatus" class="mt-status"><div class="mt-st"><b id="mtStLbl">Protection active</b><em id="mtStSub">Trimming large tool output</em></div><button type="button" id="meterToggleBtn" class="oc-sw" role="switch" aria-checked="true" aria-label="OneContext protection"><i aria-hidden="true"></i><span>ON</span></button></div>
       <div id="mtBody"></div>
       <div class="mt-cta"><button type="button" id="shareCardBtn" class="mt-share"><span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.5 4.5 2.5 6.5 7 7-4.5.5-6.5 2.5-7 7-.5-4.5-2.5-6.5-7-7 4.5-.5 6.5-2.5 7-7Z"/><path d="M19 15.5c.2 1.6.9 2.3 2.5 2.5-1.6.2-2.3.9-2.5 2.5-.2-1.6-.9-2.3-2.5-2.5 1.6-.2 2.3-.9 2.5-2.5Z"/></svg>Share Savings Card</span><small>1200 × 675 PNG</small></button></div>`;
@@ -2785,7 +2970,11 @@ const Meter = {
     const d = this.data, el = $('#meterPop');
     if (!$('#mtBody', el)) this.shell(el);
     $$('[data-mr]', el).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mr === this.range)));
+    $$('[data-mtab]', el).forEach((b) => b.setAttribute('aria-selected', String(b.dataset.mtab === this.tab)));
+    el.dataset.tab = this.tab;
     const body = $('#mtBody', el);
+    if (this.tab === 'use') { Usage.render(); return; }
+    if (body.firstElementChild && body.firstElementChild.id === 'usRoot') body.innerHTML = '';
     if (!d) { body.innerHTML = '<p>Loading…</p>'; return; }
     const max = Math.max(d.withoutOneContext, d.withOneContext, 1);
     const pct = (v) => Math.max(0, Math.min(100, (v / max) * 100)).toFixed(1) + '%';
@@ -3276,9 +3465,22 @@ const ShareCard = {
 };
 $('#ocToggleBtn').onclick = () => OC.set(!OC.enabled);
 $('#topRefreshBtn').onclick = () => Refresh.run();
+$('#meterPop').addEventListener('submit', (e) => { if (e.target.id === 'usForm') { e.preventDefault(); Usage.save(e.target); } });
+$('#meterPop').addEventListener('keydown', (e) => {
+  const tb = e.target.closest && e.target.closest('[data-mtab]');
+  if (tb && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); const nx = tb.dataset.mtab === 'saved' ? 'use' : 'saved'; Meter.tab = nx; Meter.render(); $('[data-mtab="' + nx + '"]').focus(); if (nx === 'use') Usage.load(); }
+});
 $('#meterPop').addEventListener('click', (e) => {
   const r = e.target.closest('[data-mr]');
   if (r) { Meter.range = r.dataset.mr; store.set('meter.range', Meter.range); Meter.render(); Meter.refresh(); return; }
+  const tb = e.target.closest('[data-mtab]');
+  if (tb) { if (Meter.tab !== tb.dataset.mtab) { Meter.tab = tb.dataset.mtab; Meter.render(); if (Meter.tab === 'use') Usage.load(); } return; }
+  if (e.target.closest('#usAddBtn')) {
+    Usage.logOpen = !Usage.logOpen; const f = $('#usForm'), ab = $('#usAddBtn');
+    f.hidden = !Usage.logOpen; ab.setAttribute('aria-expanded', String(Usage.logOpen)); if (Usage.logOpen) $('#usfPlat').focus(); return;
+  }
+  const rm = e.target.closest('[data-usrm]');
+  if (rm) { Usage.remove(rm.dataset.usrm, rm.dataset.usname); return; }
   if (e.target.closest('#meterRefreshBtn')) Refresh.run();
   else if (e.target.closest('#meterToggleBtn')) OC.set(!OC.enabled);
   else if (e.target.closest('#shareCardBtn')) ShareCard.open(Meter.range);

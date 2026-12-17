@@ -120,6 +120,9 @@ Usage: onecontext <command> [options]
   status [--json]                  Daemon, vault counts, queue, telemetry and tool capabilities
   savings [--range today|7d|30d|all] [--json]
                                    Token meter: tokens saved by the firewall, tokens added as context, net (alias: tokens)
+  usage [--range today|7d|30d|all] [--json] [--force]
+                                   Local token usage per agent and model (Claude Code, Codex, Antigravity, ...)
+                                   read from their own logs, plus web platform credits saved by the Chrome extension
   export-skills [--to dir] [--user] [--scope personal|project|all]
   brief "<prompt>" [--json] [--project dir]
                                    Deterministic pre-flight brief: intent, gaps, micro-skill, verify cue
@@ -969,6 +972,14 @@ async function cmdSavings(args, io) {
   return 0;
 }
 
+async function cmdUsage(args, { out }) {
+  const usage = await core('core/usage.mjs');
+  const range = ['today', '7d', '30d', 'all'].includes(args.values.range) ? args.values.range : 'all';
+  const u = await usage.getUsage({ range, homeDir: home(), force: !!args.values.force });
+  out(args.values.json ? JSON.stringify({ ok: true, ...u }, null, 2) : usage.formatUsage(u));
+  return 0;
+}
+
 /** Local stdio MCP server. stdout is protocol-only, so nothing else may print. */
 async function cmdMcp() {
   const { runStdio } = await core('mcp/stdio.mjs');
@@ -1009,7 +1020,7 @@ export async function main(argv = process.argv.slice(2), ioOverride) {
     on: (_, io) => cmdToggle(true, io), off: (_, io) => cmdToggle(false, io), toggle: (_, io) => cmdToggle(undefined, io),
     share: (args, io) => cmdOpen(args, io, true), menubar: cmdMenuBar,
     'install-plugin': cmdInstallPlugin, teach: cmdTeach,
-    update: cmdUpdate, upgrade: cmdUpdate, search: cmdSearch, link: cmdLink, relate: cmdLink, lint: cmdLint, prune: cmdPrune, status: cmdStatus, savings: cmdSavings, tokens: cmdSavings, 'export-skills': cmdExportSkills,
+    update: cmdUpdate, upgrade: cmdUpdate, search: cmdSearch, link: cmdLink, relate: cmdLink, lint: cmdLint, prune: cmdPrune, status: cmdStatus, savings: cmdSavings, tokens: cmdSavings, usage: cmdUsage, 'export-skills': cmdExportSkills,
     brief: cmdBrief, skill: cmdSkill, skills: cmdSkill, brain: cmdBrain,
     db: cmdDb, database: cmdDb, 'set-database': cmdSetDatabase,
     plan: paid.cmdPlan, billing: paid.cmdPlan, license: paid.cmdPlan, cloud: paid.cmdCloud, sync: (a, io) => paid.cmdCloud({ ...a, positionals: ['sync', ...a.positionals] }, io), team: paid.cmdTeam, support: paid.cmdSupport,
