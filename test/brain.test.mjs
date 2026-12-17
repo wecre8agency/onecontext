@@ -304,7 +304,7 @@ test('MCP stdio: onecontext_brief returns exactly what buildBrief returns (text 
   });
   try {
     const init = await call('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '0' } });
-    assert.equal(init.result.serverInfo.version, '0.4.19');
+    assert.equal(init.result.serverInfo.version, '0.4.20');
     assert.match(init.result.instructions, /onecontext_brief/);
     const tool = (await call('tools/list')).result.tools.find((t) => t.name === 'onecontext_brief');
     assert.equal(tool.annotations.readOnlyHint, true);
@@ -678,7 +678,7 @@ test('daemon: GET /api/brain/discover and POST /api/brain/attach (loopback, JSON
   const post = (body, headers = { 'content-type': 'application/json' }) => fetch(daemon.url + '/api/brain/attach', { method: 'POST', headers, body: JSON.stringify(body) });
   try {
     const health = await (await fetch(daemon.url + '/api/health')).json();
-    assert.equal(health.version, '0.4.19');
+    assert.equal(health.version, '0.4.20');
     const d = await fetch(daemon.url + '/api/brain/discover?q=react');
     assert.equal(d.status, 200);
     const dj = await d.json();
