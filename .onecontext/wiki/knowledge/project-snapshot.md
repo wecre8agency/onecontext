@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-17T02:02:14.337Z"
+updated_at: "2026-12-17T02:05:29.198Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,7 +35,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `831aa2db78`
+- **Branch:** `main` at `1d4db8b43a`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
 - **Package:** `@wecre8agency/onecontext` v0.4.21 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
@@ -82,6 +82,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- 1d4db8b 2026-12-17 Update project memory snapshot
 - 831aa2d 2026-12-17 Release 0.4.21: keep the graph readable when dragging the split bar
 - 5290beb 2026-12-17 Add real per-agent/model usage scanner, Consumption UI tab, local Chrome credit tracker, and cleaner share card
 - 7e36042 2026-12-17 Update project memory snapshot
@@ -93,6 +94,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - 3218361 2026-12-17 Harden runtime, recall, sync conflicts, Cursor hooks, Node 20 fallback, and honest web/pricing positioning
 - 9c2854c 2026-12-16 Update project memory snapshot
 - 38d5892 2026-12-16 Update project memory snapshot
-- 9d6f0cd 2026-12-16 Ignore local .env files
 
-<!-- onecontext:repo-head 831aa2db7851e79847187d3df0e70fe2a88f3903 -->
+<!-- onecontext:repo-head 1d4db8b43ac6fb45c37150f049fd5c304f78903c -->

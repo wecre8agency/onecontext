@@ -348,6 +348,8 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
     private var savings = Savings(net: 0, percentSaved: 0)
     private var pagesSynced: Int?
     private var failure: String?
+    private var lastPoll = Date.distantPast
+    private var seenOnline = false // auto-start only until the daemon has answered once (respects a later `daemon stop`)
 
     // Floating HUD pill
     private static let pillSize = NSSize(width: 312, height: 34)
@@ -444,7 +446,8 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
         buildPill()
         render()
         poll()
-        let timer = Timer(timeInterval: 15, target: self, selector: #selector(poll), userInfo: nil, repeats: true)
+        // Ticks every 3 s: an offline pill notices a daemon coming back within seconds; online it still polls every 15 s.
+        let timer = Timer(timeInterval: 3, target: self, selector: #selector(tick), userInfo: nil, repeats: true)
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
         NotificationCenter.default.addObserver(self, selector: #selector(screensChanged),
@@ -563,8 +566,12 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
         addRow(hudCollapsed ? "Expand Pill" : "Collapse to Edge", #selector(toggleCollapse), true)
         addRow("Hide Completely  ⌥⇧O", #selector(toggleHud), true)
         ctx.addItem(.separator())
-        addRow(enabled ? "OneContext: ON (Pause)" : "OneContext: OFF (Resume)", #selector(toggle), online && !changing)
-        addRow("↻ Refresh Now", #selector(refresh), !refreshing && !starting)
+        if online {
+            addRow(enabled ? "OneContext: ON (Pause)" : "OneContext: OFF (Resume)", #selector(toggle), !changing)
+            addRow("↻ Refresh Now", #selector(refresh), !refreshing && !starting)
+        } else {
+            addRow(starting ? "Starting Daemon…" : "Start Daemon", #selector(startDaemon), !starting)
+        }
         ctx.addItem(.separator())
         addRow("Share Savings Card on X...", #selector(share), online)
         addRow("Open Knowledge Graph", #selector(graph), online)
@@ -747,10 +754,13 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
         ], font: Ledger.mono(12, .medium)))
         savingsButton.setAccessibilityLabel(online ? "\(savings.compact) tokens saved. Show the share card" : readout)
 
-        toggleButton.label(Ledger.text([(enabled ? "ON" : "OFF", !online ? Ledger.dim : enabled ? Ledger.sage : Ledger.ash)],
-                                       font: Ledger.mono(11, .semibold), kern: 1.2))
-        toggleButton.isEnabled = online && !changing
-        toggleButton.setAccessibilityLabel(enabled ? "OneContext is on. Pause it" : "OneContext is paused. Resume it")
+        let toggleText = online ? (enabled ? "ON" : "OFF") : (starting ? "…" : "START")
+        let toggleTint = online ? (enabled ? Ledger.sage : Ledger.ash) : (starting ? Ledger.dim : Ledger.bone)
+        toggleButton.label(Ledger.text([(toggleText, toggleTint)], font: Ledger.mono(online ? 11 : 10, .semibold), kern: online ? 1.2 : 0.4))
+        toggleButton.isEnabled = online ? !changing : !starting
+        toggleButton.toolTip = online ? "Pause or resume OneContext" : "Start the OneContext daemon"
+        toggleButton.setAccessibilityLabel(!online ? "Start the OneContext daemon"
+            : enabled ? "OneContext is on. Pause it" : "OneContext is paused. Resume it")
 
         let glyph = refreshed ? "✓" : "↻"
         let tint = refreshed ? Ledger.sage : refreshing ? Ledger.dim : Ledger.bone
@@ -769,13 +779,21 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
 
     // MARK: Daemon API
 
+    @objc private func tick() {
+        if online && Date().timeIntervalSince(lastPoll) < 15 { return }
+        poll()
+    }
+
     @objc private func poll() {
         guard request == nil, !starting else { return }
+        lastPoll = Date()
         fetch("/api/savings?range=all")
     }
 
     @objc private func toggle() {
-        guard online, !changing else { return }
+        // Offline, this is the obvious "start" control (it reads START), not a dead ON button.
+        guard online else { if !starting { startDaemon() }; return }
+        guard !changing else { return }
         let previous = enabled
         enabled.toggle() // optimistic: pill and menu bar flip at once, the reply confirms or rolls back
         fetch("/api/toggle", body: ["enabled": enabled], rollback: previous)
@@ -831,6 +849,7 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
                 if let count = reply.pagesSynced { pagesSynced = count }
                 enabled = reply.enabled
                 online = true
+                seenOnline = true
                 failure = nil
                 succeeded = true
             } catch {
@@ -838,6 +857,11 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
                 online = false
                 pagesSynced = nil
                 failure = error is DecodingError ? "Restart the daemon to update OneContext." : nil
+                // Launched (e.g. at login) with no daemon running: bring it up once instead of waiting for a click.
+                if !seenOnline, !(error is DecodingError) {
+                    seenOnline = true
+                    startDaemon()
+                }
             }
         }
     }
@@ -864,7 +888,12 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
     }
 
     @objc private func startDaemon() {
-        guard !starting, let node = Self.setting("Node"), let cli = Self.setting("CLI") else { return }
+        // The recorded node is a versioned Homebrew Cellar path that `brew upgrade node` deletes; fall back to the stable links.
+        let fm = FileManager.default
+        let nodes = [Self.setting("Node"), "/opt/homebrew/bin/node", "/usr/local/bin/node"].compactMap { $0 }
+        guard !starting else { return }
+        guard let node = nodes.first(where: { fm.isExecutableFile(atPath: $0) }),
+              let cli = Self.setting("CLI"), fm.fileExists(atPath: cli) else { startFailed(); return }
         let child = Process()
         child.executableURL = URL(fileURLWithPath: node)
         child.arguments = [cli, "daemon", "start"]
