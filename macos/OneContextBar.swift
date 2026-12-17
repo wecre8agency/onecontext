@@ -157,11 +157,13 @@ private final class PeekTabView: NSView {
     var onExpand: (() -> Void)?
     var onDragEnd: (() -> Void)?
     var onRightClick: ((NSEvent) -> Void)?
+    var onHover: ((Bool) -> Void)?
     var active = true { didSet { needsDisplay = true } }
     var dockLeft = false { didSet { needsDisplay = true } }
     private var hovering = false { didSet { needsDisplay = true } }
     private var tracking: NSTrackingArea?
     private var grabbed: (mouse: NSPoint, origin: NSPoint, moved: Bool)?
+    var isGrabbed: Bool { grabbed != nil }
 
     override var isFlipped: Bool { true }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
@@ -176,8 +178,8 @@ private final class PeekTabView: NSView {
         tracking = area
     }
 
-    override func mouseEntered(with event: NSEvent) { hovering = true; NSCursor.pointingHand.set() }
-    override func mouseExited(with event: NSEvent) { hovering = false; NSCursor.arrow.set() }
+    override func mouseEntered(with event: NSEvent) { hovering = true; NSCursor.pointingHand.set(); onHover?(true) }
+    override func mouseExited(with event: NSEvent) { hovering = false; NSCursor.arrow.set(); onHover?(false) }
     override func cursorUpdate(with event: NSEvent) { NSCursor.pointingHand.set() }
     override func rightMouseDown(with event: NSEvent) { onRightClick?(event) }
 
@@ -349,6 +351,8 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
     private var pagesSynced: Int?
     private var failure: String?
     private var lastPoll = Date.distantPast
+    private var tuckTask: Task<Void, Never>?
+    private var peekRevealedX: CGFloat? // set while the collapsed tab is tucked behind the edge
     private var seenOnline = false // auto-start only until the daemon has answered once (respects a later `daemon stop`)
 
     // Floating HUD pill
@@ -540,6 +544,9 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
         peekTab.onExpand = { [weak self] in self?.setCollapsed(false) }
         peekTab.onDragEnd = { [weak self] in self?.peekMoved() }
         peekTab.onRightClick = { [weak self] event in self?.showPillContextMenu(event) }
+        peekTab.onHover = { [weak self] inside in
+            if inside { self?.revealPeek() } else { self?.scheduleTuck() }
+        }
         peekTab.toolTip = "Click to expand OneContext pill (drag to move along edge, ⌥⇧O to hide)"
         peekTab.setAccessibilityLabel("Expand OneContext floating pill")
         peekTab.isHidden = true
@@ -610,6 +617,8 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
 
     private func applyPillLayout(repositionForCollapse: Bool) {
         guard let pill, let surface = pillSurface else { return }
+        tuckTask?.cancel()
+        peekRevealedX = nil // the frame below is always computed from the on-screen position
         let collapsed = hudCollapsed
         for view in expandedViews { view.isHidden = collapsed }
         peekTab.isHidden = !collapsed
@@ -636,6 +645,56 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
         defaults.set(Double(clamped.x), forKey: "hudX")
         defaults.set(Double(clamped.y), forKey: "hudY")
         placePopup()
+        if collapsed { scheduleTuck(after: 1.0) }
+    }
+
+    // MARK: Edge tuck
+    // Collapsed, the 1C tab slips behind the screen edge leaving a thin sliver (with its status line); pointing at
+    // the sliver slides it out, leaving it tucks it back in.
+
+    private static let peekSliver: CGFloat = 7
+
+    private func scheduleTuck(after delay: Double = 0.6) {
+        tuckTask?.cancel()
+        guard hudCollapsed else { return }
+        tuckTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+            guard !Task.isCancelled else { return }
+            self?.tuckPeek()
+        }
+    }
+
+    private func tuckPeek() {
+        guard hudCollapsed, hudVisible, peekRevealedX == nil, let pill, !peekTab.isGrabbed else { return }
+        if pill.frame.contains(NSEvent.mouseLocation) { return } // still pointed at: wait for the exit
+        guard let screen = screenFor(pill.frame) else { return }
+        let edge = screen.frame, w = pill.frame.width
+        // Only at an outer edge: when another display continues past it, tucking would move the tab onto that display.
+        let probe = NSPoint(x: hudDockLeft ? edge.minX - 2 : edge.maxX + 2, y: pill.frame.midY)
+        if NSScreen.screens.contains(where: { $0 != screen && $0.frame.contains(probe) }) { return }
+        peekRevealedX = pill.frame.origin.x
+        slidePill(to: hudDockLeft ? edge.minX - (w - Self.peekSliver) : edge.maxX - Self.peekSliver)
+    }
+
+    private func revealPeek() {
+        tuckTask?.cancel()
+        guard let x = peekRevealedX else { return }
+        peekRevealedX = nil
+        slidePill(to: x)
+    }
+
+    private func slidePill(to x: CGFloat) {
+        guard let pill else { return }
+        let target = NSRect(origin: NSPoint(x: x.rounded(), y: pill.frame.origin.y), size: pill.frame.size)
+        if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            pill.setFrame(target, display: true)
+            return
+        }
+        NSAnimationContext.runAnimationGroup { ctx in
+            ctx.duration = 0.16
+            ctx.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            pill.animator().setFrame(target, display: true)
+        }
     }
 
     private func setCollapsed(_ collapsed: Bool) {
@@ -679,14 +738,19 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
         let snapped = clampedPillOrigin(NSPoint(x: left ? visible.minX : (visible.maxX - Self.collapsedSize.width),
                                                 y: pill.frame.origin.y), size: Self.collapsedSize)
         pill.setFrameOrigin(snapped)
+        peekRevealedX = nil
         defaults.set(Double(snapped.x), forKey: "hudX")
         defaults.set(Double(snapped.y), forKey: "hudY")
+        scheduleTuck()
     }
 
     @objc private func screensChanged() {
         guard let pill else { return }
-        pill.setFrameOrigin(clampedPillOrigin(pill.frame.origin, size: currentPillSize))
+        let origin = peekRevealedX.map { NSPoint(x: $0, y: pill.frame.origin.y) } ?? pill.frame.origin
+        peekRevealedX = nil
+        pill.setFrameOrigin(clampedPillOrigin(origin, size: currentPillSize))
         placePopup()
+        if hudCollapsed { scheduleTuck() }
     }
 
     @objc private func toggleHud() {
