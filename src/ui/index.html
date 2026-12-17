@@ -831,10 +831,11 @@ textarea#editor:focus,#teach input:focus,#teach textarea:focus,#teach select:foc
 .sh-btn:active{transform:scale(.97)}
 .sh-btn.x{border-color:var(--calm);background:var(--calm-soft);color:var(--calm)}
 .sh-btn.x svg{color:currentColor}
+.sh-btn.x:disabled{opacity:.55;cursor:not-allowed}
 .sh-btn.x:hover{background:color-mix(in srgb,var(--calm) 16%,transparent)}
 .sh-btn.ok{border-color:var(--calm-line);color:var(--calm)}
 .sh-btn.ok svg{color:var(--calm)}
-.sh-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 18px 16px;font:11px/1.4 var(--mono);letter-spacing:.03em;color:var(--faint)}
+.sh-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 18px 16px;font:11px/1.4 var(--mono);letter-spacing:.03em;color:var(--ash)}
 .sh-st{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
 .sh-st::before{content:"";width:6px;height:6px;flex:none;background:transparent;box-shadow:inset 0 0 0 1px var(--ash)}
 .sh-st.ready{color:var(--calm)}
@@ -996,7 +997,7 @@ textarea#editor:focus,#teach input:focus,#teach textarea:focus,#teach select:foc
     <button type="button" id="shDlBtn" class="sh-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg><span>Download PNG</span></button>
     <button type="button" id="shPostBtn" class="sh-btn x"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg><span>Post on X</span></button>
   </div>
-  <div class="sh-foot"><span id="shStatus" class="sh-st" role="status" aria-live="polite">Revealing your savings…</span><span>1200 × 675 PNG · paste into your post</span></div>
+  <div class="sh-foot"><span id="shStatus" class="sh-st" role="status" aria-live="polite">Revealing your savings…</span><span>X auto-attaches the live 1200 x 675 card via link preview. Copy PNG if you want a raw image.</span></div>
 </div>
 <div id="localPop" class="pop" role="dialog" aria-label="Privacy"></div>
 <div id="meterPop" class="pop" role="dialog" aria-label="Token meter"></div>
@@ -3132,10 +3133,19 @@ const ShareCard = {
   },
   async load() {
     const my = ++this.seq;
+    $('#shPostBtn').disabled = true;
     const pid = S.vault && S.vault.startsWith('project:') ? `&projectId=${encodeURIComponent(S.vault.slice(8))}` : '';
-    try { const d = await api('GET', `/api/savings?range=${this.range}${pid}`); if (my === this.seq) { this.data = d; OC.from(d); } }
-    catch (e) { if (my === this.seq) toast('Savings unavailable: ' + e.message, 3600); }
-    return my === this.seq;
+    try {
+      const d = await api('GET', `/api/savings?range=${this.range}${pid}`);
+      if (my !== this.seq) return false;
+      this.data = d;
+      OC.from(d);
+      $('#shPostBtn').disabled = false;
+      return true;
+    } catch (e) {
+      if (my === this.seq) toast('Savings unavailable. Refresh to retry. ' + e.message, 3600);
+      return my === this.seq;
+    }
   },
   size() {
     const cv = $('#shareCardCanvas'), k = (window.devicePixelRatio || 1) > 1 ? 2 : 1;
@@ -3200,14 +3210,18 @@ const ShareCard = {
     setTimeout(() => URL.revokeObjectURL(url), 4000);
     if (!quiet) this.flashBtn($('#shDlBtn'), 'Downloaded');
   },
-  tweet() { return this.model().msg + '\n\n' + 'https://' + SITE; },
-  async post() {
-    let copied = false;
-    try { await this.copyPng(); copied = true; } catch { /* best effort */ }
-    const w = window.open('https://' + 'x.com/intent/tweet?text=' + encodeURIComponent(this.tweet()), '_blank');
+  post() {
+    const m = this.model();
+    const qs = new URLSearchParams({
+      t: fmtC(m.net), p: fmtPct(m.pct), n: String(Math.min(999999, Math.max(0, Math.round(m.calls)))),
+      b: fmtC(m.without), a: fmtC(m.with), r: m.range, m: String(this.preset), theme: m.theme,
+    });
+    const intent = new URL('https://x.com/intent/tweet');
+    intent.searchParams.set('text', m.msg);
+    intent.searchParams.set('url', `https://${SITE}/s?${qs}`);
+    const w = window.open(intent.href, '_blank');
     if (w) { try { w.opener = null; } catch { /* cross-origin */ } }
-    if (copied) this.flashBtn($('#shCopyBtn'), `Copied! Press ${MODK}+V on X`);
-    toast(!w ? 'Pop-up blocked. Allow pop-ups for this page to open X.' : copied ? `Image copied: paste with ${MODK}+V in your X post` : 'X is open. Download the PNG and attach it to your post.', 4600);
+    else toast('Pop-up blocked. Allow pop-ups for this page to open X.', 4600);
   },
 };
 $('#ocToggleBtn').onclick = () => OC.set(!OC.enabled);

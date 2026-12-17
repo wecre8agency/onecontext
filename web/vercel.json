@@ -6,9 +6,13 @@
     { "source": "/billing/success", "destination": "/billing/success/", "permanent": true }
   ],
   "rewrites": [
+    { "source": "/s", "destination": "/api/share" },
+    { "source": "/api/card.png", "destination": "/api/card" },
     { "source": "/api/v1/:path*", "destination": "/api/v1?__path=:path*" }
   ],
   "functions": {
+    "api/card.mjs": { "maxDuration": 15, "includeFiles": "api/_lib/fonts/**" },
+    "api/share.mjs": { "maxDuration": 10 },
     "api/v1.mjs": { "maxDuration": 30 }
   }
 }
