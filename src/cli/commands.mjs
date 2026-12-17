@@ -14,7 +14,7 @@ import { makePlanCommands } from './plan-commands.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(HERE, '..', '..');
 const DEFAULT_PORT = 41973;
-const VERSION = '0.4.22';
+const VERSION = '0.4.23';
 
 const home = () => path.resolve(process.env.ONECONTEXT_HOME || path.join(os.homedir(), '.onecontext'));
 const personalDir = () => path.join(home(), 'personal');
@@ -120,9 +120,10 @@ Usage: onecontext <command> [options]
   status [--json]                  Daemon, vault counts, queue, telemetry and tool capabilities
   savings [--range today|7d|30d|all] [--json]
                                    Token meter: tokens saved by the firewall, tokens added as context, net (alias: tokens)
-  proxy [status|enable|disable] [--claude] [--json]
+  proxy [status|enable|disable|mode] [--mode max|balanced] [--claude] [--json]
                                    Cache-safe local compression proxy on the daemon (tool schemas + stale context);
-                                   enable points Claude Code's ANTHROPIC_BASE_URL at it, disable restores the previous value
+                                   enable points Claude Code's ANTHROPIC_BASE_URL at it (mode max unless set), disable restores
+                                   the previous value; mode max|balanced switches live on the next API request
   usage [--range today|7d|30d|all] [--json] [--force]
                                    Local token usage per agent and model (Claude Code, Codex, Antigravity, ...)
                                    read from their own logs, plus web platform credits saved by the Chrome extension
@@ -996,8 +997,29 @@ async function cmdProxy(args, { out, err }) {
   const sub = args.positionals[0] || 'status';
   const base = `http://127.0.0.1:${port()}`, anthropicUrl = `${base}/proxy/anthropic`, openaiUrl = `${base}/proxy/openai/v1`;
   const file = claudeSettingsFile();
+  const P = await core('core/proxy.mjs');
+  const modeArg = args.values.mode === undefined ? undefined : String(args.values.mode).toLowerCase();
+  if (modeArg !== undefined && !P.isProxyMode(modeArg)) { err(`unknown proxy mode: ${args.values.mode} (max, balanced)`); return 2; }
+  const describeMode = (m) => m === 'max' ? 'max (keeps the last 4 messages, folds smaller bloat)' : 'balanced (keeps the last 8 messages, folds only large bloat)';
+  if (sub === 'mode') {
+    const want = modeArg ?? (args.positionals[1] === undefined ? undefined : String(args.positionals[1]).toLowerCase());
+    if (want === undefined) {
+      const cur = P.readProxyMode(home());
+      if (args.values.json) { out(JSON.stringify(cur)); return 0; }
+      out(`Proxy mode: ${describeMode(cur.mode)}${cur.source === 'env' ? ' (from ONECONTEXT_PROXY_MODE)' : cur.source === 'default' ? ' (default)' : ''}`);
+      return 0;
+    }
+    if (!P.isProxyMode(want)) { err(`unknown proxy mode: ${want} (max, balanced)`); return 2; }
+    const cfg = P.writeProxyMode(home(), want);
+    out(`Proxy mode set to ${describeMode(want)} in ${cfg}. It applies to the next API request; no daemon restart needed.`);
+    if (process.env.ONECONTEXT_PROXY_MODE && P.isProxyMode(String(process.env.ONECONTEXT_PROXY_MODE).toLowerCase())) out(`Note: ONECONTEXT_PROXY_MODE=${process.env.ONECONTEXT_PROXY_MODE} overrides the file wherever it is set.`);
+    return 0;
+  }
   if (sub === 'enable') {
     if (!await ensureDaemon(err)) { err('Proxy not enabled: the OneContext daemon is not running, and Claude Code would lose its API.'); return 1; }
+    const curMode = P.readProxyMode(home(), {});
+    const mode = modeArg ?? (curMode.source === 'file' ? curMode.mode : 'max');
+    if (modeArg !== undefined || curMode.source !== 'file') P.writeProxyMode(home(), mode);
     const settings = readJsonFile(file) || {};
     const env = { ...(settings.env || {}) };
     const prev = env.ANTHROPIC_BASE_URL;
@@ -1006,6 +1028,7 @@ async function cmdProxy(args, { out, err }) {
     writeSettings(file, { ...settings, env });
     out(`Proxy enabled: Claude Code now calls ${env.ANTHROPIC_BASE_URL} (set in ${file}; API key / OAuth untouched).`);
     if (env.ONECONTEXT_PREV_ANTHROPIC_BASE_URL) out(`Previous ANTHROPIC_BASE_URL kept as ONECONTEXT_PREV_ANTHROPIC_BASE_URL (${env.ONECONTEXT_PREV_ANTHROPIC_BASE_URL}); the proxy still forwards to ${process.env.ONECONTEXT_PROXY_ANTHROPIC_UPSTREAM || 'https://api.anthropic.com'}.`);
+    out(`Mode: ${describeMode(mode)}. Switch any time with onecontext proxy mode balanced|max.`);
     out('Restart Claude Code sessions to pick it up. Keep the daemon running (onecontext daemon start); if Claude Remote Control checks the official host, run onecontext proxy disable.');
     return 0;
   }
@@ -1026,19 +1049,22 @@ async function cmdProxy(args, { out, err }) {
     out(prev ? `Proxy disabled: ANTHROPIC_BASE_URL restored to ${prev}.` : 'Proxy disabled: Claude Code calls the Anthropic API directly again. Restart Claude Code sessions.');
     return 0;
   }
-  if (sub !== 'status') { err(`unknown proxy command: ${sub} (status, enable, disable)`); return 2; }
+  if (sub !== 'status') { err(`unknown proxy command: ${sub} (status, enable, disable, mode)`); return 2; }
   let claudeUrl = null;
   try { claudeUrl = readJsonFile(file)?.env?.ANTHROPIC_BASE_URL || null; } catch { /* reported below */ }
   const live = await httpJson('GET', '/api/proxy/status', undefined, 800);
   const st = live?.status === 200 ? live.json : null;
-  if (args.values.json) { out(JSON.stringify({ anthropicUrl, openaiUrl, claudeCode: { settingsFile: file, baseUrl: claudeUrl, viaOneContext: !!claudeUrl && PROXY_URL_RE.test(claudeUrl) }, daemon: st }, null, 2)); return 0; }
+  const modeNow = st?.mode && P.isProxyMode(st.mode) ? st.mode : P.readProxyMode(home()).mode;
+  if (args.values.json) { out(JSON.stringify({ mode: modeNow, anthropicUrl, openaiUrl, claudeCode: { settingsFile: file, baseUrl: claudeUrl, viaOneContext: !!claudeUrl && PROXY_URL_RE.test(claudeUrl) }, daemon: st }, null, 2)); return 0; }
   const k = (n) => (n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'k' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : String(n));
   out('OneContext proxy (cache-safe: deterministic tool-schema compression + epoch-locked stale-context eviction)');
   out(`  Anthropic: ${anthropicUrl}`);
   out(`  OpenAI:    ${openaiUrl}  (chat/completions + responses)`);
   out(`  Claude Code: ${claudeUrl && PROXY_URL_RE.test(claudeUrl) ? 'routed through OneContext' : claudeUrl ? 'custom ANTHROPIC_BASE_URL ' + claudeUrl : 'not routed (default API host)'} (${file})`);
+  out(`  Mode: ${describeMode(modeNow)} (onecontext proxy mode balanced|max)`);
   out(st ? `  Live: ${st.requestsTotal} requests, ${st.requestsCompressed} compressed, ${k(st.tokensSavedSession)} tokens saved since daemon start${st.enabled ? '' : ' (OneContext paused: forwarding untouched)'}`
     : '  Live: daemon not running (onecontext daemon start)');
+  if (st) out(`  Folded: ${st.toolInputsFolded ?? 0} old tool inputs (${k(st.toolInputTokensSaved ?? 0)} tok), ${st.assistantBlocksFolded ?? 0} assistant replies (${k(st.assistantTokensSaved ?? 0)} tok), ${st.imagesEvicted ?? 0} images; ${st.epochsAdvanced ?? 0} epochs, ${st.ttlSweeps ?? 0} free TTL sweeps`);
   out('Setup:');
   out('  Claude Code: onecontext proxy enable');
   out(`  Codex (API key auth): in ~/.codex/config.toml set model_provider = "onecontext" and [model_providers.onecontext] base_url = "${openaiUrl}", wire_api = "responses", env_key = "OPENAI_API_KEY"`);
@@ -1075,6 +1101,7 @@ const OPTIONS = {
   seats: { type: 'string' }, email: { type: 'string' }, key: { type: 'string' }, role: { type: 'string' }, vaults: { type: 'string' },
   vault: { type: 'string' }, strict: { type: 'string' }, history: { type: 'boolean' }, months: { type: 'string' }, subject: { type: 'string' },
   'no-wait': { type: 'boolean' }, 'build-only': { type: 'boolean' }, 'no-menubar': { type: 'boolean' }, claude: { type: 'boolean' },
+  mode: { type: 'string' },
 };
 
 export async function main(argv = process.argv.slice(2), ioOverride) {

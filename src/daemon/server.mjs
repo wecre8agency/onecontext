@@ -104,7 +104,7 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
     remoteTimer.unref?.();
   }
   // Loopback compression proxy: forwards with the caller's own auth (never stored), meters what it saved.
-  const proxy=createProxy({isEnabled:()=>getToggleState().enabled,record:(e)=>{if (!closed) recordTelemetry(db,e);}});
+  const proxy=createProxy({isEnabled:()=>getToggleState().enabled,home:getOneContextHome(),record:(e)=>{if (!closed) recordTelemetry(db,e);}});
   const server=http.createServer(async (req,res)=>{
     let cors=null;
     function json(code,data) {
@@ -149,7 +149,7 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
         res.writeHead(200,{'content-type':mime[path.extname(file)] || 'application/octet-stream','x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-frame-options':'DENY','content-security-policy':csp,'cache-control':'no-store'});
         res.end(fs.readFileSync(file));return;
       }
-      if (method==='GET' && route==='/api/health') return json(200,{ok:true,localOnly:true,host:'127.0.0.1',port:ownPort,pid:process.pid,version:'0.4.22'});
+      if (method==='GET' && route==='/api/health') return json(200,{ok:true,localOnly:true,host:'127.0.0.1',port:ownPort,pid:process.pid,version:'0.4.23'});
       if (method==='GET' && route==='/api/usage') {
         const usage=await import('../core/usage.mjs');
         return json(200,{ok:true,...await usage.getUsage({range:q.range,force:q.force==='1'})});

@@ -6,10 +6,18 @@
 //   2. stale bloat (old base64 images, huge old tool outputs) is evicted in epochs: the evicted range only moves
 //      forward when enough is evictable, and every turn in between gets the exact same compacted prefix;
 //   3. cache_control markers, thinking blocks, tool_use/tool_call pairing and user text are never touched.
+// Inside the evicted range the proxy also folds giant old Write/Edit/patch tool inputs (the file is on disk) and
+// compacts verbose old assistant replies. The range advances on cache economics: at once when the prompt cache has
+// already expired (an idle gap past its TTL, so the next turn pays a full cache write anyway), otherwise only when
+// the saving is large next to the prefix it re-writes. Two profiles: balanced (default) and max, picked by
+// <home>/proxy.json ({"mode":"max"}), re-read by mtime on each request, or by ONECONTEXT_PROXY_MODE.
 // Anything unexpected (non-JSON, encoded body, over 50 MB, any throw) forwards the original bytes untouched.
 import http from 'node:http';
 import https from 'node:https';
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 
 export const PROXY_MAX_INSPECT_BYTES = 50 * 1024 * 1024;
 export const KEEP_RECENT = 8;
@@ -20,8 +28,63 @@ export const EPOCH_MIN_TOKENS = 12000;
 export const EPOCH_MIN_IMAGES = 3;
 export const IMAGE_TOKENS = 1600;
 export const RECORD_MIN_TOKENS = 64;
+export const TTL_SWEEP_MIN_TOKENS = 2000;
+export const HEREDOC_MIN_BYTES = 2048;
 const MAX_CONVERSATIONS = 256;
-export const IMAGE_PLACEHOLDER = '[OneContext proxy: earlier image evicted after 8+ turns to save ~1,600 tokens/turn]';
+export const IMAGE_PLACEHOLDER = '[OneContext proxy: earlier image evicted to save ~1,600 tokens/turn]';
+
+// ------------------------------------------------------------------ 0. mode profiles
+const TTL_5M_FREE_MS = 270000; // 4.5 min: safely past Anthropic's 5-minute ephemeral cache
+const TTL_1H_FREE_MS = 3540000; // 59 min: requests that ask for the 1-hour cache
+const TTL_24H_FREE_MS = 84600000; // 23.5 h: OpenAI prompt_cache_retention "24h"
+export const PROFILES = Object.freeze({
+  balanced: Object.freeze({ keepTail: 8, epochMinTokens: 12000, epochPrefixRatio: 0.18, minImages: 3, toolResultMinBytes: 4096, toolInputMinBytes: 2048, assistantMinBytes: 6000, ttlFreeMs: TTL_5M_FREE_MS }),
+  max: Object.freeze({ keepTail: 4, epochMinTokens: 6000, epochPrefixRatio: 0.14, minImages: 2, toolResultMinBytes: 1536, toolInputMinBytes: 1024, assistantMinBytes: 2400, ttlFreeMs: TTL_5M_FREE_MS }),
+});
+export const DEFAULT_MODE = 'balanced';
+export const PROXY_CONFIG_FILE = 'proxy.json';
+export const isProxyMode = (m) => Object.prototype.hasOwnProperty.call(PROFILES, m);
+const defaultHome = (env) => path.resolve(env.ONECONTEXT_HOME || path.join(os.homedir(), '.onecontext'));
+
+/** Write <home>/proxy.json atomically. The daemon picks it up on the next request (mtime check). */
+export function writeProxyMode(home, mode) {
+  if (!isProxyMode(mode)) throw new Error(`unknown proxy mode: ${mode} (balanced, max)`);
+  const file = path.join(home, PROXY_CONFIG_FILE);
+  fs.mkdirSync(home, { recursive: true });
+  let prev = {};
+  try { const j = JSON.parse(fs.readFileSync(file, 'utf8')); if (isObj(j)) prev = j; } catch { /* missing or broken: start clean */ }
+  const tmp = file + '.' + process.pid + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify({ ...prev, mode }, null, 2) + '\n');
+  fs.renameSync(tmp, file);
+  return file;
+}
+/** Read the configured mode once (no cache). Env wins, then proxy.json, then balanced. */
+export function readProxyMode(home, env = process.env) {
+  const e = String(env.ONECONTEXT_PROXY_MODE || '').toLowerCase();
+  if (isProxyMode(e)) return { mode: e, source: 'env' };
+  try {
+    const j = JSON.parse(fs.readFileSync(path.join(home, PROXY_CONFIG_FILE), 'utf8'));
+    if (isProxyMode(j?.mode)) return { mode: j.mode, source: 'file' };
+  } catch { /* missing or broken file: default */ }
+  return { mode: DEFAULT_MODE, source: 'default' };
+}
+/** Live mode lookup: one stat per call, the file is only re-read when its mtime or size changes. */
+export function createModeSource({ home, env = process.env } = {}) {
+  const file = path.join(home || defaultHome(env), PROXY_CONFIG_FILE);
+  let cache = { mtimeMs: -1, size: -1, mode: DEFAULT_MODE };
+  return () => {
+    const e = String(env.ONECONTEXT_PROXY_MODE || '').toLowerCase();
+    if (isProxyMode(e)) return e;
+    let s;
+    try { s = fs.statSync(file); } catch { cache = { mtimeMs: -1, size: -1, mode: DEFAULT_MODE }; return DEFAULT_MODE; }
+    if (s.mtimeMs !== cache.mtimeMs || s.size !== cache.size) {
+      let mode = DEFAULT_MODE;
+      try { const j = JSON.parse(fs.readFileSync(file, 'utf8')); if (isProxyMode(j?.mode)) mode = j.mode; } catch { /* default */ }
+      cache = { mtimeMs: s.mtimeMs, size: s.size, mode };
+    }
+    return cache.mode;
+  };
+}
 
 // Built-in harness tools carry behaviour and safety rules in their descriptions (git protocol, edit rules...).
 // They are left as sent unless ONECONTEXT_PROXY_SCHEMA_SCOPE=all. MCP and other tools are compressed.
@@ -29,6 +92,12 @@ const CORE_TOOLS = new Set(['bash', 'read', 'edit', 'write', 'multiedit', 'glob'
   'webfetch', 'websearch', 'notebookedit', 'notebookread', 'exitplanmode', 'enterplanmode', 'skill', 'bashoutput', 'killshell', 'ls',
   'shell', 'local_shell', 'apply_patch', 'update_plan', 'exec_command', 'write_stdin', 'view_image', 'list', 'patch', 'computer',
   'text_editor', 'str_replace_editor', 'str_replace_based_edit_tool', 'web_search', 'code_execution']);
+// Claude Code names its own tools in PascalCase (Artifact, Workflow, AskUserQuestion, ScheduleWakeup...) and MCP
+// tools mcp__server__tool, so on the Anthropic route any PascalCase name is a harness tool and keeps its rules.
+const isHarnessTool = (name, format) => {
+  const n = String(name || '');
+  return CORE_TOOLS.has(n.toLowerCase()) || (format === 'anthropic' && /^[A-Z][A-Za-z0-9]*$/.test(n));
+};
 const HOP = new Set(['host', 'content-length', 'connection', 'keep-alive', 'proxy-connection', 'transfer-encoding', 'upgrade', 'te', 'trailer', 'proxy-authorization']);
 const RES_HOP = new Set(['connection', 'keep-alive', 'proxy-connection', 'transfer-encoding', 'upgrade', 'trailer']);
 const ROUTES = { anthropic: { '/v1/messages': 'anthropic' }, openai: { '/v1/chat/completions': 'chat', '/v1/responses': 'responses' } };
@@ -95,7 +164,7 @@ export function compressTools(body, format, env = process.env) {
     if (!isObj(tool)) continue;
     const holder = format === 'chat' ? (isObj(tool.function) ? tool.function : null) : tool;
     if (!holder) continue;
-    if (!all && CORE_TOOLS.has(String(holder.name || '').toLowerCase())) continue;
+    if (!all && isHarnessTool(holder.name, format)) continue;
     const before = st.schemaBytes;
     if (typeof holder.description === 'string') {
       const next = compressDescription(holder.description, TOOL_DESC_MAX);
@@ -119,12 +188,185 @@ export function compactToolText(text) {
   const body = [...head, ...mid, ...tail].map(cap).join('\n');
   return body + `\n[OneContext proxy: earlier tool output compacted from ${k1(text.length)} to ${k1(body.length)} chars]`;
 }
-const bigText = (t) => typeof t === 'string' && bytes(t) >= TOOL_OUTPUT_MIN_BYTES;
 const isDataUrl = (u) => typeof u === 'string' && /^data:image\//i.test(u);
+const wellFormed = (s) => (typeof s.toWellFormed === 'function' ? s.toWellFormed() : s);
+
+// ------------------------------------------------------------------ 2a. old Write/Edit/patch tool inputs
+// File-writing tools whose result is a tiny "OK" while their input (a whole file, a big diff) rides along in
+// every later request. Matched on the last "__" segment, so MCP filesystem servers count too.
+const FILE_TOOLS = new Set(['write', 'edit', 'multiedit', 'notebookedit', 'write_file', 'edit_file', 'apply_patch', 'replace_file_content',
+  'multi_replace_file_content', 'create_file', 'str_replace_editor', 'str_replace_based_edit_tool', 'write_to_file', 'text_editor']);
+const SHELL_TOOLS = new Set(['bash', 'shell', 'local_shell', 'exec_command', 'shell_command', 'run_terminal_cmd', 'run_command']);
+const FOLD_FIELDS = new Set(['content', 'Content', 'contents', 'new_string', 'old_string', 'new_str', 'old_str', 'new_source', 'Replacement', 'Target',
+  'ReplacementContent', 'TargetContent', 'CodeContent', 'code_edit', 'patch', 'file_text', 'input', 'command', 'cmd']);
+const NESTED_EDITS = ['edits', 'ReplacementChunks', 'chunks'];
+const PATH_FIELDS = ['file_path', 'path', 'Path', 'notebook_path', 'TargetFile', 'filePath', 'target_file', 'filename'];
+const toolKind = (name) => {
+  const n = String(name || '').toLowerCase().split('__').pop();
+  return FILE_TOOLS.has(n) ? 'file' : SHELL_TOOLS.has(n) ? 'shell' : null;
+};
+const baseName = (p) => String(p).replace(/[\\/]+$/, '').split(/[\\/]/).pop().slice(0, 80) || 'file';
+function targetName(input, text) {
+  if (isObj(input)) for (const k of PATH_FIELDS) if (typeof input[k] === 'string' && input[k]) return baseName(input[k]);
+  const s = typeof text === 'string' ? text : '';
+  const patch = /\*\*\* (?:Add|Update) File: ([^\n]+)/.exec(s) || /^\+\+\+ (?:b\/)?([^\n\t]+)/m.exec(s);
+  if (patch) return baseName(patch[1].trim());
+  const redirect = /(?:>>?|\btee(?:\s+-a)?)\s*['"]?([^\s'"<>|;&]+)['"]?[^\n]*<</.exec(s) || /<<-?\s*['"]?\w+['"]?\s*>>?\s*['"]?([^\s'"<>|;&]+)/.exec(s);
+  return redirect ? baseName(redirect[1]) : null;
+}
+/** Pure, deterministic stub for one folded string field. */
+export function foldStub(byteLen, field, name, shell) {
+  const tok = Math.round(byteLen / 4).toLocaleString('en-US');
+  return shell && !name ? `[OneContext proxy: folded ${byteLen}B ${field} (saved ~${tok} tok; the command already ran)]`
+    : `[OneContext proxy: folded ${byteLen}B ${field} for ${name || 'file'} (saved ~${tok} tok; file is on disk if needed)]`;
+}
+/**
+ * Fold the giant string fields of one tool input object (in place when apply). Short metadata, ids, names, paths
+ * and line numbers are never touched. Returns {saved, folds}.
+ */
+function foldInputObject(kind, input, profile, apply) {
+  const r = { saved: 0, folds: 0 };
+  if (!isObj(input)) return r;
+  const name = targetName(input, null);
+  const fold = (holder, key) => {
+    const v = holder[key];
+    if (kind === 'shell') {
+      if (key !== 'command' && key !== 'cmd' && key !== 'input') return;
+      const strs = typeof v === 'string' ? [[holder, key]] : Array.isArray(v) ? v.map((_, i) => [v, i]).filter(([a, i]) => typeof a[i] === 'string') : [];
+      for (const [h, k] of strs) {
+        const s = h[k], n = bytes(s);
+        if (n < Math.max(HEREDOC_MIN_BYTES, profile.toolInputMinBytes) || !s.includes('<<')) continue;
+        const stub = foldStub(n, key, targetName(null, s), true);
+        r.saved += n - bytes(stub); r.folds++;
+        if (apply) h[k] = stub;
+      }
+      return;
+    }
+    if (typeof v !== 'string') return;
+    const n = bytes(v);
+    if (n < profile.toolInputMinBytes) return;
+    const stub = foldStub(n, key, name || targetName(null, v), false);
+    r.saved += n - bytes(stub); r.folds++;
+    if (apply) holder[key] = stub;
+  };
+  for (const key of Object.keys(input)) {
+    if (FOLD_FIELDS.has(key)) fold(input, key);
+    else if (kind === 'file' && NESTED_EDITS.includes(key) && Array.isArray(input[key])) {
+      for (const e of input[key]) if (isObj(e)) for (const k of Object.keys(e)) if (FOLD_FIELDS.has(k)) {
+        if (typeof e[k] !== 'string') continue;
+        const n = bytes(e[k]);
+        if (n < profile.toolInputMinBytes) continue;
+        const stub = foldStub(n, key + '[].' + k, name, false);
+        r.saved += n - bytes(stub); r.folds++;
+        if (apply) e[k] = stub;
+      }
+    }
+  }
+  return r;
+}
+/** OpenAI arguments are a JSON string: parse, fold, re-stringify only when something folded; unparsable stays. */
+function foldArguments(kind, args, profile) {
+  if (typeof args !== 'string' || bytes(args) < profile.toolInputMinBytes) return null;
+  let obj; try { obj = JSON.parse(args); } catch { return null; }
+  if (!isObj(obj)) return null;
+  const r = foldInputObject(kind, obj, profile, true);
+  if (!r.folds) return null;
+  const next = JSON.stringify(obj);
+  return next.length < args.length ? { next, saved: bytes(args) - bytes(next), folds: r.folds } : null;
+}
+/** A raw (non-JSON) patch input, as in a Responses custom_tool_call for apply_patch. */
+function foldRawInput(kind, text, profile) {
+  if (kind !== 'file' || typeof text !== 'string') return null;
+  const n = bytes(text);
+  if (n < profile.toolInputMinBytes) return null;
+  const next = foldStub(n, 'input', targetName(null, text), false);
+  return { next, saved: n - bytes(next), folds: 1 };
+}
+
+// ------------------------------------------------------------------ 2b. verbose old assistant replies
+const HEADING = /^\s{0,3}#{1,6}\s+\S/;
+/** Pure: first 360 chars, up to 6 heading/path/error lines, last 240 chars, marker. */
+export function compactAssistantText(text) {
+  const s = String(text);
+  if (s.length <= 700) return s;
+  const head = s.slice(0, 360), tail = s.slice(-240);
+  const mid = s.slice(360, -240).split('\n').filter((l) => l.trim() && (HEADING.test(l) || KEY_LINE.test(l))).slice(0, 6)
+    .map((l) => (l.length > 200 ? l.slice(0, 197) + '...' : l));
+  const body = wellFormed(head + '\n...\n' + (mid.length ? mid.join('\n') + '\n...\n' : '') + tail);
+  return body + `\n[OneContext proxy: earlier assistant reply compacted from ${s.length} to ${body.length} chars]`;
+}
+/** The compacted text when it saves at least 40%, else null. */
+function foldAssistantText(t, profile) {
+  if (typeof t !== 'string' || bytes(t) < profile.assistantMinBytes) return null;
+  const next = compactAssistantText(t);
+  return next.length < t.length * 0.6 ? next : null;
+}
+
+/**
+ * Visit the assistant side of one item: tool-call inputs and text replies. onFold(kind, saved, folds) is called
+ * for every fold; the item is changed only when apply is true. user items and thinking/reasoning are never visited.
+ */
+function visitAssistant(item, format, profile, apply, onFold) {
+  if (!isObj(item)) return;
+  const text = (holder, key) => {
+    const next = foldAssistantText(holder[key], profile);
+    if (next === null) return;
+    onFold('assistant', bytes(holder[key]) - bytes(next), 1);
+    if (apply) holder[key] = next;
+  };
+  const args = (holder, key, name) => {
+    const kind = toolKind(name);
+    if (!kind) return;
+    const r = foldArguments(kind, holder[key], profile);
+    if (!r) return;
+    onFold('tool', r.saved, r.folds);
+    if (apply) holder[key] = r.next;
+  };
+  if (format === 'anthropic') {
+    if (item.role !== 'assistant') return;
+    if (typeof item.content === 'string') { text(item, 'content'); return; }
+    if (!Array.isArray(item.content)) return;
+    for (const b of item.content) {
+      if (!isObj(b)) continue;
+      if (b.type === 'text') text(b, 'text');
+      else if (b.type === 'tool_use') {
+        const kind = toolKind(b.name);
+        if (!kind || !isObj(b.input)) continue;
+        const r = foldInputObject(kind, b.input, profile, false);
+        if (!r.folds) continue;
+        onFold('tool', r.saved, r.folds);
+        if (apply) foldInputObject(kind, b.input, profile, true);
+      }
+    }
+    return;
+  }
+  if (format === 'chat') {
+    if (item.role !== 'assistant') return;
+    if (typeof item.content === 'string') text(item, 'content');
+    else if (Array.isArray(item.content)) for (const c of item.content) if (isObj(c) && (c.type === 'text' || c.type === 'output_text')) text(c, 'text');
+    if (Array.isArray(item.tool_calls)) for (const tc of item.tool_calls) if (isObj(tc) && isObj(tc.function)) args(tc.function, 'arguments', tc.function.name);
+    if (isObj(item.function_call)) args(item.function_call, 'arguments', item.function_call.name);
+    return;
+  }
+  // Responses API
+  if (item.type === 'function_call') { args(item, 'arguments', item.name); return; }
+  if (item.type === 'custom_tool_call') {
+    const r = foldRawInput(toolKind(item.name), item.input, profile);
+    if (!r) return;
+    onFold('tool', r.saved, r.folds);
+    if (apply) item.input = r.next;
+    return;
+  }
+  if ((item.type === 'message' || !item.type) && item.role === 'assistant') {
+    if (typeof item.content === 'string') text(item, 'content');
+    else if (Array.isArray(item.content)) for (const c of item.content) if (isObj(c) && c.type === 'output_text') text(c, 'text');
+  }
+}
 
 /** Visit every evictable unit of one item. Each visitor returns a replacement (or undefined to keep). */
-function visitItem(item, format, onImage, onText) {
+function visitItem(item, format, onImage, onText, minBytes = TOOL_OUTPUT_MIN_BYTES) {
   if (!isObj(item)) return;
+  const bigText = (t) => typeof t === 'string' && bytes(t) >= minBytes;
   if (format === 'anthropic') {
     if (item.role !== 'user' || !Array.isArray(item.content)) return;
     item.content.forEach((b, i) => {
@@ -167,18 +409,35 @@ function visitItem(item, format, onImage, onText) {
   });
 }
 
-/** Read-only measurement of what eviction would save on one item. */
-function measureItem(item, format) {
-  const m = { images: 0, textBytes: 0 };
-  visitItem(item, format, () => { m.images++; return undefined; }, (t) => { m.textBytes += bytes(t) - bytes(compactToolText(t)); return undefined; });
+/** Read-only measurement of what eviction would save on one item, in tokens (images at IMAGE_TOKENS). */
+function measureItem(item, format, profile) {
+  const m = { images: 0, textBytes: 0, toolInputBytes: 0, assistantBytes: 0 };
+  visitItem(item, format, () => { m.images++; return undefined; }, (t) => { m.textBytes += bytes(t) - bytes(compactToolText(t)); return undefined; }, profile.toolResultMinBytes);
+  visitAssistant(item, format, profile, false, (kind, saved) => { if (kind === 'tool') m.toolInputBytes += saved; else m.assistantBytes += saved; });
+  m.tokens = m.images * IMAGE_TOKENS + Math.round((m.textBytes + m.toolInputBytes + m.assistantBytes) / 4);
   return m;
 }
-function evictItem(item, format, st) {
+function evictItem(item, format, profile, st) {
   visitItem(item, format, () => { st.images++; return { type: 'text', text: IMAGE_PLACEHOLDER }; }, (t) => {
     const next = compactToolText(t);
     st.textBytes += bytes(t) - bytes(next);
     return next;
+  }, profile.toolResultMinBytes);
+  visitAssistant(item, format, profile, true, (kind, saved, folds) => {
+    if (kind === 'tool') { st.toolInputBytes += saved; st.toolInputs += folds; } else { st.assistantBytes += saved; st.assistantBlocks += folds; }
   });
+}
+
+/** Free-sweep window: past the cache TTL the request asks for, the next turn re-writes the prefix anyway. */
+export function cacheFreeAfterMs(body, format, profile) {
+  if (!isObj(body)) return profile.ttlFreeMs;
+  if (format !== 'anthropic') return String(body.prompt_cache_retention || '').toLowerCase() === '24h' ? TTL_24H_FREE_MS : profile.ttlFreeMs;
+  const long = (b) => isObj(b) && isObj(b.cache_control) && b.cache_control.ttl === '1h';
+  // Only breakpoints that cover the messages matter: a 1h system/tools breakpoint keeps that part warm, but the
+  // evictable messages sit behind the message breakpoints, which expire on their own TTL.
+  if (long(body)) return TTL_1H_FREE_MS;
+  if (Array.isArray(body.messages)) for (const m of body.messages) if (isObj(m) && Array.isArray(m.content) && m.content.some(long)) return TTL_1H_FREE_MS;
+  return profile.ttlFreeMs;
 }
 
 function itemsOf(body, format) {
@@ -209,39 +468,75 @@ export function createEpochStore(max = MAX_CONVERSATIONS) {
   };
 }
 
-/** Apply epoch-locked eviction in place; returns what was evicted on this request. */
-export function evictStale(body, format, store) {
-  const st = { images: 0, textBytes: 0, epochAdvanced: false, evictedUpToIndex: -1 };
+/**
+ * Apply epoch-locked eviction in place; returns what was evicted on this request.
+ * opts: { profile (default balanced), now: () => ms (injectable clock) }.
+ * The evicted range [0, evictedUpToIndex] only moves forward, and only when:
+ *   - the cache is already gone and >= 2k tokens are newly evictable (free sweep): idle >= the request's cache TTL,
+ *     or the tools/system/model prefix changed since the last turn, or
+ *   - mid-burst: >= minImages new images, or new savings >= max(epochMinTokens, prefixTokens * epochPrefixRatio).
+ * Between moves the compacted prefix is byte-identical, so every turn reads it from the prompt cache.
+ */
+export function evictStale(body, format, store, opts = {}) {
+  const profile = opts.profile || PROFILES[DEFAULT_MODE];
+  const now = typeof opts.now === 'function' ? opts.now() : Date.now();
+  const st = { images: 0, textBytes: 0, toolInputBytes: 0, toolInputs: 0, assistantBytes: 0, assistantBlocks: 0,
+    epochAdvanced: false, ttlSweep: false, prefixSweep: false, evictedUpToIndex: -1 };
   const items = itemsOf(body, format);
-  if (!items || items.length <= KEEP_RECENT) return st;
+  if (!items) return st;
   const key = conversationKey(body, format);
-  let state = store.get(key) || { evictedUpToIndex: -1, anchor: null };
-  const lastOld = items.length - KEEP_RECENT - 1;
+  const prev = store.get(key);
+  const state = prev ? { ...prev } : { evictedUpToIndex: -1, anchor: null, lastSeenAt: null };
+  const idleMs = Number.isFinite(state.lastSeenAt) ? now - state.lastSeenAt : 0;
+  state.lastSeenAt = now;
+  // The cache prefix is tools -> system -> messages, per model: when any of those changed since the last turn
+  // (a tool was loaded, the model switched), the message cache is already gone and a sweep costs nothing extra.
+  const sig = crypto.createHash('sha256').update(String(body.model ?? '') + '\0' + JSON.stringify(body.tools ?? null) + '\0'
+    + JSON.stringify(format === 'responses' ? body.instructions ?? null : format === 'anthropic' ? body.system ?? null : null)).digest('hex');
+  const prefixChanged = profile.sweepOnPrefixChange !== false && typeof state.sig === 'string' && state.sig !== sig;
+  state.sig = sig;
+  if (items.length <= profile.keepTail) { store.set(key, state); return st; }
+  const lastOld = items.length - profile.keepTail - 1;
   // A rewound, edited or colliding conversation no longer matches its epoch anchor: start over.
-  if (state.evictedUpToIndex >= 0 && (state.evictedUpToIndex > lastOld || itemHash(items[state.evictedUpToIndex]) !== state.anchor)) state = { evictedUpToIndex: -1, anchor: null };
-  if (lastOld > state.evictedUpToIndex) {
-    let images = 0, textBytes = 0;
-    for (let i = state.evictedUpToIndex + 1; i <= lastOld; i++) { const m = measureItem(items[i], format); images += m.images; textBytes += m.textBytes; }
-    if (images >= EPOCH_MIN_IMAGES || images * IMAGE_TOKENS + Math.round(textBytes / 4) >= EPOCH_MIN_TOKENS) {
-      state = { evictedUpToIndex: lastOld, anchor: itemHash(items[lastOld]) }; st.epochAdvanced = true;
+  if (state.evictedUpToIndex >= 0 && (state.evictedUpToIndex > lastOld || itemHash(items[state.evictedUpToIndex]) !== state.anchor)) {
+    state.evictedUpToIndex = -1; state.anchor = null;
+  }
+  const locked = state.evictedUpToIndex;
+  for (let i = 0; i <= locked; i++) evictItem(items[i], format, profile, st);
+  if (lastOld > locked) {
+    let images = 0, tokens = 0;
+    for (let i = locked + 1; i <= lastOld; i++) { const m = measureItem(items[i], format, profile); images += m.images; tokens += m.tokens; }
+    let advance = false;
+    if (tokens >= TTL_SWEEP_MIN_TOKENS && idleMs >= cacheFreeAfterMs(body, format, profile)) { advance = true; st.ttlSweep = true; }
+    else if (tokens >= TTL_SWEEP_MIN_TOKENS && prefixChanged) { advance = true; st.prefixSweep = true; }
+    else if (images >= profile.minImages) advance = true;
+    else if (tokens >= profile.epochMinTokens) {
+      let prefixBytes = 0;
+      for (let i = 0; i <= lastOld; i++) prefixBytes += bytes(JSON.stringify(items[i] ?? null));
+      advance = tokens >= Math.max(profile.epochMinTokens, Math.round((prefixBytes / 4) * profile.epochPrefixRatio));
+    }
+    if (advance) {
+      state.anchor = itemHash(items[lastOld]); state.evictedUpToIndex = lastOld; st.epochAdvanced = true;
+      for (let i = locked + 1; i <= lastOld; i++) evictItem(items[i], format, profile, st);
     }
   }
   store.set(key, state);
-  const upTo = state.evictedUpToIndex;
-  for (let i = 0; i <= upTo; i++) evictItem(items[i], format, st);
-  st.evictedUpToIndex = upTo;
+  st.evictedUpToIndex = state.evictedUpToIndex;
   return st;
 }
 
-/** The whole transform on one parsed body. Returns null when nothing changed. */
-export function transformBody(body, format, store, env = process.env) {
+/** The whole transform on one parsed body. Returns null when nothing changed. opts: { profile, now, mode }. */
+export function transformBody(body, format, store, env = process.env, opts = {}) {
   if (!isObj(body)) return null;
   const schema = compressTools(body, format, env);
-  const ev = evictStale(body, format, store);
+  const ev = evictStale(body, format, store, opts);
   const schemaTokensSaved = Math.round(schema.schemaBytes / 4), toolTextTokensSaved = Math.round(ev.textBytes / 4);
-  const estTokensSaved = schemaTokensSaved + toolTextTokensSaved + ev.images * IMAGE_TOKENS;
-  if (!schema.schemaBytes && !ev.textBytes && !ev.images) return null;
-  return { schemaTokensSaved, toolTextTokensSaved, imagesEvicted: ev.images, estTokensSaved, epochAdvanced: ev.epochAdvanced, toolsCompressed: schema.tools };
+  const toolInputTokensSaved = Math.round(ev.toolInputBytes / 4), assistantTokensSaved = Math.round(ev.assistantBytes / 4);
+  const estTokensSaved = schemaTokensSaved + toolTextTokensSaved + ev.images * IMAGE_TOKENS + toolInputTokensSaved + assistantTokensSaved;
+  if (!schema.schemaBytes && !ev.textBytes && !ev.images && !ev.toolInputBytes && !ev.assistantBytes) return null;
+  return { schemaTokensSaved, toolTextTokensSaved, imagesEvicted: ev.images, toolInputTokensSaved, toolInputsFolded: ev.toolInputs,
+    assistantTokensSaved, assistantBlocksFolded: ev.assistantBlocks, estTokensSaved, epochAdvanced: ev.epochAdvanced, ttlSweep: ev.ttlSweep,
+    prefixSweep: ev.prefixSweep, toolsCompressed: schema.tools };
 }
 
 // ------------------------------------------------------------------ forwarding
@@ -249,14 +544,17 @@ export function transformBody(body, format, store, env = process.env) {
  * One proxy instance per daemon. `handle(req,res,url)` returns true when it owned the request.
  * isEnabled: () => boolean (the pause toggle); record: (event) => void (telemetry, best effort).
  */
-export function createProxy({ isEnabled = () => true, record = () => {}, env = process.env } = {}) {
+export function createProxy({ isEnabled = () => true, record = () => {}, env = process.env, home, now = () => Date.now(), getMode } = {}) {
   const store = createEpochStore();
+  const modeOf = typeof getMode === 'function' ? getMode : createModeSource({ home, env });
   const stats = { requestsTotal: 0, requestsCompressed: 0, requestsPassthrough: 0, failOpen: 0, upstreamErrors: 0,
     tokensSavedSession: 0, schemaTokensSaved: 0, evictionTokensSaved: 0, imagesEvicted: 0, epochsAdvanced: 0,
+    toolInputsFolded: 0, toolInputTokensSaved: 0, assistantBlocksFolded: 0, assistantTokensSaved: 0, ttlSweeps: 0, prefixSweeps: 0,
     lastRequestAt: null, providersSeen: [], startedAt: new Date().toISOString() };
 
   function status() {
-    return { ...stats, providersSeen: [...stats.providersSeen], conversationsTracked: store.size,
+    const mode = modeOf();
+    return { ...stats, mode, profile: { ...PROFILES[mode] }, providersSeen: [...stats.providersSeen], conversationsTracked: store.size,
       upstreams: { anthropic: safeBase(upstreamFor('anthropic', env)), openai: safeBase(upstreamFor('openai', env)) } };
   }
 
@@ -313,7 +611,9 @@ export function createProxy({ isEnabled = () => true, record = () => {}, env = p
         const enc = String(req.headers['content-encoding'] || 'identity').toLowerCase();
         if (/json/i.test(ctype) && enc === 'identity' && raw.length) {
           const body = JSON.parse(raw.toString('utf8'));
-          result = transformBody(body, format, store, env);
+          const mode = modeOf();
+          result = transformBody(body, format, store, env, { profile: PROFILES[mode], now });
+          if (result) result.mode = mode;
           if (result) out = Buffer.from(JSON.stringify(body), 'utf8');
         }
       } catch { result = null; out = raw; stats.failOpen++; }
@@ -322,13 +622,19 @@ export function createProxy({ isEnabled = () => true, record = () => {}, env = p
       stats.requestsCompressed++;
       stats.tokensSavedSession += result.estTokensSaved;
       stats.schemaTokensSaved += result.schemaTokensSaved;
-      stats.evictionTokensSaved += result.toolTextTokensSaved + result.imagesEvicted * IMAGE_TOKENS;
+      const evictionSaved = result.toolTextTokensSaved + result.imagesEvicted * IMAGE_TOKENS + result.toolInputTokensSaved + result.assistantTokensSaved;
+      stats.evictionTokensSaved += evictionSaved;
       stats.imagesEvicted += result.imagesEvicted;
+      stats.toolInputsFolded += result.toolInputsFolded; stats.toolInputTokensSaved += result.toolInputTokensSaved;
+      stats.assistantBlocksFolded += result.assistantBlocksFolded; stats.assistantTokensSaved += result.assistantTokensSaved;
       if (result.epochAdvanced) stats.epochsAdvanced++;
+      if (result.ttlSweep) stats.ttlSweeps++;
+      if (result.prefixSweep) stats.prefixSweeps++;
       if (result.estTokensSaved >= RECORD_MIN_TOKENS) {
         try {
           record({ eventType: 'proxy_compress', bytesIn: raw.length, bytesOut: out.length, estTokensSaved: result.estTokensSaved, cacheSafe: true,
-            detail: { provider, format, schemaSaved: result.schemaTokensSaved, evictionSaved: result.toolTextTokensSaved + result.imagesEvicted * IMAGE_TOKENS, imagesEvicted: result.imagesEvicted, epochAdvanced: result.epochAdvanced } });
+            detail: { provider, format, mode: result.mode, schemaSaved: result.schemaTokensSaved, evictionSaved, imagesEvicted: result.imagesEvicted,
+              toolInputsFolded: result.toolInputsFolded, assistantBlocksFolded: result.assistantBlocksFolded, epochAdvanced: result.epochAdvanced, ttlSweep: result.ttlSweep, prefixSweep: result.prefixSweep } });
         } catch { /* metering never blocks a request */ }
       }
     } else stats.requestsPassthrough++;

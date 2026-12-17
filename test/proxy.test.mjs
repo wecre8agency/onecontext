@@ -323,7 +323,7 @@ test('proxy_compress telemetry reaches /api/savings and the CLI text; /api/healt
   assert.ok(st.requestsCompressed >= 3 && st.tokensSavedSession > 0);
   assert.deepEqual(st.providersSeen.sort(), ['anthropic', 'openai']);
   assert.equal(st.anthropicUrl, url + '/proxy/anthropic');
-  assert.deepEqual(await (await fetch(url + '/api/health')).json(), { ok: true, localOnly: true, host: '127.0.0.1', port: daemon.port, pid: process.pid, version: '0.4.22' });
+  assert.deepEqual(await (await fetch(url + '/api/health')).json(), { ok: true, localOnly: true, host: '127.0.0.1', port: daemon.port, pid: process.pid, version: '0.4.23' });
 });
 
 test('onecontext proxy enable/disable touches only ANTHROPIC_BASE_URL and restores the previous value', async () => {
@@ -365,4 +365,238 @@ test('onecontext proxy enable/disable touches only ANTHROPIC_BASE_URL and restor
   fs.writeFileSync(file, JSON.stringify({ env: { ANTHROPIC_BASE_URL: 'https://gateway.example' } }));
   assert.equal(await main(['proxy', 'disable'], io), 0);
   assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).env.ANTHROPIC_BASE_URL, 'https://gateway.example');
+});
+
+// ------------------------------------------------------------------ v2: tool-input folding, assistant folding, TTL sweep, modes
+const FILE_15K = Array.from({ length: 300 }, (_, i) => `export const value${i} = ${i}; // generated line padding padding`).join('\n');
+const STUB_RE = /^\[OneContext proxy: folded \d+B [\w.[\]]+ for [\w.-]+ \(saved ~[\d,]+ tok; file is on disk if needed\)\]$/;
+function codingConversation(turns, { tailWrite = true } = {}) {
+  const msgs = [{ role: 'user', content: [{ type: 'text', text: 'build the app please' }] }];
+  for (let i = 0; i < turns; i++) {
+    const id = 'toolu_w' + i;
+    const use = i % 3 === 0 ? { type: 'tool_use', id, name: 'Write', input: { file_path: `/repo/src/file${i}.ts`, content: FILE_15K + i } }
+      : i % 3 === 1 ? { type: 'tool_use', id, name: 'Edit', input: { file_path: `/repo/src/file${i}.ts`, old_string: FILE_15K.slice(0, 3000), new_string: FILE_15K.slice(0, 3000) + i, replace_all: false } }
+        : { type: 'tool_use', id, name: 'MultiEdit', input: { file_path: `/repo/src/file${i}.ts`, edits: [{ old_string: 'a'.repeat(2500), new_string: 'b'.repeat(2500) }, { old_string: 'x', new_string: 'y' }] } };
+    msgs.push({ role: 'assistant', content: [{ type: 'thinking', thinking: 'plan ' + i, signature: 'sig-w' + i }, { type: 'text', text: 'Writing file ' + i }, use] });
+    msgs.push({ role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content: 'OK' }] });
+  }
+  if (!tailWrite) msgs.push({ role: 'assistant', content: [{ type: 'text', text: 'done' }] }, { role: 'user', content: [{ type: 'text', text: 'next' }] });
+  return msgs;
+}
+
+test('old Write/Edit/MultiEdit tool_use inputs fold inside the epoch only; ids, names, paths, thinking, tail untouched', () => {
+  const msgs = codingConversation(14);
+  const body = { system: 'fold test anthropic', messages: structuredClone(msgs) };
+  const st = P.evictStale(body, 'anthropic', P.createEpochStore(), { profile: P.PROFILES.balanced, now: () => 1000 });
+  assert.equal(st.epochAdvanced, true);
+  assert.ok(st.toolInputs >= 10, 'many tool inputs folded: ' + st.toolInputs);
+  const lastOld = msgs.length - 8 - 1;
+  assert.equal(st.evictedUpToIndex, lastOld);
+  for (let i = 0; i < msgs.length; i++) {
+    const a = msgs[i], b = body.messages[i];
+    if (a.role === 'user') { assert.deepEqual(b, a, 'user items (tool_result pairing, text) untouched'); continue; }
+    assert.deepEqual(b.content[0], a.content[0], 'thinking + signature untouched');
+    const ua = a.content[2], ub = b.content[2];
+    assert.equal(ub.id, ua.id); assert.equal(ub.name, ua.name); assert.equal(ub.input.file_path, ua.input.file_path);
+    assert.deepEqual(Object.keys(ub.input), Object.keys(ua.input), 'field order kept');
+    if (i > lastOld) { assert.deepEqual(b, a, 'active tail window untouched'); continue; }
+    if (ua.name === 'Write') assert.match(ub.input.content, STUB_RE);
+    if (ua.name === 'Edit') { assert.match(ub.input.old_string, STUB_RE); assert.match(ub.input.new_string, STUB_RE); assert.equal(ub.input.replace_all, false); }
+    if (ua.name === 'MultiEdit') {
+      assert.match(ub.input.edits[0].old_string, STUB_RE); assert.match(ub.input.edits[0].new_string, STUB_RE);
+      assert.deepEqual(ub.input.edits[1], { old_string: 'x', new_string: 'y' }, 'short edits stay');
+    }
+  }
+  assert.match(body.messages[1].content[2].input.content, /for file0\.ts \(saved ~[\d,]+ tok/);
+  // Deterministic: a fresh store on the same input gives byte-identical output.
+  const again = { system: 'fold test anthropic', messages: structuredClone(msgs) };
+  P.evictStale(again, 'anthropic', P.createEpochStore(), { profile: P.PROFILES.balanced, now: () => 1000 });
+  assert.equal(JSON.stringify(again), JSON.stringify(body));
+  // Bash heredocs fold; short or non-heredoc commands do not.
+  const heredoc = 'cat > /repo/notes.md <<EOF\n' + 'note line\n'.repeat(1000) + 'EOF';
+  const sh = [{ role: 'user', content: 'go' }];
+  for (let i = 0; i < 12; i++) sh.push({ role: 'assistant', content: [{ type: 'tool_use', id: 'b' + i, name: 'Bash', input: { command: i % 2 ? heredoc : 'ls -la', description: 'run' } }] }, { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'b' + i, content: 'ok' }] });
+  const shBody = { system: 'bash fold', messages: structuredClone(sh) };
+  P.evictStale(shBody, 'anthropic', P.createEpochStore(), { profile: P.PROFILES.max, now: () => 0 });
+  assert.match(shBody.messages[3].content[0].input.command, /^\[OneContext proxy: folded \d+B command for notes\.md /);
+  assert.equal(shBody.messages[1].content[0].input.command, 'ls -la');
+  assert.equal(shBody.messages[3].content[0].input.description, 'run');
+});
+
+test('OpenAI chat tool_calls and Responses function_call/custom_tool_call arguments fold; unparsable arguments stay', () => {
+  const chat = [{ role: 'system', content: 'chat fold' }, { role: 'user', content: 'write files' }];
+  for (let i = 0; i < 12; i++) {
+    const args = i === 0 ? '{"file_path": "/repo/broken.ts", "content": "' + 'z'.repeat(5000) : JSON.stringify({ path: `/repo/out${i}.py`, content: FILE_15K, line: 3 });
+    chat.push({ role: 'assistant', content: null, tool_calls: [{ id: 'call_' + i, type: 'function', function: { name: 'write_file', arguments: args } }] }, { role: 'tool', tool_call_id: 'call_' + i, content: 'ok' });
+  }
+  const cb = { messages: structuredClone(chat) };
+  const st = P.evictStale(cb, 'chat', P.createEpochStore(), { profile: P.PROFILES.balanced, now: () => 0 });
+  assert.equal(st.epochAdvanced, true);
+  const lastOld = chat.length - 9;
+  assert.equal(cb.messages[2].tool_calls[0].function.arguments, chat[2].tool_calls[0].function.arguments, 'unparsable JSON left untouched');
+  for (let i = 4; i <= lastOld; i += 2) {
+    const tc = cb.messages[i].tool_calls[0];
+    assert.equal(tc.id, chat[i].tool_calls[0].id);
+    const a = JSON.parse(tc.function.arguments);
+    assert.equal(a.path, JSON.parse(chat[i].tool_calls[0].function.arguments).path);
+    assert.equal(a.line, 3);
+    assert.match(a.content, STUB_RE);
+  }
+  assert.deepEqual(cb.messages.slice(lastOld + 1), chat.slice(lastOld + 1), 'tail untouched');
+  assert.deepEqual(cb.messages.filter((m) => m.role === 'tool'), chat.filter((m) => m.role === 'tool'), 'tool_call_id pairing kept');
+
+  const patch = '*** Begin Patch\n*** Update File: src/app.rs\n' + '+ let x = 1;\n'.repeat(400) + '*** End Patch';
+  const input = [{ role: 'user', content: [{ type: 'input_text', text: 'patch it' }] }];
+  for (let i = 0; i < 10; i++) {
+    input.push({ type: 'function_call', call_id: 'f' + i, name: 'apply_patch', arguments: JSON.stringify({ input: patch }) }, { type: 'function_call_output', call_id: 'f' + i, output: 'Done' });
+    input.push({ type: 'custom_tool_call', call_id: 'c' + i, name: 'apply_patch', input: patch }, { type: 'custom_tool_call_output', call_id: 'c' + i, output: 'Done' });
+  }
+  const rb = { instructions: 'responses fold', input: structuredClone(input) };
+  P.evictStale(rb, 'responses', P.createEpochStore(), { profile: P.PROFILES.balanced, now: () => 0 });
+  assert.match(JSON.parse(rb.input[1].arguments).input, /^\[OneContext proxy: folded \d+B input for app\.rs /);
+  assert.equal(rb.input[1].call_id, 'f0'); assert.equal(rb.input[1].name, 'apply_patch');
+  assert.match(rb.input[3].input, /^\[OneContext proxy: folded \d+B input for app\.rs /);
+  assert.equal(rb.input[3].call_id, 'c0');
+  assert.deepEqual(rb.input.slice(-8), input.slice(-8), 'tail untouched');
+  assert.deepEqual(rb.input.filter((x) => /output$/.test(x.type)), input.filter((x) => /output$/.test(x.type)), 'outputs and call_id pairing kept');
+});
+
+test('verbose old assistant text compacts deterministically; user prompts and thinking signatures untouched', () => {
+  const essay = '# Plan\n' + Array.from({ length: 120 }, (_, i) => i === 50 ? '## Step two: fix /Users/dev/app/src/server.ts:88' : i === 70 ? 'Error: build failed in module x' : `Paragraph ${i}: ` + 'we reason about the design at length. '.repeat(3)).join('\n');
+  const userLong = 'please read all of this carefully. '.repeat(400);
+  const msgs = [];
+  for (let i = 0; i < 16; i++) {
+    msgs.push({ role: 'user', content: [{ type: 'text', text: i === 0 ? userLong : 'continue ' + i }] });
+    msgs.push({ role: 'assistant', content: [{ type: 'thinking', thinking: 'deep thought ' + i, signature: 'sig-a' + i }, { type: 'redacted_thinking', data: 'enc' + i }, { type: 'text', text: essay }] });
+  }
+  const body = { system: 'assistant fold', messages: structuredClone(msgs) };
+  const st = P.evictStale(body, 'anthropic', P.createEpochStore(), { profile: P.PROFILES.balanced, now: () => 0 });
+  assert.equal(st.epochAdvanced, true);
+  assert.ok(st.assistantBlocks > 0);
+  const lastOld = msgs.length - 9;
+  for (let i = 0; i < msgs.length; i++) {
+    if (msgs[i].role === 'user') { assert.deepEqual(body.messages[i], msgs[i], 'user prompt untouched'); continue; }
+    assert.deepEqual(body.messages[i].content.slice(0, 2), msgs[i].content.slice(0, 2), 'thinking + redacted_thinking untouched');
+    const t = body.messages[i].content[2].text;
+    if (i > lastOld) { assert.equal(t, essay); continue; }
+    assert.ok(t.length < essay.length * 0.6);
+    assert.ok(t.startsWith(essay.slice(0, 360)) && t.includes(essay.slice(-240)));
+    assert.match(t, /## Step two: fix \/Users\/dev\/app\/src\/server\.ts:88/);
+    assert.match(t, /Error: build failed/);
+    assert.match(t, /\n\[OneContext proxy: earlier assistant reply compacted from \d+ to \d+ chars\]$/);
+  }
+  assert.equal(P.compactAssistantText(essay), P.compactAssistantText(essay));
+  // OpenAI chat string content and Responses output_text fold the same way.
+  const chat = [{ role: 'system', content: 'cf' }];
+  for (let i = 0; i < 14; i++) chat.push({ role: 'user', content: 'q' + i }, { role: 'assistant', content: essay });
+  const cb = { messages: chat };
+  P.evictStale(cb, 'chat', P.createEpochStore(), { profile: P.PROFILES.balanced, now: () => 0 });
+  assert.match(cb.messages[2].content, /compacted from/);
+  assert.equal(cb.messages[1].content, 'q0');
+  const resp = [];
+  for (let i = 0; i < 14; i++) resp.push({ role: 'user', content: [{ type: 'input_text', text: 'q' + i }] }, { type: 'message', role: 'assistant', content: [{ type: 'output_text', text: essay, annotations: [] }] }, { type: 'reasoning', encrypted_content: 'enc' + i, summary: [] });
+  const rb = { instructions: 'rf', input: structuredClone(resp) };
+  P.evictStale(rb, 'responses', P.createEpochStore(), { profile: P.PROFILES.balanced, now: () => 0 });
+  assert.match(rb.input[1].content[0].text, /compacted from/);
+  assert.deepEqual(rb.input[2], resp[2], 'reasoning items untouched');
+});
+
+test('free TTL sweep: advances on a 4.5+ min gap with 2k+ bloat; stays locked and byte-identical during rapid turns', () => {
+  let clock = 1_000_000;
+  const now = () => clock;
+  const store = P.createEpochStore();
+  const opts = { profile: P.PROFILES.balanced, now };
+  // ~3.4k tokens of old tool output: far below the 12k mid-burst threshold, above the 2k sweep floor.
+  const convo = (len) => conversation(len, { toolResults: [2] });
+  const send = (len) => { const body = { system: 'ttl sweep', messages: convo(len) }; const st = P.evictStale(body, 'anthropic', store, opts); return { st, msgs: body.messages }; };
+  const r1 = send(12);
+  assert.equal(r1.st.epochAdvanced, false);
+  clock += 60_000; // rapid follow-up: cache is warm, never bust it for 3k tokens
+  const r2 = send(14);
+  assert.equal(r2.st.epochAdvanced, false);
+  assert.deepEqual(r2.msgs, convo(14), 'locked: nothing changed mid-burst');
+  clock += 269_000; // just under 4.5 min: still locked
+  assert.equal(send(16).st.epochAdvanced, false);
+  clock += 270_000; // cache expired: the next turn pays a full write anyway, so the sweep is free
+  const r4 = send(18);
+  assert.equal(r4.st.epochAdvanced, true);
+  assert.equal(r4.st.ttlSweep, true);
+  assert.match(r4.msgs[2].content[0].content, /earlier tool output compacted/);
+  clock += 30_000;
+  const r5 = send(20);
+  assert.equal(r5.st.epochAdvanced, false);
+  assert.equal(JSON.stringify(r5.msgs.slice(0, 18)), JSON.stringify(r4.msgs.slice(0, 18)), 'post-sweep prefix byte-identical');
+  // Below the 2k floor a long gap changes nothing.
+  const tiny = P.createEpochStore(); let t2 = 0;
+  const small = (len) => ({ system: 'ttl tiny', messages: conversation(len) });
+  P.evictStale(small(12), 'anthropic', tiny, { profile: P.PROFILES.balanced, now: () => t2 });
+  t2 += 600_000;
+  assert.equal(P.evictStale(small(14), 'anthropic', tiny, { profile: P.PROFILES.balanced, now: () => t2 }).epochAdvanced, false);
+  // A request that asks for the 1-hour cache is not swept after 5 minutes.
+  const hour = P.createEpochStore(); let t3 = 0;
+  const longTtl = (len) => { const m = convo(len); m.at(-1).content.at(-1).cache_control = { type: 'ephemeral', ttl: '1h' }; return { system: 'ttl 1h', messages: m }; };
+  P.evictStale(longTtl(12), 'anthropic', hour, { profile: P.PROFILES.balanced, now: () => t3 });
+  t3 += 300_000;
+  assert.equal(P.evictStale(longTtl(14), 'anthropic', hour, { profile: P.PROFILES.balanced, now: () => t3 }).epochAdvanced, false);
+  t3 += 3_600_000;
+  assert.equal(P.evictStale(longTtl(16), 'anthropic', hour, { profile: P.PROFILES.balanced, now: () => t3 }).ttlSweep, true);
+});
+
+test('max vs balanced: proxy.json + onecontext proxy mode / enable --mode switch the live daemon; /api/health unchanged', async () => {
+  const lines = []; const io = { out: (s) => lines.push(s), err: (s) => lines.push('ERR ' + s) };
+  const cfg = path.join(process.env.ONECONTEXT_HOME, 'proxy.json');
+  const statusOf = async () => (await fetch(url + '/api/proxy/status')).json();
+  fs.rmSync(cfg, { force: true });
+  assert.equal((await statusOf()).mode, 'balanced', 'no proxy.json: balanced');
+  assert.equal(await main(['proxy', 'mode', 'max'], io), 0, lines.join('\n'));
+  assert.deepEqual(JSON.parse(fs.readFileSync(cfg, 'utf8')), { mode: 'max' });
+  let st = await statusOf();
+  assert.equal(st.mode, 'max');
+  assert.equal(st.profile.keepTail, 4);
+  for (const k of ['toolInputsFolded', 'assistantBlocksFolded', 'ttlSweeps', 'imagesEvicted']) assert.equal(typeof st[k], 'number', k);
+
+  // In max mode a 3.5 KB old tool output 5 messages back is compacted; balanced leaves it.
+  const out2k = Array.from({ length: 50 }, (_, i) => `row ${i} ` + 'v'.repeat(64)).join('\n'); // ~3.5 KB: above max's 1.5 KB floor, below balanced's 4 KB
+  const msgs = (sys) => { const m = []; for (let i = 0; i < 10; i++) { m.push({ role: 'user', content: [{ type: 'tool_result', tool_use_id: 't' + i, content: out2k }] }); m.push({ role: 'assistant', content: [{ type: 'tool_use', id: 't' + (i + 1), name: 'Read', input: { file_path: '/a' } }] }); } m.push({ role: 'user', content: [{ type: 'tool_result', tool_use_id: 't10', content: 'ok' }] }); return { model: 'm', max_tokens: 5, system: sys, messages: m }; };
+  await (await post('/proxy/anthropic/v1/messages', msgs('mode max ' + Date.now()), { 'x-api-key': 'k' })).json();
+  assert.match(lastBody().messages[14].content[0].content, /compacted/, 'max: old 3.5 KB output compacted');
+  assert.equal(lastBody().messages[18].content[0].content, out2k, 'max: last 4 messages untouched');
+
+  lines.length = 0;
+  assert.equal(await main(['proxy', 'enable', '--mode', 'balanced'], io), 0, lines.join('\n'));
+  assert.equal(JSON.parse(fs.readFileSync(cfg, 'utf8')).mode, 'balanced');
+  assert.ok(lines.some((l) => /Mode: balanced/.test(l)));
+  assert.equal((await statusOf()).mode, 'balanced', 'live switch without a restart');
+  await (await post('/proxy/anthropic/v1/messages', msgs('mode balanced ' + Date.now()), { 'x-api-key': 'k' })).json();
+  assert.equal(lastBody().messages[0].content[0].content, out2k, 'balanced: 3.5 KB outputs are below the 4 KB floor');
+  // Re-enabling without --mode keeps the chosen mode; a bad mode is refused.
+  assert.equal(await main(['proxy', 'enable'], io), 0);
+  assert.equal(JSON.parse(fs.readFileSync(cfg, 'utf8')).mode, 'balanced');
+  assert.equal(await main(['proxy', 'mode', 'turbo'], io), 2);
+  assert.equal(await main(['proxy', 'enable', '--mode', 'turbo'], io), 2);
+  assert.equal(await main(['proxy', 'enable', '--mode', 'max'], io), 0);
+  assert.equal((await statusOf()).mode, 'max');
+  lines.length = 0;
+  assert.equal(await main(['proxy', 'status'], io), 0);
+  const text = lines.join('\n');
+  assert.match(text, /Mode: max/);
+  assert.match(text, /Folded: \d+ old tool inputs .* \d+ free TTL sweeps/);
+  assert.match(text, new RegExp(`http://127.0.0.1:${daemon.port}/proxy/anthropic`));
+  assert.ok(!/[\u2013\u2014]/.test(text), 'no em or en dashes in CLI output');
+  assert.equal(await main(['proxy', 'disable'], io), 0);
+  await main(['proxy', 'mode', 'balanced'], io);
+  assert.deepEqual(await (await fetch(url + '/api/health')).json(), { ok: true, localOnly: true, host: '127.0.0.1', port: daemon.port, pid: process.pid, version: '0.4.23' });
+});
+
+test('stub and marker strings carry no em or en dashes', () => {
+  const s = [P.foldStub(4096, 'content', 'a.ts', false), P.foldStub(4096, 'command', null, true), P.IMAGE_PLACEHOLDER, P.compactAssistantText('x\n'.repeat(2000))].join('\n');
+  assert.ok(!/[\u2013\u2014]/.test(s));
+});
+
+test('Claude Code harness tools (PascalCase) keep their rules; mcp__ tools are compressed', () => {
+  const long = 'Rule: never publish a page that impersonates a real person or organization. '.repeat(30);
+  const body = { tools: ['Artifact', 'Workflow', 'AskUserQuestion', 'ScheduleWakeup'].map((name) => ({ name, description: long, input_schema: { type: 'object' } })).concat([{ name: 'mcp__srv__tool', description: long, input_schema: { type: 'object' } }]) };
+  P.compressTools(body, 'anthropic');
+  for (const t of body.tools.slice(0, 4)) assert.equal(t.description, long, t.name);
+  assert.ok(body.tools[4].description.length <= P.TOOL_DESC_MAX);
 });
