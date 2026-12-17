@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-16T15:15:29.914Z"
+updated_at: "2026-12-17T01:49:33.127Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,10 +35,10 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `38d58920ce`
+- **Branch:** `main` at `fd066ec911` (2 uncommitted changes when captured)
 - **Remote:** https://github.com/wecre8agency/onecontext.git
-- **Package:** `@wecre8agency/onecontext` v0.4.19 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
-- **Node:** >=22.5.0
+- **Package:** `@wecre8agency/onecontext` v0.4.20 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
+- **Node:** >=20.0.0
 - **Scripts:** `npm run test` (node --test test/*.test.mjs), `npm run daemon` (node ./bin/onecontext.mjs daemon start), `npm run postinstall` (node bin/postinstall.mjs)
 - **Dependencies:** none (zero-dependency)
 - **CLI:** `onecontext`, `oc`
@@ -46,52 +46,52 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## What it is
 
 ---
+- **Travels across tools.** `CLAUDE.md` and `.cursor/rules` only work inside one tool. OneContext is one vault that every connected harness reads, so a rule taught in Claude Code is recalled in Codex, Cursor and OpenCode.
 - **Learns once.** Tell your AI tool a rule or preference ("keep in mind…", "from now on…", "whenever you…", "I prefer…", a list, or a screenshot of rules) and it is saved. Every later session recalls it; you never repeat yourself.
-- **Connects what it learns, when it matters.** After a save, OneContext points the agent to notes that may be connected (same project, other projects, your personal notes). The agent links one only when it truly relates (`onecontext link "Checkout flow" "Payments API" --as "depends on"`); nothing is linked automatically.
-- **Remembers.** Project knowledge, decisions and step-by-step workflows, saved as plain Markdown on your machine.
-- **Recalls on its own.**
+- **Connects what it learns, when it matters.** After a save, OneContext points the agent to notes that may be connected (same project, other projects, your personal notes). The agent links one only when it truly relates (`onecontext link "Ch
 
 ## README sections
 
 - What it does
 - Install
-- Supported AI tools
+- Tool support matrix
 - Use it
 - Example: teach a workflow once
+- Keep memory clean
 - Database support
 - Connect PostgreSQL
 - Pro and Team plans
+- Why pay when Markdown fits in Git?
 - Privacy
 - Update and uninstall
 - Troubleshooting
 - Where things are stored
-- How memory is organised
-- MCP tools
 
 ## Layout
 
 - `bin/` — onecontext.mjs, postinstall.mjs
+- `macos/` — OneContextBar.swift
 - `pitch-deck/` — OneContext-Nosana-Grants-Deck.pdf, assets/, build-deck.mjs, fonts/, philosophy.md
 - `plugin/` — README.md, hooks/, skills/
 - `scripts/` — billing-sandbox.mjs
 - `src/` — cli/, core/, daemon/, hooks/, mcp/, ui/
-- `test/` — billing.test.mjs, brain.test.mjs, core.test.mjs, dodo-live.test.mjs, e2e-hooks-and-ui.test.mjs, mcp-and-installer.test.mjs, qa-hardening.test.mjs, relations.test.mjs, remote-db.test.mjs, repo-snapshot.test.mjs, … (13 entries)
-- `web/` — api/, billing/, docs/, evolution-dark.png, evolution.png, favicon.svg, hero-quiet.jpg, index.html, launch/, logo-black.svg, … (14 entries)
+- `test/` — billing.test.mjs, brain.test.mjs, core.test.mjs, dodo-live.test.mjs, e2e-hooks-and-ui.test.mjs, mcp-and-installer.test.mjs, qa-hardening.test.mjs, relations.test.mjs, remote-db.test.mjs, repo-snapshot.test.mjs, … (16 entries)
+- `web/` — api/, billing/, docs/, evolution-dark.png, evolution.png, favicon.svg, hero-quiet.jpg, index.html, launch/, logo-black.svg, … (16 entries)
 - Root files: `BENCHMARKS.md`, `CONTRACT.md`, `LICENSE`, `README.md`, `package.json`
 
 ## Recent commits
 
+- fd066ec 2026-12-17 HUD: add 1-click edge collapse tab, global Option+Shift+O hide/unhide hotkey, right-click menu, and LaunchServices relaunch retry
+- 437f11d 2026-12-17 Add floating full-screen Obsidian HUD pill, native share popup, and macOS install auto-start
+- 890c7ae 2026-12-17 Add dynamic Vercel X share card (/s + /api/card.png) and wire into Post on X
+- d3a4703 2026-12-17 Add ON/OFF pause toggle, top-bar & meter refresh, Claude statusLine, macOS menu bar pill, and animated X share card
+- b2ebdbe 2026-12-17 Release 0.4.20
+- 3218361 2026-12-17 Harden runtime, recall, sync conflicts, Cursor hooks, Node 20 fallback, and honest web/pricing positioning
+- 9c2854c 2026-12-16 Update project memory snapshot
 - 38d5892 2026-12-16 Update project memory snapshot
 - 9d6f0cd 2026-12-16 Ignore local .env files
 - 80c4287 2026-12-16 Update project memory snapshot
 - d415122 2026-12-16 Update project memory snapshot
 - de31e88 2026-12-16 Add paid plans: Dodo Payments billing, encrypted cloud sync, team vaults
-- b1dff59 2026-12-16 Update project memory snapshot
-- 14c7e11 2026-12-16 Release 0.4.19: agents relate notes when it matters (optional), never the wrong page
-- ad12beb 2026-12-16 Update project memory snapshot
-- 908fb03 2026-12-16 Release 0.4.18: learn preferences in any wording, relate notes across projects
-- baf6196 2026-12-16 Release 0.4.17: learn rules from screenshots, lists and "keep in mind"
-- 52f08ad 2026-12-16 Pitch deck: update Shreyash photo/bio/links and use hello@wecre8agency.com only
-- d5c435e 2026-12-16 Pitch deck: remove footer stamp and benchmark caveats for cleaner slides
 
-<!-- onecontext:repo-head 38d58920ce8b40528011b84800a2fbaad5e74bea -->
+<!-- onecontext:repo-head fd066ec9118143a9802ddef4b4625af66776252e -->
