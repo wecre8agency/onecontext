@@ -324,8 +324,14 @@ async function cmdMenuBar(args, { out, err }) {
 
 /** Launch the bundle; a copy still running an older binary is quit first so the new build actually starts. */
 function openMenuBar(mb, built) {
-  if (built.rebuilt) mb.stopMenuBar(built.binary);
-  const result = spawnSync('open', [built.app], { encoding: 'utf8' });
+  const stopped = built.rebuilt ? mb.stopMenuBar(built.binary) : 0;
+  const wait = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+  if (stopped) wait(250);
+  let result = spawnSync('open', [built.app], { encoding: 'utf8' });
+  for (let attempt = 0; result.status !== 0 && attempt < 2; attempt++) {
+    wait(300);
+    result = spawnSync('open', ['-n', built.app], { encoding: 'utf8' });
+  }
   if (result.status !== 0) throw result.error || new Error(result.stderr.trim() || 'Could not open OneContext Bar');
 }
 

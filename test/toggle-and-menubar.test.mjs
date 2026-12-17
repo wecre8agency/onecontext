@@ -217,7 +217,7 @@ test('HUD Swift source compiles cleanly with Cocoa + WebKit and keeps the floati
   const source = path.join(root, 'macos', 'OneContextBar.swift');
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'oc hud build '));
   t.after(() => fs.rmSync(out, { force: true, recursive: true }));
-  const r = spawnSync('swiftc', ['-O', '-framework', 'Cocoa', '-framework', 'WebKit', source, '-o', path.join(out, 'OneContextBar')], { encoding: 'utf8', timeout: 300000 });
+  const r = spawnSync('swiftc', ['-O', '-framework', 'Cocoa', '-framework', 'WebKit', '-framework', 'Carbon', source, '-o', path.join(out, 'OneContextBar')], { encoding: 'utf8', timeout: 300000 });
   assert.equal(r.status, 0, r.stderr);
   assert.doesNotMatch(r.stderr, /error:/);
   const swift = fs.readFileSync(source, 'utf8');

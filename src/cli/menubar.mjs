@@ -31,7 +31,7 @@ export function compileMenuBar(root, home, projectDir, version) {
   if (!fs.existsSync(binary) || fs.statSync(source).mtimeMs > fs.statSync(binary).mtimeMs) {
     const tmp = binary + '.' + randomUUID();
     try {
-      const result = spawnSync('swiftc', ['-O', '-framework', 'Cocoa', '-framework', 'WebKit', source, '-o', tmp], { encoding: 'utf8', timeout: 300000 });
+      const result = spawnSync('swiftc', ['-O', '-framework', 'Cocoa', '-framework', 'WebKit', '-framework', 'Carbon', source, '-o', tmp], { encoding: 'utf8', timeout: 300000 });
       if (result.error?.code === 'ENOENT') throw new Error('swiftc not found. Install the Xcode Command Line Tools with xcode-select --install');
       if (result.status !== 0) throw new Error(result.stderr?.trim() || result.error?.message || 'Install the Xcode Command Line Tools with xcode-select --install');
       fs.renameSync(tmp, binary);

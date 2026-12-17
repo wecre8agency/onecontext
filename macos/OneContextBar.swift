@@ -1,4 +1,5 @@
 import Cocoa
+import Carbon
 import WebKit
 
 private struct DaemonInfo: Decodable {
@@ -109,6 +110,7 @@ private final class LedgerSurface: NSView {
     var draggable = false
     var onDrag: (() -> Void)?
     var onDragEnd: (() -> Void)?
+    var onRightClick: ((NSEvent) -> Void)?
     private var grabbed: (mouse: NSPoint, origin: NSPoint)?
 
     override init(frame: NSRect) {
@@ -125,6 +127,10 @@ private final class LedgerSurface: NSView {
     override var isFlipped: Bool { true }
     override var mouseDownCanMoveWindow: Bool { false }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    override func rightMouseDown(with event: NSEvent) {
+        onRightClick?(event)
+    }
 
     override func mouseDown(with event: NSEvent) {
         guard draggable, let window else { return }
@@ -143,6 +149,74 @@ private final class LedgerSurface: NSView {
         guard grabbed != nil else { return }
         grabbed = nil
         onDragEnd?()
+    }
+}
+
+/// Compact edge-docked 1C tab shown when the pill is collapsed. Click expands; drag repositions vertically.
+private final class PeekTabView: NSView {
+    var onExpand: (() -> Void)?
+    var onDragEnd: (() -> Void)?
+    var onRightClick: ((NSEvent) -> Void)?
+    var active = true { didSet { needsDisplay = true } }
+    var dockLeft = false { didSet { needsDisplay = true } }
+    private var hovering = false { didSet { needsDisplay = true } }
+    private var tracking: NSTrackingArea?
+    private var grabbed: (mouse: NSPoint, origin: NSPoint, moved: Bool)?
+
+    override var isFlipped: Bool { true }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let tracking { removeTrackingArea(tracking) }
+        let area = NSTrackingArea(rect: .zero,
+                                  options: [.mouseEnteredAndExited, .cursorUpdate, .activeAlways, .inVisibleRect],
+                                  owner: self, userInfo: nil)
+        addTrackingArea(area)
+        tracking = area
+    }
+
+    override func mouseEntered(with event: NSEvent) { hovering = true; NSCursor.pointingHand.set() }
+    override func mouseExited(with event: NSEvent) { hovering = false; NSCursor.arrow.set() }
+    override func cursorUpdate(with event: NSEvent) { NSCursor.pointingHand.set() }
+    override func rightMouseDown(with event: NSEvent) { onRightClick?(event) }
+
+    override func mouseDown(with event: NSEvent) {
+        guard let window else { return }
+        grabbed = (NSEvent.mouseLocation, window.frame.origin, false)
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        guard var g = grabbed, let window else { return }
+        let now = NSEvent.mouseLocation
+        let dx = now.x - g.mouse.x, dy = now.y - g.mouse.y
+        if !g.moved && hypot(dx, dy) > 4 { g.moved = true; grabbed = g }
+        if g.moved {
+            window.setFrameOrigin(NSPoint(x: g.origin.x + dx, y: g.origin.y + dy))
+        }
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        guard let g = grabbed else { return }
+        grabbed = nil
+        if g.moved { onDragEnd?() } else { onExpand?() }
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        (hovering ? Ledger.hover : Ledger.ink).setFill()
+        bounds.fill()
+        // 2px sage/ash status bar along the inner edge facing the screen
+        (active ? Ledger.sage : Ledger.ash).setFill()
+        let barX: CGFloat = dockLeft ? bounds.width - 3 : 1
+        NSRect(x: barX, y: 1, width: 2, height: bounds.height - 2).fill()
+        let mark = NSAttributedString(string: "1C", attributes: [
+            .font: Ledger.mono(11, .bold),
+            .foregroundColor: active ? Ledger.bone : Ledger.ash,
+            .kern: 0.4,
+        ])
+        let size = mark.size()
+        let offsetX: CGFloat = dockLeft ? -1 : 1
+        mark.draw(at: NSPoint(x: (bounds.width - size.width) / 2 + offsetX, y: (bounds.height - size.height) / 2))
     }
 }
 
@@ -202,6 +276,7 @@ private final class LedgerButton: NSButton {
     override var acceptsFirstResponder: Bool { false }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
     override var isEnabled: Bool { didSet { paintHover() } }
+    override func rightMouseDown(with event: NSEvent) { superview?.rightMouseDown(with: event) }
 
     func label(_ text: NSAttributedString) { attributedTitle = text }
 
@@ -255,6 +330,7 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
     private let refreshItem = NSMenuItem()
     private let startItem = NSMenuItem()
     private let hudItem = NSMenuItem()
+    private let collapseItem = NSMenuItem()
     private let resetItem = NSMenuItem()
     private let shareItem = NSMenuItem()
     private let graphItem = NSMenuItem()
@@ -274,12 +350,20 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
     private var failure: String?
 
     // Floating HUD pill
-    private static let pillSize = NSSize(width: 282, height: 34)
+    private static let pillSize = NSSize(width: 312, height: 34)
+    private static let collapsedSize = NSSize(width: 34, height: 34)
     private static let popupSize = NSSize(width: 748, height: 590)
     private var pill: FloatingPanel?
+    private var pillSurface: LedgerSurface?
+    private var expandedViews: [NSView] = []
+    private let peekTab = PeekTabView(frame: .zero)
     private let savingsButton = LedgerButton(frame: .zero)
     private let toggleButton = LedgerButton(frame: .zero)
     private let refreshButton = LedgerButton(frame: .zero)
+    private let collapseButton = LedgerButton(frame: .zero)
+    private var hotKeyRef: EventHotKeyRef?
+    private var hotKeyHandler: EventHandlerRef?
+    private static weak var shared: OneContextBar?
 
     // Native share popup
     private var popup: FloatingPanel?
@@ -310,6 +394,18 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
         set { defaults.set(newValue, forKey: "hudVisible") }
     }
 
+    private var hudCollapsed: Bool {
+        get { defaults.object(forKey: "hudCollapsed") as? Bool ?? false }
+        set { defaults.set(newValue, forKey: "hudCollapsed") }
+    }
+
+    private var hudDockLeft: Bool {
+        get { defaults.object(forKey: "hudDockLeft") as? Bool ?? false }
+        set { defaults.set(newValue, forKey: "hudDockLeft") }
+    }
+
+    private var currentPillSize: NSSize { hudCollapsed ? Self.collapsedSize : Self.pillSize }
+
     private var popupVisible: Bool { popup?.isVisible ?? false }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -335,13 +431,16 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
         add(refreshItem, "↻ Refresh Now", #selector(refresh), key: "r")
         add(startItem, "Start Daemon", #selector(startDaemon))
         menu.addItem(.separator())
-        add(hudItem, "Hide Floating HUD", #selector(toggleHud), key: "h")
+        add(hudItem, "Hide Floating HUD  ⌥⇧O", #selector(toggleHud), key: "h")
+        add(collapseItem, "Collapse to Edge", #selector(toggleCollapse))
         add(resetItem, "Reset HUD Position", #selector(resetHud))
         menu.addItem(.separator())
         add(shareItem, "Share Savings Card on X...", #selector(share))
         add(graphItem, "Open Knowledge Graph", #selector(graph), key: "g")
         menu.addItem(.separator())
         add(NSMenuItem(), "Quit OneContext Bar", #selector(quit), key: "q")
+        Self.shared = self
+        registerGlobalHotKey()
         buildPill()
         render()
         poll()
@@ -350,6 +449,39 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
         self.timer = timer
         NotificationCenter.default.addObserver(self, selector: #selector(screensChanged),
                                                name: NSApplication.didChangeScreenParametersNotification, object: nil)
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        if let hotKeyRef { UnregisterEventHotKey(hotKeyRef) }
+        if let hotKeyHandler { RemoveEventHandler(hotKeyHandler) }
+    }
+
+    /// Global Option+Shift+O hotkey (Carbon RegisterEventHotKey: works across Full-Screen spaces with zero Accessibility prompt).
+    private func registerGlobalHotKey() {
+        var eventSpec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
+        let callback: EventHandlerUPP = { _, _, _ in
+            Task { @MainActor in OneContextBar.shared?.toggleHudFromHotKey() }
+            return noErr
+        }
+        InstallEventHandler(GetEventDispatcherTarget(), callback, 1, &eventSpec, nil, &hotKeyHandler)
+        let hotKeyID = EventHotKeyID(signature: 0x4F434844, id: 1) // 'OCHD'
+        RegisterEventHotKey(UInt32(kVK_ANSI_O), UInt32(optionKey | shiftKey), hotKeyID, GetEventDispatcherTarget(), 0, &hotKeyRef)
+    }
+
+    private func toggleHudFromHotKey() {
+        if !hudVisible {
+            hudVisible = true
+            hudCollapsed = false
+            applyPillLayout(repositionForCollapse: false)
+            pill?.orderFrontRegardless()
+        } else if hudCollapsed {
+            setCollapsed(false)
+        } else {
+            hudVisible = false
+            hidePopup()
+            pill?.orderOut(nil)
+        }
+        render()
     }
 
     func menuWillOpen(_ menu: NSMenu) { poll() }
@@ -372,30 +504,79 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
         surface.draggable = true
         surface.onDrag = { [weak self] in self?.placePopup() }
         surface.onDragEnd = { [weak self] in self?.pillMoved() }
+        surface.onRightClick = { [weak self] event in self?.showPillContextMenu(event) }
         surface.setAccessibilityLabel("OneContext floating savings pill")
 
         let h = size.height
-        surface.addSubview(GripMark(frame: NSRect(x: 0, y: 0, width: 46, height: h)))
+        let grip = GripMark(frame: NSRect(x: 0, y: 0, width: 46, height: h))
+        surface.addSubview(grip)
         savingsButton.frame = NSRect(x: 46, y: 1, width: 154, height: h - 2)
         toggleButton.frame = NSRect(x: 201, y: 1, width: 47, height: h - 2)
-        refreshButton.frame = NSRect(x: 249, y: 1, width: 32, height: h - 2)
-        for divider in [200, 248] as [CGFloat] {
-            surface.addSubview(Divider(frame: NSRect(x: divider, y: 0, width: 1, height: h)))
+        refreshButton.frame = NSRect(x: 249, y: 1, width: 31, height: h - 2)
+        collapseButton.frame = NSRect(x: 281, y: 1, width: 30, height: h - 2)
+        var divs: [NSView] = []
+        for divider in [200, 248, 280] as [CGFloat] {
+            let d = Divider(frame: NSRect(x: divider, y: 0, width: 1, height: h))
+            surface.addSubview(d)
+            divs.append(d)
         }
         for (button, action, tip) in [
             (savingsButton, #selector(togglePopup), "Show your savings card"),
             (toggleButton, #selector(toggle), "Pause or resume OneContext"),
             (refreshButton, #selector(refresh), "Refresh vaults and savings"),
+            (collapseButton, #selector(toggleCollapse), "Collapse to screen edge (⌥⇧O to hide completely)"),
         ] {
             button.target = self
             button.action = action
             button.toolTip = tip
             surface.addSubview(button)
         }
+        expandedViews = [grip, savingsButton, toggleButton, refreshButton, collapseButton] + divs
+
+        peekTab.frame = NSRect(origin: .zero, size: Self.collapsedSize)
+        peekTab.onExpand = { [weak self] in self?.setCollapsed(false) }
+        peekTab.onDragEnd = { [weak self] in self?.peekMoved() }
+        peekTab.onRightClick = { [weak self] event in self?.showPillContextMenu(event) }
+        peekTab.toolTip = "Click to expand OneContext pill (drag to move along edge, ⌥⇧O to hide)"
+        peekTab.setAccessibilityLabel("Expand OneContext floating pill")
+        peekTab.isHidden = true
+        surface.addSubview(peekTab)
+
         panel.contentView = surface
         pill = panel
-        panel.setFrameOrigin(clampedPillOrigin(savedPillOrigin() ?? defaultPillOrigin()))
+        pillSurface = surface
+        let initial = savedPillOrigin() ?? defaultPillOrigin()
+        panel.setFrame(NSRect(origin: clampedPillOrigin(initial, size: currentPillSize), size: currentPillSize), display: false)
+        applyPillLayout(repositionForCollapse: false)
         if hudVisible { panel.orderFrontRegardless() }
+    }
+
+    private func showPillContextMenu(_ event: NSEvent) {
+        let ctx = NSMenu()
+        ctx.autoenablesItems = false
+        let addRow = { (title: String, action: Selector, enabled: Bool) in
+            let row = NSMenuItem(title: title, action: action, keyEquivalent: "")
+            row.target = self
+            row.isEnabled = enabled
+            ctx.addItem(row)
+        }
+        addRow(hudCollapsed ? "Expand Pill" : "Collapse to Edge", #selector(toggleCollapse), true)
+        addRow("Hide Completely  ⌥⇧O", #selector(toggleHud), true)
+        ctx.addItem(.separator())
+        addRow(enabled ? "OneContext: ON (Pause)" : "OneContext: OFF (Resume)", #selector(toggle), online && !changing)
+        addRow("↻ Refresh Now", #selector(refresh), !refreshing && !starting)
+        ctx.addItem(.separator())
+        addRow("Share Savings Card on X...", #selector(share), online)
+        addRow("Open Knowledge Graph", #selector(graph), online)
+        addRow("Reset Position", #selector(resetHud), true)
+        if let view = pillSurface {
+            NSMenu.popUpContextMenu(ctx, with: event, for: view)
+        }
+    }
+
+    private func screenFor(_ rect: NSRect) -> NSScreen? {
+        let screens = NSScreen.screens
+        return screens.first(where: { $0.frame.intersects(rect) }) ?? NSScreen.main ?? screens.first
     }
 
     private func savedPillOrigin() -> NSPoint? {
@@ -410,46 +591,120 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
     }
 
     /// Keep the whole pill on whichever screen it overlaps, or on the main screen when it is lost.
-    private func clampedPillOrigin(_ origin: NSPoint) -> NSPoint {
-        let rect = NSRect(origin: origin, size: Self.pillSize)
-        let screens = NSScreen.screens
-        let screen = screens.first(where: { $0.visibleFrame.intersects(rect) }) ?? NSScreen.main ?? screens.first
-        guard let visible = screen?.visibleFrame else { return origin }
-        let x = min(max(origin.x, visible.minX + 4), visible.maxX - Self.pillSize.width - 4)
-        let y = min(max(origin.y, visible.minY + 4), visible.maxY - Self.pillSize.height - 4)
+    private func clampedPillOrigin(_ origin: NSPoint, size: NSSize? = nil) -> NSPoint {
+        let sz = size ?? currentPillSize
+        let rect = NSRect(origin: origin, size: sz)
+        guard let visible = screenFor(rect)?.visibleFrame else { return origin }
+        let pad: CGFloat = hudCollapsed ? 0 : 4
+        let x = min(max(origin.x, visible.minX + pad), visible.maxX - sz.width - pad)
+        let y = min(max(origin.y, visible.minY + 4), visible.maxY - sz.height - 4)
         return NSPoint(x: x.rounded(), y: y.rounded())
+    }
+
+    private func applyPillLayout(repositionForCollapse: Bool) {
+        guard let pill, let surface = pillSurface else { return }
+        let collapsed = hudCollapsed
+        for view in expandedViews { view.isHidden = collapsed }
+        peekTab.isHidden = !collapsed
+        surface.draggable = !collapsed
+        let targetSize = collapsed ? Self.collapsedSize : Self.pillSize
+        var targetOrigin = pill.frame.origin
+        if repositionForCollapse, let visible = screenFor(pill.frame)?.visibleFrame {
+            if collapsed {
+                // Snap flush to nearest horizontal screen edge while keeping exact vertical Y
+                let centerX = pill.frame.midX
+                let left = (centerX - visible.minX) < (visible.maxX - centerX)
+                hudDockLeft = left
+                targetOrigin.x = left ? visible.minX : (visible.maxX - Self.collapsedSize.width)
+            } else {
+                // Expand inward cleanly from whichever edge the tab was docked on
+                targetOrigin.x = hudDockLeft ? (visible.minX + 12) : (visible.maxX - Self.pillSize.width - 12)
+            }
+        }
+        let clamped = clampedPillOrigin(targetOrigin, size: targetSize)
+        pill.setFrame(NSRect(origin: clamped, size: targetSize), display: true)
+        surface.frame = NSRect(origin: .zero, size: targetSize)
+        peekTab.frame = NSRect(origin: .zero, size: Self.collapsedSize)
+        peekTab.dockLeft = hudDockLeft
+        defaults.set(Double(clamped.x), forKey: "hudX")
+        defaults.set(Double(clamped.y), forKey: "hudY")
+        placePopup()
+    }
+
+    private func setCollapsed(_ collapsed: Bool) {
+        guard hudCollapsed != collapsed else { return }
+        if collapsed { hidePopup() }
+        hudCollapsed = collapsed
+        applyPillLayout(repositionForCollapse: true)
+        render()
+    }
+
+    @objc private func toggleCollapse() {
+        if !hudVisible {
+            hudVisible = true
+            hudCollapsed = false
+            applyPillLayout(repositionForCollapse: false)
+            pill?.orderFrontRegardless()
+            render()
+            return
+        }
+        setCollapsed(!hudCollapsed)
     }
 
     private func pillMoved() {
         guard let pill else { return }
-        let origin = clampedPillOrigin(pill.frame.origin)
+        let origin = clampedPillOrigin(pill.frame.origin, size: Self.pillSize)
         pill.setFrameOrigin(origin)
+        if let visible = screenFor(pill.frame)?.visibleFrame {
+            hudDockLeft = (pill.frame.midX - visible.minX) < (visible.maxX - pill.frame.midX)
+        }
         defaults.set(Double(origin.x), forKey: "hudX")
         defaults.set(Double(origin.y), forKey: "hudY")
         placePopup()
+        renderPill()
+    }
+
+    private func peekMoved() {
+        guard let pill, let visible = screenFor(pill.frame)?.visibleFrame else { return }
+        let left = (pill.frame.midX - visible.minX) < (visible.maxX - pill.frame.midX)
+        hudDockLeft = left
+        peekTab.dockLeft = left
+        let snapped = clampedPillOrigin(NSPoint(x: left ? visible.minX : (visible.maxX - Self.collapsedSize.width),
+                                                y: pill.frame.origin.y), size: Self.collapsedSize)
+        pill.setFrameOrigin(snapped)
+        defaults.set(Double(snapped.x), forKey: "hudX")
+        defaults.set(Double(snapped.y), forKey: "hudY")
     }
 
     @objc private func screensChanged() {
         guard let pill else { return }
-        pill.setFrameOrigin(clampedPillOrigin(pill.frame.origin))
+        pill.setFrameOrigin(clampedPillOrigin(pill.frame.origin, size: currentPillSize))
         placePopup()
     }
 
     @objc private func toggleHud() {
         hudVisible.toggle()
-        if hudVisible { pill?.orderFrontRegardless() } else { pill?.orderOut(nil) }
+        if hudVisible {
+            pill?.orderFrontRegardless()
+        } else {
+            hidePopup()
+            pill?.orderOut(nil)
+        }
         render()
     }
 
     @objc private func resetHud() {
         defaults.removeObject(forKey: "hudX")
         defaults.removeObject(forKey: "hudY")
-        pill?.setFrameOrigin(clampedPillOrigin(defaultPillOrigin()))
-        if !hudVisible {
-            hudVisible = true
-            pill?.orderFrontRegardless()
+        hudCollapsed = false
+        hudDockLeft = false
+        hudVisible = true
+        if let pill {
+            let origin = clampedPillOrigin(defaultPillOrigin(), size: Self.pillSize)
+            pill.setFrame(NSRect(origin: origin, size: Self.pillSize), display: true)
+            applyPillLayout(repositionForCollapse: false)
+            pill.orderFrontRegardless()
         }
-        placePopup()
         render()
     }
 
@@ -475,7 +730,9 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
         refreshItem.isEnabled = !changing
         startItem.isHidden = online
         startItem.isEnabled = !starting
-        hudItem.title = hudVisible ? "Hide Floating HUD" : "Show Floating HUD"
+        hudItem.title = hudVisible ? "Hide Floating HUD  ⌥⇧O" : "Show Floating HUD  ⌥⇧O"
+        collapseItem.title = hudCollapsed ? "Expand Floating HUD" : "Collapse to Edge"
+        collapseItem.isHidden = !hudVisible
         graphItem.isEnabled = online
         shareItem.isEnabled = online
         renderPill()
@@ -501,6 +758,12 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
         refreshButton.isEnabled = !refreshing && !starting
         refreshButton.toolTip = online ? "Refresh vaults and savings" : "Start the OneContext daemon"
         refreshButton.setAccessibilityLabel(online ? "Refresh savings" : "Start the OneContext daemon")
+
+        let chevron = hudDockLeft ? "‹" : "›"
+        collapseButton.label(Ledger.text([(chevron, Ledger.ash)], font: NSFont.systemFont(ofSize: 16, weight: .regular), kern: 0))
+        collapseButton.setAccessibilityLabel("Collapse floating pill to screen edge")
+        peekTab.active = on
+        peekTab.dockLeft = hudDockLeft
         pill?.contentView?.toolTip = summary.title
     }
 
