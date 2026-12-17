@@ -736,6 +736,23 @@ export async function cmdInstall(args, io, ctx) {
     out(`  daemon   : ${code === 0 ? lines.join(' ') : 'not started (' + lines.join(' ') + ')'}`);
   }
 
+  // 2b. macOS floating bar + login item. Strictly fail-open: a missing swiftc never fails install.
+  if (ctx.menuBar?.supported()) {
+    const skip = args.values['no-menubar'] ? '--no-menubar'
+      : process.env.ONECONTEXT_NO_MENUBAR === '1' ? 'ONECONTEXT_NO_MENUBAR=1'
+        : ctx.menuBar.isolated() ? 'custom ONECONTEXT_HOME' : '';
+    if (skip) out(`  menubar  : skipped (${skip})`);
+    else if (dry) out('  menubar  : would build + launch OneContext Bar and add it as a login item');
+    else {
+      try {
+        const r = await ctx.menuBar.install();
+        out(`  menubar  : OneContext Bar running, starts at login (${r.agent})`);
+      } catch (e) {
+        out(`  menubar  : not started (${String(e?.message || e).split('\n')[0].slice(0, 160)}). Try later: onecontext menubar`);
+      }
+    }
+  }
+
   // 3. harnesses
   const manifest = readManifest(ctx);
   const results = [];
@@ -783,6 +800,16 @@ export async function cmdUninstall(args, io, ctx) {
       r.notes.forEach((n) => out(`${t.padEnd(8)} : ${n}`));
       if (!dry) delete manifest[t];
     } catch (e) { failed++; err(`${t.padEnd(8)} : FAILED ${e.message}`); }
+  }
+  // The login item and running bar belong to the default home only; isolated homes never touch them.
+  if (!only && ctx.menuBar?.supported() && !ctx.menuBar.isolated()) {
+    if (dry) out('menubar  : would remove the OneContext Bar login item and quit the bar');
+    else {
+      try {
+        const r = await ctx.menuBar.uninstall();
+        if (r.removed || r.stopped) { removed++; out('menubar  : removed the login item and quit OneContext Bar'); }
+      } catch (e) { out(`menubar  : could not remove the login item (${String(e?.message || e).split('\n')[0]})`); }
+    }
   }
   if (!dry) { if (Object.keys(manifest).length) writeAtomic(manifestFile(ctx), JSON.stringify(manifest, null, 2) + '\n'); else fs.rmSync(manifestFile(ctx), { force: true }); }
   out(removed ? 'OneContext entries removed. Your vaults and all other config were not touched.' : 'Nothing to remove.');

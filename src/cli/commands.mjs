@@ -93,8 +93,9 @@ Usage: onecontext <command> [options]
   update [--dry-run] [--force]      Update to the latest version from npm, re-wire your AI tools, restart the daemon
                                    (also: onecontext --update, onecontext upgrade)
   version                          Print the installed version (also: -v, --version)
-  install [--dry-run] [--no-daemon] [--project dir] [--only claude,codex,cursor,opencode,gemini,hermes]
+  install [--dry-run] [--no-daemon] [--no-menubar] [--project dir] [--only claude,codex,cursor,opencode,gemini,hermes]
                                    One command: init vaults, start daemon, auto-wire every detected LLM harness
+                                   (macOS: also launches the floating OneContext Bar and adds it as a login item)
   uninstall [--dry-run] [--only ..]  Remove only OneContext entries from those harnesses (vaults untouched)
   mcp                              Run the local stdio MCP server (recall/read/teach/lint tools)
   init [dir]                       Create personal + project vaults with starter pages
@@ -102,7 +103,7 @@ Usage: onecontext <command> [options]
   on | off | toggle                Resume, pause or switch all automatic hooks
   share [--range today|7d|30d|all] [--no-browser]
                                    Open the local savings card (default: all)
-  menubar [--build-only]           Build and launch the macOS menu bar app
+  menubar [--build-only]           Build and launch the macOS menu bar app + floating HUD pill
   graph|ui|open [--no-browser]     Start daemon if needed and open the local Knowledge Graph UI
   install-plugin [--apply]         Claude-only: load the Claude Code plugin (like install --only claude, via plugin marketplace)
   teach --title T --steps "a; b"   Save a playbook/knowledge page (--steps - reads one step/rule per line from stdin)
@@ -311,16 +312,38 @@ async function cmdMenuBar(args, { out, err }) {
     out('The menu bar pill is macOS-only. Try onecontext share or onecontext graph.');
     return 0;
   }
-  const { buildMenuBar } = await core('cli/menubar.mjs');
-  const app = buildMenuBar(ROOT, home(), projectDirFor(), VERSION);
+  const mb = await core('cli/menubar.mjs');
+  const built = mb.compileMenuBar(ROOT, home(), projectDirFor(), VERSION);
   if (!args.values['build-only']) {
     if (!await ensureDaemon(err)) return 1;
-    const result = spawnSync('open', [app], { encoding: 'utf8' });
-    if (result.status !== 0) throw result.error || new Error(result.stderr.trim() || 'Could not open OneContext Bar');
+    openMenuBar(mb, built);
   }
-  out(app);
+  out(built.app);
   return 0;
 }
+
+/** Launch the bundle; a copy still running an older binary is quit first so the new build actually starts. */
+function openMenuBar(mb, built) {
+  if (built.rebuilt) mb.stopMenuBar(built.binary);
+  const result = spawnSync('open', [built.app], { encoding: 'utf8' });
+  if (result.status !== 0) throw result.error || new Error(result.stderr.trim() || 'Could not open OneContext Bar');
+}
+
+/** `onecontext install` on macOS: build + launch the bar and add its login item. Callers treat errors as fail-open. */
+async function installMenuBar() {
+  const mb = await core('cli/menubar.mjs');
+  const built = mb.compileMenuBar(ROOT, home(), projectDirFor(), VERSION);
+  openMenuBar(mb, built);
+  const agent = mb.installMenuBarLaunchAgent({ homeDir: home() });
+  return { app: built.app, agent };
+}
+
+async function uninstallMenuBar() {
+  const mb = await core('cli/menubar.mjs');
+  return mb.uninstallMenuBarLaunchAgent({ homeDir: home() });
+}
+
+const defaultHome = () => path.resolve(home()) === path.resolve(os.homedir(), '.onecontext');
 
 async function cmdOpen(args, { out, err }, share = false) {
   const range = args.values.range ?? 'all';
@@ -875,6 +898,12 @@ async function cmdBrain(args, { out, err }) {
 const installCtx = () => ({
   ROOT, home, personalDir, projectDirFor, core, initVaults,
   startDaemon: (io) => cmdDaemon({ positionals: ['start'], values: {} }, io),
+  menuBar: {
+    supported: () => process.platform === 'darwin',
+    isolated: () => !defaultHome(),
+    install: installMenuBar,
+    uninstall: uninstallMenuBar,
+  },
 });
 export const paid = makePlanCommands({ core, home, version: VERSION, openBrowser, projectDirFor });
 const cmdInstall = (args, io) => runInstall(args, io, installCtx());
@@ -953,7 +982,7 @@ const OPTIONS = {
   help: { type: 'boolean', short: 'h' },
   seats: { type: 'string' }, email: { type: 'string' }, key: { type: 'string' }, role: { type: 'string' }, vaults: { type: 'string' },
   vault: { type: 'string' }, strict: { type: 'string' }, history: { type: 'boolean' }, months: { type: 'string' }, subject: { type: 'string' },
-  'no-wait': { type: 'boolean' }, 'build-only': { type: 'boolean' },
+  'no-wait': { type: 'boolean' }, 'build-only': { type: 'boolean' }, 'no-menubar': { type: 'boolean' },
 };
 
 export async function main(argv = process.argv.slice(2), ioOverride) {

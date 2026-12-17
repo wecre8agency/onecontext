@@ -1,4 +1,5 @@
 import Cocoa
+import WebKit
 
 private struct DaemonInfo: Decodable {
     let port: Int
@@ -36,8 +37,216 @@ private final class LocalOnly: NSObject, URLSessionTaskDelegate {
     }
 }
 
+// MARK: - Obsidian Ledger palette
+
+private enum Ledger {
+    static func hex(_ v: UInt32) -> NSColor {
+        NSColor(srgbRed: CGFloat((v >> 16) & 0xff) / 255, green: CGFloat((v >> 8) & 0xff) / 255,
+                blue: CGFloat(v & 0xff) / 255, alpha: 1)
+    }
+    static let ink = hex(0x0a0a0b)
+    static let border = hex(0x2c2c32)
+    static let divider = hex(0x232327)
+    static let hover = hex(0x16161a)
+    static let bone = hex(0xededed)
+    static let sage = hex(0x7ea895)
+    static let ash = hex(0x8e8e96)
+    static let dim = hex(0x5a5a62)
+
+    static func mono(_ size: CGFloat, _ weight: NSFont.Weight = .medium) -> NSFont {
+        NSFont.monospacedSystemFont(ofSize: size, weight: weight)
+    }
+
+    static func text(_ parts: [(String, NSColor)], font: NSFont, kern: CGFloat = 0.4) -> NSAttributedString {
+        let para = NSMutableParagraphStyle()
+        para.alignment = .center
+        para.lineBreakMode = .byClipping
+        let out = NSMutableAttributedString()
+        for (s, color) in parts {
+            out.append(NSAttributedString(string: s, attributes: [
+                .font: font, .foregroundColor: color, .kern: kern, .paragraphStyle: para,
+            ]))
+        }
+        return out
+    }
+}
+
+// MARK: - Floating windows
+
+/// Borderless panel that floats above every Space, including full-screen apps.
+/// The pill never becomes key, so it never takes keyboard focus from the app you are in.
+/// The share popup may become key (without activating this app) so Escape reaches it.
+private final class FloatingPanel: NSPanel {
+    var keyable = false
+    var onCancel: (() -> Void)?
+
+    override var canBecomeKey: Bool { keyable }
+    override var canBecomeMain: Bool { false }
+    override func cancelOperation(_ sender: Any?) { onCancel?() }
+
+    static func make(size: NSSize, keyable: Bool, behavior: NSWindow.CollectionBehavior) -> FloatingPanel {
+        let panel = FloatingPanel(contentRect: NSRect(origin: .zero, size: size),
+                                  styleMask: [.borderless, .nonactivatingPanel],
+                                  backing: .buffered, defer: false)
+        panel.keyable = keyable
+        panel.level = .statusBar
+        panel.collectionBehavior = behavior
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = true
+        panel.hidesOnDeactivate = false
+        panel.becomesKeyOnlyIfNeeded = !keyable
+        panel.isFloatingPanel = true
+        panel.isMovable = false
+        panel.isReleasedWhenClosed = false
+        panel.animationBehavior = .none
+        return panel
+    }
+}
+
+/// Square 1px-bordered matte surface. Dragging any non-button area moves its window.
+private final class LedgerSurface: NSView {
+    var draggable = false
+    var onDrag: (() -> Void)?
+    var onDragEnd: (() -> Void)?
+    private var grabbed: (mouse: NSPoint, origin: NSPoint)?
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        layer?.backgroundColor = Ledger.ink.cgColor
+        layer?.borderColor = Ledger.border.cgColor
+        layer?.borderWidth = 1
+        layer?.cornerRadius = 0
+        layer?.masksToBounds = true
+    }
+    required init?(coder: NSCoder) { nil }
+
+    override var isFlipped: Bool { true }
+    override var mouseDownCanMoveWindow: Bool { false }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    override func mouseDown(with event: NSEvent) {
+        guard draggable, let window else { return }
+        grabbed = (NSEvent.mouseLocation, window.frame.origin)
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        guard let grabbed, let window else { return }
+        let now = NSEvent.mouseLocation
+        window.setFrameOrigin(NSPoint(x: grabbed.origin.x + now.x - grabbed.mouse.x,
+                                      y: grabbed.origin.y + now.y - grabbed.mouse.y))
+        onDrag?()
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        guard grabbed != nil else { return }
+        grabbed = nil
+        onDragEnd?()
+    }
+}
+
+/// Decorative views pass every click through to the draggable surface below.
+private class PassThroughView: NSView {
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+}
+
+private final class Divider: PassThroughView {
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        layer?.backgroundColor = Ledger.divider.cgColor
+    }
+    required init?(coder: NSCoder) { nil }
+}
+
+/// Drag grip (2 x 3 square dots) followed by the 1C mark.
+private final class GripMark: PassThroughView {
+    override var isFlipped: Bool { true }
+    override func draw(_ dirtyRect: NSRect) {
+        Ledger.dim.setFill()
+        let top = (bounds.height - 10) / 2
+        for row in 0..<3 {
+            for col in 0..<2 {
+                NSRect(x: 10 + CGFloat(col) * 4, y: top + CGFloat(row) * 4, width: 2, height: 2).fill()
+            }
+        }
+        let mark = NSAttributedString(string: "1C", attributes: [
+            .font: Ledger.mono(11.5, .bold), .foregroundColor: Ledger.bone, .kern: 0.6,
+        ])
+        let size = mark.size()
+        mark.draw(at: NSPoint(x: 22, y: (bounds.height - size.height) / 2))
+    }
+}
+
+/// Flat, square, focus-free button with a subtle hover surface and pointer cursor.
+private final class LedgerButton: NSButton {
+    private var hovering = false { didSet { paintHover() } }
+    private var tracking: NSTrackingArea?
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        isBordered = false
+        bezelStyle = .regularSquare
+        setButtonType(.momentaryChange)
+        focusRingType = .none
+        refusesFirstResponder = true
+        imagePosition = .noImage
+        wantsLayer = true
+        layer?.cornerRadius = 0
+        (cell as? NSButtonCell)?.highlightsBy = []
+        (cell as? NSButtonCell)?.showsStateBy = []
+    }
+    required init?(coder: NSCoder) { nil }
+
+    override var acceptsFirstResponder: Bool { false }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    override var isEnabled: Bool { didSet { paintHover() } }
+
+    func label(_ text: NSAttributedString) { attributedTitle = text }
+
+    private func paintHover() {
+        layer?.backgroundColor = (hovering && isEnabled ? Ledger.hover : NSColor.clear).cgColor
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let tracking { removeTrackingArea(tracking) }
+        let area = NSTrackingArea(rect: .zero,
+                                  options: [.mouseEnteredAndExited, .cursorUpdate, .activeAlways, .inVisibleRect],
+                                  owner: self, userInfo: nil)
+        addTrackingArea(area)
+        tracking = area
+    }
+
+    override func mouseEntered(with event: NSEvent) {
+        hovering = true
+        if isEnabled { NSCursor.pointingHand.set() }
+    }
+    override func mouseExited(with event: NSEvent) {
+        hovering = false
+        NSCursor.arrow.set()
+    }
+    override func cursorUpdate(with event: NSEvent) {
+        (isEnabled ? NSCursor.pointingHand : NSCursor.arrow).set()
+    }
+}
+
+/// Receives the page's `window.webkit.messageHandlers.onecontext` posts without retaining the app.
 @MainActor
-private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelegate {
+private final class BridgeProxy: NSObject, WKScriptMessageHandler {
+    weak var owner: OneContextBar?
+    init(owner: OneContextBar) { self.owner = owner }
+    func userContentController(_ userContentController: WKUserContentController,
+                               didReceive message: WKScriptMessage) {
+        owner?.bridge(message)
+    }
+}
+
+// MARK: - App
+
+@MainActor
+private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelegate, WKNavigationDelegate, WKUIDelegate {
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let menu = NSMenu()
     private let summary = NSMenuItem()
@@ -45,18 +254,36 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
     private let switchItem = NSMenuItem()
     private let refreshItem = NSMenuItem()
     private let startItem = NSMenuItem()
+    private let hudItem = NSMenuItem()
+    private let resetItem = NSMenuItem()
     private let shareItem = NSMenuItem()
     private let graphItem = NSMenuItem()
     private let session = URLSession(configuration: .ephemeral, delegate: LocalOnly(), delegateQueue: nil)
+    private let defaults = UserDefaults.standard
     private var timer: Timer?
     private var request: Task<Void, Never>?
+    private var flash: Task<Void, Never>?
     private var starting = false
     private var changing = false
+    private var refreshing = false
+    private var refreshed = false
     private var online = false
     private var enabled = true
     private var savings = Savings(net: 0, percentSaved: 0)
     private var pagesSynced: Int?
     private var failure: String?
+
+    // Floating HUD pill
+    private static let pillSize = NSSize(width: 282, height: 34)
+    private static let popupSize = NSSize(width: 748, height: 590)
+    private var pill: FloatingPanel?
+    private let savingsButton = LedgerButton(frame: .zero)
+    private let toggleButton = LedgerButton(frame: .zero)
+    private let refreshButton = LedgerButton(frame: .zero)
+
+    // Native share popup
+    private var popup: FloatingPanel?
+    private var webView: WKWebView?
 
     private static func setting(_ key: String) -> String? {
         Bundle.main.object(forInfoDictionaryKey: "OneContext" + key) as? String
@@ -78,7 +305,24 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
 
     private var origin: String { "http://127.0.0.1:\(port)" }
 
+    private var hudVisible: Bool {
+        get { defaults.object(forKey: "hudVisible") as? Bool ?? true }
+        set { defaults.set(newValue, forKey: "hudVisible") }
+    }
+
+    private var popupVisible: Bool { popup?.isVisible ?? false }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // One bar per bundle: a login item and `onecontext menubar` never stack two pills.
+        let me = ProcessInfo.processInfo.processIdentifier
+        if let id = Bundle.main.bundleIdentifier,
+           NSRunningApplication.runningApplications(withBundleIdentifier: id).contains(where: {
+               $0.processIdentifier != me
+                   && $0.bundleURL?.standardizedFileURL == Bundle.main.bundleURL.standardizedFileURL
+           }) {
+            NSApp.terminate(nil)
+            return
+        }
         menu.autoenablesItems = false
         menu.delegate = self
         item.menu = menu
@@ -91,15 +335,21 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
         add(refreshItem, "↻ Refresh Now", #selector(refresh), key: "r")
         add(startItem, "Start Daemon", #selector(startDaemon))
         menu.addItem(.separator())
+        add(hudItem, "Hide Floating HUD", #selector(toggleHud), key: "h")
+        add(resetItem, "Reset HUD Position", #selector(resetHud))
+        menu.addItem(.separator())
         add(shareItem, "Share Savings Card on X...", #selector(share))
         add(graphItem, "Open Knowledge Graph", #selector(graph), key: "g")
         menu.addItem(.separator())
         add(NSMenuItem(), "Quit OneContext Bar", #selector(quit), key: "q")
+        buildPill()
         render()
         poll()
         let timer = Timer(timeInterval: 15, target: self, selector: #selector(poll), userInfo: nil, repeats: true)
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
+        NotificationCenter.default.addObserver(self, selector: #selector(screensChanged),
+                                               name: NSApplication.didChangeScreenParametersNotification, object: nil)
     }
 
     func menuWillOpen(_ menu: NSMenu) { poll() }
@@ -111,6 +361,99 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
         row.keyEquivalent = key
         menu.addItem(row)
     }
+
+    // MARK: Pill
+
+    private func buildPill() {
+        let size = Self.pillSize
+        let panel = FloatingPanel.make(size: size, keyable: false,
+                                       behavior: [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle])
+        let surface = LedgerSurface(frame: NSRect(origin: .zero, size: size))
+        surface.draggable = true
+        surface.onDrag = { [weak self] in self?.placePopup() }
+        surface.onDragEnd = { [weak self] in self?.pillMoved() }
+        surface.setAccessibilityLabel("OneContext floating savings pill")
+
+        let h = size.height
+        surface.addSubview(GripMark(frame: NSRect(x: 0, y: 0, width: 46, height: h)))
+        savingsButton.frame = NSRect(x: 46, y: 1, width: 154, height: h - 2)
+        toggleButton.frame = NSRect(x: 201, y: 1, width: 47, height: h - 2)
+        refreshButton.frame = NSRect(x: 249, y: 1, width: 32, height: h - 2)
+        for divider in [200, 248] as [CGFloat] {
+            surface.addSubview(Divider(frame: NSRect(x: divider, y: 0, width: 1, height: h)))
+        }
+        for (button, action, tip) in [
+            (savingsButton, #selector(togglePopup), "Show your savings card"),
+            (toggleButton, #selector(toggle), "Pause or resume OneContext"),
+            (refreshButton, #selector(refresh), "Refresh vaults and savings"),
+        ] {
+            button.target = self
+            button.action = action
+            button.toolTip = tip
+            surface.addSubview(button)
+        }
+        panel.contentView = surface
+        pill = panel
+        panel.setFrameOrigin(clampedPillOrigin(savedPillOrigin() ?? defaultPillOrigin()))
+        if hudVisible { panel.orderFrontRegardless() }
+    }
+
+    private func savedPillOrigin() -> NSPoint? {
+        guard defaults.object(forKey: "hudX") != nil, defaults.object(forKey: "hudY") != nil else { return nil }
+        return NSPoint(x: defaults.double(forKey: "hudX"), y: defaults.double(forKey: "hudY"))
+    }
+
+    private func defaultPillOrigin() -> NSPoint {
+        let visible = (NSScreen.main ?? NSScreen.screens.first)?.visibleFrame
+            ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+        return NSPoint(x: visible.maxX - Self.pillSize.width - 16, y: visible.maxY - 56)
+    }
+
+    /// Keep the whole pill on whichever screen it overlaps, or on the main screen when it is lost.
+    private func clampedPillOrigin(_ origin: NSPoint) -> NSPoint {
+        let rect = NSRect(origin: origin, size: Self.pillSize)
+        let screens = NSScreen.screens
+        let screen = screens.first(where: { $0.visibleFrame.intersects(rect) }) ?? NSScreen.main ?? screens.first
+        guard let visible = screen?.visibleFrame else { return origin }
+        let x = min(max(origin.x, visible.minX + 4), visible.maxX - Self.pillSize.width - 4)
+        let y = min(max(origin.y, visible.minY + 4), visible.maxY - Self.pillSize.height - 4)
+        return NSPoint(x: x.rounded(), y: y.rounded())
+    }
+
+    private func pillMoved() {
+        guard let pill else { return }
+        let origin = clampedPillOrigin(pill.frame.origin)
+        pill.setFrameOrigin(origin)
+        defaults.set(Double(origin.x), forKey: "hudX")
+        defaults.set(Double(origin.y), forKey: "hudY")
+        placePopup()
+    }
+
+    @objc private func screensChanged() {
+        guard let pill else { return }
+        pill.setFrameOrigin(clampedPillOrigin(pill.frame.origin))
+        placePopup()
+    }
+
+    @objc private func toggleHud() {
+        hudVisible.toggle()
+        if hudVisible { pill?.orderFrontRegardless() } else { pill?.orderOut(nil) }
+        render()
+    }
+
+    @objc private func resetHud() {
+        defaults.removeObject(forKey: "hudX")
+        defaults.removeObject(forKey: "hudY")
+        pill?.setFrameOrigin(clampedPillOrigin(defaultPillOrigin()))
+        if !hudVisible {
+            hudVisible = true
+            pill?.orderFrontRegardless()
+        }
+        placePopup()
+        render()
+    }
+
+    // MARK: Rendering
 
     // Keep the same menu items under the pointer while asynchronous polls finish.
     private func render() {
@@ -132,19 +475,59 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
         refreshItem.isEnabled = !changing
         startItem.isHidden = online
         startItem.isEnabled = !starting
+        hudItem.title = hudVisible ? "Hide Floating HUD" : "Show Floating HUD"
         graphItem.isEnabled = online
         shareItem.isEnabled = online
+        renderPill()
     }
+
+    private func renderPill() {
+        let on = online && enabled
+        let readout: String = online ? "\(savings.compact) saved" : (starting ? "starting…" : "offline")
+        savingsButton.label(Ledger.text([
+            (on ? "■ " : "□ ", on ? Ledger.sage : Ledger.ash),
+            (readout, on ? Ledger.bone : Ledger.ash),
+        ], font: Ledger.mono(12, .medium)))
+        savingsButton.setAccessibilityLabel(online ? "\(savings.compact) tokens saved. Show the share card" : readout)
+
+        toggleButton.label(Ledger.text([(enabled ? "ON" : "OFF", !online ? Ledger.dim : enabled ? Ledger.sage : Ledger.ash)],
+                                       font: Ledger.mono(11, .semibold), kern: 1.2))
+        toggleButton.isEnabled = online && !changing
+        toggleButton.setAccessibilityLabel(enabled ? "OneContext is on. Pause it" : "OneContext is paused. Resume it")
+
+        let glyph = refreshed ? "✓" : "↻"
+        let tint = refreshed ? Ledger.sage : refreshing ? Ledger.dim : Ledger.bone
+        refreshButton.label(Ledger.text([(glyph, tint)], font: NSFont.systemFont(ofSize: 14, weight: .medium), kern: 0))
+        refreshButton.isEnabled = !refreshing && !starting
+        refreshButton.toolTip = online ? "Refresh vaults and savings" : "Start the OneContext daemon"
+        refreshButton.setAccessibilityLabel(online ? "Refresh savings" : "Start the OneContext daemon")
+        pill?.contentView?.toolTip = summary.title
+    }
+
+    // MARK: Daemon API
 
     @objc private func poll() {
         guard request == nil, !starting else { return }
         fetch("/api/savings?range=all")
     }
 
-    @objc private func toggle() { fetch("/api/toggle", body: ["enabled": !enabled]) }
-    @objc private func refresh() { fetch("/api/refresh", body: [:]) }
+    @objc private func toggle() {
+        guard online, !changing else { return }
+        let previous = enabled
+        enabled.toggle() // optimistic: pill and menu bar flip at once, the reply confirms or rolls back
+        fetch("/api/toggle", body: ["enabled": enabled], rollback: previous)
+    }
 
-    private func fetch(_ path: String, body: [String: Bool]? = nil) {
+    @objc private func refresh() {
+        guard online else { startDaemon(); return }
+        guard !changing else { return }
+        refreshing = true
+        refreshed = false
+        flash?.cancel()
+        fetch("/api/refresh", body: [:])
+    }
+
+    private func fetch(_ path: String, body: [String: Bool]? = nil, rollback: Bool? = nil) {
         guard !changing else { return }
         request?.cancel()
         let base = origin
@@ -157,14 +540,18 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
             query.setValue(base, forHTTPHeaderField: "Origin")
             query.setValue("application/json", forHTTPHeaderField: "Content-Type")
             query.httpBody = try? JSONEncoder().encode(body)
-            render()
         }
+        render()
         request = Task {
+            var succeeded = false
             defer {
                 if !Task.isCancelled {
                     changing = false
                     request = nil
+                    if path == "/api/refresh" { finishRefresh(succeeded) }
+                    if !succeeded, let rollback { enabled = rollback }
                     render()
+                    if succeeded, body != nil { syncPopup() }
                 }
             }
             do {
@@ -182,6 +569,7 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
                 enabled = reply.enabled
                 online = true
                 failure = nil
+                succeeded = true
             } catch {
                 guard !Task.isCancelled else { return }
                 online = false
@@ -189,6 +577,27 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
                 failure = error is DecodingError ? "Restart the daemon to update OneContext." : nil
             }
         }
+    }
+
+    private func finishRefresh(_ ok: Bool) {
+        refreshing = false
+        refreshed = ok
+        guard ok else { return }
+        flash?.cancel()
+        flash = Task {
+            try? await Task.sleep(nanoseconds: 1_200_000_000)
+            guard !Task.isCancelled else { return }
+            refreshed = false
+            renderPill()
+        }
+    }
+
+    /// Bring an open share card in line with a toggle or refresh made from the pill or menu.
+    private func syncPopup() {
+        guard popupVisible, let webView else { return }
+        let js = "if (typeof OC !== 'undefined') OC.load();"
+            + "if (typeof ShareCard !== 'undefined' && ShareCard.isOpen()) ShareCard.load().then(function (ok) { if (ok && ShareCard.isOpen()) ShareCard.play(); });"
+        webView.evaluateJavaScript(js, completionHandler: nil)
     }
 
     @objc private func startDaemon() {
@@ -225,11 +634,190 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
         render()
     }
 
+    // MARK: Share popup
+
+    @objc private func share() { showPopup() }
+
+    @objc private func togglePopup() {
+        if popupVisible { hidePopup() } else { showPopup() }
+    }
+
+    private func ensurePopup() -> (FloatingPanel, WKWebView) {
+        if let popup, let webView { return (popup, webView) }
+        let size = Self.popupSize
+        let panel = FloatingPanel.make(size: size, keyable: true, behavior: [.canJoinAllSpaces, .fullScreenAuxiliary])
+        panel.onCancel = { [weak self] in self?.hidePopup() }
+        let surface = LedgerSurface(frame: NSRect(origin: .zero, size: size))
+        surface.autoresizesSubviews = true
+        let config = WKWebViewConfiguration()
+        config.userContentController.add(BridgeProxy(owner: self), name: "onecontext")
+        config.websiteDataStore = .default()
+        let web = WKWebView(frame: surface.bounds.insetBy(dx: 1, dy: 1), configuration: config)
+        web.autoresizingMask = [.width, .height]
+        web.setValue(false, forKey: "drawsBackground") // no white flash before the dark card paints
+        web.navigationDelegate = self
+        web.uiDelegate = self
+        web.setAccessibilityLabel("OneContext savings card")
+        surface.addSubview(web)
+        panel.contentView = surface
+        popup = panel
+        webView = web
+        return (panel, web)
+    }
+
+    private func showPopup() {
+        guard online else {
+            if !starting { startDaemon() }
+            return
+        }
+        let (panel, web) = ensurePopup()
+        let stamp = Int(Date().timeIntervalSince1970 * 1000)
+        guard let url = URL(string: "\(origin)/?share=1&hud=1&range=all&t=\(stamp)") else { return }
+        web.load(URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10))
+        placePopup()
+        panel.orderFrontRegardless()
+        panel.makeKey()
+        web.window?.makeFirstResponder(web)
+    }
+
+    private func hidePopup() {
+        guard let popup else { return }
+        popup.orderOut(nil)
+        // Stop the reveal animation and timers while hidden; the next open reloads a fresh card.
+        if let blank = URL(string: "about:blank") { webView?.load(URLRequest(url: blank)) }
+    }
+
+    /// Right below the pill, flipped above it when there is no room, always inside the visible frame.
+    private func placePopup() {
+        guard let popup else { return }
+        let anchor = pill?.frame ?? NSRect(origin: defaultPillOrigin(), size: Self.pillSize)
+        let screen = NSScreen.screens.first(where: { $0.frame.intersects(anchor) }) ?? NSScreen.main ?? NSScreen.screens.first
+        let visible = screen?.visibleFrame ?? anchor
+        let gap: CGFloat = 8, margin: CGFloat = 8
+        let width = min(Self.popupSize.width, visible.width - margin * 2)
+        let height = min(Self.popupSize.height, visible.height - margin * 2)
+        var x = anchor.maxX - width
+        if x < visible.minX + margin { x = anchor.minX }
+        var y = anchor.minY - gap - height
+        if y < visible.minY + margin, anchor.maxY + gap + height <= visible.maxY - margin { y = anchor.maxY + gap }
+        x = min(max(x, visible.minX + margin), visible.maxX - width - margin)
+        y = min(max(y, visible.minY + margin), visible.maxY - height - margin)
+        popup.setFrame(NSRect(x: x.rounded(), y: y.rounded(), width: width, height: height), display: true)
+    }
+
+    // MARK: JS bridge
+
+    private func isLocal(_ url: URL) -> Bool {
+        url.scheme == "http" && url.host == "127.0.0.1" && url.port == port
+    }
+
+    private static func allowedExternal(_ url: URL) -> Bool {
+        if url.scheme == "https", let host = url.host, !host.isEmpty { return true }
+        return url.scheme == "http" && url.host == "127.0.0.1"
+    }
+
+    private static func png(from value: Any?) -> Data? {
+        let prefix = "data:image/png;base64,"
+        guard let text = value as? String, text.hasPrefix(prefix), text.count < 40_000_000,
+              let data = Data(base64Encoded: String(text.dropFirst(prefix.count)), options: .ignoreUnknownCharacters),
+              data.starts(with: [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) else { return nil }
+        return data
+    }
+
+    private static func safeFilename(_ value: Any?) -> String {
+        let raw = (value as? String) ?? ""
+        let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-_."))
+        var name = String(raw.unicodeScalars.map { allowed.contains($0) && $0.isASCII ? Character($0) : "-" })
+        while name.hasPrefix(".") || name.hasPrefix("-") { name.removeFirst() }
+        if name.lowercased().hasSuffix(".png") { name = String(name.dropLast(4)) }
+        name = String(name.prefix(80))
+        return (name.isEmpty ? "onecontext-card" : name) + ".png"
+    }
+
+    fileprivate func bridge(_ message: WKScriptMessage) {
+        let source = message.frameInfo.securityOrigin
+        guard message.frameInfo.isMainFrame, source.protocol == "http", source.host == "127.0.0.1", source.port == port,
+              let body = message.body as? [String: Any], let type = body["type"] as? String else { return }
+        switch type {
+        case "copyPng":
+            guard let png = Self.png(from: body["dataUrl"]) else { return }
+            copyToPasteboard(png)
+        case "downloadPng":
+            guard let png = Self.png(from: body["dataUrl"]) else { return }
+            saveToDownloads(png, name: Self.safeFilename(body["filename"]))
+        case "openExternal":
+            guard let text = body["url"] as? String, let url = URL(string: text), Self.allowedExternal(url) else { return }
+            NSWorkspace.shared.open(url)
+        case "close":
+            hidePopup()
+        case "stateChanged":
+            if let on = body["enabled"] as? Bool {
+                enabled = on
+                online = true
+                render()
+            }
+            poll()
+        default:
+            break
+        }
+    }
+
+    private func copyToPasteboard(_ png: Data) {
+        let board = NSPasteboard.general
+        board.clearContents()
+        board.declareTypes([.png, .tiff], owner: nil)
+        board.setData(png, forType: .png)
+        if let tiff = NSImage(data: png)?.tiffRepresentation { board.setData(tiff, forType: .tiff) }
+    }
+
+    private func saveToDownloads(_ png: Data, name: String) {
+        let manager = FileManager.default
+        let folder = manager.urls(for: .downloadsDirectory, in: .userDomainMask).first
+            ?? manager.homeDirectoryForCurrentUser.appendingPathComponent("Downloads", isDirectory: true)
+        try? manager.createDirectory(at: folder, withIntermediateDirectories: true)
+        let stem = String(name.dropLast(4))
+        var target = folder.appendingPathComponent(name)
+        var n = 1
+        while manager.fileExists(atPath: target.path), n < 1000 {
+            target = folder.appendingPathComponent("\(stem)-\(n).png")
+            n += 1
+        }
+        do {
+            try png.write(to: target, options: .atomic)
+            NSWorkspace.shared.activateFileViewerSelecting([target])
+        } catch {
+            NSSound.beep()
+        }
+    }
+
+    // MARK: WebKit delegates: external links open in the real browser, never inside the popup
+
+    func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
+                 decisionHandler: @escaping @MainActor @Sendable (WKNavigationActionPolicy) -> Void) {
+        guard let url = navigationAction.request.url else { return decisionHandler(.cancel) }
+        if isLocal(url) || url.scheme == "about" || url.scheme == "blob" || url.scheme == "data" {
+            return decisionHandler(.allow)
+        }
+        if Self.allowedExternal(url) { NSWorkspace.shared.open(url) }
+        decisionHandler(.cancel)
+    }
+
+    func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
+                 for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        if let url = navigationAction.request.url, Self.allowedExternal(url) { NSWorkspace.shared.open(url) }
+        return nil
+    }
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        if popupVisible { showPopup() }
+    }
+
+    // MARK: Browser fallbacks
+
     private func open(_ path: String) {
         if let url = URL(string: origin + path) { NSWorkspace.shared.open(url) }
     }
 
-    @objc private func share() { open("/?share=1") }
     @objc private func graph() { open("/") }
     @objc private func quit() { NSApp.terminate(nil) }
 }

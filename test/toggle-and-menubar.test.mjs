@@ -205,8 +205,85 @@ test('menubar builds a background-only native bundle and reuses its executable',
   fs.accessSync(binary, fs.constants.X_OK);
   const check = spawnSync('plutil', ['-extract', 'LSUIElement', 'raw', plist], { encoding: 'utf8' });
   assert.equal(check.stdout.trim(), 'true', check.stderr);
+  // The floating HUD popup hosts the share card in a WKWebView, so the binary must link WebKit.
+  assert.match(spawnSync('otool', ['-L', binary], { encoding: 'utf8' }).stdout, /WebKit\.framework/);
   const before = fs.statSync(binary).mtimeMs;
   assert.equal(cli('menubar', '--build-only'), app);
   assert.equal(fs.statSync(binary).mtimeMs, before);
   assert.ok(!fs.existsSync(path.join(home, 'daemon.json')));
+});
+
+test('HUD Swift source compiles cleanly with Cocoa + WebKit and keeps the floating panel contract', { skip: process.platform !== 'darwin' }, t => {
+  const source = path.join(root, 'macos', 'OneContextBar.swift');
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'oc hud build '));
+  t.after(() => fs.rmSync(out, { force: true, recursive: true }));
+  const r = spawnSync('swiftc', ['-O', '-framework', 'Cocoa', '-framework', 'WebKit', source, '-o', path.join(out, 'OneContextBar')], { encoding: 'utf8', timeout: 300000 });
+  assert.equal(r.status, 0, r.stderr);
+  assert.doesNotMatch(r.stderr, /error:/);
+  const swift = fs.readFileSync(source, 'utf8');
+  for (const needle of ['.nonactivatingPanel', 'level = .statusBar', '.fullScreenAuxiliary', '.canJoinAllSpaces', 'becomesKeyOnlyIfNeeded',
+    'hidesOnDeactivate = false', 'name: "onecontext"', '"copyPng"', '"downloadPng"', '"openExternal"', '"stateChanged"', 'hud=1', 'Reset HUD Position']) {
+    assert.ok(swift.includes(needle), needle);
+  }
+});
+
+test('LaunchAgent plist is written and removed only inside an isolated directory', async t => {
+  const mb = await import('../src/cli/menubar.mjs');
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'oc agents '));
+  t.after(() => fs.rmSync(base, { force: true, recursive: true }));
+  const home = path.join(base, 'home'), agents = path.join(base, 'LaunchAgents');
+  const real = path.join(os.homedir(), 'Library', 'LaunchAgents', mb.BAR_LABEL + '.plist');
+  const realBefore = fs.existsSync(real) ? fs.readFileSync(real, 'utf8') : null;
+  assert.equal(mb.isDefaultHome(home, {}), false);
+  assert.equal(mb.isDefaultHome(path.join(os.homedir(), '.onecontext'), { ONECONTEXT_HOME: home }), false);
+  assert.equal(mb.isDefaultHome(path.join(os.homedir(), '.onecontext'), {}), true);
+
+  const file = mb.installMenuBarLaunchAgent({ homeDir: home, launchAgentsDir: agents });
+  assert.equal(file, path.join(agents, 'com.wecre8agency.onecontext.bar.plist'));
+  const xml = fs.readFileSync(file, 'utf8');
+  assert.match(xml, /<key>Label<\/key><string>com\.wecre8agency\.onecontext\.bar<\/string>/);
+  assert.match(xml, /<key>RunAtLoad<\/key><true\/>/);
+  assert.match(xml, /<key>KeepAlive<\/key><false\/>/);
+  assert.ok(xml.includes(`<array><string>${path.join(home, 'OneContextBar.app', 'Contents', 'MacOS', 'OneContextBar')}</string></array>`));
+  if (process.platform === 'darwin') {
+    const lint = spawnSync('plutil', ['-lint', file], { encoding: 'utf8' });
+    assert.equal(lint.status, 0, lint.stdout + lint.stderr);
+    assert.equal(spawnSync('plutil', ['-extract', 'ProgramArguments.0', 'raw', file], { encoding: 'utf8' }).stdout.trim(),
+      path.join(home, 'OneContextBar.app/Contents/MacOS/OneContextBar'));
+  }
+  assert.match(mb.launchAgentPlist('/a&b<c>'), /<string>\/a&amp;b&lt;c&gt;<\/string>/);
+
+  assert.deepEqual(mb.uninstallMenuBarLaunchAgent({ homeDir: home, launchAgentsDir: agents }), { file, removed: true, stopped: 0 });
+  assert.ok(!fs.existsSync(file));
+  assert.equal(mb.uninstallMenuBarLaunchAgent({ homeDir: home, launchAgentsDir: agents }).removed, false);
+  assert.deepEqual(mb.menuBarPids(path.join(home, 'OneContextBar.app/Contents/MacOS/OneContextBar')), []);
+  assert.equal(fs.existsSync(real) ? fs.readFileSync(real, 'utf8') : null, realBefore);
+});
+
+test('install and uninstall never touch the login item or the bar for an isolated home', t => {
+  const { cli } = fixture(t);
+  const real = path.join(os.homedir(), 'Library', 'LaunchAgents', 'com.wecre8agency.onecontext.bar.plist');
+  const before = fs.existsSync(real) ? fs.statSync(real).mtimeMs : null;
+  const installed = cli('install', '--only', 'claude', '--no-daemon');
+  const removed = cli('uninstall', '--only', 'claude');
+  if (process.platform === 'darwin') {
+    assert.match(installed, /menubar {2}: skipped \(custom ONECONTEXT_HOME\)/);
+    assert.match(cli('install', '--dry-run', '--no-menubar', '--only', 'claude'), /menubar {2}: skipped \(--no-menubar\)/);
+  } else assert.doesNotMatch(installed, /menubar/);
+  assert.doesNotMatch(removed, /menubar/);
+  assert.equal(fs.existsSync(real) ? fs.statSync(real).mtimeMs : null, before);
+});
+
+test('share card ?hud=1 mode is self-contained and only uses the native bridge inside OneContext Bar', () => {
+  const html = fs.readFileSync(path.join(root, 'src', 'ui', 'index.html'), 'utf8');
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+  assert.ok(scripts.length > 0);
+  for (const code of scripts) assert.doesNotThrow(() => new Function(code));
+  assert.doesNotMatch(html, /\d(?:d|s|l)?vh\b/);
+  assert.doesNotMatch(html, /[–—]/);
+  assert.doesNotMatch(html, /<script[^>]+src=|<link[^>]+href="(?!data:)/i);
+  assert.match(html, /classList\.add\('hud-mode'\)/);
+  assert.match(html, /html\.hud-mode #shareModal\{inset:0/);
+  for (const type of ['copyPng', 'downloadPng', 'openExternal', 'close', 'stateChanged']) assert.ok(html.includes(`type: '${type}'`), type);
+  assert.match(html, /HUD && !!window\.webkit\?\.messageHandlers\?\.onecontext/);
 });

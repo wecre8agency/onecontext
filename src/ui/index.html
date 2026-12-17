@@ -805,6 +805,20 @@ textarea#editor:focus,#teach input:focus,#teach textarea:focus,#teach select:foc
 :root[data-theme="light"] #shareModal{background:#f6f6f4;border-color:var(--line2);box-shadow:0 24px 64px rgba(17,17,19,.16),0 1px 3px rgba(17,17,19,.06)}
 @starting-style{#shareModal.on{opacity:0;transform:translate(-50%,calc(-50% + 8px)) scale(.985)}}
 #shareModal:focus{outline:none}
+/* ?hud=1: the card fills the 748x590 native floating popup edge to edge (the native window draws the 1px frame) */
+html.hud-mode,html.hud-mode body{background:#0a0a0b;overflow:hidden}
+html.hud-mode body>:not(#shareModal):not(#toast){display:none!important}
+html.hud-mode #shareModal{inset:0;transform:none;width:100%;max-width:none;height:100%;max-height:none;overflow:hidden;border:0;border-radius:0;box-shadow:none;background:#0a0a0b;transition:none}
+html.hud-mode #shareModal.on{display:flex;flex-direction:column}
+@starting-style{html.hud-mode #shareModal.on{opacity:0;transform:none}}
+html.hud-mode .sh-h{flex:none;padding:10px 10px 10px 16px}
+html.hud-mode .sh-stage{flex:1 1 auto;min-height:0;margin:12px 16px 0;display:flex;align-items:center;justify-content:center;background:transparent}
+html.hud-mode #shareCardCanvas{width:auto;height:auto;max-width:100%;max-height:100%}
+html.hud-mode .sh-msgs,html.hud-mode .sh-acts,html.hud-mode .sh-foot{flex:none}
+html.hud-mode .sh-msgs{margin:10px 16px 0}
+html.hud-mode .sh-acts{margin:10px 16px 0}
+html.hud-mode .sh-foot{margin:10px 16px 12px}
+html.hud-mode .sh-foot>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sh-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 12px 12px 18px;border-bottom:1px solid var(--line)}
 .sh-h h3{display:flex;align-items:center;gap:9px;margin:0 auto 0 0;font:500 10.5px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--text2);white-space:nowrap}
 .sh-h h3::before{content:"";width:6px;height:6px;background:var(--calm)}
@@ -1026,6 +1040,10 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const slugify = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '');
+/* ?hud=1: the share card runs inside OneContext Bar's native floating popup (macOS WKWebView).
+   Native.on is true only there; plain browser tabs keep every web code path unchanged. */
+const HUD = (() => { try { return new URLSearchParams(location.search).get('hud') === '1'; } catch { return false; } })();
+if (HUD) document.documentElement.classList.add('hud-mode');
 const store = {
   get(k, d) { try { const v = localStorage.getItem('onecontext.' + k); return v === null ? d : v; } catch { return d; } },
   set(k, v) { try { localStorage.setItem('onecontext.' + k, v); } catch { /* private mode */ } },
@@ -2842,6 +2860,7 @@ const OC = {
       const j = await r.json().catch(() => null);
       if (!r.ok || !j || typeof j.enabled !== 'boolean') throw new Error((j && (j.error || j.message)) || `${r.status} ${r.statusText}`);
       this.enabled = j.enabled;
+      Native.post({ type: 'stateChanged', enabled: j.enabled });
       toast(j.enabled ? 'OneContext is ON. Saving tokens again.' : 'OneContext paused. Tool output passes through untrimmed.', 2600);
     } catch (e) { this.enabled = prev; toast('Could not switch: ' + e.message, 3800); } // roll back
     finally { this.busy = false; this.paint(); }
@@ -2892,6 +2911,14 @@ const Refresh = {
 
 /* ---------- share savings card: the reveal is drawn on a 1200x675 canvas and settles into the exported PNG ---------- */
 const SITE = 'onecontext.wecre8agency.com';
+/** OneContext Bar's WKWebView bridge. Live only with ?hud=1 inside the native popup; a no-op everywhere else. */
+const Native = {
+  get on() { try { return HUD && !!window.webkit?.messageHandlers?.onecontext; } catch { return false; } },
+  post(msg) {
+    if (!this.on) return false;
+    try { window.webkit.messageHandlers.onecontext.postMessage(msg); return true; } catch { return false; }
+  },
+};
 const LOGO_D = 'M 82 10 L 64 10 C 47 10, 38 15, 36 24 C 34 29, 28 31, 19 31 Q 16 31 16 34 L 16 42.5 Q 16 45.5 19 45.5 L 36 45.5 L 36 74 L 19 74 Q 16 74 16 77 L 16 87 Q 16 90 19 90 L 82 90 Q 85 90 85 87 L 85 77 Q 85 74 82 74 L 65 74 C 57 74, 53 69, 53 60 L 53 40 C 53 31, 57 26, 65 26 L 82 26 Q 85 26 85 23 L 85 13 Q 85 10 82 10 Z';
 const RANGE_TAG = { today: 'TODAY', '7d': '7 DAYS', '30d': '30 DAYS', all: 'ALL TIME' };
 const SH = {
@@ -3130,6 +3157,7 @@ const ShareCard = {
     $('#scrim').classList.remove('sh');
     const o = this.opener; this.opener = null;
     if (o && o.isConnected && o.focus) requestAnimationFrame(() => o.focus({ preventScroll: true }));
+    Native.post({ type: 'close' }); // x or Escape hides the native floating popup
   },
   async load() {
     const my = ++this.seq;
@@ -3185,6 +3213,12 @@ const ShareCard = {
     return this.blobP;
   },
   slug() { const m = this.model(); return (m.starter ? 'armed' : fmtC(m.net).toLowerCase().replace(/[^a-z0-9]+/g, '-')) + '-' + m.range; },
+  /** The settled 1200x675 card as a PNG data URL, for the native bridge (WKWebView has no image clipboard). */
+  pngDataUrl() {
+    const c = document.createElement('canvas'); c.width = SH.W; c.height = SH.H;
+    shDraw(c.getContext('2d'), this.model(), SH.T, 1);
+    return c.toDataURL('image/png');
+  },
   async copyPng() {
     if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined') throw new Error('Clipboard images are not supported here');
     const pr = this.blob(); let item;
@@ -3197,6 +3231,11 @@ const ShareCard = {
     clearTimeout(btn._t); btn._t = setTimeout(() => { sp.textContent = btn._l; btn.classList.remove('ok'); }, ms);
   },
   async copy() {
+    if (Native.on) {
+      if (Native.post({ type: 'copyPng', dataUrl: this.pngDataUrl() })) this.flashBtn($('#shCopyBtn'), `Copied! Press ${MODK}+V on X`);
+      else toast('Could not reach OneContext Bar to copy the card.', 3600);
+      return;
+    }
     try { await this.copyPng(); this.flashBtn($('#shCopyBtn'), `Copied! Press ${MODK}+V on X`); }
     catch {
       try { await this.download(true); this.flashBtn($('#shCopyBtn'), 'Copy blocked. PNG saved'); toast('Clipboard images are blocked here, so the PNG was downloaded instead.', 3800); }
@@ -3204,6 +3243,11 @@ const ShareCard = {
     }
   },
   async download(quiet) {
+    if (Native.on) {
+      const ok = Native.post({ type: 'downloadPng', dataUrl: this.pngDataUrl(), filename: `onecontext-saved-${this.slug()}.png` });
+      if (!quiet) this.flashBtn($('#shDlBtn'), ok ? 'Saved to Downloads' : 'Save failed');
+      return;
+    }
     const blob = await this.blob(), url = URL.createObjectURL(blob), a = document.createElement('a');
     a.href = url; a.download = `onecontext-saved-${this.slug()}.png`;
     document.body.append(a); a.click(); a.remove();
@@ -3219,6 +3263,12 @@ const ShareCard = {
     const intent = new URL('https://x.com/intent/tweet');
     intent.searchParams.set('text', m.msg);
     intent.searchParams.set('url', `https://${SITE}/s?${qs}`);
+    if (Native.on) {
+      // X opens in the real browser; the PNG is also on the clipboard in case the link preview is slow.
+      Native.post({ type: 'copyPng', dataUrl: this.pngDataUrl() });
+      if (Native.post({ type: 'openExternal', url: intent.href })) this.flashBtn($('#shPostBtn'), 'Opening X. Card copied');
+      return;
+    }
     const w = window.open(intent.href, '_blank');
     if (w) { try { w.opener = null; } catch { /* cross-origin */ } }
     else toast('Pop-up blocked. Allow pop-ups for this page to open X.', 4600);
@@ -3238,7 +3288,7 @@ $('#shareModal').addEventListener('click', async (e) => {
   if (b.dataset.shr) { if (b.dataset.shr === ShareCard.range) return; ShareCard.range = b.dataset.shr; ShareCard.paintCtrls(); if (await ShareCard.load() && ShareCard.isOpen()) ShareCard.play(); }
   else if (b.dataset.sht) { ShareCard.theme = b.dataset.sht; store.set('share.theme', ShareCard.theme); ShareCard.redraw(); }
   else if (b.dataset.shm) { ShareCard.preset = Number(b.dataset.shm); store.set('share.preset', String(ShareCard.preset)); ShareCard.redraw(); }
-  else if (b.id === 'shRefreshBtn') { await Refresh.run(); if (await ShareCard.load() && ShareCard.isOpen()) ShareCard.play(); }
+  else if (b.id === 'shRefreshBtn') { await Refresh.run(); if (await ShareCard.load() && ShareCard.isOpen()) ShareCard.play(); Native.post({ type: 'stateChanged', enabled: OC.enabled }); }
   else if (b.id === 'shReplayBtn') ShareCard.play();
   else if (b.id === 'shClose') closeOverlays();
   else if (b.id === 'shCopyBtn') ShareCard.copy();
@@ -3732,7 +3782,12 @@ setInterval(async () => {
 }, 5000);
 
 (async function boot() {
-  document.documentElement.dataset.theme = store.get('theme', 'dark') === 'light' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = !HUD && store.get('theme', 'dark') === 'light' ? 'light' : 'dark';
+  if (HUD) { // floating popup: only the share card, no graph load behind it
+    ShareCard.open(new URLSearchParams(location.search).get('range'));
+    OC.load();
+    return;
+  }
   Graph.refreshColors(); renderGroups(); // group swatches show the restored theme's shades
   setMode(['graph', 'split', 'md'].includes(store.get('mode')) ? store.get('mode') : 'split');
   renderCrumbs(); renderDoc();
