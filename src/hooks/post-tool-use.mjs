@@ -23,14 +23,29 @@ await runHook('post-tool-use', async (input) => {
       if (fw?.filterToolOutput) {
         const vaults = vaultsFor(cwd);
         const vaultDir = (vaults[0] || { dir: personalVault() }).dir;
-        const r = await fw.filterToolOutput({ toolName: tool, toolInput: input.tool_input, toolResponse: response, vaultDir });
+        // Read dedupe needs this session's read fingerprints (cleared on compaction / new session).
+        const isRead = tool.toLowerCase() === 'read' && !!input.session_id;
+        const readCtx = isRead ? readState(input.session_id) : null;
+        const reads = isRead ? { ...(readCtx.reads || {}) } : null;
+        const r = await fw.filterToolOutput({
+          toolName: tool, toolInput: input.tool_input, toolResponse: response, vaultDir, cwd,
+          sessionId: input.session_id || null, reads, turn: readCtx?.promptTurns || 0, agentId: input.agent_id || null,
+        });
+        if (isRead && r?.readsChanged && r.readKey) {
+          // Merge only this key into the freshest state so parallel tool hooks do not drop each other's entries.
+          const latest = readState(input.session_id);
+          const merged = { ...(latest.reads || {}), [r.readKey]: reads[r.readKey] };
+          const keys = Object.keys(merged);
+          if (keys.length > 300) keys.sort((a, b) => (merged[a].turn || 0) - (merged[b].turn || 0)).slice(0, keys.length - 300).forEach((k) => delete merged[k]);
+          writeState(input.session_id, { ...latest, reads: merged });
+        }
         if (r?.modified && r.updatedToolOutput !== undefined) {
           result.hookSpecificOutput = { hookEventName: 'PostToolUse', updatedToolOutput: r.updatedToolOutput };
           // telemetry is recorded daemon-side from this event
           await enqueue({
             type: 'firewall', sessionId: input.session_id, tool, projectDir: vaults.find((v) => v.scope === 'project')?.projectDir || null,
             bytesIn: r.bytesBefore, bytesOut: r.bytesAfter, estTokensSaved: r.estTokensSaved, redactedCount: r.redactedCount, rawPath: r.rawPath,
-            detail: { tool, sessionId: input.session_id || null },
+            detail: { tool, ...(r.mode ? { mode: r.mode } : {}), sessionId: input.session_id || null },
           }, { timeoutMs: 200 });
         }
       }

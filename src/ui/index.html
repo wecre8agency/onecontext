@@ -882,6 +882,10 @@ html.hud-mode .sh-foot>span:last-child{min-width:0;overflow:hidden;text-overflow
 .us-hero b{font:300 44px/1 var(--ui);letter-spacing:-.035em;color:var(--text);font-variant-numeric:tabular-nums}
 .us-hero span{font:11px var(--mono);letter-spacing:.04em;color:var(--muted)}
 .us-line{margin:0 0 14px!important;font:11.5px var(--mono)!important;letter-spacing:.01em;color:var(--faint)!important}
+.us-since{margin:-8px 0 14px!important;font:10.5px/1.45 var(--mono)!important;letter-spacing:.01em;color:var(--faint)!important;overflow-wrap:anywhere}
+#meterPop dd.px{color:var(--calm)}
+.mt-hint{margin:12px 0 0!important;padding:7px 9px;border:1px dashed var(--line);border-radius:0;font:10.5px/1.45 var(--mono)!important;color:var(--faint)!important;overflow-wrap:anywhere}
+.mt-hint code{font:inherit;color:var(--calm)}
 .us-comp{display:flex;height:6px;background:var(--hover);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
 .us-comp i{display:block;height:100%;min-width:0}
 .us-comp .a{background:var(--ash);opacity:.6}
@@ -2910,6 +2914,8 @@ const Usage = {
         <div class="us-comp" role="img" aria-label="New input ${this.tk(inTok)}, cached re-reads ${this.tk(cr)}, output ${this.tk(out)}"><i class="a" style="width:${seg(inTok)}"></i><i class="b" style="width:${seg(cr)}"></i><i class="c" style="width:${seg(out)}"></i></div>
         <div class="us-leg"><span><i class="a"></i>new input <b>${this.tk(inTok)}</b></span><span title="Repeated prefix reads served from cache across turns"><i class="b"></i>cached re-reads <b>${this.tk(cr)}</b></span><span><i class="c"></i>output <b>${this.tk(out)}</b></span></div>`
       : '<p class="us-line">No local agent usage recorded in this range yet.</p>');
+    const since = Meter.range === 'all' && Meter.data ? String(Meter.data.activeSince || (Meter.data.added && Meter.data.added.trackedSince) || '').slice(0, 10) : '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(since)) hero.insertAdjacentHTML('beforeend', `<p class="us-since" id="usSince">Includes full local log history (OneContext active since ${esc(since)})</p>`);
     agN.textContent = agents.length ? `${agents.length} found` : '';
     const amax = Math.max(1, ...agents.map((a) => a.totalTokens));
     const mrow = (m) => {
@@ -3011,14 +3017,17 @@ const Meter = {
       ? `<div class="mt-ctx" role="group" aria-label="Context re-reads avoided"><div class="mt-ctx-h"><span>Context re-reads avoided</span><b>+${this.fmt(ctxN)}</b></div><p>${Number(ci.avgRemainingTurns) > 0 ? `Avg ${+Number(ci.avgRemainingTurns).toFixed(1)} remaining turns per session · ` : ''}total context kept clean: ${this.fmt(Number(ci.totalContextAvoided) || 0)}${ci.measuredFromLogs ? ' · measured from session logs' : ''}</p></div>`
       : '';
     body.innerHTML = `<div class="mt-big${d.net < 0 ? ' neg' : ''}"><b>${this.fmt(d.net)}</b><span>tokens ${d.net < 0 ? 'net added' : 'net saved'}</span></div>
-      <p class="mt-sub">${d.withoutOneContext ? `${d.percentSaved}% fewer tokens on the tool output OneContext handled` : 'No large tool output in this range yet'}</p>
+      <p class="mt-sub">${d.withoutOneContext ? `${d.percentSaved}% fewer tokens on the ${Number(d.savedByProxy) > 0 ? 'tool output and API calls' : 'tool output'} OneContext handled` : 'No large tool output in this range yet'}</p>
       <div class="mt-bar"><div><span>Without OneContext</span><b>${d.withoutOneContext.toLocaleString()}</b></div><div class="mt-track"><div class="mt-fill" style="width:${pct(d.withoutOneContext)}"></div></div></div>
       <div class="mt-bar"><div><span>With OneContext</span><b>${d.withOneContext.toLocaleString()}</b></div><div class="mt-track"><div class="mt-fill with" style="width:${pct(d.withOneContext)}"></div></div></div>
       <dl><dt>Trimmed by the Token Firewall</dt><dd class="pos">−${d.saved.tokens.toLocaleString()}</dd>
       <dt style="color:var(--muted);padding-left:10px">${d.saved.calls} large tool outputs</dt><dd style="color:var(--muted)">${this.fmt(d.saved.tokensBefore)} → ${this.fmt(d.saved.tokensAfter)}</dd>
+      ${Number(d.savedByProxy) > 0 ? `<dt>Compressed by local proxy</dt><dd class="pos px">−${Number(d.savedByProxy).toLocaleString()}</dd>
+      <dt style="color:var(--muted);padding-left:10px">${Number(d.proxyEvents) || 0} API calls</dt><dd style="color:var(--muted)">schemas + stale context</dd>` : ''}
       <dt>Added as recalled context</dt><dd class="add">+${d.added.tokens.toLocaleString()}</dd>
       <dt style="color:var(--muted);padding-left:10px">${d.added.injections} injections</dt><dd style="color:var(--muted)">${d.added.trackedSince ? 'since ' + esc(d.added.trackedSince.slice(0, 10)) : 'tracking from now'}</dd>
       <dt><b>Net</b></dt><dd class="${d.net < 0 ? 'neg' : 'pos'}"><b>${d.net < 0 ? '+' : '−'}${Math.abs(d.net).toLocaleString()}</b></dd></dl>
+      ${Number(d.savedByProxy) > 0 ? '' : '<p class="mt-hint" id="mtProxyHint">Run <code>onecontext proxy enable</code> to compress schemas &amp; old images</p>'}
       ${ctxBox}
       <div class="mt-days" aria-label="Last 14 days">${days}</div><div class="mt-axis"><span>14 days ago</span><span><i class="mt-k"></i>saved <i class="mt-k a" style="margin-left:8px"></i>added</span><span>today</span></div>
       ${top ? `<h4 style="margin:14px 0 0">Biggest savings</h4><ul class="mt-top">${top}</ul>` : ''}

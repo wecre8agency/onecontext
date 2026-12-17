@@ -39,6 +39,17 @@ function liveSavings(home) {
   });
 }
 
+function combineWithProxy(f, p, added) {
+  const base = savingsTotals(f, added);
+  const savedByProxy = Number(p?.saved) || 0, proxySent = savedByProxy ? Math.round((Number(p?.bout) || 0) / 4) : 0;
+  const without = base.withoutOneContext + proxySent + savedByProxy, withOc = base.withOneContext + proxySent;
+  return {
+    ...base,
+    net: base.net + savedByProxy,
+    percentSaved: savedByProxy ? (without ? Math.round(((without - withOc) / without) * 1000) / 10 : 0) : base.percentSaved,
+  };
+}
+
 async function localSavings(home) {
   const sqlite = path.join(home, 'index.sqlite');
   const json = path.join(home, 'index-fallback.json');
@@ -50,22 +61,29 @@ async function localSavings(home) {
       try {
         const totals = db.prepare(`SELECT event_type, sum(bytes_in) AS bin, sum(bytes_out) AS bout,
           sum(est_tokens_saved) AS saved FROM telemetry_events
-          WHERE event_type IN ('firewall','context_injected') GROUP BY event_type`).all();
-        return savingsTotals(totals.find(row => row.event_type === 'firewall') || {},
-          { bytes: totals.find(row => row.event_type === 'context_injected')?.bout });
+          WHERE event_type IN ('firewall','proxy_compress','context_injected') GROUP BY event_type`).all();
+        return combineWithProxy(
+          totals.find(row => row.event_type === 'firewall') || {},
+          totals.find(row => row.event_type === 'proxy_compress') || {},
+          { bytes: totals.find(row => row.event_type === 'context_injected')?.bout }
+        );
       } finally { db.close(); }
     } catch { /* fall through to a Node 20 index if available */ }
   }
   if (!fs.existsSync(json)) return null;
-  const firewall = { bin: 0, bout: 0, saved: 0 }, added = { bytes: 0 };
+  const firewall = { bin: 0, bout: 0, saved: 0 }, proxy = { bin: 0, bout: 0, saved: 0 }, added = { bytes: 0 };
   for (const event of JSON.parse(fs.readFileSync(json, 'utf8')).events) {
     if (event.event_type === 'firewall') {
       firewall.bin += event.bytes_in;
       firewall.bout += event.bytes_out;
       firewall.saved += event.est_tokens_saved;
+    } else if (event.event_type === 'proxy_compress') {
+      proxy.bin += event.bytes_in;
+      proxy.bout += event.bytes_out;
+      proxy.saved += event.est_tokens_saved;
     } else if (event.event_type === 'context_injected') added.bytes += event.bytes_out;
   }
-  return savingsTotals(firewall, added);
+  return combineWithProxy(firewall, proxy, added);
 }
 
 function compact(n) {

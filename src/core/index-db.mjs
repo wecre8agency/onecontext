@@ -307,13 +307,24 @@ export { BYTES_PER_TOKEN };
  */
 export function getSavings(db, { since = null, projectId = null } = {}) {
   const stats = db instanceof JsonIndex ? jsonSavings(db.read().events, projectId, since) : sqliteSavings(db,projectId,since);
-  const { f, i, firstInjected, daysSaved, daysAdded } = stats;
+  const { f, i, p, firstInjected, activeSince, daysSaved, daysAdded } = stats;
   const top = stats.top
     .map((r) => { let d = {}; try { d = JSON.parse(r.detail_json || '{}'); } catch { /* ignore */ } return { ts: r.ts, tool: d.tool || null, tokensBefore: toTokens(r.bytes_in), tokensAfter: toTokens(r.bytes_out), tokensSaved: Number(r.est_tokens_saved) || 0 }; });
   const daily = Array.from({ length: 14 }, (_, k) => { const day = new Date(Date.now() - (13 - k) * 864e5).toISOString().slice(0, 10); return { day, saved: daysSaved.get(day) || 0, added: daysAdded.get(day) || 0 }; });
+  // Proxy savings are additive: with no proxy_compress events every firewall-era number is unchanged.
+  // With them, both sides include the API calls the proxy handled: what it sent, plus what it saved.
+  const base = savingsTotals(f, i, firstInjected);
+  const savedByFirewall = base.saved.tokens, savedByProxy = Number(p.saved) || 0, proxySent = savedByProxy ? toTokens(p.bout) : 0;
+  const without = base.withoutOneContext + proxySent + savedByProxy, withOc = base.withOneContext + proxySent;
   return {
     since, projectId, bytesPerToken: BYTES_PER_TOKEN,
-    ...savingsTotals(f, i, firstInjected),
+    ...base,
+    net: base.net + savedByProxy,
+    withoutOneContext: without, withOneContext: withOc,
+    percentSaved: savedByProxy ? (without ? Math.round(((without - withOc) / without) * 1000) / 10 : 0) : base.percentSaved,
+    savedByFirewall, savedByProxy, proxyEvents: Number(p.n) || 0,
+    proxy: { calls: Number(p.n) || 0, tokensSaved: savedByProxy, tokensBefore: toTokens(p.bin), tokensAfter: toTokens(p.bout) },
+    activeSince: activeSince || null,
     top, daily,
   };
 }
@@ -337,26 +348,28 @@ function sqliteSavings(db,projectId,since) {
     if (projectId) { c.push('project_id=?'); a.push(projectId); }
     return [' WHERE ' + c.join(' AND '), a];
   };
-  const [fw, fa] = where('firewall'), [ij, ia] = where('context_injected');
+  const [fw, fa] = where('firewall'), [ij, ia] = where('context_injected'), [pw, pa] = where('proxy_compress');
   const f = db.prepare('SELECT count(*) AS n,coalesce(sum(bytes_in),0) AS bin,coalesce(sum(bytes_out),0) AS bout,coalesce(sum(est_tokens_saved),0) AS saved FROM telemetry_events' + fw).get(...fa);
   const i = db.prepare('SELECT count(*) AS n,coalesce(sum(bytes_out),0) AS bytes,min(ts) AS first FROM telemetry_events' + ij).get(...ia);
+  const p = db.prepare('SELECT count(*) AS n,coalesce(sum(bytes_in),0) AS bin,coalesce(sum(bytes_out),0) AS bout,coalesce(sum(est_tokens_saved),0) AS saved FROM telemetry_events' + pw).get(...pa);
   const firstInjected = db.prepare("SELECT min(ts) AS t FROM telemetry_events WHERE event_type='context_injected'").get().t || null;
+  const activeSince = db.prepare("SELECT min(ts) AS t FROM telemetry_events WHERE event_type IN ('firewall','context_injected','proxy_compress')").get().t || null;
   const top = db.prepare('SELECT ts,bytes_in,bytes_out,est_tokens_saved,detail_json FROM telemetry_events' + fw + ' ORDER BY est_tokens_saved DESC LIMIT 5').all(...fa);
   const dayStart = new Date(Date.now() - 13 * 864e5).toISOString().slice(0, 10);
-  const dayWhere = (type) => `SELECT substr(ts,1,10) AS day,sum(${type === 'firewall' ? 'est_tokens_saved' : 'bytes_out'}) AS v FROM telemetry_events WHERE event_type='${type}' AND ts>=?${projectId ? ' AND project_id=?' : ''} GROUP BY day`;
+  const dayWhere = (type) => `SELECT substr(ts,1,10) AS day,sum(${type === 'firewall' ? 'est_tokens_saved' : 'bytes_out'}) AS v FROM telemetry_events WHERE ${type === 'firewall' ? "event_type IN ('firewall','proxy_compress')" : `event_type='${type}'`} AND ts>=?${projectId ? ' AND project_id=?' : ''} GROUP BY day`;
   const dargs = projectId ? [dayStart, projectId] : [dayStart];
   const daysSaved = new Map(db.prepare(dayWhere('firewall')).all(...dargs).map((r) => [r.day, Number(r.v) || 0]));
   const daysAdded = new Map(db.prepare(dayWhere('context_injected')).all(...dargs).map((r) => [r.day, toTokens(r.v)]));
-  return {f, i, firstInjected, top, daysSaved, daysAdded};
+  return {f, i, p, firstInjected, activeSince, top, daysSaved, daysAdded};
 }
 /** One row per day (UTC) of firewall savings and injected context, for the long-term history (Pro). */
 export function getDailySavings(db) {
   const rows = db instanceof JsonIndex ? jsonDaily(db.read().events) : db.prepare(`SELECT substr(ts,1,10) AS day,
-      sum(CASE WHEN event_type='firewall' THEN est_tokens_saved ELSE 0 END) AS saved,
+      sum(CASE WHEN event_type IN ('firewall','proxy_compress') THEN est_tokens_saved ELSE 0 END) AS saved,
       sum(CASE WHEN event_type='context_injected' THEN bytes_out ELSE 0 END) AS added_bytes,
       sum(CASE WHEN event_type='firewall' THEN 1 ELSE 0 END) AS calls,
       sum(CASE WHEN event_type='context_injected' THEN 1 ELSE 0 END) AS injections
-    FROM telemetry_events WHERE event_type IN ('firewall','context_injected') GROUP BY day ORDER BY day`).all();
+    FROM telemetry_events WHERE event_type IN ('firewall','context_injected','proxy_compress') GROUP BY day ORDER BY day`).all();
   return rows.filter((r) => /^\d{4}-\d{2}-\d{2}$/.test(r.day || ''))
     .map((r) => ({ day: r.day, saved: Number(r.saved) || 0, added: toTokens(r.added_bytes), calls: Number(r.calls) || 0, injections: Number(r.injections) || 0 }));
 }
@@ -373,6 +386,7 @@ export function formatSavings(s, label = 'all time') {
   const lines = [
     `OneContext token meter (${label}):`,
     `- Saved: ${k(s.saved.tokens)} tokens trimmed from ${s.saved.calls} large tool outputs (${k(s.saved.tokensBefore)} → ${k(s.saved.tokensAfter)}; full output kept locally).`,
+    ...(s.savedByProxy > 0 ? [`- Proxy compressed: ${k(s.savedByProxy)} tokens across ${s.proxyEvents} API calls (tool schemas + stale context, cache-safe).`] : []),
     `- Added: ${k(s.added.tokens)} tokens of recalled context in ${s.added.injections} injections${s.added.trackedSince ? ` (tracked since ${s.added.trackedSince.slice(0, 10)})` : ' (tracking starts now)'}.`,
     `- Net saved: ${k(s.net)} tokens. Without OneContext: ${k(s.withoutOneContext)} tokens; with OneContext: ${k(s.withOneContext)} (${s.percentSaved}% less).`,
     `Measured from real byte counts; tokens ≈ bytes ÷ ${s.bytesPerToken}.`,

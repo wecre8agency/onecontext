@@ -169,7 +169,7 @@ test('firewall: default threshold is 4 KB (4096 bytes skip, 4097 bytes trim); Re
   }
 });
 
-test('installClaude writes the expanded PostToolUse matcher (no Read/Edit/Write)', (t) => {
+test('installClaude writes the expanded PostToolUse matcher (Read for dedupe; never Edit/Write)', (t) => {
   const base = tmp(t, 'oc-install-');
   const d = (n) => { const p = path.join(base, n); fs.mkdirSync(p, { recursive: true }); return p; };
   const env = { ...process.env, ONECONTEXT_HOME: d('home'), ONECONTEXT_PROJECT_DIR: d('project'), ONECONTEXT_NO_AUTOSTART: '1', ONECONTEXT_PORT: '1',
@@ -179,10 +179,10 @@ test('installClaude writes the expanded PostToolUse matcher (no Read/Edit/Write)
   assert.equal(r.status, 0, r.stderr);
   const settings = JSON.parse(fs.readFileSync(path.join(env.ONECONTEXT_CLAUDE_DIR, 'settings.json'), 'utf8'));
   const post = settings.hooks.PostToolUse.find((g) => g.hooks.some((h) => h.command.includes('post-tool-use.mjs')));
-  assert.equal(post.matcher, 'Bash|Grep|Glob|WebFetch|WebSearch|mcp__.*');
+  assert.equal(post.matcher, 'Bash|Read|Grep|Glob|WebFetch|WebSearch|mcp__.*');
   const re = new RegExp('^(?:' + post.matcher + ')$');
-  for (const tool of ['Bash', 'Grep', 'Glob', 'WebFetch', 'WebSearch', 'mcp__x__y']) assert.ok(re.test(tool), tool);
-  for (const tool of ['Read', 'Edit', 'Write', 'MultiEdit', 'NotebookEdit']) assert.ok(!re.test(tool), tool);
+  for (const tool of ['Bash', 'Read', 'Grep', 'Glob', 'WebFetch', 'WebSearch', 'mcp__x__y']) assert.ok(re.test(tool), tool);
+  for (const tool of ['Edit', 'Write', 'MultiEdit', 'NotebookEdit', 'apply_patch']) assert.ok(!re.test(tool), tool);
   const plugin = JSON.parse(fs.readFileSync(path.join(ROOT, 'plugin', 'hooks', 'hooks.json'), 'utf8'));
   assert.equal(plugin.hooks.PostToolUse[0].matcher, post.matcher);
 });

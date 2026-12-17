@@ -120,6 +120,9 @@ Usage: onecontext <command> [options]
   status [--json]                  Daemon, vault counts, queue, telemetry and tool capabilities
   savings [--range today|7d|30d|all] [--json]
                                    Token meter: tokens saved by the firewall, tokens added as context, net (alias: tokens)
+  proxy [status|enable|disable] [--claude] [--json]
+                                   Cache-safe local compression proxy on the daemon (tool schemas + stale context);
+                                   enable points Claude Code's ANTHROPIC_BASE_URL at it, disable restores the previous value
   usage [--range today|7d|30d|all] [--json] [--force]
                                    Local token usage per agent and model (Claude Code, Codex, Antigravity, ...)
                                    read from their own logs, plus web platform credits saved by the Chrome extension
@@ -976,6 +979,74 @@ async function cmdSavings(args, io) {
   return 0;
 }
 
+// ------------------------------------------------------------------ proxy
+const PROXY_URL_RE = /^http:\/\/(?:127\.0\.0\.1|localhost):\d{1,5}\/proxy\/anthropic\/?$/;
+const claudeSettingsFile = () => path.join(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'), 'settings.json');
+function readJsonFile(file) {
+  try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { if (e.code === 'ENOENT') return null; throw new Error(`${file} is not valid JSON; fix it first`); }
+}
+function writeSettings(file, settings) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  if (fs.existsSync(file)) fs.copyFileSync(file, file + '.onecontext.bak');
+  const tmp = file + '.onecontext.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(settings, null, 2) + '\n');
+  fs.renameSync(tmp, file);
+}
+async function cmdProxy(args, { out, err }) {
+  const sub = args.positionals[0] || 'status';
+  const base = `http://127.0.0.1:${port()}`, anthropicUrl = `${base}/proxy/anthropic`, openaiUrl = `${base}/proxy/openai/v1`;
+  const file = claudeSettingsFile();
+  if (sub === 'enable') {
+    if (!await ensureDaemon(err)) { err('Proxy not enabled: the OneContext daemon is not running, and Claude Code would lose its API.'); return 1; }
+    const settings = readJsonFile(file) || {};
+    const env = { ...(settings.env || {}) };
+    const prev = env.ANTHROPIC_BASE_URL;
+    if (prev && !PROXY_URL_RE.test(prev)) env.ONECONTEXT_PREV_ANTHROPIC_BASE_URL = prev;
+    env.ANTHROPIC_BASE_URL = `http://127.0.0.1:${port()}/proxy/anthropic`;
+    writeSettings(file, { ...settings, env });
+    out(`Proxy enabled: Claude Code now calls ${env.ANTHROPIC_BASE_URL} (set in ${file}; API key / OAuth untouched).`);
+    if (env.ONECONTEXT_PREV_ANTHROPIC_BASE_URL) out(`Previous ANTHROPIC_BASE_URL kept as ONECONTEXT_PREV_ANTHROPIC_BASE_URL (${env.ONECONTEXT_PREV_ANTHROPIC_BASE_URL}); the proxy still forwards to ${process.env.ONECONTEXT_PROXY_ANTHROPIC_UPSTREAM || 'https://api.anthropic.com'}.`);
+    out('Restart Claude Code sessions to pick it up. Keep the daemon running (onecontext daemon start); if Claude Remote Control checks the official host, run onecontext proxy disable.');
+    return 0;
+  }
+  if (sub === 'disable') {
+    const settings = readJsonFile(file);
+    const env = { ...(settings?.env || {}) };
+    if (!settings || !env.ANTHROPIC_BASE_URL || !PROXY_URL_RE.test(env.ANTHROPIC_BASE_URL)) {
+      out(env.ANTHROPIC_BASE_URL ? `Proxy not active: ANTHROPIC_BASE_URL points to ${env.ANTHROPIC_BASE_URL} (left unchanged).` : 'Proxy not active: Claude Code uses its default API host.');
+      return 0;
+    }
+    delete env.ANTHROPIC_BASE_URL;
+    const prev = env.ONECONTEXT_PREV_ANTHROPIC_BASE_URL;
+    delete env.ONECONTEXT_PREV_ANTHROPIC_BASE_URL;
+    if (prev) env.ANTHROPIC_BASE_URL = prev;
+    const next = { ...settings, env };
+    if (!Object.keys(env).length) delete next.env;
+    writeSettings(file, next);
+    out(prev ? `Proxy disabled: ANTHROPIC_BASE_URL restored to ${prev}.` : 'Proxy disabled: Claude Code calls the Anthropic API directly again. Restart Claude Code sessions.');
+    return 0;
+  }
+  if (sub !== 'status') { err(`unknown proxy command: ${sub} (status, enable, disable)`); return 2; }
+  let claudeUrl = null;
+  try { claudeUrl = readJsonFile(file)?.env?.ANTHROPIC_BASE_URL || null; } catch { /* reported below */ }
+  const live = await httpJson('GET', '/api/proxy/status', undefined, 800);
+  const st = live?.status === 200 ? live.json : null;
+  if (args.values.json) { out(JSON.stringify({ anthropicUrl, openaiUrl, claudeCode: { settingsFile: file, baseUrl: claudeUrl, viaOneContext: !!claudeUrl && PROXY_URL_RE.test(claudeUrl) }, daemon: st }, null, 2)); return 0; }
+  const k = (n) => (n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'k' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : String(n));
+  out('OneContext proxy (cache-safe: deterministic tool-schema compression + epoch-locked stale-context eviction)');
+  out(`  Anthropic: ${anthropicUrl}`);
+  out(`  OpenAI:    ${openaiUrl}  (chat/completions + responses)`);
+  out(`  Claude Code: ${claudeUrl && PROXY_URL_RE.test(claudeUrl) ? 'routed through OneContext' : claudeUrl ? 'custom ANTHROPIC_BASE_URL ' + claudeUrl : 'not routed (default API host)'} (${file})`);
+  out(st ? `  Live: ${st.requestsTotal} requests, ${st.requestsCompressed} compressed, ${k(st.tokensSavedSession)} tokens saved since daemon start${st.enabled ? '' : ' (OneContext paused: forwarding untouched)'}`
+    : '  Live: daemon not running (onecontext daemon start)');
+  out('Setup:');
+  out('  Claude Code: onecontext proxy enable');
+  out(`  Codex (API key auth): in ~/.codex/config.toml set model_provider = "onecontext" and [model_providers.onecontext] base_url = "${openaiUrl}", wire_api = "responses", env_key = "OPENAI_API_KEY"`);
+  out(`  OpenCode: in opencode.json set provider.anthropic.options.baseURL = "${anthropicUrl}/v1" (or provider.openai.options.baseURL = "${openaiUrl}")`);
+  out(`  Cursor: Override OpenAI Base URL = "${openaiUrl}" only works if Cursor calls it from this machine (its cloud cannot reach 127.0.0.1)`);
+  return 0;
+}
+
 async function cmdUsage(args, { out }) {
   const usage = await core('core/usage.mjs');
   const range = ['today', '7d', '30d', 'all'].includes(args.values.range) ? args.values.range : 'all';
@@ -1003,7 +1074,7 @@ const OPTIONS = {
   help: { type: 'boolean', short: 'h' },
   seats: { type: 'string' }, email: { type: 'string' }, key: { type: 'string' }, role: { type: 'string' }, vaults: { type: 'string' },
   vault: { type: 'string' }, strict: { type: 'string' }, history: { type: 'boolean' }, months: { type: 'string' }, subject: { type: 'string' },
-  'no-wait': { type: 'boolean' }, 'build-only': { type: 'boolean' }, 'no-menubar': { type: 'boolean' },
+  'no-wait': { type: 'boolean' }, 'build-only': { type: 'boolean' }, 'no-menubar': { type: 'boolean' }, claude: { type: 'boolean' },
 };
 
 export async function main(argv = process.argv.slice(2), ioOverride) {
@@ -1024,7 +1095,7 @@ export async function main(argv = process.argv.slice(2), ioOverride) {
     on: (_, io) => cmdToggle(true, io), off: (_, io) => cmdToggle(false, io), toggle: (_, io) => cmdToggle(undefined, io),
     share: (args, io) => cmdOpen(args, io, true), menubar: cmdMenuBar,
     'install-plugin': cmdInstallPlugin, teach: cmdTeach,
-    update: cmdUpdate, upgrade: cmdUpdate, search: cmdSearch, link: cmdLink, relate: cmdLink, lint: cmdLint, prune: cmdPrune, status: cmdStatus, savings: cmdSavings, tokens: cmdSavings, usage: cmdUsage, 'export-skills': cmdExportSkills,
+    update: cmdUpdate, upgrade: cmdUpdate, search: cmdSearch, link: cmdLink, relate: cmdLink, lint: cmdLint, prune: cmdPrune, status: cmdStatus, savings: cmdSavings, tokens: cmdSavings, usage: cmdUsage, proxy: cmdProxy, 'export-skills': cmdExportSkills,
     brief: cmdBrief, skill: cmdSkill, skills: cmdSkill, brain: cmdBrain,
     db: cmdDb, database: cmdDb, 'set-database': cmdSetDatabase,
     plan: paid.cmdPlan, billing: paid.cmdPlan, license: paid.cmdPlan, cloud: paid.cmdCloud, sync: (a, io) => paid.cmdCloud({ ...a, positionals: ['sync', ...a.positionals] }, io), team: paid.cmdTeam, support: paid.cmdSupport,

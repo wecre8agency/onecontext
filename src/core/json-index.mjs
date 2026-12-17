@@ -51,22 +51,24 @@ export function pageRow(p) {
 export function jsonDaily(events) {
   const days = new Map();
   for (const e of events) {
-    if (!['firewall','context_injected'].includes(e.event_type)) continue;
+    if (!['firewall','context_injected','proxy_compress'].includes(e.event_type)) continue;
     const day = e.ts.slice(0,10);
     if (!days.has(day)) days.set(day, {day, saved:0, added_bytes:0, calls:0, injections:0});
     const d = days.get(day);
     if (e.event_type === 'firewall') { d.saved += e.est_tokens_saved; d.calls++; }
+    else if (e.event_type === 'proxy_compress') d.saved += e.est_tokens_saved;
     else { d.added_bytes += e.bytes_out; d.injections++; }
   }
   return [...days.values()].sort((a,b) => a.day.localeCompare(b.day));
 }
 
 export function jsonSavings(events, projectId, since) {
-  const f = { n:0, bin:0, bout:0, saved:0 }, i = { n:0, bytes:0 };
+  const f = { n:0, bin:0, bout:0, saved:0 }, i = { n:0, bytes:0 }, p = { n:0, bin:0, bout:0, saved:0 };
   const top = [], scoped = [];
-  let firstInjected = null;
+  let firstInjected = null, activeSince = null;
   for (const e of events) {
     if (e.event_type === 'context_injected' && (!firstInjected || e.ts < firstInjected)) firstInjected = e.ts;
+    if (['firewall','context_injected','proxy_compress'].includes(e.event_type) && (!activeSince || e.ts < activeSince)) activeSince = e.ts;
     if (projectId && e.project_id !== projectId) continue;
     scoped.push(e);
     if (since && e.ts < since) continue;
@@ -74,9 +76,10 @@ export function jsonSavings(events, projectId, since) {
       f.n++; f.bin += e.bytes_in; f.bout += e.bytes_out; f.saved += e.est_tokens_saved;
       top.push(e);
     } else if (e.event_type === 'context_injected') { i.n++; i.bytes += e.bytes_out; }
+    else if (e.event_type === 'proxy_compress') { p.n++; p.bin += e.bytes_in; p.bout += e.bytes_out; p.saved += e.est_tokens_saved; }
   }
   const days = jsonDaily(scoped);
-  return { f, i, firstInjected, top:top.sort((a,b) => b.est_tokens_saved-a.est_tokens_saved).slice(0,5),
+  return { f, i, p, firstInjected, activeSince, top:top.sort((a,b) => b.est_tokens_saved-a.est_tokens_saved).slice(0,5),
     daysSaved:new Map(days.map(d=>[d.day,d.saved])), daysAdded:new Map(days.map(d=>[d.day,Math.round(d.added_bytes/4)])) };
 }
 

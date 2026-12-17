@@ -1,4 +1,6 @@
-import { randomUUID } from 'node:crypto';
+import { randomUUID, createHash } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import { redactObject, redactText } from './redactor.mjs';
 import { getPersonalVaultDir } from './paths.mjs';
 import { writeRawArtifact } from './wiki.mjs';
@@ -159,6 +161,352 @@ function compactSearchResults(results, footerPath) {
   return out;
 }
 
+// ------------------------------------------------------------------ structured JSON / SQL / tables
+// MCP tools (dbhub SQL, Slack, GitHub) and curl return row arrays or big nested JSON. A schema plus a
+// few rows answers most questions; the full redacted output stays on disk behind the footer path.
+const RAW_SLOT = '\u0000ONECONTEXT_RAW\u0000';
+const ROW_KEYS = ['rows', 'results', 'data', 'items', 'messages', 'records', 'entries', 'matches', 'hits', 'values', 'nodes', 'edges', 'list', 'issues', 'files'];
+const META_KEYS = new Set(['error', 'errors', 'warning', 'warnings', 'status', 'count', 'message', 'code', 'ok', 'success', 'total', 'total_count', 'rowCount', 'row_count']);
+const KEEP_KEYS = new Set(['error', 'errors', 'message', 'stack', 'status', 'code', 'ok']);
+const isPlain = v => !!v && typeof v === 'object' && !Array.isArray(v);
+const isRowArray = a => Array.isArray(a) && a.length >= 2 && a.filter(isPlain).length >= a.length * 0.8;
+const clipCell = (s, n) => (s.length > n ? s.slice(0, n - 3) + '...' : s);
+function cellText(v) {
+  const s = v === null ? 'null' : v === undefined ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v);
+  return clipCell(s.replace(/\t/g, '\\t').replace(/\r?\n/g, '\\n'), 120);
+}
+/** JSON in free text: a bare document, or one after a short prefix ("Error: {...}") with optional trailing text. */
+function parseJsonLoose(text) {
+  const t = String(text || '').trim();
+  const m = /[[{]/.exec(t.slice(0, 200));
+  if (!m) return null;
+  const open = t[m.index], close = open === '{' ? '}' : ']';
+  const end = t.lastIndexOf(close);
+  if (end <= m.index) return null;
+  try {
+    return { value: JSON.parse(t.slice(m.index, end + 1)), prefix: t.slice(0, m.index).trim(), suffix: t.slice(end + 1).trim() };
+  } catch { return null; }
+}
+function findRows(v, depth = 0, trail = []) {
+  if (isRowArray(v)) return { rows: v, trail };
+  if (!isPlain(v) || depth >= 3) return null;
+  for (const key of ROW_KEYS) if (key in v) { const r = findRows(v[key], depth + 1, [...trail, v]); if (r) return r; }
+  return null;
+}
+/** Scalars and status/error keys of every object on the way to the rows, verbatim (errors are never clipped). */
+function metaLines(trail) {
+  const out = [];
+  for (const obj of trail) for (const [k, x] of Object.entries(obj)) {
+    if (KEEP_KEYS.has(k)) out.push(k + ': ' + (typeof x === 'string' ? x : JSON.stringify(x)));
+    else if (META_KEYS.has(k) || x === null || typeof x !== 'object') out.push(k + ': ' + clipCell(typeof x === 'string' ? x : JSON.stringify(x), 200));
+  }
+  return out;
+}
+function tableOf(rows) {
+  const cols = [];
+  const seen = new Set();
+  for (const r of rows) if (isPlain(r)) for (const k of Object.keys(r)) if (!seen.has(k)) { seen.add(k); cols.push(k); }
+  const shown = cols.slice(0, 40);
+  const line = r => (isPlain(r) ? shown.map(c => cellText(r[c])).join('\t') : cellText(r));
+  const head = rows.length > 15 ? rows.slice(0, 12) : rows;
+  const out = [shown.join('\t') + (cols.length > shown.length ? '\t... [' + (cols.length - shown.length) + ' more cols]' : ''), ...head.map(line)];
+  if (rows.length > 15) out.push('... [' + (rows.length - 15) + ' rows omitted]', ...rows.slice(-3).map(line));
+  return { text: out.join('\n'), cols: cols.length };
+}
+/** Depth 3, 12 keys per level, 5 items per array, long strings clipped; error/status keys kept verbatim. */
+function shrinkJson(v, depth = 0) {
+  if (typeof v === 'string') return v.length > 160 ? v.slice(0, 110) + ' ... [' + (v.length - 150) + ' chars] ... ' + v.slice(-40) : v;
+  if (Array.isArray(v)) {
+    if (depth >= 3) return '[array of ' + v.length + ']';
+    const items = v.slice(0, 5).map(x => shrinkJson(x, depth + 1));
+    if (v.length > 5) items.push('... [' + (v.length - 5) + ' more items]');
+    return items;
+  }
+  if (isPlain(v)) {
+    const keys = Object.keys(v);
+    if (depth >= 3) return '{object with ' + keys.length + ' keys}';
+    const out = {};
+    let n = 0, omitted = 0;
+    for (const k of keys) {
+      if (KEEP_KEYS.has(k)) out[k] = v[k];
+      else if (n < 12) { out[k] = shrinkJson(v[k], depth + 1); n++; } else omitted++;
+    }
+    if (omitted) out['...'] = '[' + omitted + ' more keys]';
+    return out;
+  }
+  return v;
+}
+function mdTable(text, footerPath) {
+  const lines = String(text || '').split(/\r?\n/);
+  const tableish = l => (l.match(/\|/g) || []).length >= 2 || /^\s*[|+]?[\s:=-]*-{3,}[\s|+:=-]*$/.test(l);
+  let best = null;
+  for (let i = 0; i < lines.length;) {
+    if (!tableish(lines[i])) { i++; continue; }
+    let j = i;
+    while (j < lines.length && tableish(lines[j])) j++;
+    if (!best || j - i > best[1] - best[0]) best = [i, j];
+    i = j;
+  }
+  if (!best) return null;
+  const run = lines.slice(best[0], best[1]);
+  const div = run.slice(0, 4).findIndex(l => /^\s*[|+]?[\s:=-]*-{3,}[\s|+:=-]*$/.test(l));
+  const headerEnd = div >= 0 ? div + 1 : 1;
+  const body = run.slice(headerEnd).filter(l => !/^\s*[|+]?[\s:=-]*-{3,}[\s|+:=-]*$/.test(l));
+  if (body.length < 25) return null;
+  const around = part => (Buffer.byteLength(part) > 1500 ? compact(part) : part);
+  const pre = lines.slice(0, best[0]).join('\n').trim(), post = lines.slice(best[1]).join('\n').trim();
+  const out = [];
+  if (pre) out.push(around(pre));
+  out.push(...run.slice(0, headerEnd).map(clipLine), ...body.slice(0, 12).map(clipLine), '... [' + (body.length - 15) + ' rows omitted]', ...body.slice(-3).map(clipLine));
+  if (post) out.push(around(post));
+  out.push('[OneContext table summary: ' + body.length + ' rows -> full output: ' + footerPath + ']');
+  return { text: out.join('\n'), mode: 'md_table' };
+}
+/**
+ * Structured summary of a JSON value or text (row arrays become a TSV table, nested objects are shrunk,
+ * markdown / ASCII tables keep header + 12 + 3 rows). Returns null when the input is not structured.
+ */
+export function structuredSummary(input, footerPath, { minNestedBytes = 4096 } = {}) {
+  const parsed = typeof input === 'string' ? parseJsonLoose(input) : { value: input, prefix: '', suffix: '' };
+  if (parsed && (isPlain(parsed.value) || Array.isArray(parsed.value))) {
+    const extra = s => (s ? [s.length > 600 ? clipLine(s.slice(0, 600)) : s] : []);
+    const found = findRows(parsed.value);
+    if (found && found.rows.length >= 4) {
+      const t = tableOf(found.rows);
+      const out = [...extra(parsed.prefix), ...metaLines(found.trail), t.text, ...extra(parsed.suffix),
+        '[OneContext JSON/SQL summary: ' + found.rows.length + ' rows x ' + t.cols + ' cols -> full output: ' + footerPath + ']'];
+      return { text: out.join('\n'), mode: 'json_table' };
+    }
+    const bytes = typeof input === 'string' ? Buffer.byteLength(input) : size(input);
+    if (bytes >= minNestedBytes) {
+      const keys = isPlain(parsed.value) ? Object.keys(parsed.value).length + ' top-level keys' : parsed.value.length + ' items';
+      const out = [...extra(parsed.prefix), JSON.stringify(shrinkJson(parsed.value), null, 1), ...extra(parsed.suffix),
+        '[OneContext JSON summary: ' + keys + ', ' + bytes + ' bytes -> full output: ' + footerPath + ']'];
+      return { text: out.join('\n'), mode: 'json_nested' };
+    }
+    return null;
+  }
+  return typeof input === 'string' ? mdTable(input, footerPath) : null;
+}
+
+// ------------------------------------------------------------------ Read: dedupe, diff, data files
+// First reads of source files are lossless. Re-reads of unchanged files become a one-line pointer to
+// the copy already in context (an immediate retry always gets the full text back); modified files
+// become a unified diff; giant data files (logs, lockfiles, CSV) become a schema + head/tail summary.
+export const READ_LIMITS = { snapMin: 2048, snapMax: 512 * 1024, snapsPerSession: 40, diffMin: 4096, diffMaxLines: 4000, dataMin: 6144, dataJsonMin: 12288, staleTurns: 15 };
+const CONFIG_JSON = new Set(['package.json', 'tsconfig.json', 'jsconfig.json', 'manifest.json', 'settings.json', 'hooks.json', 'composer.json', 'vercel.json']);
+const LOCK_NAMES = new Set(['package-lock.json', 'yarn.lock', 'pnpm-lock.yaml', 'composer.lock', 'cargo.lock', 'poetry.lock']);
+const DATA_EXT = /(?:\.(?:log|jsonl|ndjson|csv|tsv|lock|map|svg)|\.min\.(?:js|css))$/i;
+const DATA_ERROR = /\b(?:error|exception|fatal|fail(?:ed|ure)?|traceback|panic|critical|denied|refused|timed? ?out)\b/i;
+const sha256 = s => createHash('sha256').update(s).digest('hex');
+/** 'data' for logs / lockfiles / tabular / minified / big data JSON (when large enough), else 'source' (always lossless first). */
+export function readKindOf(filePath, bytes) {
+  const base = path.basename(String(filePath || '')).toLowerCase();
+  if (LOCK_NAMES.has(base) || DATA_EXT.test(base)) return bytes >= READ_LIMITS.dataMin ? 'data' : 'source';
+  if (base.endsWith('.json') && !CONFIG_JSON.has(base) && bytes >= READ_LIMITS.dataJsonMin) return 'data';
+  return 'source';
+}
+/** Where the file text lives in a Read response, and how to put new text back in the same shape. */
+function readSlot(resp) {
+  if (typeof resp === 'string') return { text: resp, put: s => s };
+  if (!resp || typeof resp !== 'object') return null;
+  if (resp.isImage || resp.type === 'image' || resp.file?.base64 !== undefined) return null;
+  if (resp.file && typeof resp.file === 'object') {
+    if (resp.type !== 'text' || typeof resp.file.content !== 'string') return null;
+    return { text: resp.file.content, put: s => ({ ...resp, file: { ...resp.file, content: s } }) };
+  }
+  const blocks = Array.isArray(resp) ? resp : Array.isArray(resp.content) ? resp.content : null;
+  if (blocks) {
+    if (!blocks.length || blocks.some(b => b?.type !== 'text')) return null;
+    const put = s => (Array.isArray(resp) ? [{ type: 'text', text: s }] : { ...resp, content: [{ type: 'text', text: s }] });
+    return { text: textBlocksOf(blocks), put };
+  }
+  if (typeof resp.content === 'string') return { text: resp.content, put: s => ({ ...resp, content: s }) };
+  return null;
+}
+const looksBinary = t => /\u0000/.test(t.slice(0, 4096)) || /^[A-Za-z0-9+/=\r\n]{4096,}$/.test(t.slice(0, 8192));
+
+/** Myers O(ND) line diff, bounded to maxD edits (null when the files differ more than that). */
+function myers(a, b, maxD) {
+  const n = a.length, m = b.length, off = maxD + 1;
+  const v = new Int32Array(2 * maxD + 3);
+  const trace = [];
+  for (let d = 0; d <= maxD; d++) {
+    trace.push(v.slice());
+    for (let k = -d; k <= d; k += 2) {
+      let x = (k === -d || (k !== d && v[off + k - 1] < v[off + k + 1])) ? v[off + k + 1] : v[off + k - 1] + 1;
+      let y = x - k;
+      while (x < n && y < m && a[x] === b[y]) { x++; y++; }
+      v[off + k] = x;
+      if (x >= n && y >= m) {
+        const ops = [];
+        let cx = n, cy = m;
+        for (let e = d; e >= 0; e--) {
+          const pv = trace[e], kk = cx - cy;
+          const pk = (kk === -e || (kk !== e && pv[off + kk - 1] < pv[off + kk + 1])) ? kk + 1 : kk - 1;
+          const px = pv[off + pk], py = px - pk;
+          while (cx > px && cy > py) { ops.push([' ', a[cx - 1]]); cx--; cy--; }
+          if (e > 0) { if (cx === px) ops.push(['+', b[cy - 1]]); else ops.push(['-', a[cx - 1]]); }
+          cx = px; cy = py;
+        }
+        return ops.reverse();
+      }
+    }
+  }
+  return null;
+}
+/** Unified diff (context lines) of two line arrays; null when too different to be worth it. */
+export function unifiedLineDiff(oldText, newText, { context = 2, startLine = 1, maxEdits = 1200 } = {}) {
+  const a = String(oldText).split('\n'), b = String(newText).split('\n');
+  let p = 0;
+  while (p < a.length && p < b.length && a[p] === b[p]) p++;
+  let s = 0;
+  while (s < a.length - p && s < b.length - p && a[a.length - 1 - s] === b[b.length - 1 - s]) s++;
+  const mid = myers(a.slice(p, a.length - s), b.slice(p, b.length - s), maxEdits);
+  if (!mid) return null;
+  const ops = [...a.slice(0, p).map(l => [' ', l]), ...mid, ...a.slice(a.length - s).map(l => [' ', l])];
+  const oAt = new Int32Array(ops.length + 1), nAt = new Int32Array(ops.length + 1);
+  const changes = [];
+  let add = 0, del = 0;
+  ops.forEach(([t], i) => {
+    oAt[i + 1] = oAt[i] + (t !== '+' ? 1 : 0);
+    nAt[i + 1] = nAt[i] + (t !== '-' ? 1 : 0);
+    if (t !== ' ') { changes.push(i); if (t === '+') add++; else del++; }
+  });
+  const out = [];
+  for (let i = 0; i < changes.length; i++) {
+    const from = Math.max(0, changes[i] - context);
+    let last = changes[i];
+    while (i + 1 < changes.length && changes[i + 1] - last <= 2 * context + 1) last = changes[++i];
+    const to = Math.min(ops.length - 1, last + context);
+    const oc = oAt[to + 1] - oAt[from], nc = nAt[to + 1] - nAt[from];
+    out.push('@@ -' + (oAt[from] + startLine) + ',' + oc + ' +' + (nAt[from] + startLine) + ',' + nc + ' @@');
+    for (let j = from; j <= to; j++) out.push(ops[j][0] + ops[j][1]);
+  }
+  return { text: out.join('\n'), add, del };
+}
+/** Schema / headers, first 15 lines, error lines, last 5 lines and a footer naming the file itself. */
+export function compactDataFile(text, filePath) {
+  const base = path.basename(String(filePath || '')).toLowerCase();
+  const lines = String(text || '').split(/\r?\n/);
+  if (lines.length > 1 && lines[lines.length - 1] === '') lines.pop();
+  const footer = '[OneContext data summary: ' + lines.length + ' lines -> full file: ' + filePath + '. Read it again (or with offset/limit) for the full text.]';
+  if (/\.(?:json|map)$/.test(base)) {
+    const s = structuredSummary(text, filePath, { minNestedBytes: 0 });
+    if (s) return s.text.replace(/\[OneContext JSON(?:\/SQL)? summary: ([^\]]*?) -> full output: [^\]]*\]$/, (_, what) => '[OneContext data summary: ' + what + ', ' + lines.length + ' lines -> full file: ' + filePath + '. Read it again (or with offset/limit) for the full text.]');
+  }
+  const out = [];
+  if (/\.(?:jsonl|ndjson)$/.test(base)) {
+    const keys = new Set();
+    for (const l of lines.slice(0, 50)) { try { const o = JSON.parse(l); if (isPlain(o)) for (const k of Object.keys(o)) keys.add(k); } catch { /* not a row */ } }
+    if (keys.size) out.push('schema: ' + clipLine([...keys].join(', ')));
+  } else if (/\.(?:csv|tsv)$/.test(base) && lines.length) out.push('headers: ' + clipLine(lines[0]));
+  const picks = new Set();
+  for (let i = 0; i < Math.min(15, lines.length); i++) picks.add(i);
+  let errors = 0;
+  for (let i = 15; i < lines.length - 5 && errors < 12; i++) if (DATA_ERROR.test(lines[i])) { picks.add(i); errors++; }
+  for (let i = Math.max(0, lines.length - 5); i < lines.length; i++) picks.add(i);
+  let last = -1;
+  for (const i of [...picks].sort((x, y) => x - y)) {
+    if (i > last + 1) out.push('... [' + (i - last - 1) + ' lines omitted]');
+    out.push(clipLine(cleanLine(lines[i])));
+    last = i;
+  }
+  out.push(footer);
+  return out.join('\n');
+}
+function snapDirFor(vaultDir, sessionId) {
+  const safe = String(sessionId || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
+  return safe ? path.join(vaultDir, 'raw', 'read-snaps', safe) : null;
+}
+/** Redacted snapshot for later diffs; bounded per file and per session. Old session folders are pruned. */
+function writeSnap(vaultDir, sessionId, key, text) {
+  try {
+    const dir = snapDirFor(vaultDir, sessionId);
+    if (!dir) return null;
+    if (!fs.existsSync(dir)) {
+      const parent = path.dirname(dir);
+      try { for (const d of fs.readdirSync(parent)) { const p = path.join(parent, d); if (Date.now() - fs.statSync(p).mtimeMs > 3 * 864e5) fs.rmSync(p, { recursive: true, force: true }); } } catch { /* first one */ }
+      fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+    }
+    const file = path.join(dir, sha256(key).slice(0, 24) + '.txt');
+    if (!fs.existsSync(file) && fs.readdirSync(dir).length >= READ_LIMITS.snapsPerSession) return null;
+    const clean = redactText(text);
+    fs.writeFileSync(file, clean.text, { mode: 0o600 });
+    return { snapPath: file, redacted: clean.redactedCount > 0 };
+  } catch { return null; }
+}
+
+/**
+ * Read firewall. `reads` is the session's fingerprint map (mutated in place; `readsChanged` says when
+ * to persist it). Without a session id, only first-read data-file compaction applies.
+ */
+export function filterReadOutput({ toolInput, toolResponse, vaultDir = getPersonalVaultDir(), sessionId = null, reads = null, turn = 0, agentId = null, cwd = process.cwd() }) {
+  const before = size(toolResponse);
+  const none = (extra = {}) => ({ modified: false, bytesBefore: before, bytesAfter: before, estTokensSaved: 0, redactedCount: 0, ...extra });
+  const input = toolInput && typeof toolInput === 'object' ? toolInput : {};
+  const fp = input.file_path || input.path || toolResponse?.file?.filePath;
+  if (!fp || typeof fp !== 'string') return none();
+  const slot = readSlot(toolResponse);
+  if (!slot || looksBinary(slot.text)) return none();
+  const text = slot.text, bytes = Buffer.byteLength(text);
+  const abs = path.resolve(cwd || process.cwd(), fp);
+  const offset = Number(input.offset) || 0, limit = Number(input.limit) || 0;
+  const key = (agentId ? 'agent:' + agentId + '|' : '') + abs + '|' + offset + '|' + limit;
+  const lines = text ? text.split('\n').length : 0;
+  const sha = sha256(text);
+  const tracked = !!(reads && sessionId);
+  const prev = tracked ? reads[key] : null;
+  const kind = readKindOf(abs, bytes);
+  const baseName = path.basename(abs);
+  const entry = { sha256: sha, lines, bytes, turn, snapPath: prev?.snapPath || null, redacted: !!prev?.redacted, stubbedLast: false };
+  const save = (e = entry) => { if (tracked) reads[key] = e; return tracked; };
+  const done = (updated, mode, rawPath) => {
+    const after = size(updated);
+    if (after >= before) return null;
+    return { modified: true, updatedToolOutput: updated, rawPath, bytesBefore: before, bytesAfter: after, estTokensSaved: Math.max(0, Math.floor((before - after) / 4)), redactedCount: 0, mode, readKey: key };
+  };
+  // Escape hatch: the last answer for this exact read was a stub or a summary, so the agent wants the text.
+  // The pass-through below refreshes the fingerprint and snapshot, so later diffs start from this copy.
+  const retry = !!prev?.stubbedLast;
+  const fresh = !retry && prev && turn - (prev.turn || 0) <= READ_LIMITS.staleTurns && !prev.compacted;
+  if (fresh && prev.sha256 === sha && bytes >= READ_LIMITS.snapMin) {
+    const stub = '[OneContext Read dedupe: ' + baseName + ' is unchanged since turn ' + (prev.turn || 0) + ' (' + lines + ' lines, sha ' + sha.slice(0, 8) + ') and is already in your context above. Call Read once more on this file if you need the full text repeated.]';
+    const r = done(slot.put(stub), 'read_dedupe', abs);
+    if (r) { save({ ...prev, stubbedLast: true }); return { ...r, readsChanged: tracked }; }
+  }
+  if (fresh && prev.sha256 !== sha && bytes >= READ_LIMITS.diffMin && prev.snapPath && !prev.redacted && lines <= READ_LIMITS.diffMaxLines && kind === 'source') {
+    try {
+      const old = fs.readFileSync(prev.snapPath, 'utf8');
+      if (redactText(text).redactedCount === 0 && old.split('\n').length <= READ_LIMITS.diffMaxLines) {
+        const startLine = Number(toolResponse?.file?.startLine) || offset || 1;
+        const diff = unifiedLineDiff(old, text, { context: 2, startLine });
+        if (diff && Buffer.byteLength(diff.text) <= bytes * 0.45) {
+          const body = '[OneContext Read diff: ' + baseName + ' changed since turn ' + (prev.turn || 0) + ' (+' + diff.add + '/-' + diff.del + ' lines; unchanged lines are in your earlier Read above)]\n' + diff.text;
+          const r = done(slot.put(body), 'read_diff', abs);
+          if (r && r.bytesAfter < before - 512) {
+            const snap = writeSnap(vaultDir, sessionId, key, text);
+            save({ ...entry, snapPath: snap?.snapPath || null, redacted: !!snap?.redacted });
+            return { ...r, readsChanged: tracked };
+          }
+        }
+      }
+    } catch { /* snapshot gone: full read below */ }
+  }
+  if (!retry && kind === 'data' && !(limit && limit <= 200) && bytes >= READ_LIMITS.dataMin) {
+    const r = done(slot.put(compactDataFile(text, abs)), 'data_compact', abs);
+    if (r) { save({ ...entry, snapPath: null, compacted: true, stubbedLast: true }); return { ...r, readsChanged: tracked }; }
+  }
+  // Lossless pass-through; remember the fingerprint (and a snapshot for diffs) for next time.
+  if (!tracked || (bytes < READ_LIMITS.snapMin && !prev)) return none();
+  if (kind === 'source' && bytes >= READ_LIMITS.snapMin && bytes <= READ_LIMITS.snapMax) {
+    const snap = writeSnap(vaultDir, sessionId, key, text);
+    entry.snapPath = snap?.snapPath || null;
+    entry.redacted = !!snap?.redacted;
+  } else entry.snapPath = null;
+  return none({ readsChanged: save(), readKey: key, mode: retry ? 'read_full_retry' : 'read_full' });
+}
+
 // ------------------------------------------------------------------ shapes
 const textBlocksOf = blocks => blocks.filter(b => b?.type === 'text').map(b => String(b.text ?? '')).join('\n');
 /** Where the text lives in a host response: stdio (stdout/stderr), output, string, MCP-style blocks, or other. */
@@ -179,13 +527,45 @@ function largestStringKey(obj) {
   return best;
 }
 
-export function filterToolOutput({toolName,toolInput,toolResponse,vaultDir=getPersonalVaultDir(),thresholdBytes=4096}) {
+/** Cheap pre-check before redaction: a JSON document (maybe after a short prefix) or a pipe table. */
+function looksStructured(text) {
+  if (typeof text !== 'string') return false;
+  const t = text.trimStart();
+  if (/^[[{]/.test(t) || /^[^\n]{0,200}?[:\s][[{]\s*["\[{\n]/.test(t.slice(0, 260))) return true;
+  return (t.match(/^[^\n]*\|[^\n]*\|[^\n]*$/gm) || []).length >= 25;
+}
+/** The structured summary placed in the host's exact response shape (stdout, output, blocks, or text). */
+function structuredOutput({safe,stdio,shellOutput,blocks,keep,name,toolResponse}) {
+  const src = stdio ? String(safe.stdout || '') : shellOutput ? String(safe.output)
+    : blocks ? textBlocksOf(Array.isArray(safe) ? safe : safe.content) : safe;
+  const s = structuredSummary(src, RAW_SLOT);
+  if (!s) return null;
+  let updated;
+  if (stdio) {
+    updated = {...safe, stdout: s.text};
+    if (name === 'bash') { updated.interrupted = Boolean(toolResponse.interrupted); updated.isImage = Boolean(toolResponse.isImage); }
+  } else if (shellOutput) updated = {...safe, output: s.text};
+  else if (blocks) {
+    const content = [{type:'text', text:s.text}, ...keep];
+    updated = Array.isArray(safe) ? content : {...safe, content};
+  } else updated = s.text;
+  const after = stdio ? size(updated.stdout || '') + size(updated.stderr || '') : shellOutput ? size(updated.output) : size(updated);
+  return {updated, after, mode:s.mode};
+}
+
+/** Structured outputs (JSON rows, nested JSON, tables) are trimmed from 2 KB when that saves at least 35%. */
+export const STRUCTURED_THRESHOLD = 2048;
+export function filterToolOutput({toolName,toolInput,toolResponse,vaultDir=getPersonalVaultDir(),thresholdBytes=4096,sessionId=null,reads=null,turn=0,agentId=null,cwd}) {
   const name = String(toolName ?? '').toLowerCase();
   const family = toolFamily(name);
   const none = (b = 0) => ({modified:false,bytesBefore:b,bytesAfter:b,estTokensSaved:0,redactedCount:0});
   // Binary payloads (screenshots) must reach the model byte-for-byte.
-  if (toolResponse && typeof toolResponse === 'object' && toolResponse.isImage) return none();
-  if (toolResponse === undefined || toolResponse === null || family === 'lossless') return none();
+  if (toolResponse && typeof toolResponse === 'object' && (toolResponse.isImage || toolResponse.type === 'image')) return none();
+  if (toolResponse === undefined || toolResponse === null) return none();
+  // Claude's Read: lossless first read of source, dedupe / diff on re-reads, summaries for giant data files.
+  // Edit / Write / MultiEdit / NotebookEdit / apply_patch and other hosts' read tools stay lossless.
+  if (name === 'read') return filterReadOutput({toolInput,toolResponse,vaultDir,sessionId,reads,turn,agentId,cwd});
+  if (family === 'lossless') return none();
   const shape = shapeOf(toolResponse);
   const stdio = shape === 'stdio' && (family === 'shell' || name === 'bash');
   const blocks = (shape === 'blocks' || shape === 'content') ? (shape === 'blocks' ? toolResponse : toolResponse.content) : null;
@@ -199,7 +579,10 @@ export function filterToolOutput({toolName,toolInput,toolResponse,vaultDir=getPe
   const text = stdio ? String(toolResponse.stdout || '') + '\n' + String(toolResponse.stderr || '')
     : shellOutput ? toolResponse.output : blocks ? textBlocksOf(textBlocks) : typeof target === 'string' ? target : JSON.stringify(target ?? '');
   const noisy = family === 'shell' && before > 1024 && (text.match(/^(?:\[[^\]\n]+\]|\s*(?:DEBUG|TRACE|INFO|npm (?:http|verbose)))\s/gim) || []).length >= 16;
-  if (before <= thresholdBytes && !noisy) return none(before);
+  const structuredOk = family !== 'search' && family !== 'web';
+  if (before <= Math.min(thresholdBytes, STRUCTURED_THRESHOLD) && !noisy) return none(before);
+  const quick = structuredOk && looksStructured(stdio ? toolResponse.stdout : text);
+  if (before <= thresholdBytes && !noisy && !quick) return none(before);
   const clean = redactObject(target);
   const safe = clean.value;
   const raw = stdio ? String(safe.stdout || '') + (safe.stdout && safe.stderr ? '\n' : '') + String(safe.stderr || '')
@@ -207,8 +590,19 @@ export function filterToolOutput({toolName,toolInput,toolResponse,vaultDir=getPe
     : typeof safe === 'string' ? safe
     : blocks && family !== 'other' ? textBlocksOf(Array.isArray(safe) ? safe : safe.content)
     : JSON.stringify(safe, null, family === 'other' ? 0 : 2);
-  const filename = Date.now() + '-' + randomUUID() + '-' + slugify(redactText(toolName).text).slice(0,48) + '.log';
-  const artifact = writeRawArtifact(vaultDir,'runs',filename,raw);
+  const saveRaw = () => writeRawArtifact(vaultDir,'runs',Date.now() + '-' + randomUUID() + '-' + slugify(redactText(toolName).text).slice(0,48) + '.log',raw);
+  if (quick) {
+    const s = structuredOutput({safe,stdio,shellOutput,blocks,keep,name,toolResponse});
+    if (s && s.after <= before * 0.65) {
+      const artifact = saveRaw();
+      const updatedToolOutput = JSON.parse(JSON.stringify(s.updated).split(JSON.stringify(RAW_SLOT).slice(1, -1)).join(JSON.stringify(artifact.absPath).slice(1, -1)));
+      const after = stdio ? size(updatedToolOutput.stdout || '') + size(updatedToolOutput.stderr || '')
+        : shellOutput ? size(updatedToolOutput.output) : size(updatedToolOutput);
+      if (after < before) return {modified:true,updatedToolOutput,rawPath:artifact.absPath,bytesBefore:before,bytesAfter:after,estTokensSaved:Math.max(0,Math.floor((before-after)/4)),redactedCount:clean.redactedCount+artifact.redactedCount,mode:s.mode};
+    }
+    if (before <= thresholdBytes && !noisy) return none(before);
+  }
+  const artifact = saveRaw();
   const rawPath = artifact.absPath;
   const footer = '[OneContext full redacted output: ' + rawPath + ']';
   const compactText = family === 'search' ? t => compactSearch(t, rawPath)

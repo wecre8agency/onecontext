@@ -7,7 +7,8 @@ import {getOneContextHome,getPersonalVaultDir,getProjectVaultDir,projectRoot,reg
 import {ensureVault,seedStarterExamples,savePage,deletePage,readPageByPath,exportPlaybooksToClaudeSkills,vaultPath} from '../core/wiki.mjs';
 import {parseMarkdownPage} from '../core/markdown.mjs';
 import {redactText} from '../core/redactor.mjs';
-import {getPageRow,matchingPageIds,openIndexDb,syncAllVaults,syncVaultToDb,searchPages,buildGraph,getTelemetrySummary,projectNameFor,getSavings,getFirewallEvents,rangeSince,formatSavings} from '../core/index-db.mjs';
+import {getPageRow,matchingPageIds,openIndexDb,syncAllVaults,syncVaultToDb,searchPages,buildGraph,getTelemetrySummary,projectNameFor,getSavings,getFirewallEvents,rangeSince,formatSavings,recordTelemetry} from '../core/index-db.mjs';
+import {createProxy} from '../core/proxy.mjs';
 import {runLint} from '../core/compiler.mjs';
 import {computeContextImpact,measureContextImpact} from '../core/usage.mjs';
 import {enqueueEvent,drainQueue} from './queue.mjs';
@@ -102,6 +103,8 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
     remoteTimer=setTimeout(()=>{remoteSync().finally(()=>scheduleRemoteSync(30000));},delay);
     remoteTimer.unref?.();
   }
+  // Loopback compression proxy: forwards with the caller's own auth (never stored), meters what it saved.
+  const proxy=createProxy({isEnabled:()=>getToggleState().enabled,record:(e)=>{if (!closed) recordTelemetry(db,e);}});
   const server=http.createServer(async (req,res)=>{
     let cors=null;
     function json(code,data) {
@@ -130,6 +133,11 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
         if (origin && ![...hosts].some(host=>origin==='http://'+host)) throw error(403,'Invalid request origin');
         if (req.headers['sec-fetch-site']==='cross-site') throw error(403,'Cross-site request refused');
         if (usageRoute && method==='OPTIONS') throw error(403,'Invalid request origin');
+      }
+      if (route.startsWith('/proxy/') && await proxy.handle(req,res,url)) return;
+      if (method==='GET' && route==='/api/proxy/status') {
+        const base='http://127.0.0.1:'+ownPort;
+        return json(200,{ok:true,enabled:getToggleState().enabled,anthropicUrl:base+'/proxy/anthropic',openaiUrl:base+'/proxy/openai/v1',...proxy.status()});
       }
       if ((method==='GET' || method==='HEAD') && (route==='/' || route.startsWith('/assets/'))) {
         const rel=route==='/' ? 'index.html' : decodeURIComponent(route.slice(1));

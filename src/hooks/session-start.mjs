@@ -53,7 +53,12 @@ await runHook('session-start', async (input) => {
   }
 
   // Fresh session state for this session id (keeps injection de-duplication honest).
-  if (source !== 'resume' && source !== 'compact') writeState(input.session_id, { injected: [], failures: [], active: {} });
+  if (source !== 'resume' && source !== 'compact') writeState(input.session_id, { injected: [], failures: [], active: {}, reads: {} });
+  // After a compaction the earlier file reads are gone from context: Read dedupe starts over.
+  else if (source === 'compact' && input.session_id) {
+    const s = readState(input.session_id);
+    writeState(input.session_id, { ...s, reads: {}, promptTurns: 0, budgetWarnTurn: null });
+  }
 
   // Any git repo gets project memory on its first session (vault + repo snapshot).
   if (!vaultsFor(cwd).some((v) => v.scope === 'project')) {

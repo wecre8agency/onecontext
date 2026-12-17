@@ -38,7 +38,7 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "Bash|Grep|Glob|WebFetch|WebSearch|mcp__.*",
+        "matcher": "Bash|Read|Grep|Glob|WebFetch|WebSearch|mcp__.*",
         "hooks": [
           {
             "type": "command",

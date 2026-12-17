@@ -3,6 +3,7 @@
 // cache-safe additionalContext; (2) a deterministic Brain brief (intent, gaps, micro-skill, verify cue);
 // (3) detect user teaching: save a one-line rule async, or ask the agent to save rules the
 // hook cannot read (screenshots, files, long lists).
+import fs from 'node:fs';
 import {
   runHook, daemonRequest, promptRecall, formatHits, hostsIn, enqueue, redact, loadCore, readState, writeState, clip, findProjectDir, topicFrom, cliCommand,
 } from './hook-runner.mjs';
@@ -52,6 +53,43 @@ function saveRequest(cli) {
     `Optional, only if they truly relate to an existing note (in this project, another project or the personal vault; the save lists likely ones): ${cli} link "<new page>" "<existing page>" --as "applies to".`,
     'Then tell the user in one line that the rules are saved in OneContext. Skip this only if the message is instructions for the current task alone.',
   ].join('\n');
+}
+
+// ---- session bloat watchdog: per-turn context from the transcript tail (read-only, silent on any error)
+export const BUDGET_ALERT_TOKENS = 100000;
+export const BUDGET_ALERT_EVERY = 12;
+/** Latest assistant usage (input + cache read + cache creation) from the last bytes of a Claude JSONL transcript. */
+export function lastContextTokens(transcriptPath) {
+  if (!transcriptPath) return 0;
+  let fd = null;
+  try {
+    fd = fs.openSync(transcriptPath, 'r');
+    const total = fs.fstatSync(fd).size;
+    for (const want of [16 * 1024, 128 * 1024]) {
+      const len = Math.min(total, want);
+      const buf = Buffer.alloc(len);
+      fs.readSync(fd, buf, 0, len, total - len);
+      const text = buf.toString('utf8');
+      let at = text.lastIndexOf('"usage":');
+      while (at >= 0) {
+        const chunk = text.slice(at, at + 700);
+        const num = (k) => Number((new RegExp('"' + k + '":(\\d+)').exec(chunk) || [])[1] || 0);
+        const tokens = num('input_tokens') + num('cache_read_input_tokens') + num('cache_creation_input_tokens');
+        if (tokens > 0) return tokens;
+        at = text.lastIndexOf('"usage":', at - 1);
+      }
+      if (len >= total) break;
+    }
+  } catch { /* silent */ } finally { if (fd !== null) try { fs.closeSync(fd); } catch { /* ignore */ } }
+  return 0;
+}
+/** One line, at most 180 chars, only at or above 100k tokens per turn and at most once per 12 turns. */
+export function budgetAlert(state, turns, transcriptPath) {
+  if (turns % 5 !== 0 && turns < 25) return null;
+  if (state.budgetWarnTurn != null && turns - state.budgetWarnTurn < BUDGET_ALERT_EVERY && turns >= state.budgetWarnTurn) return null;
+  const tokens = lastContextTokens(transcriptPath);
+  if (tokens < BUDGET_ALERT_TOKENS) return null;
+  return clip(`[OneContext budget alert: this session is ~${Math.round(tokens / 1000)}k tokens/turn. Suggest /compact or a fresh session handoff after this step to cut per-turn cost ~60-80%.]`, 180);
 }
 
 await runHook('user-prompt-submit', async (input, ctx) => {
@@ -105,9 +143,14 @@ await runHook('user-prompt-submit', async (input, ctx) => {
 
   // What this session is about (first real prompt), used to name what it saves.
   const topic = !state.topic && !isTeaching ? topicFrom(prompt) : '';
-  if (fresh.length || brief || topic) {
+  const promptTurns = (Number(state.promptTurns) || 0) + 1;
+  let alert = null;
+  try { alert = budgetAlert(state, promptTurns, input.transcript_path); } catch { alert = null; }
+  if (input.session_id || fresh.length || brief || topic) {
     writeState(input.session_id, {
       ...state,
+      promptTurns,
+      ...(alert ? { budgetWarnTurn: promptTurns } : {}),
       ...(topic ? { topic } : {}),
       ...(fresh.length ? {
         injected: [...new Set([...injected, ...fresh.map((h) => h.id)])].slice(-40),
@@ -144,7 +187,7 @@ await runHook('user-prompt-submit', async (input, ctx) => {
   }
 
   // The deterministic brief goes first so the variable recall text never shifts it.
-  const context = [brief?.text, additionalContext, meter, teachNote].filter(Boolean).join('\n\n');
+  const context = [brief?.text, additionalContext, meter, teachNote, alert].filter(Boolean).join('\n\n');
   if (!context) return;
   return { hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: context } };
 }, { budgetMs: 3200 });
