@@ -7,13 +7,29 @@ import {getOneContextHome,getPersonalVaultDir,getProjectVaultDir,projectRoot,reg
 import {ensureVault,seedStarterExamples,savePage,deletePage,readPageByPath,exportPlaybooksToClaudeSkills,vaultPath} from '../core/wiki.mjs';
 import {parseMarkdownPage} from '../core/markdown.mjs';
 import {redactText} from '../core/redactor.mjs';
-import {getPageRow,matchingPageIds,openIndexDb,syncAllVaults,syncVaultToDb,searchPages,buildGraph,getTelemetrySummary,projectNameFor,getSavings,rangeSince,formatSavings} from '../core/index-db.mjs';
+import {getPageRow,matchingPageIds,openIndexDb,syncAllVaults,syncVaultToDb,searchPages,buildGraph,getTelemetrySummary,projectNameFor,getSavings,getFirewallEvents,rangeSince,formatSavings} from '../core/index-db.mjs';
 import {runLint} from '../core/compiler.mjs';
+import {computeContextImpact,measureContextImpact} from '../core/usage.mjs';
 import {enqueueEvent,drainQueue} from './queue.mjs';
 import {snapshotStale} from '../core/repo-snapshot.mjs';
 import {pruneRaw,archiveJunkPages} from '../core/wiki.mjs';
 
 function error(status,message) {return Object.assign(new Error(message),{status});}
+// Measured multi-turn context impact for /api/savings. The status line gives the daemon ~16 ms, so the
+// request never waits on the session-log join: it serves the last measured value (refreshed in the
+// background at most every 30 s, or at once when new firewall events arrive) or a pending placeholder.
+const impactCache=new Map();
+function contextImpact(events,key) {
+  if (!events.some(e=>e.sessionId)) return computeContextImpact(events,new Map());
+  let entry=impactCache.get(key);
+  if (!entry) {entry={value:null,at:0,n:-1,job:null};impactCache.set(key,entry);}
+  if (!entry.job && (entry.n!==events.length || Date.now()-entry.at>30000)) {
+    entry.job=measureContextImpact(events)
+      .then(v=>{entry.value=v;entry.at=Date.now();entry.n=events.length;})
+      .catch(()=>{}).finally(()=>{entry.job=null;});
+  }
+  return entry.value || {...computeContextImpact(events,new Map()),measuredFromLogs:false,pending:true};
+}
 // The local Chrome extension, or a page served from loopback on any port.
 const USAGE_ORIGIN=/^(?:chrome-extension:\/\/[a-z0-9]{1,64}|http:\/\/(?:127\.0\.0\.1|localhost)(?::\d{1,5})?)$/;
 async function readBody(req) {
@@ -165,6 +181,7 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
       if (method==='GET' && route==='/api/savings') {
         const range=['today','7d','30d','all'].includes(q.range) ? q.range : 'all';
         const sv=getSavings(db,{since:rangeSince(range),projectId:q.projectId || null});
+        sv.contextImpact=contextImpact(getFirewallEvents(db,{since:rangeSince(range),projectId:q.projectId || null}),range+'|'+(q.projectId || ''));
         return json(200,{range,...sv,enabled:getToggleState().enabled,text:formatSavings(sv,{today:'today','7d':'last 7 days','30d':'last 30 days',all:'all time'}[range])});
       }
       if (method==='GET' && route==='/api/graph') return json(200,buildGraph(db,{...q,focusId:q.focus || q.focusId || null}));

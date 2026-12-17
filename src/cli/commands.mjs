@@ -966,6 +966,10 @@ async function cmdSavings(args, io) {
   const db = idx.openIndexDb();
   try {
     const s = idx.getSavings(db, { since: idx.rangeSince(range) });
+    try {
+      const usage = await core('core/usage.mjs');
+      s.contextImpact = await usage.measureContextImpact(idx.getFirewallEvents(db, { since: idx.rangeSince(range) }), { homeDir: home() });
+    } catch { /* the meter works without session logs */ }
     if (args.values.json) out(JSON.stringify({ range, ...s }, null, 2));
     else out(idx.formatSavings(s, { today: 'today', '7d': 'last 7 days', '30d': 'last 30 days', all: 'all time' }[range]));
   } finally { db.close?.(); }

@@ -67,8 +67,10 @@ test('daemon toggle persists CLI changes and refresh reindexes new Markdown with
     assert.equal(refresh.paused, true);
     assert.ok(refresh.pagesSynced > 0);
     assert.equal(await hasPage(), true);
-    const { range, text, enabled, ...savings } = await get('/api/savings?range=all');
+    const { range, text, enabled, contextImpact, ...savings } = await get('/api/savings?range=all');
     assert.deepEqual(refresh.savings, savings);
+    assert.equal(contextImpact.measuredFromLogs, true);
+    assert.equal(contextImpact.contextReadsAvoided, 0);
     assert.equal((await post('/api/toggle', {})).enabled, true);
     assert.equal(cli('toggle'), 'OneContext: OFF (paused)');
     assert.equal((await get('/api/toggle')).paused, true);

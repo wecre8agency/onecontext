@@ -79,3 +79,9 @@ export function jsonSavings(events, projectId, since) {
   return { f, i, firstInjected, top:top.sort((a,b) => b.est_tokens_saved-a.est_tokens_saved).slice(0,5),
     daysSaved:new Map(days.map(d=>[d.day,d.saved])), daysAdded:new Map(days.map(d=>[d.day,Math.round(d.added_bytes/4)])) };
 }
+
+/** Firewall events as {ts, estTokensSaved, sessionId, tool}, oldest first. */
+export function jsonFirewallEvents(events, projectId, since) {
+  return events.filter((e) => e.event_type === 'firewall' && (!projectId || e.project_id === projectId) && (!since || e.ts >= since))
+    .sort((a, b) => String(a.ts).localeCompare(String(b.ts)));
+}

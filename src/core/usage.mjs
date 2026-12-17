@@ -356,11 +356,34 @@ async function refreshFiles(homeDir, sources, force) {
   return m;
 }
 
+/** The parsed log cache, refreshed incrementally; concurrent callers share one refresh. */
+function loadFiles(homeDir, sources, force = false) {
+  const src = sources || defaultUsageSources();
+  const key = homeDir + '\0' + JSON.stringify(src);
+  let job = inflight.get(key);
+  if (!job || force) {
+    job = refreshFiles(homeDir, src, force).finally(() => { if (inflight.get(key) === job) inflight.delete(key); });
+    inflight.set(key, job);
+  }
+  return job;
+}
+
 // ------------------------------------------------------------------ aggregation
 const zero = () => ({ totalTokens: 0, uncachedInput: 0, cacheRead: 0, cacheWrite: 0, output: 0, calls: 0 });
 function addRec(t, r) {
   t.uncachedInput += r[R_IN]; t.cacheRead += r[R_CR]; t.cacheWrite += r[R_CW]; t.output += r[R_OUT];
   t.totalTokens += r[R_IN] + r[R_CR] + r[R_CW] + r[R_OUT]; t.calls++;
+}
+
+// Which hosts let the Token Firewall rewrite tool output (a PostToolUse hook that can replace the result).
+const FIREWALL_SUPPORT = {
+  claude: { firewallSupported: true, firewallNote: 'Hooks + Token Firewall active' },
+  codex: { firewallSupported: true, firewallNote: 'Hooks + Token Firewall (trust once in /hooks)' },
+  antigravity: { firewallSupported: false, firewallNote: 'No host PostToolUse hooks (MCP recall only)' },
+  opencode: { firewallSupported: false, firewallNote: 'No host output-rewrite hooks (MCP only)' },
+};
+export function firewallSupport(agent) {
+  return { ...(FIREWALL_SUPPORT[agent] || { firewallSupported: false, firewallNote: 'No host output-rewrite hooks' }) };
 }
 
 function aggregate(files, since) {
@@ -392,7 +415,7 @@ function aggregate(files, since) {
   }
   for (const { r, session } of claudeSeen.values()) count('claude', session, r);
   const byDesc = (a, b) => b.totalTokens - a.totalTokens;
-  const byAgent = [...agents.values()].map((a) => ({ ...a, sessions: a.sessions.size, models: [...a.models.values()].sort(byDesc) })).sort(byDesc);
+  const byAgent = [...agents.values()].map((a) => ({ ...a, sessions: a.sessions.size, models: [...a.models.values()].sort(byDesc), ...firewallSupport(a.agent) })).sort(byDesc);
   for (const a of byAgent) { for (const k of Object.keys(zero())) totals[k] += a[k]; totals.sessions += a.sessions; }
   const byModel = byAgent.flatMap((a) => a.models.map((m) => ({ agent: a.agent, label: a.label, ...m }))).sort(byDesc);
   return { totals, byAgent, byModel };
@@ -405,14 +428,7 @@ function aggregate(files, since) {
 export async function getUsage({ range = 'all', homeDir = getOneContextHome(), sources, now = Date.now(), force = false } = {}) {
   range = normRange(range);
   homeDir = path.resolve(homeDir);
-  const src = sources || defaultUsageSources();
-  const key = homeDir + '\0' + JSON.stringify(src);
-  let job = inflight.get(key);
-  if (!job || force) {
-    job = refreshFiles(homeDir, src, force).finally(() => { if (inflight.get(key) === job) inflight.delete(key); });
-    inflight.set(key, job);
-  }
-  const m = await job;
+  const m = await loadFiles(homeDir, sources, force);
   const since = usageRangeSince(range, now);
   return {
     range,
@@ -421,6 +437,125 @@ export async function getUsage({ range = 'all', homeDir = getOneContextHome(), s
     ...aggregate(m.files, since),
     platforms: listPlatformUsage({ range, homeDir, now }),
   };
+}
+
+// ------------------------------------------------------------------ multi-turn context impact
+// A tool output that stays in the conversation is re-sent to the model on every later call of that
+// session until the context is compacted. So each token the firewall trimmed is also a token that
+// every later call did not have to read again. Everything below is counted from the session logs.
+const UUID_AT_END = /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jsonl$/i;
+const SUBAGENT = path.sep + 'subagents' + path.sep;
+/** The host session id a log file belongs to (Claude: the JSONL file name; Codex: the rollout's session_id). */
+function sessionIdOf(agent, file) {
+  if (agent === 'claude') return file.includes(SUBAGENT) ? null : path.basename(file, '.jsonl'); // a subagent never re-reads its parent's context
+  if (agent === 'codex') return UUID_AT_END.exec(file)?.[1] || null;
+  return null;
+}
+
+/**
+ * Map<sessionId, number[]>: the sorted timestamps (ms) of every real model call in each Claude Code and
+ * Codex session, from the incremental usage cache (no extra reads when it is warm).
+ */
+export async function getSessionCallTimestamps({ homeDir = getOneContextHome(), sources, force = false } = {}) {
+  const m = await loadFiles(path.resolve(homeDir), sources, force);
+  const bySession = new Map();
+  for (const [file, e] of m.files) {
+    const id = sessionIdOf(e.agent, file);
+    if (!id) continue;
+    let s = bySession.get(id);
+    if (!s) { s = { keyed: new Map(), list: [], files: 0 }; bySession.set(id, s); }
+    s.files++;
+    for (const r of e.records) {
+      if (!(r[R_TS] > 0)) continue;
+      if (r[R_KEY] != null) s.keyed.set(r[R_KEY], r[R_TS]); else s.list.push(r[R_TS]);
+    }
+  }
+  const out = new Map();
+  for (const [id, s] of bySession) {
+    let ts = [...s.list, ...s.keyed.values()];
+    if (s.files > 1) ts = [...new Set(ts)]; // a resumed session copied into a second file
+    if (ts.length) out.set(id, ts.sort((a, b) => a - b));
+  }
+  return out;
+}
+
+// Compaction boundaries, read only for the sessions asked about and only from bytes not seen before.
+const COMPACT_MARKERS = { claude: [Buffer.from('"compact_boundary"')], codex: [Buffer.from('"compacted"')] };
+const compactMemo = new Map(); // file -> { ino, size, offset, ts: number[] }
+/** Map<sessionId, number[]>: sorted timestamps (ms) at which each session's context was compacted. */
+export async function getSessionCompactions({ homeDir = getOneContextHome(), sources, sessionIds } = {}) {
+  const m = await loadFiles(path.resolve(homeDir), sources, false);
+  const want = sessionIds ? new Set(sessionIds) : null;
+  const out = new Map();
+  for (const [file, e] of m.files) {
+    const id = sessionIdOf(e.agent, file);
+    if (!id || (want && !want.has(id)) || !COMPACT_MARKERS[e.agent]) continue;
+    let st; try { st = fs.statSync(file); } catch { continue; }
+    let memo = compactMemo.get(file);
+    if (!memo || memo.ino !== st.ino || st.size < memo.size) memo = { ino: st.ino, size: 0, offset: 0, ts: [] };
+    if (st.size > memo.offset) {
+      try {
+        memo.offset = await scanLines(file, memo.offset, COMPACT_MARKERS[e.agent], (line) => {
+          let d; try { d = JSON.parse(line); } catch { return; }
+          const real = e.agent === 'claude' ? d?.type === 'system' && d.subtype === 'compact_boundary' : d?.type === 'compacted';
+          const t = real ? tsOf(d.timestamp) : 0;
+          if (t) memo.ts.push(t);
+        }, st.size);
+      } catch { continue; }
+      memo.size = st.size;
+      compactMemo.set(file, memo);
+    }
+    if (memo.ts.length) out.set(id, [...(out.get(id) || []), ...memo.ts].sort((a, b) => a - b));
+  }
+  return out;
+}
+
+/** Index of the first element of sorted `a` that is > x (strict) or >= x. */
+function bound(a, x, strict) {
+  let lo = 0, hi = a.length;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (strict ? a[mid] <= x : a[mid] < x) lo = mid + 1; else hi = mid; }
+  return lo;
+}
+
+/**
+ * Measured multi-turn savings: for each firewall event, the trimmed tokens times the number of real
+ * model calls in the same session strictly after the event (and before the next compaction, when
+ * `compactions` is given, because a compacted context no longer carries the output).
+ */
+export function computeContextImpact(events = [], sessionTimestampsMap = new Map(), { compactions } = {}) {
+  let directTokensSaved = 0, contextReadsAvoided = 0, matchedEvents = 0, totalRemainingTurns = 0;
+  for (const e of events) {
+    const saved = Number(e?.estTokensSaved) || 0;
+    directTokensSaved += saved;
+    const calls = e?.sessionId ? sessionTimestampsMap.get(e.sessionId) : null;
+    const t = Date.parse(e?.ts);
+    if (!calls || !Number.isFinite(t)) continue;
+    let end = calls.length;
+    const cuts = compactions?.get(e.sessionId);
+    if (cuts?.length) { const i = bound(cuts, t, true); if (i < cuts.length) end = bound(calls, cuts[i], false); }
+    const remainingTurns = Math.max(0, end - bound(calls, t, true));
+    matchedEvents++;
+    totalRemainingTurns += remainingTurns;
+    contextReadsAvoided += saved * remainingTurns;
+  }
+  return {
+    directTokensSaved,
+    contextReadsAvoided,
+    totalContextAvoided: directTokensSaved + contextReadsAvoided,
+    matchedEvents,
+    totalEvents: events.length,
+    avgRemainingTurns: matchedEvents ? Number((totalRemainingTurns / matchedEvents).toFixed(1)) : 0,
+    measuredFromLogs: true,
+  };
+}
+
+/** Firewall events joined with the real session logs: the one call the daemon and CLI use. */
+export async function measureContextImpact(events, { homeDir = getOneContextHome(), sources } = {}) {
+  if (!events.some((e) => e?.sessionId)) return computeContextImpact(events, new Map()); // nothing to join: no log scan
+  const calls = await getSessionCallTimestamps({ homeDir, sources });
+  const ids = [...new Set(events.map((e) => e.sessionId).filter((id) => id && calls.has(id)))];
+  const compactions = ids.length ? await getSessionCompactions({ homeDir, sources, sessionIds: ids }) : new Map();
+  return computeContextImpact(events, calls, { compactions });
 }
 
 // ------------------------------------------------------------------ web platform credits

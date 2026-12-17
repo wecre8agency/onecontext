@@ -2,7 +2,7 @@ import { BYTES_PER_TOKEN, toTokens, savingsTotals } from './savings-totals.mjs';
 import { draftPenalty, fuzzyMatcher, prefixMatch, searchableText } from './search.mjs';
 import { searchTerms } from './terms.mjs';
 import { sqliteDriver } from './sqlite.mjs';
-import { JsonIndex, pageRow, jsonDaily, jsonSavings } from './json-index.mjs';
+import { JsonIndex, pageRow, jsonDaily, jsonSavings, jsonFirewallEvents } from './json-index.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { getOneContextHome, getPersonalVaultDir, getProjectVaultDir, getProjectId, listProjects, listTeamVaultDirs, projectRoot } from './paths.mjs';
@@ -317,6 +317,19 @@ export function getSavings(db, { since = null, projectId = null } = {}) {
     top, daily,
   };
 }
+/**
+ * Every firewall event in a range as {ts, estTokensSaved, sessionId, tool}, oldest first: the input
+ * for the measured multi-turn context impact (sessionId comes from the hook's own session_id).
+ */
+export function getFirewallEvents(db, { range = null, since = range ? rangeSince(range) : null, projectId = null } = {}) {
+  const rows = db instanceof JsonIndex ? jsonFirewallEvents(db.read().events, projectId, since)
+    : db.prepare("SELECT ts,est_tokens_saved,detail_json FROM telemetry_events WHERE event_type='firewall'" + (since ? ' AND ts>=?' : '') + (projectId ? ' AND project_id=?' : '') + ' ORDER BY ts')
+      .all(...[since, projectId].filter(Boolean));
+  return rows.map((r) => {
+    let d = {}; try { d = JSON.parse(r.detail_json || '{}') || {}; } catch { /* ignore */ }
+    return { ts: r.ts, estTokensSaved: Number(r.est_tokens_saved) || 0, sessionId: typeof d.sessionId === 'string' && d.sessionId ? d.sessionId : null, tool: d.tool || null };
+  });
+}
 function sqliteSavings(db,projectId,since) {
   const where = (type) => {
     const c = ['event_type=?'], a = [type];
@@ -364,5 +377,7 @@ export function formatSavings(s, label = 'all time') {
     `- Net saved: ${k(s.net)} tokens. Without OneContext: ${k(s.withoutOneContext)} tokens; with OneContext: ${k(s.withOneContext)} (${s.percentSaved}% less).`,
     `Measured from real byte counts; tokens ≈ bytes ÷ ${s.bytesPerToken}.`,
   ];
+  const ci = s.contextImpact;
+  if (ci?.contextReadsAvoided > 0) lines.push(`Context re-reads avoided: ${k(ci.contextReadsAvoided)} tokens (${ci.matchedEvents} of ${ci.totalEvents} trimmed outputs matched to session logs, avg ${ci.avgRemainingTurns} later model calls each).`);
   return lines.join('\n');
 }

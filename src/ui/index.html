@@ -922,6 +922,16 @@ html.hud-mode .sh-foot>span:last-child{min-width:0;overflow:hidden;text-overflow
 .us-pv em{margin-left:auto;font-style:normal;color:var(--faint)}
 .us-pl .us-hair{margin:6px 0 0 22px}
 .us-empty{margin:8px 0 0!important;padding:10px 12px;border:1px solid var(--line);background:var(--calm-soft);font:11.5px/1.5 var(--mono)!important;color:var(--muted)!important}
+.us-fw{flex:none;padding:2px 5px;border:1px solid var(--line2);border-radius:0;color:var(--faint);font:500 9px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;cursor:help}
+.us-fw.on{border-color:var(--calm-line);background:var(--calm-soft);color:var(--calm)}
+.us-ah{flex-wrap:nowrap}
+.us-ah .us-an{flex:0 1 auto}
+.us-ah b{margin-left:auto;padding-left:6px}
+.mt-ctx{margin:14px 0 0;padding:10px 12px;border:1px solid var(--calm-line);border-radius:0;background:var(--calm-soft)}
+.mt-ctx-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.mt-ctx-h span{font:500 10.5px/1.3 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.mt-ctx-h b{font:600 17px/1 var(--mono);letter-spacing:-.01em;color:var(--calm);font-variant-numeric:tabular-nums;white-space:nowrap}
+.mt-ctx p{margin:6px 0 0!important;font:10.5px/1.5 var(--mono)!important;letter-spacing:.01em;color:var(--faint)!important}
 .us-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,.8fr) auto;gap:6px;margin:8px 0 4px}
 .us-form[hidden]{display:none}
 .us-form input{min-width:0;height:30px;padding:0 8px;border:1px solid var(--line);border-radius:0;background:var(--bg);color:var(--text);font:11.5px var(--mono);outline:none}
@@ -2896,9 +2906,9 @@ const Usage = {
     const seg = (v) => (total ? ((v / total) * 100).toFixed(2) : '0') + '%';
     const nA = agents.filter((a) => a.totalTokens > 0).length;
     hero.innerHTML = `<div class="us-hero"><b>${this.tk(total)}</b><span>tokens used</span></div>` + (total
-      ? `<p class="us-line">${nA} agent${nA === 1 ? '' : 's'} · ${this.num(t.calls)} calls · ${cached}% cached</p>
-        <div class="us-comp" role="img" aria-label="Input ${this.tk(inTok)}, cache read ${this.tk(cr)}, output ${this.tk(out)}"><i class="a" style="width:${seg(inTok)}"></i><i class="b" style="width:${seg(cr)}"></i><i class="c" style="width:${seg(out)}"></i></div>
-        <div class="us-leg"><span><i class="a"></i>input <b>${this.tk(inTok)}</b></span><span><i class="b"></i>cache read <b>${this.tk(cr)}</b></span><span><i class="c"></i>output <b>${this.tk(out)}</b></span></div>`
+      ? `<p class="us-line">${nA} agent${nA === 1 ? '' : 's'} · ${this.num(t.calls)} calls · ${cached}% cached re-reads</p>
+        <div class="us-comp" role="img" aria-label="New input ${this.tk(inTok)}, cached re-reads ${this.tk(cr)}, output ${this.tk(out)}"><i class="a" style="width:${seg(inTok)}"></i><i class="b" style="width:${seg(cr)}"></i><i class="c" style="width:${seg(out)}"></i></div>
+        <div class="us-leg"><span><i class="a"></i>new input <b>${this.tk(inTok)}</b></span><span title="Repeated prefix reads served from cache across turns"><i class="b"></i>cached re-reads <b>${this.tk(cr)}</b></span><span><i class="c"></i>output <b>${this.tk(out)}</b></span></div>`
       : '<p class="us-line">No local agent usage recorded in this range yet.</p>');
     agN.textContent = agents.length ? `${agents.length} found` : '';
     const amax = Math.max(1, ...agents.map((a) => a.totalTokens));
@@ -2908,7 +2918,10 @@ const Usage = {
     };
     ag.innerHTML = agents.length ? agents.map((a) => {
       const ms = [...(a.models || [])].sort((x, y) => y.totalTokens - x.totalTokens), shown = ms.slice(0, 8);
-      return `<div class="us-ag"><div class="us-ah">${ocLogo(ocLogoKey(a.agent) || ocLogoKey(a.label), a.label, 16)}<span class="us-an" title="${esc(a.label)}">${esc(a.label)}</span><b>${this.tk(a.totalTokens)}</b></div>
+      const fwOn = typeof a.firewallSupported === 'boolean' ? a.firewallSupported : /claude|codex/i.test(`${a.agent || ''} ${a.label || ''}`);
+      const fwTip = a.firewallNote || (fwOn ? 'Hooks + Token Firewall active' : 'No host PostToolUse hooks (MCP recall only)');
+      const fw = `<span class="us-fw${fwOn ? ' on' : ''}" title="${esc(fwTip)}" aria-label="${esc(fwTip)}">${fwOn ? 'Firewall' : 'No host hooks'}</span>`;
+      return `<div class="us-ag"><div class="us-ah">${ocLogo(ocLogoKey(a.agent) || ocLogoKey(a.label), a.label, 16)}<span class="us-an" title="${esc(a.label)}">${esc(a.label)}</span>${fw}<b>${this.tk(a.totalTokens)}</b></div>
         <div class="us-hair"><i style="width:${((a.totalTokens / amax) * 100).toFixed(1)}%"></i></div>${shown.map(mrow).join('')}${ms.length > shown.length ? `<p class="us-more">+${ms.length - shown.length} more models</p>` : ''}</div>`;
     }).join('') : '<p class="us-empty">No agent has recorded token usage in this range.</p>';
     const plats = d.platforms || [];
@@ -2993,6 +3006,10 @@ const Meter = {
     const days = d.daily.map((x) => `<i title="${esc(x.day)}: ${x.saved.toLocaleString()} saved, ${x.added.toLocaleString()} added"><b style="height:${(x.saved / dmax) * 100}%"></b><b class="a" style="height:${(x.added / dmax) * 100}%"></b></i>`).join('');
     const ago = (t) => { const m = Math.round((Date.now() - new Date(t)) / 6e4); return m < 60 ? m + 'm ago' : m < 1440 ? Math.round(m / 60) + 'h ago' : Math.round(m / 1440) + 'd ago'; };
     const top = d.top.filter((t) => t.tokensSaved > 0).map((t) => `<li><span>${esc(t.tool || 'tool output')}</span><em>${this.fmt(t.tokensBefore)} → ${this.fmt(t.tokensAfter)}</em><b>−${this.fmt(t.tokensSaved)}</b><em>${ago(t.ts)}</em></li>`).join('');
+    const ci = d.contextImpact, ctxN = ci ? Number(ci.contextReadsAvoided) : 0;
+    const ctxBox = ci && ctxN > 0
+      ? `<div class="mt-ctx" role="group" aria-label="Context re-reads avoided"><div class="mt-ctx-h"><span>Context re-reads avoided</span><b>+${this.fmt(ctxN)}</b></div><p>${Number(ci.avgRemainingTurns) > 0 ? `Avg ${+Number(ci.avgRemainingTurns).toFixed(1)} remaining turns per session · ` : ''}total context kept clean: ${this.fmt(Number(ci.totalContextAvoided) || 0)}${ci.measuredFromLogs ? ' · measured from session logs' : ''}</p></div>`
+      : '';
     body.innerHTML = `<div class="mt-big${d.net < 0 ? ' neg' : ''}"><b>${this.fmt(d.net)}</b><span>tokens ${d.net < 0 ? 'net added' : 'net saved'}</span></div>
       <p class="mt-sub">${d.withoutOneContext ? `${d.percentSaved}% fewer tokens on the tool output OneContext handled` : 'No large tool output in this range yet'}</p>
       <div class="mt-bar"><div><span>Without OneContext</span><b>${d.withoutOneContext.toLocaleString()}</b></div><div class="mt-track"><div class="mt-fill" style="width:${pct(d.withoutOneContext)}"></div></div></div>
@@ -3002,6 +3019,7 @@ const Meter = {
       <dt>Added as recalled context</dt><dd class="add">+${d.added.tokens.toLocaleString()}</dd>
       <dt style="color:var(--muted);padding-left:10px">${d.added.injections} injections</dt><dd style="color:var(--muted)">${d.added.trackedSince ? 'since ' + esc(d.added.trackedSince.slice(0, 10)) : 'tracking from now'}</dd>
       <dt><b>Net</b></dt><dd class="${d.net < 0 ? 'neg' : 'pos'}"><b>${d.net < 0 ? '+' : '−'}${Math.abs(d.net).toLocaleString()}</b></dd></dl>
+      ${ctxBox}
       <div class="mt-days" aria-label="Last 14 days">${days}</div><div class="mt-axis"><span>14 days ago</span><span><i class="mt-k"></i>saved <i class="mt-k a" style="margin-left:8px"></i>added</span><span>today</span></div>
       ${top ? `<h4 style="margin:14px 0 0">Biggest savings</h4><ul class="mt-top">${top}</ul>` : ''}
       <p class="mt-note">Measured from real byte counts (tokens ≈ bytes ÷ ${d.bytesPerToken}). Full outputs stay on disk. Ask your agent "how many tokens did OneContext save?" or run <code>onecontext savings</code>.</p>`;
