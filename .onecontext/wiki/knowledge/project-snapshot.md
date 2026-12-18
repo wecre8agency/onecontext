@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-18T04:05:20.040Z"
+updated_at: "2026-12-18T04:23:21.125Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,9 +35,9 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `1ac3363d3f`
+- **Branch:** `main` at `052ae69361`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
-- **Package:** `@wecre8agency/onecontext` v0.4.26 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
+- **Package:** `@wecre8agency/onecontext` v0.4.27 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
 - **Scripts:** `npm run test` (node --test test/*.test.mjs), `npm run daemon` (node ./bin/onecontext.mjs daemon start), `npm run postinstall` (node bin/postinstall.mjs)
 - **Dependencies:** none (zero-dependency)
@@ -82,6 +82,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- 052ae69 2026-12-18 Release 0.4.27: braille memory graph and memory-first banner
 - 1ac3363 2026-12-18 Update project memory snapshot
 - 9291507 2026-12-18 Release 0.4.26: memory constellation in the session banner
 - 767e415 2026-12-18 Update project memory snapshot
@@ -93,6 +94,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - 2230f48 2026-12-17 Release 0.4.22: Read dedupe/diff, SQL/JSON compactor, cache-safe local proxy, and side-by-side Token Meter
 - 067030f 2026-12-17 Add Read dedupe/diff, SQL/JSON compactor, bloat watchdog, and cache-safe local proxy
 - af60381 2026-12-17 OneContext Bar: tuck the collapsed 1C tab into the screen edge
-- c29cca1 2026-12-17 OneContext Bar: make Start actually start the daemon
 
-<!-- onecontext:repo-head 1ac3363d3f9d7ff8a8681a4ff8952340eba80632 -->
+<!-- onecontext:repo-head 052ae693613255ff55b4dec237601b60c57b4b4a -->
