@@ -4070,7 +4070,7 @@ const HudBar = {
   },
   openFull() {
     const url = location.origin + '/';
-    if (Native.post({ type: 'openExternal', url })) return;
+    if (Native.post({ type: 'openExternal', url, minimize: true })) return;
     const w = window.open(url, '_blank');
     if (w) { try { w.opener = null; } catch { /* cross-origin */ } }
   },

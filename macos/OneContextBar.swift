@@ -1124,6 +1124,8 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
         case "openExternal":
             guard let text = body["url"] as? String, let url = URL(string: text), Self.allowedExternal(url) else { return }
             NSWorkspace.shared.open(url)
+            // Opening the full graph in the browser gets the popup out of the way; share links (X) keep it open.
+            if isLocal(url) || body["minimize"] as? Bool == true { hidePopup() }
         case "close":
             hidePopup()
         case "stateChanged":
@@ -1194,7 +1196,10 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
         if let url = URL(string: origin + path) { NSWorkspace.shared.open(url) }
     }
 
-    @objc private func graph() { open("/") }
+    @objc private func graph() {
+        hidePopup()
+        open("/")
+    }
     @objc private func quit() { NSApp.terminate(nil) }
 }
 

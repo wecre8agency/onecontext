@@ -230,6 +230,9 @@ test('HUD Swift source compiles cleanly with Cocoa + WebKit and keeps the floati
   // One pill click opens the compact Data view (no share=1); the menu item still opens the savings card.
   assert.match(swift, /@objc private func togglePopup\(\) \{\s*if popupVisible \{ hidePopup\(\) \} else \{ showPopup\(share: false\) \}/);
   assert.match(swift, /@objc private func share\(\) \{ showPopup\(share: true\) \}/);
+  // Opening the full graph in the browser minimizes the popup; share links (X) leave it open.
+  assert.match(swift, /NSWorkspace\.shared\.open\(url\)\s*\/\/[^\n]*\n\s*if isLocal\(url\) \|\| body\["minimize"\] as\? Bool == true \{ hidePopup\(\) \}/);
+  assert.match(swift, /@objc private func graph\(\) \{\s*hidePopup\(\)\s*open\("\/"\)/);
   assert.ok(swift.includes('let path = share ? "/?share=1&hud=1&range=all" : "/?hud=1"'));
   assert.ok(swift.includes('"Share Savings Card on X..."') && swift.includes('"Open Knowledge Graph"'));
   assert.match(swift, /defaultPopupSize = NSSize\(width: 660, height: 480\)/);
@@ -312,7 +315,7 @@ test('share card ?hud=1 mode is self-contained and only uses the native bridge i
   assert.match(html, /else if \(typeof HudTabs !== 'undefined'\) HudTabs\.shareClosed\(\)/);
   assert.match(html, /await Promise\.all\(\[Meter\.refresh\(\), Usage\.load\(\)\]\)/, 'Data reads real /api/savings and /api/usage');
   assert.match(html, /html\.hud-mode\.hud-graph #shareModal\{top:38px;bottom:0;height:auto\}/, 'the Share tab keeps the tab bar visible');
-  assert.match(html, /const url = location\.origin \+ '\/';\s*if \(Native\.post\(\{ type: 'openExternal', url \}\)\) return;/);
+  assert.match(html, /const url = location\.origin \+ '\/';\s*if \(Native\.post\(\{ type: 'openExternal', url, minimize: true \}\)\) return;/, 'Open full asks the native popup to minimize');
   assert.match(html, /\$\('#hudSaved'\)\.onclick = \(\) => HudTabs\.set\('share'\)/);
   assert.match(html, /if \(!ShareCard\.isOpen\(\)\) ShareCard\.open\(Meter\.range\)/);
   assert.match(html, /if \(!HUD_GRAPH\) Native\.post\(\{ type: 'close' \}\)/, 'closing the card from the graph popup returns to the graph');

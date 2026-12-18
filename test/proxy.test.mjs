@@ -323,7 +323,7 @@ test('proxy_compress telemetry reaches /api/savings and the CLI text; /api/healt
   assert.ok(st.requestsCompressed >= 3 && st.tokensSavedSession > 0);
   assert.deepEqual(st.providersSeen.sort(), ['anthropic', 'openai']);
   assert.equal(st.anthropicUrl, url + '/proxy/anthropic');
-  assert.deepEqual(await (await fetch(url + '/api/health')).json(), { ok: true, localOnly: true, host: '127.0.0.1', port: daemon.port, pid: process.pid, version: '0.4.36' });
+  assert.deepEqual(await (await fetch(url + '/api/health')).json(), { ok: true, localOnly: true, host: '127.0.0.1', port: daemon.port, pid: process.pid, version: '0.4.37' });
 });
 
 test('onecontext proxy enable/disable touches only ANTHROPIC_BASE_URL and restores the previous value', async () => {
@@ -585,7 +585,7 @@ test('max vs balanced: proxy.json + onecontext proxy mode / enable --mode switch
   assert.ok(!/[\u2013\u2014]/.test(text), 'no em or en dashes in CLI output');
   assert.equal(await main(['proxy', 'disable'], io), 0);
   await main(['proxy', 'mode', 'balanced'], io);
-  assert.deepEqual(await (await fetch(url + '/api/health')).json(), { ok: true, localOnly: true, host: '127.0.0.1', port: daemon.port, pid: process.pid, version: '0.4.36' });
+  assert.deepEqual(await (await fetch(url + '/api/health')).json(), { ok: true, localOnly: true, host: '127.0.0.1', port: daemon.port, pid: process.pid, version: '0.4.37' });
 });
 
 test('stub and marker strings carry no em or en dashes', () => {
