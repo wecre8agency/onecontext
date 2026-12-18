@@ -321,6 +321,8 @@ When a session starts, the chat shows a OneContext banner. On the left is a map 
  · · · · · · · · · · · · ·
 ```
 
+**Other CLIs.** Codex runs the same session-start hook, so it shows the banner too, as plain text (Codex checks hook output strictly, so OneContext sends it only the fields Codex accepts). Codex asks you to trust new hooks once in `/hooks`; the banner and memory recall start after that. In any terminal, or a CLI whose hooks cannot show you text (Cursor, OpenCode, Antigravity), run `onecontext banner` (`--compact` for the text rows only, `--plain` for no colour).
+
 A resumed or compacted session gets a one-line version, and a terminal narrower than about 100 columns gets the same rows without the graph. Only you see the banner: it is sent as the hook's `systemMessage`, so it uses no context tokens. Set `ONECONTEXT_BANNER=compact` to always skip the graph, `ONECONTEXT_BANNER=0` to hide the banner, or `NO_COLOR=1` (or `ONECONTEXT_BANNER_COLOR=0`) to drop the colours.
 
 Hooks leave earlier messages unchanged. Cache hits depend on the provider. Codex runs the same hooks once you trust them in `/hooks`. Cursor gets `beforeSubmitPrompt` (note attribution) and `afterShellExecution` (trace capture), while MCP and `.cursor/rules/onecontext.mdc` deliver notes to the model; Cursor does not let hooks rewrite shell output, so output trimming stays Claude Code and Codex only.

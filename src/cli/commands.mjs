@@ -14,7 +14,7 @@ import { makePlanCommands } from './plan-commands.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(HERE, '..', '..');
 const DEFAULT_PORT = 41973;
-const VERSION = '0.4.30';
+const VERSION = '0.4.31';
 
 const home = () => path.resolve(process.env.ONECONTEXT_HOME || path.join(os.homedir(), '.onecontext'));
 const personalDir = () => path.join(home(), 'personal');
@@ -118,6 +118,7 @@ Usage: onecontext <command> [options]
   lint [--json]                    Stale anchors, drifted playbooks, orphans, unresolved links
   prune [--days 14] [--noisy] [--apply]  Preview or archive old auto-captured drafts in personal and current project vaults
   status [--json]                  Daemon, vault counts, queue, telemetry and tool capabilities
+  banner [--compact] [--plain]     Print the session banner (memory graph, latest notes, savings) in any terminal or CLI
   savings [--range today|7d|30d|all] [--json]
                                    Token meter: tokens saved by the firewall, tokens added as context, net (alias: tokens)
   proxy [status|enable|disable|mode] [--mode max|balanced] [--claude] [--json]
@@ -962,6 +963,16 @@ async function cmdUpdate(args, { out, err }) {
   return 0;
 }
 
+async function cmdBanner(args, { out }) {
+  const { renderBanner, bannerColor } = await core('hooks/banner.mjs');
+  const tty = !!process.stdout.isTTY;
+  out(await renderBanner({
+    cwd: process.cwd(), source: 'cli', color: tty && !args.values.plain && bannerColor(),
+    style: args.values.compact ? 'compact' : 'sky', columns: tty ? process.stdout.columns || 0 : 0,
+  }));
+  return 0;
+}
+
 async function cmdSavings(args, io) {
   const { out } = io;
   if (args.values.history) return paid.cmdSavingsHistory(args, io);
@@ -1100,7 +1111,7 @@ const OPTIONS = {
   help: { type: 'boolean', short: 'h' },
   seats: { type: 'string' }, email: { type: 'string' }, key: { type: 'string' }, role: { type: 'string' }, vaults: { type: 'string' },
   vault: { type: 'string' }, strict: { type: 'string' }, history: { type: 'boolean' }, months: { type: 'string' }, subject: { type: 'string' },
-  'no-wait': { type: 'boolean' }, 'build-only': { type: 'boolean' }, 'no-menubar': { type: 'boolean' }, claude: { type: 'boolean' },
+  'no-wait': { type: 'boolean' }, 'build-only': { type: 'boolean' }, 'no-menubar': { type: 'boolean' }, claude: { type: 'boolean' }, compact: { type: 'boolean' }, plain: { type: 'boolean' },
   mode: { type: 'string' },
 };
 
@@ -1122,7 +1133,7 @@ export async function main(argv = process.argv.slice(2), ioOverride) {
     on: (_, io) => cmdToggle(true, io), off: (_, io) => cmdToggle(false, io), toggle: (_, io) => cmdToggle(undefined, io),
     share: (args, io) => cmdOpen(args, io, true), menubar: cmdMenuBar,
     'install-plugin': cmdInstallPlugin, teach: cmdTeach,
-    update: cmdUpdate, upgrade: cmdUpdate, search: cmdSearch, link: cmdLink, relate: cmdLink, lint: cmdLint, prune: cmdPrune, status: cmdStatus, savings: cmdSavings, tokens: cmdSavings, usage: cmdUsage, proxy: cmdProxy, 'export-skills': cmdExportSkills,
+    update: cmdUpdate, upgrade: cmdUpdate, search: cmdSearch, link: cmdLink, relate: cmdLink, lint: cmdLint, prune: cmdPrune, status: cmdStatus, banner: cmdBanner, savings: cmdSavings, tokens: cmdSavings, usage: cmdUsage, proxy: cmdProxy, 'export-skills': cmdExportSkills,
     brief: cmdBrief, skill: cmdSkill, skills: cmdSkill, brain: cmdBrain,
     db: cmdDb, database: cmdDb, 'set-database': cmdSetDatabase,
     plan: paid.cmdPlan, billing: paid.cmdPlan, license: paid.cmdPlan, cloud: paid.cmdCloud, sync: (a, io) => paid.cmdCloud({ ...a, positionals: ['sync', ...a.positionals] }, io), team: paid.cmdTeam, support: paid.cmdSupport,

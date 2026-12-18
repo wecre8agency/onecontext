@@ -116,6 +116,26 @@ test('resume and compact get one line; an empty memory invites teaching', () => 
   assert.doesNotMatch(buildBanner({ notes, color: false }), ESC);
 });
 
+test('onecontext banner prints the same banner in any terminal (plain when piped, compact on request)', () => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'onecontext-banner-cli-'));
+  try {
+    const home = path.join(temp, 'home'), project = path.join(temp, 'repo');
+    fs.mkdirSync(project, { recursive: true });
+    const env = { ...process.env, ONECONTEXT_HOME: home, ONECONTEXT_PROJECT_DIR: project, ONECONTEXT_NO_AUTOSTART: '1', ONECONTEXT_PORT: '1' };
+    const cli = (...a) => spawnSync(process.execPath, [path.join(ROOT, 'bin', 'onecontext.mjs'), ...a], { env, cwd: project, encoding: 'utf8', timeout: 8000 });
+    assert.equal(cli('init', project).status, 0);
+    const full = cli('banner');
+    assert.equal(full.status, 0, full.stderr);
+    assert.match(full.stdout, /^◆ OneContext v[\d.]+ · memory on\n/);
+    assert.match(full.stdout, /·/, 'graph canvas drawn');
+    assert.doesNotMatch(full.stdout, /\u001b\[/, 'no colour codes when piped');
+    const compact = cli('banner', '--compact');
+    assert.equal(compact.status, 0);
+    assert.match(compact.stdout, /^  Memory\s+● \d+ personal/m);
+    assert.doesNotMatch(compact.stdout, /[\u2801-\u28ff]/);
+  } finally { fs.rmSync(temp, { recursive: true, force: true }); }
+});
+
 test('banner switches and number formatting', () => {
   assert.equal(bannerEnabled({}), true);
   assert.equal(bannerEnabled({ ONECONTEXT_BANNER: '0' }), false);
@@ -137,8 +157,10 @@ test('session-start hook returns the banner as systemMessage, kept out of the mo
     delete env.COLUMNS;
     assert.equal(spawnSync(process.execPath, [path.join(ROOT, 'bin', 'onecontext.mjs'), 'init', project], { env, cwd: project, encoding: 'utf8' }).status, 0);
     const run = (payload, extra = {}) => {
+      const merged = { ...env, ...extra };
+      for (const key of Object.keys(merged)) if (merged[key] === undefined) delete merged[key];
       const r = spawnSync(process.execPath, [path.join(ROOT, 'src', 'hooks', 'session-start.mjs')], {
-        env: { ...env, ...extra }, cwd: project, encoding: 'utf8', timeout: 8000, input: JSON.stringify({ cwd: project, ...payload }),
+        env: merged, cwd: project, encoding: 'utf8', timeout: 8000, input: JSON.stringify({ cwd: project, ...payload }),
       });
       assert.equal(r.status, 0, r.stderr);
       return JSON.parse(r.stdout);
@@ -159,6 +181,20 @@ test('session-start hook returns the banner as systemMessage, kept out of the mo
     const warm = run({ session_id: 'banner-1', source: 'resume', prompt_cache_likely_expired: false });
     assert.equal(warm.hookSpecificOutput.additionalContext, undefined);
     assert.match(warm.systemMessage, /^◆ OneContext v[\d.]+ · memory still on · \d+ notes?$/);
+
+    // Codex runs the same hook and validates output against its schema (additionalProperties: false):
+    // top level continue/stopReason/suppressOutput/systemMessage/hookSpecificOutput, and only
+    // hookEventName/additionalContext inside. Its banner is plain text.
+    const codex = run({ session_id: 'banner-codex', source: 'startup', model: 'gpt-5', permission_mode: 'default', hook_event_name: 'SessionStart',
+      transcript_path: path.join(temp, '.codex', 'sessions', '2026', '12', '18', 'rollout-2026-12-18T10-00-00-abc.jsonl') }, { NO_COLOR: undefined });
+    const allowedTop = ['continue', 'stopReason', 'suppressOutput', 'systemMessage', 'hookSpecificOutput'];
+    assert.deepEqual(Object.keys(codex).filter((key) => !allowedTop.includes(key)), []);
+    assert.deepEqual(Object.keys(codex.hookSpecificOutput).sort(), ['additionalContext', 'hookEventName']);
+    assert.match(codex.systemMessage, /^◆ OneContext v[\d.]+ · active in this session\n/);
+    assert.doesNotMatch(codex.systemMessage, /\u001b\[/, 'plain banner for Codex');
+    const claude = run({ session_id: 'banner-claude', source: 'startup', prompt_cache_likely_expired: true }, { NO_COLOR: undefined });
+    assert.ok(Array.isArray(claude.hookSpecificOutput.watchPaths), 'Claude Code keeps watchPaths');
+    assert.match(claude.systemMessage, /\u001b\[/, 'Claude Code keeps colour');
 
     const off = run({ session_id: 'banner-2', source: 'startup', prompt_cache_likely_expired: true }, { ONECONTEXT_BANNER: '0' });
     assert.equal(off.systemMessage, undefined);

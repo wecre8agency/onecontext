@@ -6,9 +6,8 @@ import path from 'node:path';
 import {
   runHook, vaultsFor, personalVault, loadCore, clip, daemonUp, autostartDaemon,
   readState, writeState, CTX_LIMIT, enqueue, isRecallNoise, cliCommand,
-  scanVaults, daemonRequest, daemonPort, ROOT,
 } from './hook-runner.mjs';
-import { buildBanner, tallyNotes, packageVersion, bannerEnabled, bannerColor, bannerStyle } from './banner.mjs';
+import { renderBanner, bannerEnabled, bannerColor, bannerStyle } from './banner.mjs';
 
 /** Learning is the agent's job too: the hooks cannot read screenshots, files or long rule lists. */
 export function teachLine(cli = 'onecontext') {
@@ -18,6 +17,13 @@ export function teachLine(cli = 'onecontext') {
     + 'or the onecontext_teach MCP tool. Never save secrets. '
     + 'Relating notes is optional: only when two notes truly depend on or affect each other (inside this project, across projects, or with a personal note), '
     + `relate them with \`${cli} link "<page>" "<page>" --as "depends on"\` (or onecontext_link); a save lists notes that may be connected, ignore them when none fit.`;
+}
+
+/** Codex sends Claude-shaped input; its transcripts live under <CODEX_HOME>/sessions/…/rollout-*.jsonl. */
+export function isCodexSession(input, env = process.env) {
+  const t = String(input?.transcript_path || '');
+  return /[\\/]\.codex[\\/]/.test(t) || /[\\/]rollout-[^\\/]*\.jsonl$/.test(t)
+    || (!!env.CODEX_HOME && !!t && t.startsWith(String(env.CODEX_HOME)));
 }
 
 const compare = (a,b) => a < b ? -1 : a > b ? 1 : 0;
@@ -93,16 +99,16 @@ await runHook('session-start', async (input) => {
   // A warm prompt cache already holds the index from earlier in this conversation.
   // On a quick resume, re-injecting would only add tokens, so only report watchPaths.
   const cacheWarm = input.prompt_cache_likely_expired === false && source === 'resume';
-  const hso = { hookEventName: 'SessionStart', watchPaths };
+  // Codex runs this same hook but validates its output strictly (no extra fields): it gets only the
+  // fields its schema allows, and a plain banner, since its terminal UI is not known to render colour codes.
+  const codex = isCodexSession(input);
+  const hso = codex ? { hookEventName: 'SessionStart' } : { hookEventName: 'SessionStart', watchPaths };
   // The user-facing banner (systemMessage): shown in the chat, never sent to the model.
   const out = { hookSpecificOutput: hso };
   if (bannerEnabled()) {
     try {
-      const pages = scanVaults(cwd).filter((p) => !isRecallNoise(p) && ['verified', 'active'].includes(p.status));
-      const savings = daemon === 'running' ? (await daemonRequest('GET', '/api/savings?range=all', undefined, 600))?.json : null;
-      out.systemMessage = buildBanner({
-        source, version: packageVersion(ROOT), notes: tallyNotes(pages), daemon, savings, port: daemonPort(),
-        project: project ? path.basename(project.projectDir) : '', color: bannerColor(), style: bannerStyle(), columns: Number(process.env.COLUMNS) || 0,
+      out.systemMessage = await renderBanner({
+        cwd, source, daemon, color: bannerColor() && !codex, style: bannerStyle(), columns: Number(process.env.COLUMNS) || 0,
       });
     } catch { /* the banner never affects context injection */ }
   }

@@ -6,6 +6,7 @@
 // real links between them. Right: memory first (notes, links, learning, recall), then what it saved.
 import fs from 'node:fs';
 import path from 'node:path';
+import { vaultsFor, scanVaults, isRecallNoise, daemonUp, daemonRequest, daemonPort, ROOT } from './hook-runner.mjs';
 
 // ---------------------------------------------------------------- colour
 const ESC = '\u001b[';
@@ -187,7 +188,7 @@ export function memoryGraph(notes, k, cols = GRAPH_COLS, rows = GRAPH_ROWS) {
 // ---------------------------------------------------------------- banner
 /**
  * Build the banner text.
- *   source    startup | resume | clear | compact
+ *   source    startup | resume | clear | compact | fork, or cli for `onecontext banner`
  *   notes     tallyNotes() result
  *   project   project folder name or ''
  *   daemon    'running' | 'starting' | 'off'
@@ -225,7 +226,7 @@ export function buildBanner({ source = 'startup', version = '', notes, project =
     : `${label('Saved')}${k.dim('meter starts on the first long output')}`;
   const dot = daemon === 'running' ? k.good('●') : daemon === 'starting' ? k.warn('●') : k.orbit('○');
   const engineRow = `${label('Engine')}${dot} ${daemon === 'running' ? 'running' : daemon === 'starting' ? 'starting' : 'off'}${k.dim('  ·  graph ')}${k.url(`http://127.0.0.1:${port}`)}`;
-  const header = `${head} ${k.dim('·')} ${k.good('active in this session')}`;
+  const header = `${head} ${k.dim('·')} ${k.good(source === 'cli' ? 'memory on' : 'active in this session')}`;
 
   const compact = () => [header, `  ${label('Memory')}${memory}`, ...latest.map((l) => `  ${l}`), `  ${savedRow}`, `  ${engineRow}`].join('\n');
   if (style === 'compact') return compact();
@@ -237,4 +238,19 @@ export function buildBanner({ source = 'startup', version = '', notes, project =
   // Claude Code indents the message by 5 columns and puts a 27-column label before its first line.
   const widest = Math.max(...text.split('\n').map((l, i) => [...stripAnsi(l)].length + (i ? 5 : 32)));
   return Number(columns) > 0 && widest > Number(columns) ? compact() : text;
+}
+
+/**
+ * Gather everything the banner shows for a folder and build it: the hook and `onecontext banner` share this.
+ * `daemon` may be passed in when the caller already knows it ('running' | 'starting' | 'off').
+ */
+export async function renderBanner({ cwd = process.cwd(), source = 'startup', daemon, color = true, style = 'sky', columns = 0 } = {}) {
+  const project = vaultsFor(cwd).find((v) => v.scope === 'project');
+  const pages = scanVaults(cwd).filter((p) => !isRecallNoise(p) && ['verified', 'active'].includes(p.status));
+  if (daemon === undefined) daemon = (await daemonUp()) ? 'running' : 'off';
+  const savings = daemon === 'running' ? (await daemonRequest('GET', '/api/savings?range=all', undefined, 600))?.json : null;
+  return buildBanner({
+    source, version: packageVersion(ROOT), notes: tallyNotes(pages), daemon, savings, port: daemonPort(),
+    project: project ? path.basename(project.projectDir) : '', color, style, columns,
+  });
 }
