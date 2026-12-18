@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-18T02:53:19.627Z"
+updated_at: "2026-12-18T02:54:19.668Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,7 +35,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `aa6b6d47fb` (2 uncommitted changes when captured)
+- **Branch:** `main` at `b38c4e7a65`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
 - **Package:** `@wecre8agency/onecontext` v0.4.24 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
@@ -82,6 +82,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- b38c4e7 2026-12-18 Update project memory snapshot
 - aa6b6d4 2026-12-17 Release 0.4.24: Native Antigravity Token Firewall (PostToolUse overwriteResult) + proxy gzip decompression
 - b6f9e13 2026-12-17 Release 0.4.23: Write/Edit folding, 1h cache TTL sweeps, and max proxy mode
 - 2230f48 2026-12-17 Release 0.4.22: Read dedupe/diff, SQL/JSON compactor, cache-safe local proxy, and side-by-side Token Meter
@@ -93,6 +94,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - 831aa2d 2026-12-17 Release 0.4.21: keep the graph readable when dragging the split bar
 - 5290beb 2026-12-17 Add real per-agent/model usage scanner, Consumption UI tab, local Chrome credit tracker, and cleaner share card
 - 7e36042 2026-12-17 Update project memory snapshot
-- fd066ec 2026-12-17 HUD: add 1-click edge collapse tab, global Option+Shift+O hide/unhide hotkey, right-click menu, and LaunchServices relaunch retry
 
-<!-- onecontext:repo-head aa6b6d47fb40d1f1298037e6c16fb9d35db3f597 -->
+<!-- onecontext:repo-head b38c4e7a653f63cd32c296f116805ccbec5e52b5 -->

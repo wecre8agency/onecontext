@@ -298,13 +298,25 @@ Search matches word stems and common synonyms, falls back to fuzzy matching for 
 
 | Hook | What it does |
 | --- | --- |
-| `SessionStart` | Adds the short memory index, built the same way every time so the prompt cache stays warm |
+| `SessionStart` | Adds the short memory index, built the same way every time so the prompt cache stays warm, and shows you a banner in the chat that OneContext is on |
 | `UserPromptSubmit` | Recalls high-confidence matching notes and saves rules you teach |
 | `PreToolUse` | Adds workflows for the website or tool being used |
 | `PostToolUse` | Token Firewall: stores long output on disk and passes a summary that keeps stack frames, assertion diffs and compiler errors |
 | `PostToolUseFailure` | Marks a workflow as outdated so the next success fixes it |
 | `PreCompact` / `PostCompact` | Keeps decisions when the conversation is compacted |
 | `SessionEnd` | Queues the session to be filed into memory |
+
+When a session starts, the chat shows a short OneContext banner:
+
+```
+◆ OneContext · active in this session
+  Memory  11 personal · 5 project (my-app)  (7 playbooks)
+  Latest  Browser navigation rules · Cold email rules
+  Engine  ● local engine running · 249k tokens saved (72%)
+  Graph   http://127.0.0.1:41973  ·  teach once, recalled everywhere
+```
+
+A resumed or compacted session gets a one-line version. Only you see the banner: it is sent as the hook's `systemMessage`, so it uses no context tokens. Set `ONECONTEXT_BANNER=0` to hide it, or `NO_COLOR=1` (or `ONECONTEXT_BANNER_COLOR=0`) to drop the colours.
 
 Hooks leave earlier messages unchanged. Cache hits depend on the provider. Codex runs the same hooks once you trust them in `/hooks`. Cursor gets `beforeSubmitPrompt` (note attribution) and `afterShellExecution` (trace capture), while MCP and `.cursor/rules/onecontext.mdc` deliver notes to the model; Cursor does not let hooks rewrite shell output, so output trimming stays Claude Code and Codex only.
 

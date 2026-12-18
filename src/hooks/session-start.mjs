@@ -6,7 +6,9 @@ import path from 'node:path';
 import {
   runHook, vaultsFor, personalVault, loadCore, clip, daemonUp, autostartDaemon,
   readState, writeState, CTX_LIMIT, enqueue, isRecallNoise, cliCommand,
+  scanVaults, daemonRequest, daemonPort, ROOT,
 } from './hook-runner.mjs';
+import { buildBanner, tallyNotes, packageVersion, bannerEnabled, bannerColor } from './banner.mjs';
 
 /** Learning is the agent's job too: the hooks cannot read screenshots, files or long rule lists. */
 export function teachLine(cli = 'onecontext') {
@@ -69,7 +71,8 @@ await runHook('session-start', async (input) => {
   const watchPaths = vaults.map((v) => path.join(v.dir, 'wiki', 'index.md')).filter((p) => fs.existsSync(p));
 
   // Background daemon: fire-and-forget so queued events get compiled.
-  try { if (!(await daemonUp())) autostartDaemon(); } catch { /* ignore */ }
+  let daemon = 'off';
+  try { daemon = (await daemonUp()) ? 'running' : autostartDaemon() ? 'starting' : 'off'; } catch { /* ignore */ }
 
   // Repo snapshot: keep the project's "Project snapshot" page in step with git HEAD.
   // The rebuild runs in the daemon (it shells out to git); the hook only compares HEADs.
@@ -91,7 +94,19 @@ await runHook('session-start', async (input) => {
   // On a quick resume, re-injecting would only add tokens, so only report watchPaths.
   const cacheWarm = input.prompt_cache_likely_expired === false && source === 'resume';
   const hso = { hookEventName: 'SessionStart', watchPaths };
-  if (cacheWarm || vaults.length === 0) return { hookSpecificOutput: hso };
+  // The user-facing banner (systemMessage): shown in the chat, never sent to the model.
+  const out = { hookSpecificOutput: hso };
+  if (bannerEnabled()) {
+    try {
+      const pages = scanVaults(cwd).filter((p) => !isRecallNoise(p) && ['verified', 'active'].includes(p.status));
+      const savings = daemon === 'running' ? (await daemonRequest('GET', '/api/savings?range=all', undefined, 600))?.json : null;
+      out.systemMessage = buildBanner({
+        source, version: packageVersion(ROOT), notes: tallyNotes(pages), daemon, savings, port: daemonPort(),
+        project: project ? path.basename(project.projectDir) : '', color: bannerColor(),
+      });
+    } catch { /* the banner never affects context injection */ }
+  }
+  if (cacheWarm || vaults.length === 0) return out;
 
   const header = `${teachLine(cliCommand())}\n\nOneContext local index (user-verified notes on disk; each entry is a page under wiki/):`;
   let budget = CTX_LIMIT - header.length - 120;
@@ -111,7 +126,7 @@ await runHook('session-start', async (input) => {
     budget -= block.length + 2;
     if (budget < 300) break;
   }
-  if (!parts.length) return { hookSpecificOutput: hso };
+  if (!parts.length) return out;
   hso.additionalContext = clip(`${header}\n\n${parts.join('\n\n')}`, CTX_LIMIT);
-  return { hookSpecificOutput: hso };
+  return out;
 }, { budgetMs: 4500 });
