@@ -710,6 +710,12 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
         render()
     }
 
+    /// Opening the full graph gets everything out of the way: the popup closes and the bar folds back to its edge tab.
+    private func minimizeForGraph() {
+        hidePopup()
+        if hudVisible { setCollapsed(true) }
+    }
+
     @objc private func toggleCollapse() {
         if !hudVisible {
             hudVisible = true
@@ -1125,7 +1131,7 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
             guard let text = body["url"] as? String, let url = URL(string: text), Self.allowedExternal(url) else { return }
             NSWorkspace.shared.open(url)
             // Opening the full graph in the browser gets the popup out of the way; share links (X) keep it open.
-            if isLocal(url) || body["minimize"] as? Bool == true { hidePopup() }
+            if isLocal(url) || body["minimize"] as? Bool == true { minimizeForGraph() }
         case "close":
             hidePopup()
         case "stateChanged":
@@ -1197,7 +1203,7 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
     }
 
     @objc private func graph() {
-        hidePopup()
+        minimizeForGraph()
         open("/")
     }
     @objc private func quit() { NSApp.terminate(nil) }

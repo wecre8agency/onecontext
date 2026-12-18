@@ -231,8 +231,10 @@ test('HUD Swift source compiles cleanly with Cocoa + WebKit and keeps the floati
   assert.match(swift, /@objc private func togglePopup\(\) \{\s*if popupVisible \{ hidePopup\(\) \} else \{ showPopup\(share: false\) \}/);
   assert.match(swift, /@objc private func share\(\) \{ showPopup\(share: true\) \}/);
   // Opening the full graph in the browser minimizes the popup; share links (X) leave it open.
-  assert.match(swift, /NSWorkspace\.shared\.open\(url\)\s*\/\/[^\n]*\n\s*if isLocal\(url\) \|\| body\["minimize"\] as\? Bool == true \{ hidePopup\(\) \}/);
-  assert.match(swift, /@objc private func graph\(\) \{\s*hidePopup\(\)\s*open\("\/"\)/);
+  assert.match(swift, /NSWorkspace\.shared\.open\(url\)\s*\/\/[^\n]*\n\s*if isLocal\(url\) \|\| body\["minimize"\] as\? Bool == true \{ minimizeForGraph\(\) \}/);
+  assert.match(swift, /@objc private func graph\(\) \{\s*minimizeForGraph\(\)\s*open\("\/"\)/);
+  // ...and the bar folds back to its edge tab too, not just the card.
+  assert.match(swift, /private func minimizeForGraph\(\) \{\s*hidePopup\(\)\s*if hudVisible \{ setCollapsed\(true\) \}\s*\}/);
   // Clicking the docked 1C tab brings the bar back flush against the same edge (no 12px inset).
   assert.match(swift, /peekTab\.onExpand = \{ \[weak self\] in self\?\.setCollapsed\(false\) \}/);
   assert.match(swift, /targetOrigin\.x = hudDockLeft \? visible\.minX : \(visible\.maxX - Self\.pillSize\.width\)/);
