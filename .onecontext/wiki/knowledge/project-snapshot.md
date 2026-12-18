@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-18T04:33:51.068Z"
+updated_at: "2026-12-18T04:37:09.815Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,9 +35,9 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `2b67282f68`
+- **Branch:** `main` at `11c45a37bf`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
-- **Package:** `@wecre8agency/onecontext` v0.4.28 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
+- **Package:** `@wecre8agency/onecontext` v0.4.29 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
 - **Scripts:** `npm run test` (node --test test/*.test.mjs), `npm run daemon` (node ./bin/onecontext.mjs daemon start), `npm run postinstall` (node bin/postinstall.mjs)
 - **Dependencies:** none (zero-dependency)
@@ -82,6 +82,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- 11c45a3 2026-12-18 Release 0.4.29: dot-grid canvas behind the memory graph
 - 2b67282 2026-12-18 Update project memory snapshot
 - 39b1bdd 2026-12-18 Release 0.4.28: centred graph core, solid title, original text rows
 - 08d4a30 2026-12-18 Update project memory snapshot
@@ -93,6 +94,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - 3258864 2026-12-18 Show a OneContext banner in the chat when a session starts
 - b38c4e7 2026-12-18 Update project memory snapshot
 - aa6b6d4 2026-12-17 Release 0.4.24: Native Antigravity Token Firewall (PostToolUse overwriteResult) + proxy gzip decompression
-- b6f9e13 2026-12-17 Release 0.4.23: Write/Edit folding, 1h cache TTL sweeps, and max proxy mode
 
-<!-- onecontext:repo-head 2b67282f6821fb9455da931e7f0039f5ec278f6c -->
+<!-- onecontext:repo-head 11c45a37bf755cccadfb1e5946f8c2e17a0b51e5 -->
