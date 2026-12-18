@@ -11,7 +11,7 @@ import path from 'node:path';
 const ESC = '\u001b[';
 const HEX = {
   personal: 'ffb86b', project: '6bc6ff', link: 'd29bff', star: 'ffe08a', core: 'ff7a59',
-  personalDim: '8a6a4a', projectDim: '3f6f8f', orbit: '3a3f4b', sky: '565c6a', label: '7f8796', good: '7ee787', warn: 'f2cc60', url: '79c0ff',
+  personalDim: '8a6a4a', projectDim: '3f6f8f', orbit: '3a3f4b', grid: '3b404c', label: '7f8796', good: '7ee787', warn: 'f2cc60', url: '79c0ff',
 };
 const rgb = (h) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
 function paint(on) {
@@ -118,10 +118,6 @@ function brailleCanvas(cols, rows) {
       const steps = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))));
       for (let s = 0; s <= steps; s += every) dot(x0 + ((x1 - x0) * s) / steps, y0 + ((y1 - y0) * s) / steps, c, p);
     },
-    ellipse(cx, cy, rx, ry, c, p, every = 1) {
-      const steps = Math.ceil(2 * Math.PI * Math.max(rx, ry));
-      for (let s = 0; s < steps; s += every) { const a = (2 * Math.PI * s) / steps; dot(cx + rx * Math.cos(a), cy + ry * Math.sin(a), c, p); }
-    },
     /** Place a glyph at a dot position; returns false when that character cell is taken. */
     put(x, y, ch, c) {
       const cx = Math.floor(x) >> 1, cy = Math.floor(y) >> 2;
@@ -153,14 +149,13 @@ function brailleCanvas(cols, rows) {
 /**
  * Draw the memory graph: the OneContext core in the middle, personal notes on the left arc and project
  * notes on the right (up to 9 a side, most recent first), dotted spokes to the core, solid lines for the
- * real links between notes, faint orbits behind, and a few background stars. One string per row.
+ * real links between notes, on a faint dot grid like a design canvas. One string per row.
  */
 export function memoryGraph(notes, k, cols = GRAPH_COLS, rows = GRAPH_ROWS) {
   const cv = brailleCanvas(cols, rows);
   const cx = cv.W / 2, cy = cv.H / 2;
   // Half-dot radii keep every point off a cell boundary, so the left and right sides mirror exactly.
   const outer = [cv.W / 2 - 2.5, cv.H / 2 - 2.5], inner = [cv.W / 4 + 0.5, cv.H / 4 + 0.5];
-  cv.ellipse(cx, cy, outer[0] + 1, outer[1] + 1, 'orbit', 0, 4);
 
   const pos = new Map();
   for (const side of ['personal', 'project']) {
@@ -182,10 +177,10 @@ export function memoryGraph(notes, k, cols = GRAPH_COLS, rows = GRAPH_ROWS) {
     const ch = n.latest ? '✦' : n.type === 'playbook' ? '◆' : '●';
     cv.put(x, y, ch, n.latest ? 'star' : n.side);
   }
-  // Background stars, only where the sky is empty.
-  for (const [c, r, ch] of [[1, 0, '·'], [cols - 2, 0, '✧'], [0, rows - 1, '✧'], [cols - 1, rows - 1, '·'], [Math.floor(cols / 2) - 5, 0, '·'], [Math.floor(cols / 2) + 4, rows - 1, '·']]) {
-    if (cv.free(c, r)) cv.setGlyph(c, r, ch, 'sky');
-  }
+  // Dot grid behind the graph, like a design canvas: every other column on every row (character cells are
+  // about twice as tall as wide, so this spacing reads as square), aligned on the core so it stays symmetric.
+  const mid = (cols - 1) / 2;
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if ((c - mid) % 2 === 0 && cv.free(c, r)) cv.setGlyph(c, r, '·', 'grid');
   return cv.render(k);
 }
 

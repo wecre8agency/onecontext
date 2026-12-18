@@ -57,6 +57,17 @@ test('memory graph: the core sits on the exact centre cell and the two sides mir
   for (const [x, y] of marks) assert.equal(cells[y][GRAPH_COLS - 1 - x], '●', `marker at ${x},${y} has a mirror`);
 });
 
+test('memory graph: a faint dot grid fills the empty canvas, every other column on every row, symmetric', () => {
+  const cells = memoryGraph({ nodes: [], edges: [] }, plainK).map((r) => [...r]);
+  for (const row of cells) {
+    assert.ok(row.every((c, x) => c !== '·' || x % 2 === 1), 'dots sit on the odd columns, in step with the centre column');
+    assert.ok(row.every((c, x) => c !== '·' || row[GRAPH_COLS - 1 - x] === '·'), 'mirrored');
+  }
+  assert.equal(cells[4][13], '◉');
+  assert.ok(cells.every((r) => r.filter((c) => c === '·').length >= 12), 'grid on every row');
+  assert.doesNotMatch(cells.flat().join(''), /[\u2801-\u28ff✧]/, 'no orbit and no scattered stars');
+});
+
 test('the OneContext title is one solid colour', () => {
   const head = buildBanner({ notes: tallyNotes([], NOW) }).split('\n')[0];
   const title = head.slice(0, head.indexOf('OneContext') + 'OneContext'.length);
