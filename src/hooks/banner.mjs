@@ -13,23 +13,12 @@ const HEX = {
   personal: 'ffb86b', project: '6bc6ff', link: 'd29bff', star: 'ffe08a', core: 'ff7a59',
   personalDim: '8a6a4a', projectDim: '3f6f8f', orbit: '3a3f4b', sky: '565c6a', label: '7f8796', good: '7ee787', warn: 'f2cc60', url: '79c0ff',
 };
-const BRAND = ['ff9a5b', 'ff6f7d', 'e65fa8', 'b77cff'];
 const rgb = (h) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
 function paint(on) {
   const fg = (h, bold) => (s) => (on ? `${ESC}${bold ? '1;' : ''}38;2;${rgb(h).join(';')}m${s}${ESC}0m` : String(s));
   const k = { bold: (s) => (on ? `${ESC}1m${s}${ESC}22m` : String(s)), dim: fg(HEX.label), plain: (s) => String(s) };
   for (const [name, h] of Object.entries(HEX)) k[name] = fg(h);
   k.coreBold = fg(HEX.core, true);
-  // A left-to-right gradient across the stops, one colour per character.
-  k.gradient = (s) => {
-    const chars = [...String(s)];
-    if (!on) return chars.join('');
-    return chars.map((ch, i) => {
-      const t = chars.length > 1 ? i / (chars.length - 1) : 0, seg = Math.min(BRAND.length - 2, Math.floor(t * (BRAND.length - 1)));
-      const a = rgb(BRAND[seg]), b = rgb(BRAND[seg + 1]), f = t * (BRAND.length - 1) - seg;
-      return `${ESC}1;38;2;${a.map((v, j) => Math.round(v + (b[j] - v) * f)).join(';')}m${ch}`;
-    }).join('') + `${ESC}0m`;
-  };
   return k;
 }
 
@@ -99,34 +88,6 @@ export function tallyNotes(pages, now = Date.now()) {
   return t;
 }
 
-/**
- * Memory activity from the local index (read-only): recalls per day for the last 7 days (oldest first),
- * sessions filed into memory, and secrets redacted. null when the index or node:sqlite is unavailable.
- */
-export async function memoryActivity(home, now = Date.now()) {
-  const file = path.join(home, 'index.sqlite');
-  if (!fs.existsSync(file) || process.env.ONECONTEXT_SQLITE_FALLBACK === '1') return null;
-  try {
-    const { DatabaseSync } = await import('node:sqlite');
-    const db = new DatabaseSync(file, { readOnly: true });
-    try {
-      const since = new Date(now - 6 * DAY).toISOString().slice(0, 10);
-      const days = db.prepare(`SELECT substr(ts,1,10) AS d, count(*) AS n FROM telemetry_events
-        WHERE event_type='context_injected' AND json_extract(detail_json,'$.hook') IN ('user-prompt-submit','pre-tool-use')
-        AND ts >= ? GROUP BY d`).all(since);
-      const byDay = new Map(days.map((r) => [r.d, Number(r.n) || 0]));
-      const recalls = Array.from({ length: 7 }, (_, i) => byDay.get(new Date(now - (6 - i) * DAY).toISOString().slice(0, 10)) || 0);
-      const row = db.prepare(`SELECT sum(event_type='session_complete') AS sessions, sum(redactions_count) AS redactions FROM telemetry_events`).get();
-      return { recalls, sessions: Number(row?.sessions) || 0, redactions: Number(row?.redactions) || 0 };
-    } finally { db.close(); }
-  } catch { return null; }
-}
-
-/** ▁▂▃▄▅▆▇█ for a series; zero days stay at the floor. */
-export function sparkline(values, k) {
-  const bars = '▁▂▃▄▅▆▇█', max = Math.max(0, ...values);
-  return values.map((v) => (v > 0 && max ? k.good(bars[Math.max(1, Math.round((v / max) * 7))]) : k.orbit('▁'))).join('');
-}
 /** A ten-cell bar for the share of tokens saved. */
 export function meter(pct, k, cells = 10) {
   const on = Math.max(0, Math.min(cells, Math.round((Number(pct) || 0) / (100 / cells))));
@@ -135,7 +96,8 @@ export function meter(pct, k, cells = 10) {
 
 // ---------------------------------------------------------------- braille graph
 const DOTS = [[0x01, 0x08], [0x02, 0x10], [0x04, 0x20], [0x40, 0x80]];
-export const GRAPH_COLS = 26, GRAPH_ROWS = 8;
+// Odd sizes, so the core sits on the exact centre cell between the two sides.
+export const GRAPH_COLS = 27, GRAPH_ROWS = 9;
 const PER_SIDE = 9;
 
 function brailleCanvas(cols, rows) {
@@ -143,7 +105,7 @@ function brailleCanvas(cols, rows) {
   const W = cols * 2, H = rows * 4;
   const cell = (x, y) => (y >> 2) * cols + (x >> 1);
   const dot = (x, y, c, p) => {
-    x = Math.round(x); y = Math.round(y);
+    x = Math.floor(x); y = Math.floor(y);
     if (x < 0 || y < 0 || x >= W || y >= H) return;
     const i = cell(x, y);
     bits[i] |= DOTS[y & 3][x & 1];
@@ -162,7 +124,7 @@ function brailleCanvas(cols, rows) {
     },
     /** Place a glyph at a dot position; returns false when that character cell is taken. */
     put(x, y, ch, c) {
-      const cx = Math.round(x) >> 1, cy = Math.round(y) >> 2;
+      const cx = Math.floor(x) >> 1, cy = Math.floor(y) >> 2;
       if (cx < 0 || cy < 0 || cx >= cols || cy >= rows) return false;
       const i = cy * cols + cx;
       if (glyph[i]) return false;
@@ -196,7 +158,8 @@ function brailleCanvas(cols, rows) {
 export function memoryGraph(notes, k, cols = GRAPH_COLS, rows = GRAPH_ROWS) {
   const cv = brailleCanvas(cols, rows);
   const cx = cv.W / 2, cy = cv.H / 2;
-  const outer = [cv.W / 2 - 2, cv.H / 2 - 2], inner = [cv.W / 4, cv.H / 4 + 1];
+  // Half-dot radii keep every point off a cell boundary, so the left and right sides mirror exactly.
+  const outer = [cv.W / 2 - 2.5, cv.H / 2 - 2.5], inner = [cv.W / 4 + 0.5, cv.H / 4 + 0.5];
   cv.ellipse(cx, cy, outer[0] + 1, outer[1] + 1, 'orbit', 0, 4);
 
   const pos = new Map();
@@ -231,69 +194,49 @@ export function memoryGraph(notes, k, cols = GRAPH_COLS, rows = GRAPH_ROWS) {
  * Build the banner text.
  *   source    startup | resume | clear | compact
  *   notes     tallyNotes() result
- *   activity  memoryActivity() result or null
  *   project   project folder name or ''
  *   daemon    'running' | 'starting' | 'off'
  *   savings   /api/savings payload ({net, percentSaved}) or null
  *   style     'sky' (graph, default) | 'compact' (text rows only)
  *   columns   terminal width (Claude Code passes COLUMNS to hooks); the graph falls back to compact when it would wrap
  */
-export function buildBanner({ source = 'startup', version = '', notes, activity = null, project = '', daemon = 'off', savings = null, port = 41973, color = true, style = 'sky', columns = 0 }) {
+export function buildBanner({ source = 'startup', version = '', notes, project = '', daemon = 'off', savings = null, port = 41973, color = true, style = 'sky', columns = 0 }) {
   const k = paint(color);
   const n = { personal: 0, project: 0, team: 0, playbooks: 0, total: 0, learnedThisWeek: 0, links: 0, latest: [], nodes: [], edges: [], ...(notes || {}) };
   const net = Number(savings?.net), pct = Number(savings?.percentSaved);
   const hasSaved = Number.isFinite(net) && net > 0, hasPct = hasSaved && Number.isFinite(pct) && pct > 0;
-  const recalls = Array.isArray(activity?.recalls) ? activity.recalls : null;
-  const recallWeek = recalls ? recalls.reduce((a, b) => a + b, 0) : 0;
-  const sep = k.orbit(' · ');
-  const head = `${k.gradient('◆ OneContext')}${version ? k.dim(` v${version}`) : ''}`;
-  const status = `${k.good('●')} ${k.good('memory on')}`;
+  const saved = hasSaved ? `${compactNumber(net)} tokens saved${hasPct ? ` (${Math.round(pct)}%)` : ''}` : '';
+  const head = `${k.coreBold('◆ OneContext')}${version ? k.dim(` v${version}`) : ''}`;
 
   // Resumed or compacted sessions already saw the full banner: one line is enough.
   if (source === 'resume' || source === 'compact') {
     const what = source === 'compact' ? 'memory reloaded after compaction' : 'memory still on';
-    return [head, what, plural(n.total, 'note'), recallWeek ? `${recallWeek} recalls this week` : '', hasSaved ? `${compactNumber(net)} tokens saved` : '']
-      .filter(Boolean).join(sep);
+    return [head, k.dim('·'), what, k.dim('·'), plural(n.total, 'note'), saved ? `${k.dim('·')} ${saved}` : ''].filter(Boolean).join(' ');
   }
 
   const label = (s) => k.dim(s.padEnd(8));
   const pad = ' '.repeat(8);
   const memory = [
     `${k.personal('●')} ${k.bold(n.personal)} personal`,
-    project || n.project ? `${k.project('●')} ${k.bold(n.project)} project${project ? k.dim(` (${short(project, 20)})`) : ''}` : '',
+    project || n.project ? `${k.project('●')} ${k.bold(n.project)} project${project ? k.dim(` (${short(project, 24)})`) : ''}` : '',
     n.team ? `${k.project('●')} ${k.bold(n.team)} team` : '',
-  ].filter(Boolean).join('  ');
-  const shape = [`${k.personal('●')} ${plural(n.total - n.playbooks, 'note')}`, `${k.personal('◆')} ${plural(n.playbooks, 'playbook')}`, `${k.link('⟡')} ${plural(n.links, 'link')}`].join(sep);
-  const learned = [
-    n.learnedThisWeek ? `${k.bold(n.learnedThisWeek)} learned this week` : k.dim('nothing new this week'),
-    activity?.sessions ? `${k.bold(activity.sessions)} sessions remembered` : '',
-  ].filter(Boolean).join(sep);
-  const recallRow = recalls && recallWeek
-    ? `${sparkline(recalls, k)} ${k.bold(recallWeek)} recalls this week`
-    : k.dim('notes are recalled when a prompt matches them');
+  ].filter(Boolean).join('   ');
+  const kinds = k.dim(`${n.total ? `${plural(n.total - n.playbooks, 'note')} · ${plural(n.playbooks, 'playbook')} · ` : ''}teach once, recalled everywhere`);
   const latest = n.latest.length
-    ? n.latest.map((t, i) => `${i ? pad : label('Latest')}${k.star('✦')} ${short(t, 42)}`)
-    : [`${label('Latest')}${k.dim('nothing yet: tell Claude a rule to keep')}`, ''];
-  const savedRow = `${label('Saved')}${hasSaved
-    ? `${hasPct ? `${meter(pct, k)} ${k.bold(`${Math.round(pct)}%`)}${sep}` : ''}${compactNumber(net)} tokens${activity?.redactions ? `${sep}${activity.redactions} secrets redacted` : ''}`
-    : k.dim('meter starts on the first long output')}`;
+    ? n.latest.map((t, i) => `${i ? pad : label('Latest')}${k.star('✦')} ${short(t, 44)}`)
+    : [`${label('Latest')}${k.dim('nothing yet: tell Claude a rule to keep')}`];
+  const savedRow = hasSaved
+    ? `${label('Saved')}${hasPct ? `${meter(pct, k)} ${k.bold(`${Math.round(pct)}%`)}  ` : ''}${k.dim(`${compactNumber(net)} tokens`)}`
+    : `${label('Saved')}${k.dim('meter starts on the first long output')}`;
   const dot = daemon === 'running' ? k.good('●') : daemon === 'starting' ? k.warn('●') : k.orbit('○');
-  const engineRow = `${label('Engine')}${dot} ${daemon === 'running' ? 'running' : daemon === 'starting' ? 'starting' : 'off'}${sep}${k.dim('graph')} ${k.url(`http://127.0.0.1:${port}`)}`;
+  const engineRow = `${label('Engine')}${dot} ${daemon === 'running' ? 'running' : daemon === 'starting' ? 'starting' : 'off'}${k.dim('  ·  graph ')}${k.url(`http://127.0.0.1:${port}`)}`;
+  const header = `${head} ${k.dim('·')} ${k.good('active in this session')}`;
 
-  const rowsRight = [
-    `${label('Memory')}${memory}`,
-    `${pad}${shape}`,
-    `${label('Learned')}${learned}`,
-    `${label('Recall')}${recallRow}`,
-    ...latest.slice(0, 2),
-    savedRow,
-    engineRow,
-  ];
-  const tagline = `${head}${sep}${status}${sep}${k.dim('teach once, recalled everywhere')}`;
-  const header = Number(columns) > 0 && [...stripAnsi(tagline)].length + 32 > Number(columns) ? `${head}${sep}${status}` : tagline;
-  const compact = () => [header, ...rowsRight.filter((r) => stripAnsi(r).trim()).map((r) => `  ${r}`)].join('\n');
+  const compact = () => [header, `  ${label('Memory')}${memory}`, ...latest.map((l) => `  ${l}`), `  ${savedRow}`, `  ${engineRow}`].join('\n');
   if (style === 'compact') return compact();
 
+  // The text block (7 rows) sits vertically centred beside the 9-row graph.
+  const rowsRight = ['', `${label('Memory')}${memory}`, `${pad}${kinds}`, '', ...latest.slice(0, 2), ...(latest.length < 2 ? [''] : []), savedRow, engineRow];
   const graph = memoryGraph(n, k);
   const text = [header, ...graph.map((g, i) => `${g}   ${rowsRight[i] || ''}`.trimEnd())].join('\n');
   // Claude Code indents the message by 5 columns and puts a 27-column label before its first line.

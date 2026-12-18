@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-18T04:23:21.125Z"
+updated_at: "2026-12-18T04:25:50.637Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,7 +35,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `052ae69361`
+- **Branch:** `main` at `08d4a30493`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
 - **Package:** `@wecre8agency/onecontext` v0.4.27 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
@@ -82,6 +82,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- 08d4a30 2026-12-18 Update project memory snapshot
 - 052ae69 2026-12-18 Release 0.4.27: braille memory graph and memory-first banner
 - 1ac3363 2026-12-18 Update project memory snapshot
 - 9291507 2026-12-18 Release 0.4.26: memory constellation in the session banner
@@ -93,6 +94,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - b6f9e13 2026-12-17 Release 0.4.23: Write/Edit folding, 1h cache TTL sweeps, and max proxy mode
 - 2230f48 2026-12-17 Release 0.4.22: Read dedupe/diff, SQL/JSON compactor, cache-safe local proxy, and side-by-side Token Meter
 - 067030f 2026-12-17 Add Read dedupe/diff, SQL/JSON compactor, bloat watchdog, and cache-safe local proxy
-- af60381 2026-12-17 OneContext Bar: tuck the collapsed 1C tab into the screen edge
 
-<!-- onecontext:repo-head 052ae693613255ff55b4dec237601b60c57b4b4a -->
+<!-- onecontext:repo-head 08d4a304936fa6fa4c1480787d7a83359afa93ef -->
