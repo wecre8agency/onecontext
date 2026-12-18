@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-18T02:54:19.668Z"
+updated_at: "2026-12-18T03:46:20.663Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,7 +35,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `b38c4e7a65`
+- **Branch:** `main` at `3258864730`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
 - **Package:** `@wecre8agency/onecontext` v0.4.24 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
@@ -76,12 +76,13 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - `plugin/` — README.md, hooks/, skills/
 - `scripts/` — billing-sandbox.mjs
 - `src/` — cli/, core/, daemon/, hooks/, mcp/, ui/
-- `test/` — antigravity.test.mjs, billing.test.mjs, brain.test.mjs, core.test.mjs, dodo-live.test.mjs, e2e-hooks-and-ui.test.mjs, firewall-context.test.mjs, mcp-and-installer.test.mjs, proxy.test.mjs, qa-hardening.test.mjs, … (21 entries)
+- `test/` — antigravity.test.mjs, billing.test.mjs, brain.test.mjs, core.test.mjs, dodo-live.test.mjs, e2e-hooks-and-ui.test.mjs, firewall-context.test.mjs, mcp-and-installer.test.mjs, proxy.test.mjs, qa-hardening.test.mjs, … (22 entries)
 - `web/` — api/, billing/, docs/, evolution-dark.png, evolution.png, favicon.svg, hero-quiet.jpg, index.html, launch/, logo-black.svg, … (16 entries)
 - Root files: `BENCHMARKS.md`, `CONTRACT.md`, `LICENSE`, `README.md`, `package.json`
 
 ## Recent commits
 
+- 3258864 2026-12-18 Show a OneContext banner in the chat when a session starts
 - b38c4e7 2026-12-18 Update project memory snapshot
 - aa6b6d4 2026-12-17 Release 0.4.24: Native Antigravity Token Firewall (PostToolUse overwriteResult) + proxy gzip decompression
 - b6f9e13 2026-12-17 Release 0.4.23: Write/Edit folding, 1h cache TTL sweeps, and max proxy mode
@@ -93,6 +94,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - 1d4db8b 2026-12-17 Update project memory snapshot
 - 831aa2d 2026-12-17 Release 0.4.21: keep the graph readable when dragging the split bar
 - 5290beb 2026-12-17 Add real per-agent/model usage scanner, Consumption UI tab, local Chrome credit tracker, and cleaner share card
-- 7e36042 2026-12-17 Update project memory snapshot
 
-<!-- onecontext:repo-head b38c4e7a653f63cd32c296f116805ccbec5e52b5 -->
+<!-- onecontext:repo-head 32588647300b5b5ed246e547a32ca79f2c082302 -->
