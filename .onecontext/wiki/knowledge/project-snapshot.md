@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-18T07:00:02.136Z"
+updated_at: "2026-12-18T08:09:03.157Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,9 +35,9 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `69b7595f46`
+- **Branch:** `main` at `8319029f41`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
-- **Package:** `@wecre8agency/onecontext` v0.4.34 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
+- **Package:** `@wecre8agency/onecontext` v0.4.35 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
 - **Scripts:** `npm run test` (node --test test/*.test.mjs), `npm run daemon` (node ./bin/onecontext.mjs daemon start), `npm run postinstall` (node bin/postinstall.mjs)
 - **Dependencies:** none (zero-dependency)
@@ -82,6 +82,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- 8319029 2026-12-18 Release 0.4.35: hover values on the 14-day chart
 - 69b7595 2026-12-18 Keep the chart hover value when the popup refreshes
 - 64ebea4 2026-12-18 Show saved/added values when hovering the 14-day chart
 - 673222d 2026-12-18 Update project memory snapshot
@@ -93,6 +94,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - a66acf0 2026-12-18 Update project memory snapshot
 - 07a4090 2026-12-18 Send recalled notes once, and trim tool output per command
 - 69e40c1 2026-12-18 Release 0.4.32: compact 660x480 pill Data/Graph/Share popup, Usage & Savings card, and onecontext learn
-- 01dfc3f 2026-12-18 Add compact 660x480 pill Data/Graph/Share popup, Usage & Savings share card, and onecontext learn
 
-<!-- onecontext:repo-head 69b7595f467ae49f7ff9e4cca276fa8656ceee79 -->
+<!-- onecontext:repo-head 8319029f411dc8fbd091d26d5992f87b688673ee -->
