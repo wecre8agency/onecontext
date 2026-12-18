@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-18T03:46:20.663Z"
+updated_at: "2026-12-18T03:48:19.743Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,9 +35,9 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `3258864730`
+- **Branch:** `main` at `035ec50f0a`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
-- **Package:** `@wecre8agency/onecontext` v0.4.24 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
+- **Package:** `@wecre8agency/onecontext` v0.4.25 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
 - **Scripts:** `npm run test` (node --test test/*.test.mjs), `npm run daemon` (node ./bin/onecontext.mjs daemon start), `npm run postinstall` (node bin/postinstall.mjs)
 - **Dependencies:** none (zero-dependency)
@@ -82,6 +82,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- 035ec50 2026-12-18 Release 0.4.25: OneContext session banner in the chat
 - 3258864 2026-12-18 Show a OneContext banner in the chat when a session starts
 - b38c4e7 2026-12-18 Update project memory snapshot
 - aa6b6d4 2026-12-17 Release 0.4.24: Native Antigravity Token Firewall (PostToolUse overwriteResult) + proxy gzip decompression
@@ -93,6 +94,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - a0b7529 2026-12-17 Expand token firewall (4KB, Grep/Glob/Web/Codex) and add measured multi-turn context impact
 - 1d4db8b 2026-12-17 Update project memory snapshot
 - 831aa2d 2026-12-17 Release 0.4.21: keep the graph readable when dragging the split bar
-- 5290beb 2026-12-17 Add real per-agent/model usage scanner, Consumption UI tab, local Chrome credit tracker, and cleaner share card
 
-<!-- onecontext:repo-head 32588647300b5b5ed246e547a32ca79f2c082302 -->
+<!-- onecontext:repo-head 035ec50f0ad92fa54d601c680a91d2eba778cec8 -->
