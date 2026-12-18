@@ -1,4 +1,5 @@
-// Universal installer: all 19 AI tools wired from one command, in throwaway dirs only.
+// Universal installer: the original 19 AI tools wired from one command, in throwaway dirs only
+// (the 23 newer agents of the 42 are covered by all-42-agents.test.mjs).
 // Every run sets ONECONTEXT_HOME + ONECONTEXT_NO_EXTERNAL and an explicit dir per tool, and the
 // last test checks that nothing in the real home changed.
 import test from 'node:test';
@@ -77,14 +78,15 @@ function seed(e) {
 }
 
 // ------------------------------------------------------------------ tests
-test('install wires all 19 tools in one shot; re-install is a no-op; uninstall restores every user file', () => {
+test('install wires the original 19 tools in one shot; re-install is a no-op; uninstall restores every user file', () => {
   const e = mkEnv();
   try {
     const original = seed(e);
     const r = cli(['install', '--no-daemon', '--no-menubar', '--no-learn'], e.env);
     assert.equal(r.status, 0, r.stdout + r.stderr);
     for (const t of ALL) assert.match(r.stdout, new RegExp(`\\n  ${t.replace('-', '\\-')}\\s+: wired`), `${t} wired`);
-    assert.doesNotMatch(r.stdout, /not detected/);
+    // Only the newer agents (no ONECONTEXT_<ID>_DIR set here) may be listed as not detected.
+    assert.doesNotMatch(r.stdout, new RegExp(`not detected : .*(^|[ ,])(${ALL.join('|')})(,|$)`, 'm'));
     const d = e.dirs;
 
     // claude: hooks + .claude.json (every other key kept) + CLAUDE.md block
@@ -294,14 +296,15 @@ test('inspectTools: one row per tool with detected, wired, tier, capabilities an
     const r = spawnSync(process.execPath, ['-e', code], { env: e.env, encoding: 'utf8', timeout: 20000 });
     assert.equal(r.status, 0, r.stderr);
     const { tools, meta, targets } = JSON.parse(r.stdout);
-    assert.deepEqual(targets, ALL);
-    assert.deepEqual(Object.keys(meta).sort(), [...ALL].sort());
-    assert.equal(tools.length, 19);
+    assert.deepEqual(targets.slice(0, ALL.length), ALL);
+    assert.deepEqual(Object.keys(meta).sort(), [...targets].sort());
+    assert.equal(targets.length, 42);
+    assert.equal(tools.length, 42);
     const by = Object.fromEntries(tools.map((t) => [t.id, t]));
     for (const t of tools) {
       assert.deepEqual(Object.keys(t), ['id', 'name', 'detected', 'wired', 'capabilities', 'tier', 'configPath']);
       assert.ok(['firewall+proxy', 'firewall', 'hooks+mcp', 'mcp'].includes(t.tier), t.id);
-      assert.equal(t.detected, true, t.id);
+      assert.equal(t.detected, ALL.includes(t.id), t.id); // newer agents: no override dir set in this env
     }
     assert.equal(by.claude.tier, 'firewall+proxy');
     assert.equal(by.vscode.configPath, path.join(e.dirs.vscode, 'mcp.json'));
@@ -400,7 +403,7 @@ test('install auto-learns a fresh repo once (0 LLM tokens); --no-learn and --onl
   } finally { e.cleanup(); }
 });
 
-test('daemon: GET /api/tools lists all 19; POST /api/connect wires newly detected tools; health keeps 6 keys', async () => {
+test('daemon: GET /api/tools lists all 42; POST /api/connect wires newly detected tools; health keeps 6 keys', async () => {
   const e = mkEnv({ create: false });
   const port = String(44000 + Math.floor(Math.random() * 1500));
   const env = { ...e.env, ONECONTEXT_PORT: port };
@@ -412,7 +415,7 @@ test('daemon: GET /api/tools lists all 19; POST /api/connect wires newly detecte
     assert.ok(health, 'daemon up');
     assert.deepEqual(Object.keys(health).sort(), ['host', 'localOnly', 'ok', 'pid', 'port', 'version']);
     const tools = await (await fetch(base + '/api/tools')).json();
-    assert.equal(tools.ok, true); assert.equal(tools.total, 19); assert.equal(tools.wiredCount, 0); assert.equal(tools.detectedCount, 0);
+    assert.equal(tools.ok, true); assert.equal(tools.total, 42); assert.equal(tools.wiredCount, 0); assert.equal(tools.detectedCount, 0);
     const ext = 'chrome-extension://abcdefghijklmnopabcdefghijklmnop';
     assert.equal((await fetch(base + '/api/tools', { headers: { origin: ext } })).headers.get('access-control-allow-origin'), ext);
     assert.equal((await fetch(base + '/api/tools', { headers: { origin: 'https://evil.example' } })).status, 403);
@@ -425,7 +428,7 @@ test('daemon: GET /api/tools lists all 19; POST /api/connect wires newly detecte
     assert.equal(res.status, 200, JSON.stringify(body));
     assert.equal(body.ok, true, JSON.stringify(body.log));
     assert.deepEqual(body.newlyWired.sort(), ['factory', 'zed']);
-    assert.equal(body.wiredCount, 2); assert.equal(body.detectedCount, 2); assert.equal(body.tools.length, 19);
+    assert.equal(body.wiredCount, 2); assert.equal(body.detectedCount, 2); assert.equal(body.tools.length, 42);
     assert.ok(Date.now() - t0 < 5000, 'fast: no daemon restart, no GUI, no learn');
     assert.ok(stripC(read(path.join(e.dirs.zed, 'settings.json'))).context_servers.onecontext);
     assert.ok(!fs.existsSync(path.join(e.dirs.home, 'proxy-optout')));

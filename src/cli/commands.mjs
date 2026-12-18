@@ -14,7 +14,7 @@ import { makePlanCommands } from './plan-commands.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(HERE, '..', '..');
 const DEFAULT_PORT = 41973;
-const VERSION = '0.4.39';
+const VERSION = '0.4.40';
 
 const home = () => path.resolve(process.env.ONECONTEXT_HOME || path.join(os.homedir(), '.onecontext'));
 const personalDir = () => path.join(home(), 'personal');
@@ -95,8 +95,11 @@ Usage: onecontext <command> [options]
   version                          Print the installed version (also: -v, --version)
   install [--dry-run] [--no-daemon] [--no-menubar] [--no-proxy] [--no-learn] [--project dir] [--only <tools>]
                                    One command (also: connect, setup): init vaults, start the daemon, auto-wire every
-                                   detected AI tool: claude, claude-desktop, codex, antigravity, cursor, windsurf, vscode,
-                                   copilot, cline, roo, gemini, opencode, zed, continue, kiro, factory, goose, amp, hermes.
+                                   detected AI tool (42 targets): claude, claude-desktop, codex, antigravity, cursor,
+                                   windsurf, vscode, copilot, cline, roo, gemini, opencode, zed, continue, kiro, factory,
+                                   goose, amp, hermes, pi, omp, muse, fx, qwen, kimi, auggie, cortex, crow, deepagents,
+                                   codewhale, fast-agent, junie, kilo, minion, vibe, poolside, qoder, sigit, stakpak,
+                                   vtcode, autohand, grok.
                                    Also routes Claude Code through the compression proxy (unless a custom base URL is set)
                                    and learns a fresh repo once (0 LLM tokens). macOS: daemon + OneContext Bar start at login
   uninstall [--dry-run] [--only ..]  Remove only OneContext entries from those harnesses (vaults untouched)

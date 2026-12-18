@@ -11,7 +11,7 @@
 
 <p align="center">
   <strong>Cross-harness memory and a failure-preserving Token Firewall for your AI coding tools.</strong><br />
-  One command connects every AI tool on your machine to one local vault: 19 harnesses, plus a Chrome extension for web AI.
+  One command connects all 42 AI tools on your machine to one local vault, plus a Chrome extension for web AI.
 </p>
 
 <p align="center">
@@ -53,7 +53,7 @@ npm i -g @wecre8agency/onecontext
 npx @wecre8agency/onecontext connect
 ```
 
-**One command connects every AI tool on your machine.** It detects and wires each installed AI tool in one shot, starts the local vault and daemon, enables the cache-safe compression proxy for Claude Code (when no custom gateway is set), and learns your repo with zero LLM tokens. **Open a new session in your AI tool** and OneContext is active.
+**One command connects all 42 AI tools on your machine.** It detects and wires each installed AI tool in one shot, starts the local vault and daemon, enables the cache-safe compression proxy for Claude Code (when no custom gateway is set), and learns your repo with zero LLM tokens. **Open a new session in your AI tool** and OneContext is active.
 
 Check that it worked:
 
@@ -63,11 +63,11 @@ onecontext status
 
 > **Nothing connected?** Some npm versions block install scripts. Run `onecontext connect` once and you're set.
 
-### Tool support matrix (19 harnesses + Chrome extension)
+### Tool support matrix (42 AI tools + Chrome extension)
 
-Every tool shares the same memory. What differs is how much each host lets OneContext do.
+Every tool shares the same local Markdown vault. What differs is how much each host lets OneContext do. Claude Code, Codex and Antigravity get the full Token Firewall; the other 39 get memory and recall.
 
-**Full Token Firewall + lifecycle hooks + MCP**
+**Full Token Firewall + lifecycle hooks + MCP (3)**
 
 | Tool | What you get |
 | --- | --- |
@@ -75,35 +75,58 @@ Every tool shares the same memory. What differs is how much each host lets OneCo
 | Codex | Lifecycle hooks, Token Firewall, MCP + `AGENTS.md` (trust the hooks once in `/hooks`) |
 | Antigravity (IDE, App, CLI & T3 Code) | Lifecycle hooks, Token Firewall (`overwriteResult`), MCP in both `config/` and `antigravity/` |
 
-**Lifecycle hooks + MCP + shared memory**
+**Lifecycle hooks + MCP + shared memory (2)**
 
 | Tool | What you get |
 | --- | --- |
 | Gemini CLI | Lifecycle hooks (`SessionStart`, `BeforeAgent`), MCP + `GEMINI.md`. Gemini does not let hooks rewrite shell output |
 | Cursor | Lifecycle hooks (`beforeSubmitPrompt`, `afterShellExecution`), MCP + `.cursor/rules`. Cursor does not let hooks rewrite shell output |
 
-**Shared local vault via MCP (auto-connected in one command)**
+**Shared local vault via MCP, auto-connected in one command (37)**
 
 | Tool | What you get |
 | --- | --- |
-| Claude Desktop | MCP |
-| Windsurf | MCP + global rules |
-| VS Code / GitHub Copilot | MCP (`servers` in `mcp.json`) |
-| GitHub Copilot CLI | MCP |
-| Cline | MCP |
-| Roo Code | MCP |
+| Claude Desktop | MCP (`claude_desktop_config.json`) |
 | OpenCode | MCP + `AGENTS.md` |
-| Zed | MCP (`context_servers`) |
+| Windsurf | MCP (`mcp_config.json`) + global rules |
+| GitHub Copilot CLI | MCP (`mcp-config.json`) |
+| Cline | MCP (`cline_mcp_settings.json`) |
+| Roo Code | MCP (`mcp_settings.json`) |
+| Zed | MCP (`context_servers` in `settings.json`) |
 | Continue | MCP (drop-in YAML) |
-| AWS Kiro | MCP |
-| Factory Droid | MCP |
-| Block Goose | MCP |
-| Sourcegraph Amp | MCP |
-| Hermes | MCP |
+| AWS Kiro | MCP (`settings/mcp.json`) |
+| Factory Droid | MCP (`mcp.json`) |
+| Goose | MCP (`config.yaml`) |
+| Amp | MCP (`amp.mcpServers` in `settings.json`) |
+| Hermes Agent | MCP |
+| Pi Agent | MCP |
+| OMP (Oh My Pi) | MCP |
+| Muse Code | MCP |
+| fx | MCP |
+| Qwen Code | MCP |
+| Kimi Code CLI | MCP |
+| Auggie CLI | MCP |
+| Cortex Code | MCP |
+| crow-cli | MCP |
+| DeepAgents | MCP |
+| CodeWhale | MCP |
+| fast-agent | MCP |
+| Junie (JetBrains) | MCP |
+| Kilo Code | MCP |
+| Minion Code | MCP |
+| Mistral Vibe | MCP |
+| Poolside | MCP |
+| Qoder CLI | MCP |
+| siGit Code | MCP |
+| Stakpak | MCP |
+| VT Code | MCP |
+| Autohand Code | MCP |
+| Grok Build | MCP |
+| VS Code | MCP (`servers` in `mcp.json`, Copilot) |
 
 **Web AI platforms** (ChatGPT, Claude.ai, Gemini Web, Morphic, Higgsfield, Runway): the local Chrome extension in `extensions/chrome-usage` tracks usage. Load it once with Load Unpacked in Chrome; browsers do not allow CLI auto-install.
 
-Tools without lifecycle hooks share the vault through MCP only, so they get recall but no Token Firewall. Any other MCP agent can use `onecontext mcp` as a local stdio server.
+The 37 MCP-only tools share the vault through MCP, so they get recall but no Token Firewall. Token Firewall shell-output trimming runs in Claude Code, Codex and Antigravity (plus the Cache-Safe Proxy in Claude Code). Any other MCP agent can use `onecontext mcp` as a local stdio server.
 
 Installed a new AI tool later? Run `onecontext connect` to re-scan (or click **Connect All** in the OneContext popup). It's safe to re-run and never touches your own settings.
 

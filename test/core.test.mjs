@@ -228,7 +228,7 @@ test('loopback daemon serves assets, page APIs, telemetry, async ingest, lint an
     assert.equal(daemon.server.address().address,'127.0.0.1');
     assert.equal((await fetch(daemon.url+'/api/brain/discover?q=')).status,400,'discover needs a query');
     assert.equal((await fetch(daemon.url+'/api/brain/discover?q=docx')).status,200);
-    assert.deepEqual(await api('/api/health'),{ok:true,localOnly:true,host:'127.0.0.1',port:daemon.port,pid:process.pid,version:'0.4.39'});
+    assert.deepEqual(await api('/api/health'),{ok:true,localOnly:true,host:'127.0.0.1',port:daemon.port,pid:process.pid,version:'0.4.40'});
     assert.equal((await api('/api/projects')).activeProjectId,getProjectId());
     assert.match(await (await fetch(daemon.url)).text(),/Local wiki/);assert.equal(await (await fetch(daemon.url+'/assets/main.css')).text(),'main{}');
     const p=await api('/api/page','POST',{scope:'personal',title:'API testcase',type:'knowledge',body:'OTP 778899 [[gmail-otp-fetch]]'});

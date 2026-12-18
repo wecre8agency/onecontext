@@ -1,7 +1,8 @@
 // OneContext universal auto-installer. One command wires every installed LLM harness (Claude Code,
 // Claude Desktop, Codex, Antigravity, Cursor, Windsurf, VS Code, Copilot CLI, Cline, Roo, Gemini CLI,
-// OpenCode, Zed, Continue, Kiro, Factory, Goose, Amp, Hermes) to the local vaults. Idempotent,
-// reversible, never overwrites user config: only OneContext-tagged entries are ever added or removed.
+// OpenCode, Zed, Continue, Kiro, Factory, Goose, Amp, Hermes, plus 23 more MCP agents declared in
+// NEWER_AGENTS: 42 targets in all) to the local vaults. Idempotent, reversible, never overwrites user
+// config: only OneContext-tagged entries are ever added or removed.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -125,6 +126,8 @@ function probed(t) {
 export function detected(t) {
   if (OVERRIDE[t]) {
     if (isIsolated() && !process.env[OVERRIDE[t]]) return false;
+    // Project-relative targets (fast-agent) never treat the home dir as a project.
+    if (NEWER_AGENTS[t]?.project && !process.env[OVERRIDE[t]] && path.resolve(activeProjectDir) === path.resolve(os.homedir())) return false;
     const dir = dirFor[t]();
     if (fs.existsSync(dir)) return true;
     // Cline / Roo store settings under the VS Code extension's globalStorage dir; the extension dir is the signal.
@@ -318,15 +321,18 @@ function jsDeleteMember(t, open, key) {
   const close = jsSkip(t, m.valueEnd); // only member
   return t.slice(0, open + 1) + (/^\s*$/.test(t.slice(m.valueEnd, close)) ? '' : t.slice(m.valueEnd, close)) + t.slice(close);
 }
-/** Remove t[outer][inner] (and t[outer] when it is left empty). Returns new text, or null when absent. */
-export function jsoncDelete(t, outer, inner, file = 'file') {
+/**
+ * Remove t[outer][inner] (and t[outer] when it is left empty, unless keepOuter). Returns new text, or
+ * null when absent.
+ */
+export function jsoncDelete(t, outer, inner, file = 'file', { keepOuter = false } = {}) {
   const data = parseJsonc(t, file);
   if (!data[outer] || typeof data[outer] !== 'object' || !(inner in data[outer])) return null;
   const root = jsSkip(t, 0);
   const o = jsMembers(t, root).find((m) => m.key === outer);
   let out = jsDeleteMember(t, o.valueStart, inner);
   const after = parseJsonc(out, file);
-  if (after[outer] && !Object.keys(after[outer]).length) out = jsDeleteMember(out, jsSkip(out, 0), outer);
+  if (!keepOuter && after[outer] && !Object.keys(after[outer]).length) out = jsDeleteMember(out, jsSkip(out, 0), outer);
   const check = parseJsonc(out, file);
   if (check[outer] && inner in check[outer]) throw new Error(`${file}: removal could not be verified; left untouched`);
   return out;
@@ -914,7 +920,10 @@ function setJsonMember(file, outer, inner, value) {
 function removeJsonMember(file, outer, inner, o) {
   const src = readText(file);
   if (src === null) return null;
-  const out = jsoncDelete(src, outer, inner, file);
+  // Keep an (empty) outer object the user already had before OneContext's first write.
+  let keepOuter = false;
+  try { const bak = readText(file + '.onecontext.bak'); keepOuter = bak !== null && Object.hasOwn(parseJsonc(bak, file), outer); } catch { /* unreadable backup: default pruning */ }
+  const out = jsoncDelete(src, outer, inner, file, { keepOuter });
   if (out === null) return null;
   if (!o.dry) {
     const empty = !Object.keys(parseJsonc(out, file)).length;
@@ -929,12 +938,19 @@ function targetDirs(t, manifest) {
   if (!(isIsolated() && OVERRIDE[t] && !process.env[OVERRIDE[t]])) dirs.add(dirFor[t]());
   return [...dirs];
 }
+/** The container key a spec writes under; `outer` may pick it from the file as it is now (CodeWhale). */
+const outerOf = (spec, file) => (typeof spec.outer === 'function' ? spec.outer(file) : spec.outer);
 function installMcpTarget(t) {
   return (ctx, o) => {
     const spec = MCP_TARGETS[t], dir = dirFor[t](), file = spec.file(dir), md = spec.md?.(dir);
-    const key = `${spec.outer}.onecontext`;
+    const outer = outerOf(spec, file), key = `${outer}.onecontext`;
     if (o.dry) return { target: t, notes: [`would merge ${key} into ${file}`, ...(md ? [`would add auto-recall directive to ${md}`] : [])] };
-    setJsonMember(file, spec.outer, 'onecontext', spec.entry(ctx));
+    if (spec.seed) {
+      // Required top-level keys (Muse: schema_version) are added only when missing, in the same atomic write.
+      const src = readText(file);
+      const out = jsoncSet(jsoncEnsureTop(src ?? '', spec.seed, file), outer, 'onecontext', spec.entry(ctx), file);
+      if (out !== src) { backupOnce(file); writeAtomic(file, out); }
+    } else setJsonMember(file, outer, 'onecontext', spec.entry(ctx));
     const notes = [`${key} in ${file}`];
     if (md) { writeAtomic(md, upsertBlock(readText(md) ?? '', MD_START, MD_END, recallDirective())); notes.push(`auto-recall directive in ${md}`); }
     return { target: t, notes, manifest: { dirs: [dir] } };
@@ -944,12 +960,368 @@ function uninstallMcpTarget(t) {
   return (ctx, o) => {
     const spec = MCP_TARGETS[t], notes = [];
     for (const dir of targetDirs(t, o.manifest)) {
-      const n = removeJsonMember(spec.file(dir), spec.outer, 'onecontext', o);
-      if (n) notes.push(n);
+      const file = spec.file(dir);
+      let removed = false;
+      for (const outer of spec.outers || [outerOf(spec, file)]) {
+        const n = removeJsonMember(file, outer, 'onecontext', o);
+        if (n) { notes.push(n); removed = true; }
+      }
+      if (spec.seed && removed && !o.dry) unseed(file, spec.seed);
       if (spec.md) { const m = stripMdFile(spec.md(dir), o.dry); if (m) notes.push(m); }
     }
     return { target: t, notes };
   };
+}
+
+// ------------------------------------------------------------------ 23 newer MCP agents (data-driven)
+// Each agent is one row: env override, default dir, CLI names (real installs only), and its config
+// writer. Writers are shared: JSON/JSONC (comment-preserving jsoncSet), TOML marker blocks, YAML
+// marker blocks nested under a parent key, plus Autohand's array-backed JSON. In an isolated run an
+// agent is detected only when its ONECONTEXT_<ID>_DIR is set; PATH and the real $HOME are never probed.
+let activeProjectDir = (() => { try { return process.cwd(); } catch { return os.homedir(); } })();
+/** The project an install/uninstall/inspect runs for (project-relative agents such as fast-agent). */
+export function setProjectDir(dir) { if (dir) activeProjectDir = path.resolve(dir); }
+const home = (...p) => path.join(os.homedir(), ...p);
+const A = (name, env, dir, bins, extra = {}) => ({ name, env, dir, bins, ...extra });
+const NEWER_AGENTS = {
+  pi: A('Pi Agent', 'ONECONTEXT_PI_DIR', () => home('.pi', 'agent'), ['pi'], { rules: true }),
+  omp: A('OMP (Oh My Pi)', 'ONECONTEXT_OMP_DIR', () => home('.omp', 'agent'), ['omp']),
+  muse: A('Muse Code', 'ONECONTEXT_MUSE_DIR', () => home('.config', 'muse'), ['muse']),
+  fx: A('fx', 'ONECONTEXT_FX_DIR', () => home('.fx'), ['fx'], { rules: true }),
+  qwen: A('Qwen Code', 'ONECONTEXT_QWEN_DIR', () => home('.qwen'), ['qwen']),
+  kimi: A('Kimi Code CLI', 'ONECONTEXT_KIMI_DIR', () => home('.kimi'), ['kimi']),
+  auggie: A('Auggie CLI', 'ONECONTEXT_AUGGIE_DIR', () => home('.augment'), ['auggie']),
+  cortex: A('Cortex Code', 'ONECONTEXT_CORTEX_DIR', () => home('.snowflake', 'cortex'), ['cortex']),
+  crow: A('crow-cli', 'ONECONTEXT_CROW_DIR', () => home('.agents', 'crow'), ['crow-cli', 'crow-agent', 'crow']),
+  deepagents: A('DeepAgents', 'ONECONTEXT_DEEPAGENTS_DIR', () => home('.deepagents'), ['deepagents']),
+  codewhale: A('CodeWhale', 'ONECONTEXT_CODEWHALE_DIR', () => home('.codewhale'), ['codewhale']),
+  'fast-agent': A('fast-agent', 'ONECONTEXT_FAST_AGENT_DIR', () => path.join(activeProjectDir, '.fast-agent'), ['fast-agent'], { project: true }),
+  junie: A('JetBrains Junie', 'ONECONTEXT_JUNIE_DIR', () => home('.junie'), ['junie'], { rules: true }),
+  kilo: A('Kilo Code', 'ONECONTEXT_KILO_DIR', () => home('.config', 'kilo'), ['kilo'], { rules: true }),
+  minion: A('Minion Code', 'ONECONTEXT_MINION_DIR', () => home('.minion-code'), ['mcode', 'mcode-simple']),
+  vibe: A('Mistral Vibe', 'ONECONTEXT_VIBE_DIR', () => home('.vibe'), ['vibe']),
+  poolside: A('Poolside', 'ONECONTEXT_POOLSIDE_DIR', () => home('.config', 'poolside'), ['pool']),
+  qoder: A('Qoder CLI', 'ONECONTEXT_QODER_DIR', () => home('.qoder'), ['qodercli'], { rules: true }),
+  sigit: A('siGit Code', 'ONECONTEXT_SIGIT_DIR', () => home('.config', 'sigit'), ['sigit']),
+  stakpak: A('Stakpak', 'ONECONTEXT_STAKPAK_DIR', () => home('.stakpak'), ['stakpak']),
+  vtcode: A('VT Code', 'ONECONTEXT_VTCODE_DIR', () => home('.vtcode'), ['vtcode']),
+  autohand: A('Autohand Code', 'ONECONTEXT_AUTOHAND_DIR', () => home('.autohand'), ['autohand']),
+  grok: A('Grok Build', 'ONECONTEXT_GROK_DIR', () => path.resolve(process.env.GROK_HOME || home('.grok')), ['grok']),
+};
+for (const [id, a] of Object.entries(NEWER_AGENTS)) {
+  TARGETS.push(id);
+  OVERRIDE[id] = a.env;
+  PROBES[id] = { bins: a.bins };
+  dirFor[id] = () => envDir(a.env) || a.dir();
+}
+
+// JSON / JSONC agents: the shared installMcpTarget/uninstallMcpTarget do the work.
+const agentsMd = (d) => path.join(d, 'AGENTS.md');
+const jsonAgent = (file, outer, entry, extra = {}) => ({ file, outer, entry, ...extra });
+const std = (ctx) => entryFor(ctx);
+const stdio = (ctx) => entryFor(ctx, { type: 'stdio' });
+/** Prefer `preferred`; use `alt` only when it already exists and `preferred` does not. */
+const pickFile = (d, preferred, alt) => (!fs.existsSync(path.join(d, preferred)) && fs.existsSync(path.join(d, alt)) ? path.join(d, alt) : path.join(d, preferred));
+Object.assign(MCP_TARGETS, {
+  pi: jsonAgent((d) => path.join(d, 'mcp.json'), 'mcpServers', std, { md: agentsMd }),
+  omp: jsonAgent((d) => path.join(d, 'mcp.json'), 'mcpServers', stdio),
+  // Muse refuses a settings file without schema_version, so it is seeded when missing.
+  muse: jsonAgent((d) => path.join(d, 'settings.json'), 'mcp_servers', (ctx) => entryFor(ctx, { transport: 'stdio' }), { seed: { schema_version: 1 } }),
+  fx: jsonAgent((d) => path.join(d, 'mcp.json'), 'mcpServers', std, { md: agentsMd }),
+  qwen: jsonAgent((d) => path.join(d, 'settings.json'), 'mcpServers', std),
+  kimi: jsonAgent((d) => path.join(d, 'mcp.json'), 'mcpServers', std),
+  auggie: jsonAgent((d) => path.join(d, 'settings.json'), 'mcpServers', std),
+  cortex: jsonAgent((d) => path.join(d, 'mcp.json'), 'mcpServers', stdio),
+  deepagents: jsonAgent((d) => path.join(d, '.mcp.json'), 'mcpServers', std),
+  // CodeWhale reads `servers` or `mcpServers` but rejects a file holding both: follow the file.
+  codewhale: jsonAgent((d) => path.join(d, 'mcp.json'), codewhaleOuter, (ctx) => entryFor(ctx, {}, { disabled: false }), { outers: ['servers', 'mcpServers'] }),
+  junie: jsonAgent((d) => path.join(d, 'mcp', 'mcp.json'), 'mcpServers', std, { md: agentsMd }),
+  kilo: jsonAgent((d) => pickFile(d, 'kilo.jsonc', 'kilo.json'), 'mcp', kiloEntry, { md: agentsMd }),
+  minion: jsonAgent((d) => path.join(d, 'mcp.json'), 'mcpServers', (ctx) => entryFor(ctx, {}, { disabled: false })),
+  qoder: jsonAgent((d) => path.join(d, 'settings.json'), 'mcpServers', std, { md: agentsMd }),
+});
+function codewhaleOuter(file) {
+  const src = readText(file);
+  if (src === null || !src.trim()) return 'servers';
+  const obj = parseJsonc(src, file);
+  return Object.hasOwn(obj, 'mcpServers') && !Object.hasOwn(obj, 'servers') ? 'mcpServers' : 'servers';
+}
+function kiloEntry(ctx) {
+  const { command, args } = mcpCommand(ctx), env = mcpEnv();
+  return { type: 'local', command: [command, ...args], enabled: true, ...(env ? { environment: env } : {}) };
+}
+/** Add top-level keys that are missing (values untouched when present). Comment-preserving. */
+function jsoncEnsureTop(t, seed, file) {
+  if (!t.trim()) t = '{}\n';
+  const have = parseJsonc(t, file);
+  for (const [k, v] of Object.entries(seed)) {
+    if (Object.hasOwn(have, k)) continue;
+    const root = jsSkip(t, 0), members = jsMembers(t, root);
+    t = insertFirstMember(t, root, members.length > 0, `${JSON.stringify(k)}: ${JSON.stringify(v)}`, jsIndent(t));
+    if (!members.length && !/\n\s*}\s*$/.test(t)) t = t.replace(/}\s*$/, '\n}\n');
+  }
+  return t;
+}
+/**
+ * After uninstall, undo the seed keys install added: a file OneContext created that now holds only
+ * its seed is removed; in a file the user had, seed keys absent from the .onecontext.bak are dropped.
+ */
+function unseed(file, seed) {
+  const src = readText(file);
+  if (src === null) return;
+  const bak = file + '.onecontext.bak', isSeed = (obj, k) => Object.hasOwn(seed, k) && JSON.stringify(obj[k]) === JSON.stringify(seed[k]);
+  if (!fs.existsSync(bak)) {
+    const obj = parseJsonc(src, file);
+    if (Object.keys(obj).every((k) => isSeed(obj, k))) fs.rmSync(file, { force: true });
+    return;
+  }
+  let orig;
+  try { orig = parseJsonc(readText(bak) ?? '', bak); } catch { return; }
+  let out = src;
+  for (const k of Object.keys(seed)) {
+    if (Object.hasOwn(orig, k) || !isSeed(parseJsonc(out, file), k)) continue;
+    out = jsDeleteMember(out, jsSkip(out, 0), k) ?? out;
+  }
+  if (out !== src) { parseJsonc(out, file); writeAtomic(file, out); }
+}
+
+// Marker-block writers (TOML and YAML). Only the lines between the markers are ever OneContext's.
+const yq = (s) => JSON.stringify(String(s));
+function tomlServerLines(ctx, header, { pre = [], post = [] } = {}) {
+  const { command, args } = mcpCommand(ctx), env = mcpEnv();
+  const lines = [header, ...pre, `command = ${tomlStr(command)}`, `args = [${args.map(tomlStr).join(', ')}]`, ...post];
+  if (env) lines.push(`env = { ${Object.entries(env).map(([k, v]) => `${k} = ${tomlStr(v)}`).join(', ')} }`);
+  return lines.join('\n');
+}
+function yamlServerLines(ctx, ind, { pre = [] } = {}) {
+  const { command, args } = mcpCommand(ctx), env = mcpEnv();
+  const lines = [`${ind}onecontext:`, ...pre.map((l) => `${ind}  ${l}`), `${ind}  command: ${yq(command)}`, `${ind}  args:`, ...args.map((a) => `${ind}    - ${yq(a)}`)];
+  if (env) { lines.push(`${ind}  env:`); for (const [k, v] of Object.entries(env)) lines.push(`${ind}    ${k}: ${yq(v)}`); }
+  return lines;
+}
+/** Drop a file that is empty after removal unless the user had it before (a .onecontext.bak exists). */
+function writeOrDrop(file, text) {
+  if (text.trim() || fs.existsSync(file + '.onecontext.bak')) writeAtomic(file, text);
+  else fs.rmSync(file, { force: true });
+}
+/**
+ * TOML agent. `block(ctx)` is the table text; `manual` spots a hand-written OneContext entry outside
+ * the markers (left as is); `inline` spots an inline value that a new table would collide with.
+ */
+function tomlAgent(id, { file, block, manual, inline, label }) {
+  return {
+    file,
+    wired: (src) => src.includes(TOML_START) || manual.test(src),
+    install(ctx, o) {
+      const dir = dirFor[id](), f = file(dir);
+      if (o.dry) return { target: id, notes: [`would add ${label} to ${f}`] };
+      const src = readText(f) ?? '';
+      const outside = stripBlock(src, TOML_START, TOML_END) ?? src;
+      if (manual.test(outside)) return { target: id, notes: [`${f} already defines ${label} by hand; left as is`], manifest: { dirs: [dir] } };
+      if (inline && inline.test(outside)) return { target: id, status: 'manual', notes: [`${f} declares its server list inline; left untouched. Add ${label} by hand.`] };
+      const out = upsertBlock(src, TOML_START, TOML_END, block(ctx));
+      if (out !== src) { backupOnce(f); writeAtomic(f, out); }
+      return { target: id, notes: [`${label} in ${f}`], manifest: { dirs: [dir] } };
+    },
+    uninstall(ctx, o) {
+      const notes = [];
+      for (const dir of targetDirs(id, o.manifest)) {
+        const f = file(dir), src = readText(f);
+        const out = src === null ? null : stripBlock(src, TOML_START, TOML_END);
+        if (out === null) continue;
+        if (!o.dry) writeOrDrop(f, out);
+        notes.push(`removed OneContext block from ${f}`);
+      }
+      return { target: id, notes };
+    },
+  };
+}
+/**
+ * Insert `entry(ind)` under the nested mapping `keys` (e.g. ['mcp', 'servers']) between markers.
+ * Missing parents are created inside the markers, so removing the markers restores the file exactly.
+ * Returns { text } or { manual: reason }.
+ */
+function yamlInsert(src, keys, entry) {
+  const lines = stripYamlLines(src.split('\n'));
+  const isContent = (l) => l.trim() && !l.trim().startsWith('#');
+  const indentOf = (l) => /^[ \t]*/.exec(l)[0];
+  let lo = 0, hi = lines.length, ind = '';
+  for (let depth = 0; depth < keys.length; depth++) {
+    const key = keys[depth];
+    const k = lines.findIndex((l, i) => i >= lo && i < hi && l.startsWith(ind + key + ':') && indentOf(l) === ind);
+    if (k >= 0 && !new RegExp(`^${esc(ind + key)}:\\s*(#.*)?$`).test(lines[k])) return { manual: `${keys.slice(0, depth + 1).join('.')} is written inline` };
+    if (k < 0) {
+      // Create the rest of the path inside the markers.
+      const body = [], step = '  ';
+      let cur = ind;
+      for (const rest of keys.slice(depth)) { body.push(`${cur}${rest}:`); cur += step; }
+      const block = [`${ind}${YAML_START}`, ...body, ...entry(cur), `${ind}${YAML_END}`];
+      if (depth === 0) {
+        const base = lines.join('\n').replace(/\s+$/, '');
+        return { text: (base ? base + '\n' : '') + block.join('\n') + '\n' };
+      }
+      lines.splice(lo, 0, ...block);
+      return { text: lines.join('\n') };
+    }
+    let end = lines.findIndex((l, i) => i > k && i < hi && isContent(l) && indentOf(l).length <= ind.length);
+    if (end < 0) end = hi;
+    const first = lines.findIndex((l, i) => i > k && i < end && isContent(l));
+    const childInd = first > 0 && indentOf(lines[first]).length > ind.length ? indentOf(lines[first]) : ind + '  ';
+    lo = k + 1; hi = end; ind = childInd;
+  }
+  if (lines.some((l, i) => i >= lo && i < hi && indentOf(l) === ind && /^onecontext:\s*(#.*)?$/.test(l.trim()))) return { manual: `${keys.join('.')}.onecontext is defined by hand` };
+  lines.splice(lo, 0, `${ind}${YAML_START}`, ...entry(ind), `${ind}${YAML_END}`);
+  return { text: lines.join('\n') };
+}
+function yamlAgent(id, { file, keys, pre }) {
+  const label = `${keys.join('.')}.onecontext`;
+  return {
+    file,
+    wired: (src) => src.includes(YAML_START) || /^\s+onecontext:\s*(#.*)?$/m.test(src),
+    install(ctx, o) {
+      const dir = dirFor[id](), f = file(dir);
+      if (o.dry) return { target: id, notes: [`would add ${label} to ${f}`] };
+      const src = readText(f) ?? '';
+      const r = yamlInsert(src, keys, (ind) => yamlServerLines(ctx, ind, { pre }));
+      if (r.manual) {
+        const handWritten = /by hand/.test(r.manual);
+        return { target: id, status: handWritten ? undefined : 'manual', notes: [handWritten ? `${f}: ${r.manual}; left as is` : `${f}: ${r.manual}; left untouched. Add ${label} by hand.`], ...(handWritten ? { manifest: { dirs: [dir] } } : {}) };
+      }
+      if (r.text !== src) { backupOnce(f); writeAtomic(f, r.text); }
+      return { target: id, notes: [`${label} in ${f}`], manifest: { dirs: [dir] } };
+    },
+    uninstall(ctx, o) {
+      const notes = [];
+      for (const dir of targetDirs(id, o.manifest)) {
+        const f = file(dir), src = readText(f);
+        if (src === null) continue;
+        const lines = src.split('\n'), out = stripYamlLines(lines);
+        if (out.length === lines.length) continue;
+        if (!o.dry) writeOrDrop(f, out.join('\n'));
+        notes.push(`removed ${label} from ${f}`);
+      }
+      return { target: id, notes };
+    },
+  };
+}
+
+// Autohand keeps servers in an array: upsert/remove the item named "onecontext", nothing else.
+function autohandAgent(id) {
+  const file = (d) => path.join(d, 'config.json');
+  const load = (f) => {
+    const cfg = readJson(f);
+    if (cfg.mcp !== undefined && (!cfg.mcp || typeof cfg.mcp !== 'object' || Array.isArray(cfg.mcp))) throw new Error(`${f} has an invalid "mcp" value; left untouched`);
+    if (cfg.mcp?.servers !== undefined && !Array.isArray(cfg.mcp.servers)) throw new Error(`${f} has a non-array mcp.servers; left untouched`);
+    return cfg;
+  };
+  const isOurs = (s) => s && typeof s === 'object' && s.name === 'onecontext';
+  return {
+    file,
+    wired: (src) => { try { return (JSON.parse(src).mcp?.servers || []).some(isOurs); } catch { return false; } },
+    install(ctx, o) {
+      const dir = dirFor[id](), f = file(dir);
+      if (o.dry) return { target: id, notes: [`would add mcp.servers[name=onecontext] to ${f}`] };
+      const cfg = load(f), before = JSON.stringify(cfg);
+      const { command, args } = mcpCommand(ctx), env = mcpEnv();
+      const item = { name: 'onecontext', transport: 'stdio', command, args, ...(env ? { env } : {}) };
+      const mcp = cfg.mcp ?? {};
+      mcp.enabled = mcp.enabled ?? true;
+      const servers = mcp.servers ?? [];
+      const i = servers.findIndex(isOurs);
+      if (i >= 0) servers[i] = item; else servers.push(item);
+      mcp.servers = servers;
+      cfg.mcp = mcp;
+      if (JSON.stringify(cfg) !== before || readText(f) === null) writeJson(f, cfg);
+      return { target: id, notes: [`mcp.servers[name=onecontext] in ${f}`], manifest: { dirs: [dir] } };
+    },
+    uninstall(ctx, o) {
+      const notes = [];
+      for (const dir of targetDirs(id, o.manifest)) {
+        const f = file(dir);
+        if (readText(f) === null) continue;
+        const cfg = load(f);
+        const servers = cfg.mcp?.servers;
+        if (!servers?.some(isOurs)) continue;
+        // The backup is the user's file as it was before OneContext: undo exactly what install added.
+        let orig = {};
+        try { orig = readJson(f + '.onecontext.bak'); } catch { orig = {}; }
+        cfg.mcp.servers = servers.filter((s) => !isOurs(s));
+        if (!cfg.mcp.servers.length && !Array.isArray(orig.mcp?.servers)) delete cfg.mcp.servers;
+        if (orig.mcp?.enabled === undefined && cfg.mcp.enabled === true) delete cfg.mcp.enabled;
+        if (!Object.keys(cfg.mcp).length && orig.mcp === undefined) delete cfg.mcp;
+        if (!o.dry) {
+          if (!Object.keys(cfg).length && !fs.existsSync(f + '.onecontext.bak')) fs.rmSync(f, { force: true });
+          else writeAtomic(f, JSON.stringify(cfg, null, 2) + '\n');
+        }
+        notes.push(`removed mcp.servers[name=onecontext] from ${f}`);
+      }
+      return { target: id, notes };
+    },
+  };
+}
+
+// Stakpak reads mcp.toml or mcp.json: TOML by default, JSON when only mcp.json exists.
+function stakpakAgent(id) {
+  const toml = tomlAgent(id, {
+    file: (d) => path.join(d, 'mcp.toml'), label: '[mcpServers.onecontext]',
+    block: (ctx) => tomlServerLines(ctx, '[mcpServers.onecontext]'),
+    manual: /^\s*\[mcpServers\.onecontext\]/m, inline: /^\s*mcpServers\s*=/m,
+  });
+  const json = { file: (d) => path.join(d, 'mcp.json'), outer: 'mcpServers', entry: std };
+  const useJson = (d) => pickFile(d, 'mcp.toml', 'mcp.json').endsWith('.json');
+  return {
+    file: (d) => pickFile(d, 'mcp.toml', 'mcp.json'),
+    wired: (src, f) => (f.endsWith('.json')
+      ? (() => { try { return Object.hasOwn(parseJsonc(src, f).mcpServers || {}, 'onecontext'); } catch { return false; } })()
+      : toml.wired(src)),
+    install(ctx, o) {
+      const dir = dirFor[id]();
+      if (!useJson(dir)) return toml.install(ctx, o);
+      const f = json.file(dir);
+      if (o.dry) return { target: id, notes: [`would merge mcpServers.onecontext into ${f}`] };
+      setJsonMember(f, 'mcpServers', 'onecontext', json.entry(ctx));
+      return { target: id, notes: [`mcpServers.onecontext in ${f}`], manifest: { dirs: [dir] } };
+    },
+    uninstall(ctx, o) {
+      const notes = [...toml.uninstall(ctx, o).notes];
+      for (const dir of targetDirs(id, o.manifest)) { const n = removeJsonMember(json.file(dir), 'mcpServers', 'onecontext', o); if (n) notes.push(n); }
+      return { target: id, notes };
+    },
+  };
+}
+
+const nameManual = /^\s*name\s*=\s*["']onecontext["']/m;
+const BLOCK_TARGETS = {
+  crow: yamlAgent('crow', { file: (d) => path.join(d, 'config.yaml'), keys: ['mcpServers'], pre: ['transport: "stdio"'] }),
+  'fast-agent': yamlAgent('fast-agent', { file: (d) => path.join(d, 'fast-agent.yaml'), keys: ['mcp', 'servers'] }),
+  poolside: yamlAgent('poolside', { file: (d) => path.join(d, 'settings.yaml'), keys: ['mcp_servers'] }),
+  vibe: tomlAgent('vibe', {
+    file: (d) => path.join(d, 'config.toml'), label: '[[mcp_servers]] name = "onecontext"',
+    block: (ctx) => tomlServerLines(ctx, '[[mcp_servers]]', { pre: ['name = "onecontext"', 'transport = "stdio"'] }),
+    manual: nameManual, inline: /^\s*mcp_servers\s*=/m,
+  }),
+  sigit: tomlAgent('sigit', {
+    file: (d) => path.join(d, 'mcp.toml'), label: '[[server]] name = "onecontext"',
+    block: (ctx) => tomlServerLines(ctx, '[[server]]', { pre: ['name = "onecontext"'], post: ['enabled = true'] }),
+    manual: nameManual, inline: /^\s*server\s*=/m,
+  }),
+  stakpak: stakpakAgent('stakpak'),
+  vtcode: tomlAgent('vtcode', {
+    file: (d) => path.join(d, 'vtcode.toml'), label: '[[mcp.providers]] name = "onecontext"',
+    block: (ctx) => tomlServerLines(ctx, '[[mcp.providers]]', { pre: ['name = "onecontext"', 'enabled = true'] }),
+    manual: nameManual, inline: /^\s*(providers\s*=|mcp\s*=\s*\{)/m,
+  }),
+  autohand: autohandAgent('autohand'),
+  grok: tomlAgent('grok', {
+    file: (d) => path.join(d, 'config.toml'), label: '[mcp_servers.onecontext]',
+    block: (ctx) => tomlServerLines(ctx, '[mcp_servers.onecontext]', { post: ['enabled = true'] }),
+    manual: /^\s*\[mcp_servers\.onecontext\]/m, inline: /^\s*mcp_servers\s*=/m,
+  }),
+};
+const NEWER_META = Object.fromEntries(Object.entries(NEWER_AGENTS).map(([id, a]) => [id, { name: a.name, tier: 'mcp', capabilities: a.rules ? ['mcp', 'AGENTS.md'] : ['mcp'] }]));
+{
+  const missing = Object.keys(NEWER_AGENTS).filter((id) => !MCP_TARGETS[id] && !BLOCK_TARGETS[id]);
+  if (missing.length) throw new Error(`installer: no config writer for ${missing.join(', ')}`);
 }
 
 // ------------------------------------------------------------------ Continue.dev (standalone mcpServers/onecontext.yaml)
@@ -1069,6 +1441,7 @@ export const TARGET_META = {
   goose: T('Goose', 'mcp', ['mcp']),
   amp: T('Amp', 'mcp', ['mcp']),
   hermes: T('Hermes Agent', 'mcp', ['mcp']),
+  ...NEWER_META,
 };
 /** The main config file per target (what `inspectTools` checks for the onecontext entry). */
 function configPathFor(t) {
@@ -1083,7 +1456,7 @@ function configPathFor(t) {
     case 'continue': return continueFile(d);
     case 'goose': return path.join(d, 'config.yaml');
     case 'hermes': return path.join(d, 'config.yaml');
-    default: return MCP_TARGETS[t] ? MCP_TARGETS[t].file(d) : d;
+    default: return (MCP_TARGETS[t] || BLOCK_TARGETS[t])?.file(d) ?? d;
   }
 }
 function isWired(t) {
@@ -1096,16 +1469,19 @@ function isWired(t) {
       return false;
     }
     if (t === 'continue') return src.includes(MANAGED_YAML);
+    if (BLOCK_TARGETS[t]) return BLOCK_TARGETS[t].wired(src, file);
     if (/\.(toml|ya?ml)$/.test(file)) return /(^|\s)onecontext:|mcp_servers\.onecontext|\[mcp_servers\.onecontext\]/m.test(src);
     const obj = parseJsonc(src, file);
-    const outer = MCP_TARGETS[t]?.outer || (t === 'opencode' ? 'mcp' : 'mcpServers');
-    if (obj?.[outer] && typeof obj[outer] === 'object' && Object.hasOwn(obj[outer], 'onecontext')) return true;
+    const spec = MCP_TARGETS[t];
+    const outers = spec ? (spec.outers || [outerOf(spec, file)]) : [t === 'opencode' ? 'mcp' : 'mcpServers'];
+    if (outers.some((outer) => obj?.[outer] && typeof obj[outer] === 'object' && Object.hasOwn(obj[outer], 'onecontext'))) return true;
     if (t === 'claude') return configDirs('claude').some((d) => (readText(path.join(d, 'settings.json')) || '').includes('ONECONTEXT_ROOT'));
     return false;
   } catch { return false; }
 }
 /** One row per target: what is installed, what OneContext has wired, and what it can do there. */
-export function inspectTools(ctx) { // eslint-disable-line no-unused-vars
+export function inspectTools(ctx = {}) {
+  if (ctx?.projectDir) setProjectDir(ctx.projectDir);
   return TARGETS.map((id) => {
     const meta = TARGET_META[id];
     let configPath = null;
@@ -1118,11 +1494,13 @@ const INSTALL = {
   claude: installClaude, codex: installCodex, cursor: installCursor, opencode: installOpencode, gemini: installGemini, antigravity: installAntigravity, hermes: installHermes,
   continue: installContinue, goose: installGoose,
   ...Object.fromEntries(Object.keys(MCP_TARGETS).map((t) => [t, installMcpTarget(t)])),
+  ...Object.fromEntries(Object.entries(BLOCK_TARGETS).map(([t, a]) => [t, a.install])),
 };
 const UNINSTALL = {
   claude: uninstallClaude, codex: uninstallCodex, cursor: uninstallCursor, opencode: uninstallOpencode, gemini: uninstallGemini, antigravity: uninstallAntigravity, hermes: uninstallHermes,
   continue: uninstallContinue, goose: uninstallGoose,
   ...Object.fromEntries(Object.keys(MCP_TARGETS).map((t) => [t, uninstallMcpTarget(t)])),
+  ...Object.fromEntries(Object.entries(BLOCK_TARGETS).map(([t, a]) => [t, a.uninstall])),
 };
 
 // ------------------------------------------------------------------ commands
@@ -1198,6 +1576,7 @@ export async function cmdInstall(args, io, ctx) {
   const only = selected(args, io);
   if (only === null && args.values.only) return 2;
   const projectDir = ctx.projectDirFor(typeof args.values.project === 'string' ? args.values.project : undefined);
+  setProjectDir(projectDir);
   out(`OneContext install${dry ? ' (dry run, nothing is written)' : ''}`);
 
   // 0. ensure global CLI so `onecontext graph` works on PATH and harness configs never point into temp _npx cache
@@ -1304,6 +1683,7 @@ export async function cmdUninstall(args, io, ctx) {
   const only = selected(args, io);
   if (only === null && args.values.only) return 2;
   const projectDir = ctx.projectDirFor(typeof args.values.project === 'string' ? args.values.project : undefined);
+  setProjectDir(projectDir);
   const manifest = readManifest(ctx);
   let failed = 0, removed = 0;
   for (const t of TARGETS) {

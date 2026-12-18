@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>OneContext: local memory so your AI stops burning tokens.</title>
-<meta name="description" content="One command connects every AI tool on your machine. A local memory vault and token firewall shared by 19 harnesses, from Claude Code and Codex to Cursor, Windsurf and VS Code, plus a Chrome extension for web AI." />
+<meta name="description" content="One command connects all 42 AI tools on your machine. A local memory vault and token firewall shared by 42 AI tools, from Claude Code and Codex to Cursor, Windsurf and VS Code, plus a Chrome extension for web AI." />
 <link rel="canonical" href="https://onecontext.wecre8agency.com/" />
 <link rel="icon" type="image/svg+xml" href="favicon.svg" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -13,7 +13,7 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://onecontext.wecre8agency.com/" />
 <meta property="og:title" content="OneContext: local memory so your AI stops burning tokens." />
-<meta property="og:description" content="One command detects and wires every AI tool on your machine to one local vault: persistent memory, a failure-preserving token firewall, and a local knowledge graph." />
+<meta property="og:description" content="One command detects and wires all 42 AI tools on your machine to one local vault: persistent memory, a failure-preserving token firewall, and a local knowledge graph." />
 <meta property="og:image" content="https://onecontext.wecre8agency.com/og-card.png" />
 <meta name="twitter:image" content="https://onecontext.wecre8agency.com/og-card.png" />
 <meta name="twitter:card" content="summary_large_image" />
@@ -636,6 +636,41 @@
     html { scroll-behavior: auto; }
     *, *::before, *::after { transition: none !important; animation: none !important; }
   }
+
+  /* ---- agents showcase ---- */
+  .ag-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 32px; flex-wrap: wrap; }
+  .ag-head .install { margin-top: 0; width: auto; max-width: 100%; flex: 0 1 auto; }
+  .ag-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 44px; }
+  .ag-f { height: 36px; padding: 0 14px; border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 0;
+    font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .06em; cursor: pointer; transition: border-color .15s, color .15s, background .15s; -webkit-tap-highlight-color: transparent; }
+  .ag-f:hover { border-color: var(--line-strong); color: var(--ink); }
+  .ag-f[aria-pressed="true"] { border-color: var(--calm-line); background: var(--calm-soft); color: var(--ink); }
+  .ag-f:focus-visible { outline: 1px solid var(--calm); outline-offset: 2px; }
+  .ag-grid { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+  .ag { display: flex; align-items: center; gap: 12px; min-width: 0; height: 60px; padding: 0 16px; background: var(--surface); color: var(--ink-soft); transition: background .15s, color .15s; }
+  .ag[hidden] { display: none; }
+  .ag:hover { background: #151518; color: var(--ink); }
+  .ag .logo { width: 18px; height: 18px; color: var(--ink); }
+  .ag .an { flex: 1; min-width: 0; font-size: 14.5px; letter-spacing: -0.005em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ab { flex-shrink: 0; font-family: var(--font-mono); font-size: 9.5px; letter-spacing: .12em; padding: 3px 6px; border: 1px solid var(--line); color: var(--faint); transition: color .15s, border-color .15s; }
+  .ab-fw { color: var(--calm); border-color: var(--calm-line); }
+  .ab-hk { color: var(--ink-soft); border-color: var(--line-strong); }
+  .ag:hover .ab { color: var(--ink-soft); border-color: var(--line-strong); }
+  .ag:hover .ab-fw { color: var(--calm); border-color: var(--calm-line); }
+  .ag.ag-pad { background: var(--bg); background-image: repeating-linear-gradient(135deg, transparent 0 7px, rgba(255,255,255,0.025) 7px 8px); pointer-events: none; }
+  .ag-note { margin: 22px 0 0; font-size: 14px; line-height: 1.55; color: var(--muted); max-width: 820px; }
+  .ag-note code { font-family: var(--font-mono); font-size: 0.88em; color: var(--ink-soft); }
+  .ag-key { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 14px; font-family: var(--font-mono); font-size: 11px; color: var(--faint); letter-spacing: .04em; }
+  .ag-key b { font-weight: 500; color: var(--ink-soft); margin-right: 6px; }
+  @media (max-width: 1020px) { .ag-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 560px) {
+    .ag-bar { display: grid; grid-template-columns: 1fr 1fr; }
+    .ag-f { padding: 0 8px; font-size: 11px; white-space: nowrap; }
+    .ag { padding: 0 12px; gap: 10px; height: 56px; }
+    .ag .an { font-size: 13.5px; line-height: 1.2; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; }
+    .ab { font-size: 9px; padding: 2px 5px; letter-spacing: .08em; }
+    .ag-head .install { width: 100%; }
+  }
 </style>
 </head>
 <body>
@@ -645,7 +680,7 @@
   <div class="wrap nav-inner">
     <a class="brand" href="#top" aria-label="OneContext home"><span class="logo"><svg viewBox="0 0 100 100" fill="none" aria-hidden="true"><path d="M 82 10 L 64 10 C 47 10, 38 15, 36 24 C 34 29, 28 31, 19 31 Q 16 31 16 34 L 16 42.5 Q 16 45.5 19 45.5 L 36 45.5 L 36 74 L 19 74 Q 16 74 16 77 L 16 87 Q 16 90 19 90 L 82 90 Q 85 90 85 87 L 85 77 Q 85 74 82 74 L 65 74 C 57 74, 53 69, 53 60 L 53 40 C 53 31, 57 26, 65 26 L 82 26 Q 85 26 85 23 L 85 13 Q 85 10 82 10 Z" fill="currentColor"/></svg></span><span>OneContext</span></a>
     <nav class="jump" aria-label="Sections">
-      <a href="#firewall">Firewall</a><a href="#memory">Memory</a><a href="#graph">Graph</a><a href="#trust">Trust</a><a href="pricing/">Pricing</a>
+      <a href="#agents">Agents</a><a href="#firewall">Firewall</a><a href="#memory">Memory</a><a href="#graph">Graph</a><a href="#trust">Trust</a><a href="pricing/">Pricing</a>
     </nav>
     <div class="nav-actions">
       <a href="docs/">Docs</a>
@@ -663,7 +698,7 @@
         <div class="hero-copy">
           <div class="kicker">Free &middot; MIT &middot; no account</div>
           <h1>Local memory for every&nbsp;AI coding&nbsp;tool.</h1>
-          <p class="lede">One command connects every AI tool on your machine to one local vault. Your agents stop re-reading the repo and pick up where the last session left off.</p>
+          <p class="lede">One command connects all 42 AI tools on your machine to one local vault. Your agents stop re-reading the repo and pick up where the last session left off.</p>
           <p class="lede" style="margin-top:-6px;font-size:.92em;opacity:.85"><code>npm i -g @wecre8agency/onecontext</code> (or <code>npx @wecre8agency/onecontext connect</code>) detects and wires every installed AI tool, starts the vault and daemon, turns on the cache-safe compression proxy for Claude Code, and learns your repo with zero LLM tokens.</p>
           <button class="install" type="button" data-copy="install" aria-label="Copy install command: npm i -g @wecre8agency/onecontext && onecontext install">
             <span class="cmd"><span class="p" aria-hidden="true">$</span><span class="cmd-t">npm i -g @wecre8agency/onecontext &amp;&amp; onecontext install</span></span>
@@ -702,6 +737,87 @@
           </figcaption>
         </figure>
       </div>
+    </div>
+  </section>
+
+
+  <!-- 01 agents -->
+  <section class="sec" id="agents" aria-labelledby="ag-h">
+    <div class="wrap">
+      <div class="ag-head">
+        <div>
+          <div class="kicker"><i>01</i>Supported agents</div>
+          <h2 id="ag-h">Works across 42 AI coding agents.</h2>
+          <p class="sub">One install command detects every installed agent on your machine and wires them to the same local Markdown vault.</p>
+        </div>
+        <button class="install" type="button" data-copy="agents" aria-label="Copy install command: npm i -g @wecre8agency/onecontext">
+          <span class="cmd"><span class="p" aria-hidden="true">$</span><span class="cmd-t">npm i -g @wecre8agency/onecontext</span></span>
+          <span class="cs">Copy</span>
+        </button>
+      </div>
+      <div class="ag-bar" role="group" aria-label="Filter agents by capability">
+        <button class="ag-f" type="button" data-f="all" aria-pressed="true">All (42)</button>
+        <button class="ag-f" type="button" data-f="fw" aria-pressed="false">Firewall + Proxy (3)</button>
+        <button class="ag-f" type="button" data-f="hk" aria-pressed="false">Hooks + MCP (2)</button>
+        <button class="ag-f" type="button" data-f="mcp" aria-pressed="false">Shared Vault MCP (37)</button>
+      </div>
+      <ul class="ag-grid" id="agGrid" aria-label="Supported AI coding agents">
+          <li class="ag" data-tier="fw" title="Claude Code: Token Firewall + cache-safe proxy + hooks + MCP"><span class="logo"><svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true">
+<path d="M4.709 15.955l4.72-2.647.08-.23-.08-.128H9.2l-.79-.048-2.698-.073-2.339-.097-2.266-.122-.571-.121L0 11.784l.055-.352.48-.321.686.06 1.52.103 2.278.158 1.652.097 2.449.255h.389l.055-.157-.134-.098-.103-.097-2.358-1.596-2.552-1.688-1.336-.972-.724-.491-.364-.462-.158-1.008.656-.722.881.06.225.061.893.686 1.908 1.476 2.491 1.833.365.304.145-.103.019-.073-.164-.274-1.355-2.446-1.446-2.49-.644-1.032-.17-.619a2.97 2.97 0 01-.104-.729L6.283.134 6.696 0l.996.134.42.364.62 1.414 1.002 2.229 1.555 3.03.456.898.243.832.091.255h.158V9.01l.128-1.706.237-2.095.23-2.695.08-.76.376-.91.747-.492.584.28.48.685-.067.444-.286 1.851-.559 2.903-.364 1.942h.212l.243-.242.985-1.306 1.652-2.064.73-.82.85-.904.547-.431h1.033l.76 1.129-.34 1.166-1.064 1.347-.881 1.142-1.264 1.7-.79 1.36.073.11.188-.02 2.856-.606 1.543-.28 1.841-.315.833.388.091.395-.328.807-1.969.486-2.309.462-3.439.813-.042.03.049.061 1.549.146.662.036h1.622l3.02.225.79.522.474.638-.079.485-1.215.62-1.64-.389-3.829-.91-1.312-.329h-.182v.11l1.093 1.068 2.006 1.81 2.509 2.33.127.578-.322.455-.34-.049-2.205-1.657-.851-.747-1.926-1.62h-.128v.17l.444.649 2.345 3.521.122 1.08-.17.353-.608.213-.668-.122-1.374-1.925-1.415-2.167-1.143-1.943-.14.08-.674 7.254-.316.37-.729.28-.607-.461-.322-.747.322-1.476.389-1.924.315-1.53.286-1.9.17-.632-.012-.042-.14.018-1.434 1.967-2.18 2.945-1.726 1.845-.414.164-.717-.37.067-.662.401-.589 2.388-3.036 1.44-1.882.93-1.086-.006-.158h-.055L4.132 18.56l-1.13.146-.487-.456.061-.746.231-.243 1.908-1.312-.006.006z"/>
+</svg></span><span class="an">Claude Code</span><span class="ab ab-fw">FW+PX</span></li>
+          <li class="ag" data-tier="fw" title="Codex: Token Firewall + hooks + MCP"><span class="logo"><svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true">
+<path d="M9.205 8.658v-2.26c0-.19.072-.333.238-.428l4.543-2.616c.619-.357 1.356-.523 2.117-.523 2.854 0 4.662 2.212 4.662 4.566 0 .167 0 .357-.024.547l-4.71-2.759a.797.797 0 00-.856 0l-5.97 3.473zm10.609 8.8V12.06c0-.333-.143-.57-.429-.737l-5.97-3.473 1.95-1.118a.433.433 0 01.476 0l4.543 2.617c1.309.76 2.189 2.378 2.189 3.948 0 1.808-1.07 3.473-2.76 4.163zM7.802 12.703l-1.95-1.142c-.167-.095-.239-.238-.239-.428V5.899c0-2.545 1.95-4.472 4.591-4.472 1 0 1.927.333 2.712.928L8.23 5.067c-.285.166-.428.404-.428.737v6.898zM12 15.128l-2.795-1.57v-3.33L12 8.658l2.795 1.57v3.33L12 15.128zm1.796 7.23c-1 0-1.927-.332-2.712-.927l4.686-2.712c.285-.166.428-.404.428-.737v-6.898l1.974 1.142c.167.095.238.238.238.428v5.233c0 2.545-1.974 4.472-4.614 4.472zm-5.637-5.303l-4.544-2.617c-1.308-.761-2.188-2.378-2.188-3.948A4.482 4.482 0 014.21 6.327v5.423c0 .333.143.571.428.738l5.947 3.449-1.95 1.118a.432.432 0 01-.476 0zm-.262 3.9c-2.688 0-4.662-2.021-4.662-4.519 0-.19.024-.38.047-.57l4.686 2.71c.286.167.571.167.856 0l5.97-3.448v2.26c0 .19-.07.333-.237.428l-4.543 2.616c-.619.357-1.356.523-2.117.523zm5.899 2.83a5.947 5.947 0 005.827-4.756C22.287 18.339 24 15.84 24 13.296c0-1.665-.713-3.282-1.998-4.448.119-.5.19-.999.19-1.498 0-3.401-2.759-5.947-5.946-5.947-.642 0-1.26.095-1.88.31A5.962 5.962 0 0010.205 0a5.947 5.947 0 00-5.827 4.757C1.713 5.447 0 7.945 0 10.49c0 1.666.713 3.283 1.998 4.448-.119.5-.19 1-.19 1.499 0 3.401 2.759 5.946 5.946 5.946.642 0 1.26-.095 1.88-.309a5.96 5.96 0 004.162 1.713z"/>
+</svg></span><span class="an">Codex</span><span class="ab ab-fw">FW</span></li>
+          <li class="ag" data-tier="fw" title="Antigravity: Token Firewall + hooks + MCP"><span class="logo"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2.5 20.5 12 3l9.5 17.5h-4.6L12 11.6l-4.9 8.9z"/></svg></span><span class="an">Antigravity</span><span class="ab ab-fw">FW</span></li>
+          <li class="ag" data-tier="hk" title="Gemini CLI: Lifecycle hooks + MCP + shared memory"><span class="logo"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c.5 5.2 4.8 9.5 10 10-5.2.5-9.5 4.8-10 10-.5-5.2-4.8-9.5-10-10 5.2-.5 9.5-4.8 10-10z"/></svg></span><span class="an">Gemini CLI</span><span class="ab ab-hk">HOOKS</span></li>
+          <li class="ag" data-tier="hk" title="Cursor: Lifecycle hooks + MCP + shared memory"><span class="logo"><svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true">
+<path d="M22.106 5.68L12.5.135a.998.998 0 00-.998 0L1.893 5.68a.84.84 0 00-.419.726v11.186c0 .3.16.577.42.727l9.607 5.547a.999.999 0 00.998 0l9.608-5.547a.84.84 0 00.42-.727V6.407a.84.84 0 00-.42-.726zm-.603 1.176L12.228 22.92c-.063.108-.228.064-.228-.061V12.34a.59.59 0 00-.295-.51l-9.11-5.26c-.107-.062-.063-.228.062-.228h18.55c.264 0 .428.286.296.514z"/>
+</svg></span><span class="an">Cursor</span><span class="ab ab-hk">HOOKS</span></li>
+          <li class="ag" data-tier="mcp" title="Claude Desktop: Shared local vault via MCP"><span class="logo"><svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true">
+<path d="M4.709 15.955l4.72-2.647.08-.23-.08-.128H9.2l-.79-.048-2.698-.073-2.339-.097-2.266-.122-.571-.121L0 11.784l.055-.352.48-.321.686.06 1.52.103 2.278.158 1.652.097 2.449.255h.389l.055-.157-.134-.098-.103-.097-2.358-1.596-2.552-1.688-1.336-.972-.724-.491-.364-.462-.158-1.008.656-.722.881.06.225.061.893.686 1.908 1.476 2.491 1.833.365.304.145-.103.019-.073-.164-.274-1.355-2.446-1.446-2.49-.644-1.032-.17-.619a2.97 2.97 0 01-.104-.729L6.283.134 6.696 0l.996.134.42.364.62 1.414 1.002 2.229 1.555 3.03.456.898.243.832.091.255h.158V9.01l.128-1.706.237-2.095.23-2.695.08-.76.376-.91.747-.492.584.28.48.685-.067.444-.286 1.851-.559 2.903-.364 1.942h.212l.243-.242.985-1.306 1.652-2.064.73-.82.85-.904.547-.431h1.033l.76 1.129-.34 1.166-1.064 1.347-.881 1.142-1.264 1.7-.79 1.36.073.11.188-.02 2.856-.606 1.543-.28 1.841-.315.833.388.091.395-.328.807-1.969.486-2.309.462-3.439.813-.042.03.049.061 1.549.146.662.036h1.622l3.02.225.79.522.474.638-.079.485-1.215.62-1.64-.389-3.829-.91-1.312-.329h-.182v.11l1.093 1.068 2.006 1.81 2.509 2.33.127.578-.322.455-.34-.049-2.205-1.657-.851-.747-1.926-1.62h-.128v.17l.444.649 2.345 3.521.122 1.08-.17.353-.608.213-.668-.122-1.374-1.925-1.415-2.167-1.143-1.943-.14.08-.674 7.254-.316.37-.729.28-.607-.461-.322-.747.322-1.476.389-1.924.315-1.53.286-1.9.17-.632-.012-.042-.14.018-1.434 1.967-2.18 2.945-1.726 1.845-.414.164-.717-.37.067-.662.401-.589 2.388-3.036 1.44-1.882.93-1.086-.006-.158h-.055L4.132 18.56l-1.13.146-.487-.456.061-.746.231-.243 1.908-1.312-.006.006z"/>
+</svg></span><span class="an">Claude Desktop</span><span class="ab ab-mcp">MCP</span></li>
+          <li class="ag" data-tier="mcp" title="OpenCode: Shared local vault via MCP"><span class="logo"><svg viewBox="80 80 352 352" fill="none" aria-hidden="true">
+<path d="M320 224V352H192V224H320Z" fill="currentColor" opacity="0.42"/>
+<path fill-rule="evenodd" clip-rule="evenodd" d="M384 416H128V96H384V416ZM320 160H192V352H320V160Z" fill="currentColor"/>
+</svg></span><span class="an">OpenCode</span><span class="ab ab-mcp">MCP</span></li>
+          <li class="ag" data-tier="mcp" title="Windsurf: Shared local vault via MCP"><span class="logo"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 17c4 0 5.5-3 7.2-6.2C10.8 7.6 12.4 5 16 5h6v2.6h-6c-2 0-3 1.4-4.5 4.3C9.6 15.5 7.4 19.6 2 19.6z"/></svg></span><span class="an">Windsurf</span><span class="ab ab-mcp">MCP</span></li>
+          <li class="ag" data-tier="mcp" title="GitHub Copilot CLI: Shared local vault via MCP"><span class="logo"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" stroke="currentColor" stroke-width="1.4"/><text x="12" y="15.6" text-anchor="middle" font-family="Geist Mono, ui-monospace, Menlo, monospace" font-size="8.6" font-weight="600" fill="currentColor">GH</text></svg></span><span class="an">GitHub Copilot CLI</span><span class="ab ab-mcp">MCP</span></li>
+          <li class="ag" data-tier="mcp" title="Cline: Shared local vault via MCP"><span class="logo"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" stroke="currentColor" stroke-width="1.4"/><text x="12" y="15.6" text-anchor="middle" font-family="Geist Mono, ui-monospace, Menlo, monospace" font-size="8.6" font-weight="600" fill="currentColor">Cl</text></svg></span><span class="an">Cline</span><span class="ab ab-mcp">MCP</span></li>
+          <li class="ag" data-tier="mcp" title="Roo Code: Shared local vault via MCP"><span class="logo"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" stroke="currentColor" stroke-width="1.4"/><text x="12" y="15.6" text-anchor="middle" font-family="Geist Mono, ui-monospace, Menlo, monospace" font-size="8.6" font-weight="600" fill="currentColor">Ro</text></svg></span><span class="an">Roo Code</span><span class="ab ab-mcp">MCP</span></li>
+          <li class="ag" data-tier="mcp" title="Zed: Shared local vault via MCP"><span class="logo"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 4h18v3.2L8.4 17H21v3H3v-3.2L15.6 7H3z"/></svg></span><span class="an">Zed</span><span class="ab ab-mcp">MCP</span></li>
+          <li class="ag" data-tier="mcp" title="Continue: Shared local vault via MCP"><span class="logo"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" stroke="currentColor" stroke-width="1.4"/><text x="12" y="15.6" text-anchor="middle" font-family="Geist Mono, ui-monospace, Menlo, monospace" font-size="8.6" font-weight="600" fill="currentColor">Co</text></svg></span><span class="an">Continue</span><span class="ab ab-mcp">MCP</span></li>
+          <li class="ag" data-tier="mcp" title="AWS Kiro: Shared local vault via MCP"><span class="logo"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" stroke="currentColor" stroke-width="1.4"/><text x="12" y="15.6" text-anchor="middle" font-family="Geist Mono, ui-monospace, Menlo, monospace" font-size="8.6" font-weight="600" fill="currentColor">Kr</text></svg></span><span class="an">AWS Kiro</span><span class="ab ab-mcp">MCP</span></li>
+          <li class="ag" data-tier="mcp" title="Factory Droid: Shared local vault via MCP"><span class="logo"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" stroke="currentColor" stroke-width="1.4"/><text x="12" y="15.6" text-anchor="middle" font-family="Geist Mono, ui-monospace, Menlo, monospace" font-size="8.6" font-weight="600" fill="currentColor">FD</text></svg></span><span class="an">Factory Droid</span><span class="ab ab-mcp">MCP</span></li>
+          <li class="ag" data-tier="mcp" title="Goose: Shared local vault via MCP"><span class="logo"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" stroke="currentColor" stroke-width="1.4"/><text x="12" y="15.6" text-anchor="middle" font-family="Geist Mono, ui-monospace, Menlo, monospace" font-size="8.6" font-weight="600" fill="currentColor">Go</text></svg></span><span class="an">Goose</span><span class="ab ab-mcp">MCP</span></li>
+          <li class="ag" data-tier="mcp" title="Amp: Shared local vault via MCP"><span class="logo"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" stroke="currentColor" stroke-width="1.4"/><text x="12" y="15.6" text-anchor="middle" font-family="Geist Mono, ui-monospace, Menlo, monospace" font-size="8.6" font-weight="600" fill="currentColor">Am</text></svg></span><span class="an">Amp</span><span class="ab ab-mcp">MCP</span></li>
+          <li class="ag" data-tier="mcp" title="Hermes Agent: Shared local vault via MCP"><span class="logo"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" stroke="currentColor" stroke-width="1.4"/><text x="12" y="15.6" text-anchor="middle" font-family="Geist Mono, ui-monospace, Menlo, monospace" font-size="8.6" font-weight="600" fill="currentColor">He</text></svg></span><span class="an">Hermes Agent</span><span class="ab ab-mcp">MCP</span></li>
+          <li class="ag" data-tier="mcp" title="Pi Agent: Shared local vault via MCP"><span class="logo"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" stroke="currentColor" stroke-width="1.4"/><text x="12" y="15.6" text-anchor="middle" font-family="Geist Mono, ui-monospace, Menlo, monospace" font-size="8.6" font-weight="600" fill="currentColor">Pi</text></svg></span><span class="an">Pi Agent</span><span class="ab ab-mcp">MCP</span></li>
+          <li class="ag" data-tier="mcp" title="OMP (Oh My Pi): Shared local vault via MCP"><span class="logo"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" stroke="currentColor" stroke-width="1.4"/><text x="12" y="15.6" text-anchor="middle" font-family="Geist Mono, ui-monospace, Menlo, monospace" font-size="8.6" font-weight="600" fill="currentColor">OP</text></svg></span><span class="an">OMP (Oh My Pi)</span><span class="ab ab-mcp">MCP</span></li>
+          <li class="ag" data-tier="mcp" title="Muse Code: Shared local vault via MCP"><span class="logo"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" stroke="currentColor" stroke-width="1.4"/><text x="12" y="15.6" text-anchor="middle" font-family="Geist Mono, ui-monospace, Menlo, monospace" font-size="8.6" font-weight="600" fill="currentColor">Mu</text></svg></span><span class="an">Muse Code</span><span class="ab ab-mcp">MCP</span></li>
+          <li class="ag" data-tier="mcp" title="fx: Shared local vault via MCP"><span class="logo"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" stroke="currentColor" stroke-width="1.4"/><text x="12" y="15.6" text-anchor="middle" font-family="Geist Mono, ui-monospace, Menlo, monospace" font-size="8.6" font-weight="600" fill="currentColor">fx</text></svg></span><span class="an">fx</span><span class="ab ab-mcp">MCP</span></li>
+          <li class="ag" data-tier="mcp" title="Qwen Code: Shared local vault via MCP"><span class="logo"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" stroke="currentColor" stroke-width="1.4"/><text x="12" y="15.6" text-anchor="middle" font-family="Geist Mono, ui-monospace, Menlo, monospace" font-size="8.6" font-weight="600" fill="currentColor">Qw</text></svg></span><span class="an">Qwen Code</span><span class="ab ab-mcp">MCP</span></li>
+          <li class="ag" data-tier="mcp" title="Kimi Code CLI: Shared local vault via MCP"><span class="logo"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" stroke="currentColor" stroke-width="1.4"/><text x="12" y="15.6" text-anchor="middle" font-family="Geist Mono, ui-monospace, Menlo, monospace" font-size="8.6" font-weight="600" fill="currentColor">Km</text></svg></span><span class="an">Kimi Code CLI</span><span class="ab ab-mcp">MCP</span></li>
+          <li class="ag" data-tier="mcp" title="Auggie CLI: Shared local vault via MCP"><span class="logo"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" stroke="currentColor" stroke-width="1.4"/><text x="12" y="15.6" text-anchor="middle" font-family="Geist Mono, ui-monospace, Menlo, monospace" font-size="8.6" font-weight="600" fill="currentColor">Au</text></svg></span><span class="an">Auggie CLI</span><span class="ab ab-mcp">MCP</span></li>
+          <li class="ag" data-tier="mcp" title="Cortex Code: Shared local vault via MCP"><span class="logo"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" stroke="currentColor" stroke-width="1.4"/><text x="12" y="15.6" text-anchor="middle" font-family="Geist Mono, ui-monospace, Menlo, monospace" font-size="8.6" font-weight="600" fill="currentColor">Cx</text></svg></span><span class="an">Cortex Code</span><span class="ab ab-mcp">MCP</span></li>
+          <li class="ag" data-tier="mcp" title="crow-cli: Shared local vault via MCP"><span class="logo"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" stroke="currentColor" stroke-width="1.4"/><text x="12" y="15.6" text-anchor="middle" font-family="Geist Mono, ui-monospace, Menlo, monospace" font-size="8.6" font-weight="600" fill="currentColor">Cr</text></svg></span><span class="an">crow-cli</span><span class="ab ab-mcp">MCP</span></li>
+          <li class="ag" data-tier="mcp" title="DeepAgents: Shared local vault via MCP"><span class="logo"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" stroke="currentColor" stroke-width="1.4"/><text x="12" y="15.6" text-anchor="middle" font-family="Geist Mono, ui-monospace, Menlo, monospace" font-size="8.6" font-weight="600" fill="currentColor">DA</text></svg></span><span class="an">DeepAgents</span><span class="ab ab-mcp">MCP</span></li>
+          <li class="ag" data-tier="mcp" title="CodeWhale: Shared local vault via MCP"><span class="logo"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" stroke="currentColor" stroke-width="1.4"/><text x="12" y="15.6" text-anchor="middle" font-family="Geist Mono, ui-monospace, Menlo, monospace" font-size="8.6" font-weight="600" fill="currentColor">CW</text></svg></span><span class="an">CodeWhale</span><span class="ab ab-mcp">MCP</span></li>
+          <li class="ag" data-tier="mcp" title="fast-agent: Shared local vault via MCP"><span class="logo"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" stroke="currentColor" stroke-width="1.4"/><text x="12" y="15.6" text-anchor="middle" font-family="Geist Mono, ui-monospace, Menlo, monospace" font-size="8.6" font-weight="600" fill="currentColor">fa</text></svg></span><span class="an">fast-agent</span><span class="ab ab-mcp">MCP</span></li>
+          <li class="ag" data-tier="mcp" title="Junie: Shared local vault via MCP"><span class="logo"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" stroke="currentColor" stroke-width="1.4"/><text x="12" y="15.6" text-anchor="middle" font-family="Geist Mono, ui-monospace, Menlo, monospace" font-size="8.6" font-weight="600" fill="currentColor">Ju</text></svg></span><span class="an">Junie</span><span class="ab ab-mcp">MCP</span></li>
+          <li class="ag" data-tier="mcp" title="Kilo Code: Shared local vault via MCP"><span class="logo"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" stroke="currentColor" stroke-width="1.4"/><text x="12" y="15.6" text-anchor="middle" font-family="Geist Mono, ui-monospace, Menlo, monospace" font-size="8.6" font-weight="600" fill="currentColor">Kl</text></svg></span><span class="an">Kilo Code</span><span class="ab ab-mcp">MCP</span></li>
+          <li class="ag" data-tier="mcp" title="Minion Code: Shared local vault via MCP"><span class="logo"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" stroke="currentColor" stroke-width="1.4"/><text x="12" y="15.6" text-anchor="middle" font-family="Geist Mono, ui-monospace, Menlo, monospace" font-size="8.6" font-weight="600" fill="currentColor">Mi</text></svg></span><span class="an">Minion Code</span><span class="ab ab-mcp">MCP</span></li>
+          <li class="ag" data-tier="mcp" title="Mistral Vibe: Shared local vault via MCP"><span class="logo"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" stroke="currentColor" stroke-width="1.4"/><text x="12" y="15.6" text-anchor="middle" font-family="Geist Mono, ui-monospace, Menlo, monospace" font-size="8.6" font-weight="600" fill="currentColor">MV</text></svg></span><span class="an">Mistral Vibe</span><span class="ab ab-mcp">MCP</span></li>
+          <li class="ag" data-tier="mcp" title="Poolside: Shared local vault via MCP"><span class="logo"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" stroke="currentColor" stroke-width="1.4"/><text x="12" y="15.6" text-anchor="middle" font-family="Geist Mono, ui-monospace, Menlo, monospace" font-size="8.6" font-weight="600" fill="currentColor">Po</text></svg></span><span class="an">Poolside</span><span class="ab ab-mcp">MCP</span></li>
+          <li class="ag" data-tier="mcp" title="Qoder CLI: Shared local vault via MCP"><span class="logo"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" stroke="currentColor" stroke-width="1.4"/><text x="12" y="15.6" text-anchor="middle" font-family="Geist Mono, ui-monospace, Menlo, monospace" font-size="8.6" font-weight="600" fill="currentColor">Qo</text></svg></span><span class="an">Qoder CLI</span><span class="ab ab-mcp">MCP</span></li>
+          <li class="ag" data-tier="mcp" title="siGit Code: Shared local vault via MCP"><span class="logo"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" stroke="currentColor" stroke-width="1.4"/><text x="12" y="15.6" text-anchor="middle" font-family="Geist Mono, ui-monospace, Menlo, monospace" font-size="8.6" font-weight="600" fill="currentColor">sG</text></svg></span><span class="an">siGit Code</span><span class="ab ab-mcp">MCP</span></li>
+          <li class="ag" data-tier="mcp" title="Stakpak: Shared local vault via MCP"><span class="logo"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" stroke="currentColor" stroke-width="1.4"/><text x="12" y="15.6" text-anchor="middle" font-family="Geist Mono, ui-monospace, Menlo, monospace" font-size="8.6" font-weight="600" fill="currentColor">St</text></svg></span><span class="an">Stakpak</span><span class="ab ab-mcp">MCP</span></li>
+          <li class="ag" data-tier="mcp" title="VT Code: Shared local vault via MCP"><span class="logo"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" stroke="currentColor" stroke-width="1.4"/><text x="12" y="15.6" text-anchor="middle" font-family="Geist Mono, ui-monospace, Menlo, monospace" font-size="8.6" font-weight="600" fill="currentColor">VT</text></svg></span><span class="an">VT Code</span><span class="ab ab-mcp">MCP</span></li>
+          <li class="ag" data-tier="mcp" title="Autohand Code: Shared local vault via MCP"><span class="logo"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" stroke="currentColor" stroke-width="1.4"/><text x="12" y="15.6" text-anchor="middle" font-family="Geist Mono, ui-monospace, Menlo, monospace" font-size="8.6" font-weight="600" fill="currentColor">Ah</text></svg></span><span class="an">Autohand Code</span><span class="ab ab-mcp">MCP</span></li>
+          <li class="ag" data-tier="mcp" title="Grok Build: Shared local vault via MCP"><span class="logo"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" stroke="currentColor" stroke-width="1.4"/><text x="12" y="15.6" text-anchor="middle" font-family="Geist Mono, ui-monospace, Menlo, monospace" font-size="8.6" font-weight="600" fill="currentColor">Gk</text></svg></span><span class="an">Grok Build</span><span class="ab ab-mcp">MCP</span></li>
+          <li class="ag" data-tier="mcp" title="VS Code: Shared local vault via MCP"><span class="logo"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.5 2.5 8.6 10.7 4.2 7.4 2.5 8.4v7.2l1.7 1 4.4-3.3 8.9 8.2L21.5 20V4zM17.5 7.6v8.8L11.8 12z" fill-rule="evenodd"/></svg></span><span class="an">VS Code</span><span class="ab ab-mcp">MCP</span></li>
+      </ul>
+      <div class="ag-key" aria-hidden="true"><span><b>FW+PX</b>token firewall + cache-safe proxy</span><span><b>FW</b>token firewall</span><span><b>HOOKS</b>lifecycle hooks</span><span><b>MCP</b>shared vault</span></div>
+      <p class="ag-note">Every agent shares the same vault through MCP. The token firewall trims shell output in Claude Code, Codex and Antigravity only. Web AI apps (ChatGPT, Claude.ai, Gemini Web, Morphic, Higgsfield, Runway) are tracked locally by the zero-password Chrome extension (<code>extensions/chrome-usage</code>, load unpacked once). Installed a new agent later? Run <code>onecontext connect</code> to re-scan.</p>
     </div>
   </section>
 
@@ -750,7 +866,7 @@
     <div class="wrap">
       <div class="kicker"><i>03</i>Shared memory across tools</div>
       <h2 id="mem-h">Teach one tool. Every tool remembers.</h2>
-      <p class="sub">One local Markdown vault shared by all 19 supported AI tools, wired in one command. <code>CLAUDE.md</code> or <code>.cursor/rules</code> stay locked to one tool; this memory travels with you.</p>
+      <p class="sub">One local Markdown vault shared by all 42 supported AI tools, wired in one command. <code>CLAUDE.md</code> or <code>.cursor/rules</code> stay locked to one tool; this memory travels with you.</p>
 
       <div class="mem-flow">
         <div class="card mem-a">
@@ -827,7 +943,7 @@
       <div class="caps" aria-label="What each tool gets">
         <div class="cap-i"><span class="cap-t">Full firewall + hooks + MCP</span><span class="cap-v"><b>Claude Code</b>: lifecycle hooks &middot; Token Firewall &middot; cache-safe proxy (auto-on) &middot; MCP + CLAUDE.md<br /><b>Codex</b>: lifecycle hooks &middot; Token Firewall &middot; MCP + AGENTS.md<br /><b>Antigravity</b> (IDE, App, CLI, T3 Code): lifecycle hooks &middot; Token Firewall (overwriteResult) &middot; MCP</span></div>
         <div class="cap-i"><span class="cap-t">Hooks + MCP + shared memory</span><span class="cap-v"><b>Gemini CLI</b>: SessionStart, BeforeAgent hooks &middot; MCP + GEMINI.md<br /><b>Cursor</b>: beforeSubmitPrompt, afterShellExecution hooks &middot; MCP + .cursor/rules<br />No shell output rewrite on these two.</span></div>
-        <div class="cap-i"><span class="cap-t">Shared vault via MCP</span><span class="cap-v">Claude Desktop &middot; Windsurf &middot; VS Code / GitHub Copilot &middot; Copilot CLI &middot; Cline &middot; Roo Code &middot; OpenCode &middot; Zed &middot; Continue &middot; AWS Kiro &middot; Factory Droid &middot; Block Goose &middot; Sourcegraph Amp &middot; Hermes. Auto-connected in the same command.</span></div>
+        <div class="cap-i"><span class="cap-t">Shared vault via MCP</span><span class="cap-v">Claude Desktop &middot; OpenCode &middot; Windsurf &middot; GitHub Copilot CLI &middot; Cline &middot; Roo Code &middot; Zed &middot; Continue &middot; AWS Kiro &middot; Factory Droid &middot; Goose &middot; Amp &middot; Hermes Agent &middot; Pi Agent &middot; OMP (Oh My Pi) &middot; Muse Code &middot; fx &middot; Qwen Code &middot; Kimi Code CLI &middot; Auggie CLI &middot; Cortex Code &middot; crow-cli &middot; DeepAgents &middot; CodeWhale &middot; fast-agent &middot; Junie &middot; Kilo Code &middot; Minion Code &middot; Mistral Vibe &middot; Poolside &middot; Qoder CLI &middot; siGit Code &middot; Stakpak &middot; VT Code &middot; Autohand Code &middot; Grok Build &middot; VS Code. Auto-connected in the same command.</span></div>
         <div class="cap-i"><span class="cap-t">Web AI platforms</span><span class="cap-v">ChatGPT &middot; Claude.ai &middot; Gemini Web &middot; Morphic &middot; Higgsfield &middot; Runway via the local Chrome extension (<code>extensions/chrome-usage</code>). One-time Load Unpacked in Chrome: browsers do not allow CLI auto-install.</span></div>
       </div>
       <p class="note" style="margin-top:14px">Installed a new AI tool later? Run <code>onecontext connect</code> to re-scan, or click <b>Connect All</b> in the OneContext popup.</p>
@@ -1009,7 +1125,7 @@
 <script>
 (() => {
   const INSTALL_CMD = 'npm i -g @wecre8agency/onecontext && onecontext install';
-  const COPY_TEXT = { install: INSTALL_CMD, graph: 'onecontext graph' };
+  const COPY_TEXT = { install: INSTALL_CMD, graph: 'onecontext graph', agents: 'npm i -g @wecre8agency/onecontext' };
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const SVGNS = 'http://www.w3.org/2000/svg';
@@ -1061,6 +1177,35 @@
       }
     });
   });
+
+  /* ---- agents grid: filter + hairline fillers ---- */
+  (function initAgents() {
+    const grid = document.getElementById('agGrid');
+    if (!grid) return;
+    const cards = Array.from(grid.querySelectorAll('.ag:not(.ag-pad)'));
+    const btns = Array.from(document.querySelectorAll('.ag-f'));
+    let current = 'all';
+    function fill() {
+      grid.querySelectorAll('.ag.ag-pad').forEach((n) => n.remove());
+      const cols = getComputedStyle(grid).gridTemplateColumns.split(' ').length || 1;
+      const shown = cards.filter((c) => !c.hidden).length;
+      const pad = (cols - (shown % cols)) % cols;
+      for (let i = 0; i < pad; i++) {
+        const li = document.createElement('li');
+        li.className = 'ag ag-pad'; li.setAttribute('aria-hidden', 'true');
+        grid.appendChild(li);
+      }
+    }
+    function apply(f) {
+      current = f;
+      cards.forEach((c) => { c.hidden = !(f === 'all' || c.dataset.tier === f); });
+      btns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.f === f)));
+      fill();
+    }
+    btns.forEach((b) => b.addEventListener('click', () => apply(b.dataset.f)));
+    let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(fill, 80); });
+    apply('all');
+  })();
 
   /* ---- nav: mark the section in view ---- */
   (function initNavSpy() {
