@@ -233,6 +233,10 @@ test('HUD Swift source compiles cleanly with Cocoa + WebKit and keeps the floati
   // Opening the full graph in the browser minimizes the popup; share links (X) leave it open.
   assert.match(swift, /NSWorkspace\.shared\.open\(url\)\s*\/\/[^\n]*\n\s*if isLocal\(url\) \|\| body\["minimize"\] as\? Bool == true \{ hidePopup\(\) \}/);
   assert.match(swift, /@objc private func graph\(\) \{\s*hidePopup\(\)\s*open\("\/"\)/);
+  // Clicking the docked 1C tab brings the bar back flush against the same edge (no 12px inset).
+  assert.match(swift, /peekTab\.onExpand = \{ \[weak self\] in self\?\.setCollapsed\(false\) \}/);
+  assert.match(swift, /targetOrigin\.x = hudDockLeft \? visible\.minX : \(visible\.maxX - Self\.pillSize\.width\)/);
+  assert.match(swift, /let pad: CGFloat = 0 /);
   assert.ok(swift.includes('let path = share ? "/?share=1&hud=1&range=all" : "/?hud=1"'));
   assert.ok(swift.includes('"Share Savings Card on X..."') && swift.includes('"Open Knowledge Graph"'));
   assert.match(swift, /defaultPopupSize = NSSize\(width: 660, height: 480\)/);

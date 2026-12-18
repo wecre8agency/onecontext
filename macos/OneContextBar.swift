@@ -614,7 +614,7 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
         let sz = size ?? currentPillSize
         let rect = NSRect(origin: origin, size: sz)
         guard let visible = screenFor(rect)?.visibleFrame else { return origin }
-        let pad: CGFloat = hudCollapsed ? 0 : 4
+        let pad: CGFloat = 0 // the tab and the bar both sit flush against the screen edge
         let x = min(max(origin.x, visible.minX + pad), visible.maxX - sz.width - pad)
         let y = min(max(origin.y, visible.minY + 4), visible.maxY - sz.height - 4)
         return NSPoint(x: x.rounded(), y: y.rounded())
@@ -638,8 +638,8 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
                 hudDockLeft = left
                 targetOrigin.x = left ? visible.minX : (visible.maxX - Self.collapsedSize.width)
             } else {
-                // Expand inward cleanly from whichever edge the tab was docked on
-                targetOrigin.x = hudDockLeft ? (visible.minX + 12) : (visible.maxX - Self.pillSize.width - 12)
+                // Expand flush against whichever edge the tab was docked on, so the bar stays stuck to the edge
+                targetOrigin.x = hudDockLeft ? visible.minX : (visible.maxX - Self.pillSize.width)
             }
         }
         let clamped = clampedPillOrigin(targetOrigin, size: targetSize)
