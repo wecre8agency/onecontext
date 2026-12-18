@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-18T13:32:18.716Z"
+updated_at: "2026-12-18T13:35:09.601Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,7 +35,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `13bf4bf508`
+- **Branch:** `main` at `96a7304beb`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
 - **Package:** `@wecre8agency/onecontext` v0.4.37 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
@@ -82,6 +82,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- 96a7304 2026-12-18 Update project memory snapshot
 - 13bf4bf 2026-12-18 Update project memory snapshot
 - 9c2c126 2026-12-18 Release 0.4.37: minimize the popup when opening the full graph
 - f69e68a 2026-12-18 Link parent projects, child repos and components automatically
@@ -93,6 +94,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - 673222d 2026-12-18 Update project memory snapshot
 - bcbcd24 2026-12-18 Release 0.4.34: 14-day chart in the popup Data tab
 - 29174fe 2026-12-18 Show the 14-day saved/added chart in the popup Data tab
-- a78e5ba 2026-12-18 Update project memory snapshot
 
-<!-- onecontext:repo-head 13bf4bf50841ea3d2ad26a7138174b61c1de6a0e -->
+<!-- onecontext:repo-head 96a7304bebc30f2fc2768dbda5e1ba95509aa870 -->
