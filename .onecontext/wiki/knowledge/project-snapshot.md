@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-18T06:42:19.481Z"
+updated_at: "2026-12-18T06:43:19.522Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,7 +35,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `4e10d59b3b`
+- **Branch:** `main` at `97e75db1dc`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
 - **Package:** `@wecre8agency/onecontext` v0.4.33 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
@@ -82,6 +82,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- 97e75db 2026-12-18 Update project memory snapshot
 - 4e10d59 2026-12-18 Release 0.4.33: recall notes once per session, and per-command output filters
 - a66acf0 2026-12-18 Update project memory snapshot
 - 07a4090 2026-12-18 Send recalled notes once, and trim tool output per command
@@ -93,6 +94,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - a4d4440 2026-12-18 Update project memory snapshot
 - 11c45a3 2026-12-18 Release 0.4.29: dot-grid canvas behind the memory graph
 - 2b67282 2026-12-18 Update project memory snapshot
-- 39b1bdd 2026-12-18 Release 0.4.28: centred graph core, solid title, original text rows
 
-<!-- onecontext:repo-head 4e10d59b3b8f95cc3d8ded10aaa781447c7883e6 -->
+<!-- onecontext:repo-head 97e75db1dc73e51140e4601e0583ca6571e1579d -->
