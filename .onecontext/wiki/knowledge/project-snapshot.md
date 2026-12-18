@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-18T04:25:50.637Z"
+updated_at: "2026-12-18T04:32:50.997Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,9 +35,9 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `08d4a30493`
+- **Branch:** `main` at `39b1bdd390`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
-- **Package:** `@wecre8agency/onecontext` v0.4.27 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
+- **Package:** `@wecre8agency/onecontext` v0.4.28 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
 - **Scripts:** `npm run test` (node --test test/*.test.mjs), `npm run daemon` (node ./bin/onecontext.mjs daemon start), `npm run postinstall` (node bin/postinstall.mjs)
 - **Dependencies:** none (zero-dependency)
@@ -82,6 +82,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- 39b1bdd 2026-12-18 Release 0.4.28: centred graph core, solid title, original text rows
 - 08d4a30 2026-12-18 Update project memory snapshot
 - 052ae69 2026-12-18 Release 0.4.27: braille memory graph and memory-first banner
 - 1ac3363 2026-12-18 Update project memory snapshot
@@ -93,6 +94,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - aa6b6d4 2026-12-17 Release 0.4.24: Native Antigravity Token Firewall (PostToolUse overwriteResult) + proxy gzip decompression
 - b6f9e13 2026-12-17 Release 0.4.23: Write/Edit folding, 1h cache TTL sweeps, and max proxy mode
 - 2230f48 2026-12-17 Release 0.4.22: Read dedupe/diff, SQL/JSON compactor, cache-safe local proxy, and side-by-side Token Meter
-- 067030f 2026-12-17 Add Read dedupe/diff, SQL/JSON compactor, bloat watchdog, and cache-safe local proxy
 
-<!-- onecontext:repo-head 08d4a304936fa6fa4c1480787d7a83359afa93ef -->
+<!-- onecontext:repo-head 39b1bdd390e363eb98b71f7a5712642b0b14408a -->
