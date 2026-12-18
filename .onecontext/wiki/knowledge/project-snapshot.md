@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-18T13:35:09.601Z"
+updated_at: "2026-12-18T13:54:09.727Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,9 +35,9 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `96a7304beb`
+- **Branch:** `main` at `c3a6e5b7cc`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
-- **Package:** `@wecre8agency/onecontext` v0.4.37 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
+- **Package:** `@wecre8agency/onecontext` v0.4.38 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
 - **Scripts:** `npm run test` (node --test test/*.test.mjs), `npm run daemon` (node ./bin/onecontext.mjs daemon start), `npm run postinstall` (node bin/postinstall.mjs)
 - **Dependencies:** none (zero-dependency)
@@ -82,6 +82,8 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- c3a6e5b 2026-12-18 Update project memory snapshot
+- f257bf2 2026-12-18 Release 0.4.38: docked 1C tab expands the bar flush against the edge
 - 96a7304 2026-12-18 Update project memory snapshot
 - 13bf4bf 2026-12-18 Update project memory snapshot
 - 9c2c126 2026-12-18 Release 0.4.37: minimize the popup when opening the full graph
@@ -92,7 +94,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - 69b7595 2026-12-18 Keep the chart hover value when the popup refreshes
 - 64ebea4 2026-12-18 Show saved/added values when hovering the 14-day chart
 - 673222d 2026-12-18 Update project memory snapshot
-- bcbcd24 2026-12-18 Release 0.4.34: 14-day chart in the popup Data tab
-- 29174fe 2026-12-18 Show the 14-day saved/added chart in the popup Data tab
 
-<!-- onecontext:repo-head 96a7304bebc30f2fc2768dbda5e1ba95509aa870 -->
+<!-- onecontext:repo-head c3a6e5b7ccfeec4fc0323a4d1aae8f0695c648cf -->
