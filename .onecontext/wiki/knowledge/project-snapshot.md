@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-18T13:54:09.727Z"
+updated_at: "2026-12-18T13:56:09.946Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,7 +35,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `c3a6e5b7cc`
+- **Branch:** `main` at `490af968aa`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
 - **Package:** `@wecre8agency/onecontext` v0.4.38 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
@@ -82,6 +82,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- 490af96 2026-12-18 Update project memory snapshot
 - c3a6e5b 2026-12-18 Update project memory snapshot
 - f257bf2 2026-12-18 Release 0.4.38: docked 1C tab expands the bar flush against the edge
 - 96a7304 2026-12-18 Update project memory snapshot
@@ -93,6 +94,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - 8319029 2026-12-18 Release 0.4.35: hover values on the 14-day chart
 - 69b7595 2026-12-18 Keep the chart hover value when the popup refreshes
 - 64ebea4 2026-12-18 Show saved/added values when hovering the 14-day chart
-- 673222d 2026-12-18 Update project memory snapshot
 
-<!-- onecontext:repo-head c3a6e5b7ccfeec4fc0323a4d1aae8f0695c648cf -->
+<!-- onecontext:repo-head 490af968aadb30414b96ed74ab9767deee214643 -->
