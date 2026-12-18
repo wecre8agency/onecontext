@@ -148,7 +148,7 @@ function brailleCanvas(cols, rows) {
 
 /**
  * Draw the memory graph: the OneContext core in the middle, personal notes on the left arc and project
- * notes on the right (up to 9 a side, most recent first), dotted spokes to the core, solid lines for the
+ * notes on the right (up to 9 a side, most recent first), every node a circle, dotted spokes to the core, solid lines for the
  * real links between notes, on a faint dot grid like a design canvas. One string per row.
  */
 export function memoryGraph(notes, k, cols = GRAPH_COLS, rows = GRAPH_ROWS) {
@@ -172,10 +172,10 @@ export function memoryGraph(notes, k, cols = GRAPH_COLS, rows = GRAPH_ROWS) {
     const p = pos.get(a), q = pos.get(b);
     if (p && q) cv.line(p.x, p.y, q.x, q.y, p.n.side === q.n.side ? p.n.side : 'link', 3);
   }
-  cv.put(cx, cy, '◉', 'coreBold');
+  // Every node is a plain circle: the core in the brand colour, notes in their side's colour.
+  cv.put(cx, cy, '●', 'coreBold');
   for (const { x, y, n } of pos.values()) {
-    const ch = n.latest ? '✦' : n.type === 'playbook' ? '◆' : '●';
-    cv.put(x, y, ch, n.latest ? 'star' : n.side);
+    cv.put(x, y, '●', n.side);
   }
   // Dot grid behind the graph, like a design canvas: every other column on every row (character cells are
   // about twice as tall as wide, so this spacing reads as square), aligned on the core so it stays symmetric.

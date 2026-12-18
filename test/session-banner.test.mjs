@@ -36,24 +36,22 @@ test('memory graph: braille canvas with the core, one marker per note, real link
   assert.equal(rows.length, GRAPH_ROWS);
   assert.ok(rows.every((r) => [...r].length === GRAPH_COLS), 'every row is the graph width');
   const sky = rows.join('\n');
-  assert.equal((sky.match(/◉/g) || []).length, 1, 'one core');
-  assert.equal((sky.match(/[●◆✦]/g) || []).length, 4, 'one marker per note');
-  assert.equal((sky.match(/✦/g) || []).length, 2, 'the two newest notes shine');
+  assert.equal((sky.match(/●/g) || []).length, 5, 'one circle per note plus the core');
+  assert.doesNotMatch(sky, /[◉◆✦]/, 'circles only: no diamonds, stars or ringed core');
   assert.match(sky, /[\u2801-\u28ff]/, 'edges are braille dots');
   const big = { nodes: Array.from({ length: 30 }, (_, i) => ({ slug: `n${i}`, title: `Note ${i}`, side: i % 2 ? 'project' : 'personal', type: 'knowledge' })), edges: [] };
-  assert.equal((memoryGraph(big, plainK).join('').match(/●/g) || []).length, 18, 'at most 9 a side');
+  assert.equal((memoryGraph(big, plainK).join('').match(/●/g) || []).length, 19, 'at most 9 a side, plus the core');
   const empty = memoryGraph({ nodes: [], edges: [] }, plainK).join('');
-  assert.match(empty, /◉/);
-  assert.doesNotMatch(empty, /[●◆✦]/);
+  assert.equal((empty.match(/●/g) || []).length, 1, 'only the core');
 });
 
 test('memory graph: the core sits on the exact centre cell and the two sides mirror each other', () => {
   const nodes = Array.from({ length: 18 }, (_, i) => ({ slug: `n${i}`, title: `N${String(i).padStart(2, '0')}`, side: i < 9 ? 'personal' : 'project', type: 'knowledge' }));
   const cells = memoryGraph({ nodes, edges: [] }, plainK).map((r) => [...r]);
   const mid = [(GRAPH_COLS - 1) / 2, (GRAPH_ROWS - 1) / 2];
-  assert.equal(cells[mid[1]][mid[0]], '◉', 'core at the centre column and row');
+  assert.equal(cells[mid[1]][mid[0]], '●', 'core at the centre column and row');
   const marks = cells.flatMap((r, y) => r.map((c, x) => (c === '●' ? [x, y] : null)).filter(Boolean));
-  assert.equal(marks.length, 18);
+  assert.equal(marks.length, 19);
   for (const [x, y] of marks) assert.equal(cells[y][GRAPH_COLS - 1 - x], '●', `marker at ${x},${y} has a mirror`);
 });
 
@@ -63,7 +61,7 @@ test('memory graph: a faint dot grid fills the empty canvas, every other column 
     assert.ok(row.every((c, x) => c !== '·' || x % 2 === 1), 'dots sit on the odd columns, in step with the centre column');
     assert.ok(row.every((c, x) => c !== '·' || row[GRAPH_COLS - 1 - x] === '·'), 'mirrored');
   }
-  assert.equal(cells[4][13], '◉');
+  assert.equal(cells[4][13], '●');
   assert.ok(cells.every((r) => r.filter((c) => c === '·').length >= 12), 'grid on every row');
   assert.doesNotMatch(cells.flat().join(''), /[\u2801-\u28ff✧]/, 'no orbit and no scattered stars');
 });
@@ -99,10 +97,10 @@ test('startup banner: centred graph beside memory, latest notes, savings and eng
 test('widths: fits 100 columns; narrower terminals and ONECONTEXT_BANNER=compact get text rows', () => {
   const args = { source: 'startup', notes: tallyNotes(pages, NOW), project: 'wecre8', daemon: 'running', savings: { net: 9000, percentSaved: 40 } };
   const at100 = strip(buildBanner({ ...args, columns: 100 }));
-  assert.match(at100, /◉/);
+  assert.match(at100, /⠀|[\u2801-\u28ff]/, 'graph drawn');
   assert.ok(at100.split('\n').every((l, i) => [...l].length + (i ? 5 : 32) <= 100));
   const narrow = strip(buildBanner({ ...args, columns: 80 }));
-  assert.doesNotMatch(narrow, /◉/);
+  assert.doesNotMatch(narrow, /[\u2801-\u28ff]/, 'no graph');
   assert.match(narrow, /^  Memory\s+● 2 personal/m);
   assert.equal(strip(buildBanner({ ...args, style: 'compact' })), narrow);
 });
@@ -150,7 +148,7 @@ test('session-start hook returns the banner as systemMessage, kept out of the mo
     assert.match(cold.systemMessage, /^◆ OneContext v\d+\.\d+\.\d+ · active in this session\n/);
     assert.match(cold.systemMessage, new RegExp(`project \\(${path.basename(project)}\\)`));
     assert.match(cold.systemMessage, /Engine\s+○ off/);
-    assert.match(cold.systemMessage, /◉/, 'the graph is drawn');
+    assert.match(cold.systemMessage, /·/, 'the graph canvas is drawn');
     assert.doesNotMatch(cold.systemMessage, /\u001b\[/, 'NO_COLOR is honoured');
     assert.ok(cold.hookSpecificOutput.additionalContext, 'context is still injected');
     assert.ok(!cold.hookSpecificOutput.additionalContext.includes('◆ OneContext'), 'the banner is not model context');

@@ -306,18 +306,18 @@ Search matches word stems and common synonyms, falls back to fuzzy matching for 
 | `PreCompact` / `PostCompact` | Keeps decisions when the conversation is compacted |
 | `SessionEnd` | Queues the session to be filed into memory |
 
-When a session starts, the chat shows a OneContext banner. On the left is a map of your memory graph drawn in braille: each star is a note (personal on the left, project on the right, the two newest shine as ✦), the lines are the real links between them, the OneContext core sits in the centre, and a faint dot grid fills the canvas behind it.
+When a session starts, the chat shows a OneContext banner. On the left is a map of your memory graph drawn in braille: each circle is a note (personal on the left, project on the right), the lines are the real links between them, the OneContext core is the circle in the centre, and a faint dot grid fills the canvas behind it.
 
 ```
-◆ OneContext v0.4.29 · active in this session
+◆ OneContext v0.4.30 · active in this session
  · · · · · · · · · · · · ·
  · · ⡠●⢄ · · · · · ·⡠● · ·    Memory  ● 11 personal   ● 5 project (my-app)
- ·◆⣔⡉⡸⠸⡱●⢄ · · · ⢀⠔⠊ · · ·            9 notes · 7 playbooks · teach once, recalled everywhere
- · ·⢸⠉◆⣿⠭⣑⡭⣢⡀·⢀⡠⢊⣁⠤● · · ·
- ◆⠒⢲⠓⠒⢒⢿⣭⣭⣽⣿⣿◉⡷⣭⡥⠤⠤⠤⠤⠤⢤⣤⠤◆    Latest  ✦ Browser navigation rules
- · ⡎⢀⣀◆⠝⣖⡩⣓⠝⠁·⠈⠑⢌⡉⠒●⡖⠉⠁⢠⠊·            ✦ Cold email rules
- ·●⠉⠁· ⡰✦⠊ · · · ⠈⠢⢄⠱⡀⡰⠁ ·    Saved   ▰▰▰▰▰▰▱▱▱▱ 59%  206k tokens
- · · ·✦⠊ · · · · · ·⠑● · ·    Engine  ● running  ·  graph http://127.0.0.1:41973
+ ·●⣔⡉⡸⠸⡱●⢄ · · · ⢀⠔⠊ · · ·            9 notes · 7 playbooks · teach once, recalled everywhere
+ · ·⢸⠉●⣿⠭⣑⡭⣢⡀·⢀⡠⢊⣁⠤● · · ·
+ ●⠒⢲⠓⠒⢒⢿⣭⣭⣽⣿⣿●⡷⣭⡥⠤⠤⠤⠤⠤⢤⣤⠤●    Latest  ✦ Browser navigation rules
+ · ⡎⢀⣀●⠝⣖⡩⣓⠝⠁·⠈⠑⢌⡉⠒●⡖⠉⠁⢠⠊·            ✦ Cold email rules
+ ·●⠉⠁· ⡰●⠊ · · · ⠈⠢⢄⠱⡀⡰⠁ ·    Saved   ▰▰▰▰▰▰▱▱▱▱ 57%  201k tokens
+ · · ·●⠊ · · · · · ·⠑● · ·    Engine  ● running  ·  graph http://127.0.0.1:41973
  · · · · · · · · · · · · ·
 ```
 

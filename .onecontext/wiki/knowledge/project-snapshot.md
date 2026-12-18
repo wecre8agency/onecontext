@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-18T04:37:09.815Z"
+updated_at: "2026-12-18T04:39:10.269Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,7 +35,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `11c45a37bf`
+- **Branch:** `main` at `a4d44408c5`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
 - **Package:** `@wecre8agency/onecontext` v0.4.29 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
@@ -82,6 +82,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- a4d4440 2026-12-18 Update project memory snapshot
 - 11c45a3 2026-12-18 Release 0.4.29: dot-grid canvas behind the memory graph
 - 2b67282 2026-12-18 Update project memory snapshot
 - 39b1bdd 2026-12-18 Release 0.4.28: centred graph core, solid title, original text rows
@@ -93,6 +94,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - 035ec50 2026-12-18 Release 0.4.25: OneContext session banner in the chat
 - 3258864 2026-12-18 Show a OneContext banner in the chat when a session starts
 - b38c4e7 2026-12-18 Update project memory snapshot
-- aa6b6d4 2026-12-17 Release 0.4.24: Native Antigravity Token Firewall (PostToolUse overwriteResult) + proxy gzip decompression
 
-<!-- onecontext:repo-head 11c45a37bf755cccadfb1e5946f8c2e17a0b51e5 -->
+<!-- onecontext:repo-head a4d44408c546765c3068572c858844dd5e9a5fc8 -->
