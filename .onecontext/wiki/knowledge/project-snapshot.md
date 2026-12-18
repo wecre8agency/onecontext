@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-18T04:44:10.496Z"
+updated_at: "2026-12-18T04:48:10.673Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,9 +35,9 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `2fe9815428`
+- **Branch:** `main` at `bc38873cfe`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
-- **Package:** `@wecre8agency/onecontext` v0.4.30 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
+- **Package:** `@wecre8agency/onecontext` v0.4.31 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
 - **Scripts:** `npm run test` (node --test test/*.test.mjs), `npm run daemon` (node ./bin/onecontext.mjs daemon start), `npm run postinstall` (node bin/postinstall.mjs)
 - **Dependencies:** none (zero-dependency)
@@ -82,6 +82,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- bc38873 2026-12-18 Release 0.4.31: session banner in Codex and any terminal
 - 2fe9815 2026-12-18 Release 0.4.30: every graph node is a circle
 - a4d4440 2026-12-18 Update project memory snapshot
 - 11c45a3 2026-12-18 Release 0.4.29: dot-grid canvas behind the memory graph
@@ -93,6 +94,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - 9291507 2026-12-18 Release 0.4.26: memory constellation in the session banner
 - 767e415 2026-12-18 Update project memory snapshot
 - 035ec50 2026-12-18 Release 0.4.25: OneContext session banner in the chat
-- 3258864 2026-12-18 Show a OneContext banner in the chat when a session starts
 
-<!-- onecontext:repo-head 2fe9815428b0787c7bac0ff26713c382321f85b9 -->
+<!-- onecontext:repo-head bc38873cfe8891a65c79838f4aab35994d5c547b -->
