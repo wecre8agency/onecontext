@@ -41,11 +41,21 @@ export function cliCommand() {
   }
   return `node "${path.join(ROOT, 'bin', 'onecontext.mjs')}"`;
 }
+/** Registered projects above a project, nearest first (src/core/paths.mjs projectFamily, built-ins only). */
+function parentProjects(dir) {
+  let rows = [];
+  try { rows = JSON.parse(fs.readFileSync(path.join(memHome(), 'projects.json'), 'utf8')); } catch { return []; }
+  const out = [], me = rows.find((p) => p.rootPath === dir);
+  for (let p = rows.find((r) => r.id === me?.parentId); p && p !== me && !out.includes(p); p = rows.find((r) => r.id === p.parentId)) out.push(p);
+  return out;
+}
 export function vaultsFor(cwd) {
   const out = [];
   const pd = findProjectDir(cwd);
   if (pd) out.push({ scope: 'project', dir: path.join(pd, '.onecontext'), projectDir: pd });
   out.push({ scope: 'personal', dir: personalVault(), projectDir: null });
+  // The projects this one belongs to (company folder, monorepo root): their notes apply here too.
+  if (pd) for (const p of parentProjects(pd)) out.push({ scope: 'parent', dir: path.join(p.rootPath, '.onecontext'), projectDir: null, name: p.name, projectId: p.id });
   // Shared team vaults synced by OneContext Cloud (Team plan): recalled like personal memory.
   try {
     const c = JSON.parse(fs.readFileSync(path.join(memHome(), 'cloud.json'), 'utf8'));
@@ -343,7 +353,7 @@ export function parseFrontmatter(raw) {
 const arr = (v) => (Array.isArray(v) ? v.map(String) : v ? [String(v)] : []);
 
 export function scanVaults(cwd, { types = ['playbooks', 'knowledge'] } = {}) {
-  const pages = [];
+  const pages = [], own = new Set();
   for (const v of vaultsFor(cwd)) {
     for (const t of types) {
       const dir = path.join(v.dir, 'wiki', t);
@@ -355,6 +365,9 @@ export function scanVaults(cwd, { types = ['playbooks', 'knowledge'] } = {}) {
           const raw = fs.readFileSync(filePath, 'utf8');
           const { fm, body } = parseFrontmatter(raw);
           const slug = fm.slug || f.replace(/\.md$/, '');
+          // The nearest page wins: a parent's "Dev runbook" or repo snapshot never stands in for this project's.
+          if (v.scope === 'project') own.add(slug);
+          else if (v.scope === 'parent' && (own.has(slug) || arr(fm.tags).some((t) => t === 'repo-snapshot' || t === 'starter'))) continue;
           pages.push({
             id: fm.id || `${v.scope}:${t === 'playbooks' ? 'playbook' : 'knowledge'}:${slug}`,
             slug, title: fm.title || slug,
@@ -363,7 +376,7 @@ export function scanVaults(cwd, { types = ['playbooks', 'knowledge'] } = {}) {
             triggers: arr(fm.triggers), domains: arr(fm.domains).map((d) => d.toLowerCase()),
             tools: arr(fm.tools), tags: arr(fm.tags), anchors: arr(fm.anchors),
             verifiedAt: fm.last_verified_at || fm.updated_at || null, parent: fm.parent || '',
-            body, filePath, vaultDir: v.dir,
+            body, filePath, vaultDir: v.dir, ...(v.scope === 'parent' ? { inherited: true } : {}),
           });
         } catch { /* skip bad file */ }
       }
@@ -401,6 +414,7 @@ export function scorePages(pages, { text = '', domains = [], tool = '' }) {
     score += tOverlap * 1.5;
     for (const tg of p.tags) if (words.has(tg.toLowerCase())) score += 1;
     if (p.type === 'playbook') score += score > 0 ? 0.5 : 0;
+    if (p.inherited) score -= 0.5;             // on a tie, this project's own note goes first
     if (score > 0) out.push({ ...p, score, why });
   }
   out.sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
@@ -440,7 +454,7 @@ export function isRecallNoise(p) {
 }
 /** Topic path ("Architecture › Backend") and connected page titles for a hit, from scanned pages. */
 export function connections(hit, pages) {
-  const bySlug = new Map(pages.map((p) => [p.slug, p]));
+  const bySlug = new Map([...pages.filter((p) => p.vaultDir !== hit.vaultDir), ...pages.filter((p) => p.vaultDir === hit.vaultDir)].map((p) => [p.slug, p]));
   const chain = [];
   let cur = hit, guard = 0;
   while (cur && guard++ < 8) { chain.unshift(cur.title); cur = cur.parent ? bySlug.get(cur.parent) : null; }

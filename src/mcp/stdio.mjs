@@ -9,6 +9,7 @@ import { ensureVault, savePage, getCompactIndex, readPageByPath, listVaultPages 
 import { getPageRow, openIndexDb, syncAllVaults, syncVaultToDb, searchPages, buildGraph, getSavings, rangeSince, formatSavings } from '../core/index-db.mjs';
 import { isRecallNoise, isJunkPage } from '../core/recall-filter.mjs';
 import { ensureRepoMemory } from '../core/repo-snapshot.mjs';
+import { refreshStructure } from '../core/structure.mjs';
 import { saveToTopic, findTopic, topicPages, linkPages, suggestRelated } from '../core/topics.mjs';
 import { recall, neighbours } from '../core/recall.mjs';
 import { runLint } from '../core/compiler.mjs';
@@ -32,7 +33,7 @@ function keepRepoMemory(dir) {
   const now = Date.now();
   if (now - (repoChecked.get(dir) || 0) < 30000) return;
   repoChecked.set(dir, now);
-  try { ensureRepoMemory(dir); } catch { /* never block a tool call */ }
+  try { const root = ensureRepoMemory(dir); if (root) refreshStructure(root); } catch { /* never block a tool call */ }
 }
 function resolveProjectDir(explicit) {
   if (explicit) return path.resolve(explicit);
@@ -116,13 +117,13 @@ const TOOLS = [
   },
   {
     name: 'onecontext_link',
-    description: 'Relate two existing memory pages (any depth: topics, subtopics, playbooks, decisions; inside one project, across projects, or with the personal vault) with a named relation, e.g. from "Backend caching" to "Decision: use Redis" as "decided by", or "Checkout flow" depends on "Payments API". Written to both pages (the other end gets the inverse: decides, required by...), shown in the graph and returned by onecontext_recall, so related context is found together. Optional: use it only when two notes truly depend on or affect each other (onecontext_teach lists maybeRelated candidates; ignore them when none fit). Do not duplicate content across pages, link them. Re-linking the same pair relabels it.',
+    description: 'Relate two existing memory pages (any depth: topics, subtopics, playbooks, decisions; inside one project, across projects, or with the personal vault) with a named relation, e.g. from "Backend caching" to "Decision: use Redis" as "decided by", or "Checkout flow" depends on "Payments API". Written to both pages (the other end gets the inverse: decides, required by...), shown in the graph and returned by onecontext_recall, so related context is found together. Optional: use it only when two notes truly depend on or affect each other (onecontext_teach lists maybeRelated candidates; ignore them when none fit). Do not duplicate content across pages, link them. Re-linking the same pair relabels it. Parent projects, child repos and components are linked automatically as "Project map" pages; if one is missing, relate two maps with "child of" (from "Project map: web" to "Project map: acme") and it is kept.',
     inputSchema: {
       type: 'object', required: ['from', 'to'], additionalProperties: false,
       properties: {
         from: { type: 'string', description: 'Page id, slug or title (from onecontext_recall).' },
         to: { type: 'string', description: 'Page id, slug or title.' },
-        relation: { type: 'string', description: 'How "from" relates to "to": decided by, depends on, uses, implements, causes, fixes, replaces, part of, related to... Default "related to".' },
+        relation: { type: 'string', description: 'How "from" relates to "to": decided by, depends on, uses, implements, causes, fixes, replaces, part of, child of, related to... Default "related to".' },
       },
     },
   },

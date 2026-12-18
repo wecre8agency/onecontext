@@ -14,9 +14,11 @@ import { spawnSync } from 'node:child_process';
 import { redactText } from './redactor.mjs';
 import { strictScan } from './guardrails.mjs';
 import { getProjectVaultDir, projectRoot, registerProject, getProjectId } from './paths.mjs';
-import { readPageByPath, savePage, deletePage, isStarterPage } from './wiki.mjs';
+import { listVaultPages, readPageByPath, savePage, deletePage, isStarterPage } from './wiki.mjs';
 import { slugify } from './markdown.mjs';
 import { BYTES_PER_TOKEN } from './savings-totals.mjs';
+import { discoverChildRepos, detectComponents, groupsRepos } from './discover.mjs';
+import { refreshStructure, structureEnabled } from './structure.mjs';
 
 export const MAX_MODULES = 6;
 const LIMITS = { readme: 12000, doc: 6000, docs: 8, manifest: 16000, workflow: 6000, workflows: 6, config: 4000, rules: 8000, ruleFiles: 8, memory: 4000, memories: 12, moduleHead: 1500, walk: 4000 };
@@ -336,29 +338,46 @@ function scanProject(root, { claudeDir } = {}) {
   // Code tree: layout + main modules (bounded walk)
   const top = rd.list('.').filter((e) => !e.name.startsWith('.') && !SKIP_DIRS.has(e.name)).sort((a, b) => a.name.localeCompare(b.name));
   facts.layout = top.slice(0, 30).map((e) => e.isDirectory() ? e.name + '/' : e.name);
+  // Child repositories are projects of their own (they get their own notes); components are the packages
+  // and services this project declares or keeps in folders with a manifest. Each gets a fair share of the
+  // walk, so one big folder first in the alphabet cannot hide the rest.
+  const structured = structureEnabled();
+  const children = structured ? discoverChildRepos(root) : [];
+  const components = structured ? detectComponents(root, { children }) : [];
+  const childDirs = new Set(children.map((c) => c.rel)), componentDirs = new Set(components.map((c) => c.dir));
+  facts.children = groupsRepos(root, children) ? children : [];
   let budget = LIMITS.walk;
   const walk = (rel, depth = 0, acc = []) => {
     for (const e of rd.list(rel)) {
       if (budget-- <= 0) break;
       if (e.name.startsWith('.') || SKIP_DIRS.has(e.name)) continue;
       const r = rel + '/' + e.name;
+      if (e.isDirectory() && (childDirs.has(r) || fs.existsSync(path.join(root, r, '.git')))) continue;
       if (e.isDirectory() && depth < 6) walk(r, depth + 1, acc);
       else if (e.isFile() && CODE_EXT.has(path.extname(e.name).toLowerCase())) acc.push(r);
     }
     return acc;
   };
   const candidates = [];
+  const filesIn = (dir) => { budget = LIMITS.walk; return walk(dir); };
   for (const e of top.filter((x) => x.isDirectory())) {
-    if (NON_MODULE_DIRS.has(e.name.toLowerCase())) continue;
-    const subs = CONTAINERS.has(e.name) ? rd.list(e.name).filter((x) => x.isDirectory() && !x.name.startsWith('.') && !SKIP_DIRS.has(x.name) && !NON_MODULE_DIRS.has(x.name.toLowerCase())) : [];
+    if (NON_MODULE_DIRS.has(e.name.toLowerCase()) || childDirs.has(e.name) || componentDirs.has(e.name)) continue;
+    const subs = CONTAINERS.has(e.name) ? rd.list(e.name).filter((x) => x.isDirectory() && !x.name.startsWith('.') && !SKIP_DIRS.has(x.name) && !NON_MODULE_DIRS.has(x.name.toLowerCase()) && !childDirs.has(e.name + '/' + x.name)) : [];
     if (subs.length) {
-      for (const s of subs) candidates.push({ dir: e.name + '/' + s.name, files: walk(e.name + '/' + s.name) });
+      for (const s of subs) if (!componentDirs.has(e.name + '/' + s.name)) candidates.push({ dir: e.name + '/' + s.name, files: filesIn(e.name + '/' + s.name) });
       const loose = rd.list(e.name).filter((x) => x.isFile() && CODE_EXT.has(path.extname(x.name).toLowerCase())).map((x) => e.name + '/' + x.name);
       if (loose.length) facts.entries.push(...loose.filter((f) => /\/(index|main|app|server|cli|lib|mod)\.\w+$/.test(f)).map((f) => 'entry file ' + code(f)));
-    } else candidates.push({ dir: e.name, files: walk(e.name) });
+    } else candidates.push({ dir: e.name, files: filesIn(e.name) });
   }
-  facts.modules = candidates.filter((c) => c.files.length).sort((a, b) => b.files.length - a.files.length || a.dir.localeCompare(b.dir)).slice(0, MAX_MODULES)
-    .sort((a, b) => a.dir.localeCompare(b.dir)).map((c) => describeModule(rd, c, readme));
+  // Every component gets a note; plain folders fill what is left of MAX_MODULES, biggest first.
+  const plainDirs = candidates.filter((c) => c.files.length).sort((a, b) => b.files.length - a.files.length || a.dir.localeCompare(b.dir)).slice(0, Math.max(0, MAX_MODULES - components.length));
+  facts.modules = [...components.map((c) => ({ dir: c.dir, files: filesIn(c.dir), component: c })), ...plainDirs]
+    .sort((a, b) => a.dir.localeCompare(b.dir)).map((c) => {
+      const m = describeModule(rd, c, readme);
+      if (!c.component) return m;
+      const dependsOn = components.filter((o) => o !== c.component && o.names.some((n) => c.component.deps.includes(n))).map((o) => o.dir);
+      return { ...m, purpose: c.component.description || m.purpose, dependsOn };
+    });
   return { facts, sources: rd.sources, bytesRead: rd.bytesRead };
 }
 
@@ -483,10 +502,12 @@ function synthesize(facts) {
 
   // One note per main module (capped)
   for (const m of facts.modules) {
+    const related = (m.dependsOn || []).map((d) => `- depends on: ${link(moduleSlug(d), 'Module: ' + d)}`);
     const body = [`# Module: ${m.dir}`, '', m.purpose ? m.purpose : `Code under ${code(m.dir + '/')}.`, '',
       `- Path: ${code(m.dir + '/')}`, `- Size: ${m.count} code file${m.count === 1 ? '' : 's'}${m.langs.length ? ' (' + m.langs.join(', ') + ')' : ''}`, '',
-      '## Key files', '', ...m.key.map((f) => '- ' + code(f)), '',
-      `Part of ${link('architecture-overview')}. Commands: ${link('dev-runbook')}.`].join('\n');
+      ...(m.key.length ? ['## Key files', '', ...m.key.map((f) => '- ' + code(f)), ''] : []),
+      `Part of ${link('architecture-overview')}. Commands: ${link('dev-runbook')}.`,
+      ...(related.length ? ['', '## Related', '', ...related] : [])].join('\n');
     const tail = m.dir.split('/').pop();
     notes.push({ slug: moduleSlug(m.dir), title: 'Module: ' + m.dir, type: 'knowledge', parent: 'architecture-overview', body, triggers: [...new Set([m.dir, tail + ' module', tail])] });
   }
@@ -533,10 +554,24 @@ const publicNote = (n) => ({ slug: n.slug, title: n.title, type: n.type, action:
 /** Read-only: what `learn` would read, what it would cost once, and what it would write. */
 export function planLearn(projectDir, opts = {}) {
   const a = analyze(projectDir, opts);
+  // Child projects are learned together with their parent, so the plan shows them too.
+  const children = opts.children === false ? [] : a.facts.children.map((c) => { const p = analyze(c.dir, opts); return { name: c.name, projectDir: c.dir, estimatedTokens: p.estimatedTokens, writes: p.writes }; });
+  const all = children.reduce((n, c) => n + c.estimatedTokens, a.estimatedTokens);
   return {
     projectDir: a.root, vaultDir: a.vaultDir, sources: a.sources, bytesRead: a.bytesRead, estimatedTokens: a.estimatedTokens,
-    notes: a.notes.map(publicNote), summary: a.summary, redactions: a.redactions,
+    notes: a.notes.map(publicNote), redactions: a.redactions,
+    summary: children.length ? `${a.summary}, plus ${children.length} child projects (${children.map((c) => c.name).join(', ')}): about ${fmt(all)} tokens in all, once` : a.summary,
+    ...(children.length ? { children } : {}),
   };
+}
+/** Unedited module notes whose folder is gone, or is now a child project with its own notes. */
+function dropStaleModules(a) {
+  const current = new Set(a.notes.map((n) => n.slug)), childDirs = new Set(a.facts.children.map((c) => c.rel));
+  for (const page of listVaultPages(a.vaultDir, {})) {
+    const dir = /^- Path: `([^`]+?)\/`/m.exec(page.body)?.[1];
+    if (!page.slug.startsWith('module-') || page.origin !== 'learned' || current.has(page.slug) || !dir || bodyHash(page.body) !== page.learned_hash) continue;
+    if (childDirs.has(dir) || !fs.existsSync(path.join(a.root, dir))) deletePage(page.filePath, a.vaultDir);
+  }
 }
 
 /** Scan once and write the learned notes. Never overwrites a page a person wrote or edited. */
@@ -561,6 +596,9 @@ export async function runLearn(projectDir, opts = {}) {
     (n.action === 'create' ? out.created : out.updated).push(n.title);
   }
   const notesWritten = out.created.length + out.updated.length;
+  // Link what was just learned: parent, child projects and components (see structure.mjs).
+  let structure = null;
+  try { dropStaleModules(a); structure = refreshStructure(a.root); } catch { /* the notes are saved either way */ }
   let recorded = null, indexed = null;
   const idx = await import('./index-db.mjs');
   const db = opts.db || (opts.reindex === false && opts.record === false ? null : idx.openIndexDb());
@@ -574,9 +612,14 @@ export async function runLearn(projectDir, opts = {}) {
       idx.recordTelemetry(db, { eventType: 'context_injected', projectId: meta.projectId, bytesIn: 0, bytesOut: a.bytesRead, detail: { kind: 'learn', projectDir: a.root, notesWritten, estimatedTokens: a.estimatedTokens } });
     }
   } finally { if (db && !opts.db) db.close?.(); }
+  const children = [];
+  if (opts.children !== false) for (const c of a.facts.children) {
+    try { const r = await runLearn(c.dir, opts); markLearned(c.dir); children.push({ name: c.name, projectDir: c.dir, notesWritten: r.notesWritten }); } catch { /* learn the others */ }
+  }
   return {
     projectDir: a.root, vaultDir: a.vaultDir, sources: a.sources, bytesRead: a.bytesRead, estimatedTokens: a.estimatedTokens,
     notes: a.notes.map(publicNote), summary: a.summary, redactions: a.redactions, ...out, notesWritten, recorded, indexed,
+    ...(children.length ? { children } : {}), ...(structure?.parent ? { parent: structure.parent.name } : {}),
   };
 }
 

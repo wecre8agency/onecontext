@@ -2,3 +2,7 @@ raw/
 .onecontext-lock*
 
 archive/
+
+wiki/knowledge/project-map.md
+
+learn-state.json

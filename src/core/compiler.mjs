@@ -3,6 +3,7 @@ import path from 'node:path';
 import {createHash, randomUUID} from 'node:crypto';
 import {redactObject,redactText} from './redactor.mjs';
 import {slugify} from './markdown.mjs';
+import {refreshStructure} from './structure.mjs';
 import {registerProject,getPersonalVaultDir,getProjectVaultDir,projectRoot,getProjectId} from './paths.mjs';
 import {ensureVault,listVaultPages,readPageByPath,savePage,writeRawArtifact,anchorVersion} from './wiki.mjs';
 import {eventTransaction} from './event-store.mjs';
@@ -130,6 +131,10 @@ function withRecovery(body,failed,replacement) {
   }
   return lines.join('\n');
 }
+/** Work just finished or the code moved: a new package or repo shows up in the project structure now. */
+function relink(vault,changed) {
+  try {for (const c of refreshStructure(path.dirname(vault.vaultDir))?.changed || []) changed.set(c.vaultDir,{...c,scope:'project'});} catch {}
+}
 export function processEvent(db,input) {
   const clean = redactObject(input);
   const e = {...clean.value,id:clean.value.id || randomUUID()};
@@ -252,12 +257,14 @@ function compile(db,e,kind,redactedCount,events) {
     }
     if (kind === 'session_complete' && vault.scope === 'project') {
       try {const r = refreshRepoSnapshot(e.projectDir || path.dirname(vault.vaultDir)); if (r.page) {saved.push(r.page);changed.set(vault.vaultDir,vault);}} catch {}
+      relink(vault,changed);
     }
     if (session && (kept.length>=2 || kind==='session_complete')) events.clear(session,vault.vaultDir);
   } else if (kind === 'repo_refresh') {
     if (vault.scope === 'project') {
       const r = refreshRepoSnapshot(e.projectDir || path.dirname(vault.vaultDir),{force:!!e.force});
       if (r.page) {saved.push(r.page);changed.set(vault.vaultDir,vault);}
+      relink(vault,changed);
     }
   } else if ((kind==='tool_failure' || kind==='tool_recovery') && !e.isInterrupt) {
     const ids = unique([...(e.pageIds || []),e.playbookId,e.pageId,e.activePlaybookId]);

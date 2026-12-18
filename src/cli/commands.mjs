@@ -122,6 +122,8 @@ Usage: onecontext <command> [options]
                                    Matches plus pages linked to them (parent topic, subtopics, links)
   link <from> <to> [--as relation] Relate two pages, e.g. link "Backend caching" "Decision: use Redis" --as "decided by"
                                    (written to both pages; the other end gets the inverse: "decides")
+  structure [--json]               Parent project > child projects > components, found and linked automatically
+        [link <child> <parent> | unlink <child> | init [dir]]   Correct it by hand (folders or project names)
   lint [--json]                    Stale anchors, drifted playbooks, orphans, unresolved links
   prune [--days 14] [--noisy] [--apply]  Preview or archive old auto-captured drafts in personal and current project vaults
   status [--json]                  Daemon, vault counts, queue, telemetry and tool capabilities
@@ -261,6 +263,8 @@ async function cmdLearn(args, { out, err }) {
   out(`Learned: ${r.created.length} created, ${r.updated.length} updated, ${r.unchanged.length} unchanged, ${r.preserved.length} preserved (user-edited)`);
   for (const n of r.notes.filter((x) => ['create', 'update', 'replace'].includes(x.action))) out(`  + ${n.title}${n.action === 'replace' ? '  (replaced the generic starter page)' : ''}`);
   for (const t of r.preserved) out(`  = ${t}  (preserved, user-edited)`);
+  for (const c of r.children || []) out(`  > ${c.name}: ${c.notesWritten} note${c.notesWritten === 1 ? '' : 's'} (child project)`);
+  if (r.parent) out(`  < child of ${r.parent}`);
   if (r.recorded) out(`Token Meter: recorded about ${r.recorded.estimatedTokens.toLocaleString('en-US')} tokens, once`);
   out(`Vault: ${r.vaultDir}`);
   out("Try asking your agent: 'how do I run the tests here?'");
@@ -272,7 +276,8 @@ function printLearnPlan(plan, out) {
   for (const s of plan.sources) out(`  - ${s.path}`);
   out('Planned notes:');
   for (const n of plan.notes) out(`  - ${n.title.padEnd(28)} ${n.label}`);
-  out(`One-time cost: about ${plan.estimatedTokens.toLocaleString('en-US')} tokens, once`);
+  for (const c of plan.children || []) out(`  > child project ${c.name}: ${c.writes} note${c.writes === 1 ? '' : 's'}`);
+  out(`One-time cost: about ${(plan.children || []).reduce((n, c) => n + c.estimatedTokens, plan.estimatedTokens).toLocaleString('en-US')} tokens, once`);
 }
 function askLine(prompt) {
   return new Promise((resolve) => {
@@ -704,6 +709,42 @@ async function cmdLink(args, { out, err }) {
     out(`${r.to.title} -${r.inverse}-> ${r.from.title}`);
     return 0;
   } finally { db.close?.(); }
+}
+
+/** `onecontext structure`: the parent › child › component tree, and corrections by hand. */
+async function cmdStructure(args, { out, err }) {
+  const s = await core('core/structure.mjs'), paths = await core('core/paths.mjs');
+  const [verb, a, b] = args.positionals;
+  // A project is named by folder, or by its registered name when only one project has that name.
+  const find = (ref) => {
+    const dir = path.resolve(String(ref || ''));
+    if (ref && fs.existsSync(dir) && fs.statSync(dir).isDirectory()) return dir;
+    const hits = paths.listProjects().filter((p) => p.id === ref || p.name.toLowerCase() === String(ref || '').toLowerCase());
+    return hits.length === 1 ? hits[0].rootPath : null;
+  };
+  let dir = projectDirFor(args.values.project), r = null;
+  if (verb === 'link' || verb === 'unlink') {
+    const child = find(a), parent = verb === 'link' ? find(b) : null;
+    if (!a || (verb === 'link' && !b)) { err(`structure ${verb} needs ${verb === 'link' ? 'two projects: onecontext structure link <child> <parent>' : 'a project: onecontext structure unlink <child>'}`); return 2; }
+    if (!child || (verb === 'link' && !parent)) { err(`no folder or single registered project matches "${!child ? a : b}"`); return 1; }
+    r = verb === 'link' ? s.setParent(child, parent) : s.clearParent(child);
+    dir = child;
+  } else if (verb === 'init') { dir = a ? path.resolve(a) : process.cwd(); r = s.markWorkspace(dir); }
+  else if (verb) { err('structure: expected link, unlink or init'); return 2; }
+  else r = s.refreshStructure(dir);
+  if (r?.error) { err(r.error); return 1; }
+  const idx = await core('core/index-db.mjs'), db = idx.openIndexDb();
+  try { for (const c of r?.changed || []) idx.syncVaultToDb(db, c.vaultDir, { scope: 'project', projectId: c.projectId }); } finally { db.close?.(); }
+  const tree = s.structureTree(dir);
+  if (args.values.json) { out(JSON.stringify({ ok: true, tree }, null, 2)); return 0; }
+  if (!tree) { out('No project memory here yet. Run `onecontext init` in a project, or `onecontext structure init` in the folder that holds your repos.'); return 0; }
+  const print = (n, pad) => {
+    out(`${pad}${n.name}${n.current ? '  (this project)' : ''}`);
+    if (n.components.length) out(`${pad}  components: ${n.components.join(', ')}`);
+    for (const c of n.children) print(c, pad + '  ');
+  };
+  print(tree, '');
+  return 0;
 }
 
 async function cmdLint(args, { out }) {
@@ -1301,7 +1342,7 @@ export async function main(argv = process.argv.slice(2), ioOverride) {
     on: (_, io) => cmdToggle(true, io), off: (_, io) => cmdToggle(false, io), toggle: (_, io) => cmdToggle(undefined, io),
     share: (args, io) => cmdOpen(args, io, true), menubar: cmdMenuBar,
     'install-plugin': cmdInstallPlugin, teach: cmdTeach,
-    update: cmdUpdate, upgrade: cmdUpdate, search: cmdSearch, link: cmdLink, relate: cmdLink, lint: cmdLint, prune: cmdPrune, status: cmdStatus, banner: cmdBanner, savings: cmdSavings, tokens: cmdSavings, usage: cmdUsage, proxy: cmdProxy, 'export-skills': cmdExportSkills,
+    update: cmdUpdate, upgrade: cmdUpdate, search: cmdSearch, link: cmdLink, relate: cmdLink, structure: cmdStructure, lint: cmdLint, prune: cmdPrune, status: cmdStatus, banner: cmdBanner, savings: cmdSavings, tokens: cmdSavings, usage: cmdUsage, proxy: cmdProxy, 'export-skills': cmdExportSkills,
     brief: cmdBrief, skill: cmdSkill, skills: cmdSkill, brain: cmdBrain,
     db: cmdDb, database: cmdDb, 'set-database': cmdSetDatabase,
     plan: paid.cmdPlan, billing: paid.cmdPlan, license: paid.cmdPlan, cloud: paid.cmdCloud, sync: (a, io) => paid.cmdCloud({ ...a, positionals: ['sync', ...a.positionals] }, io), team: paid.cmdTeam, support: paid.cmdSupport,

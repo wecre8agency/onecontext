@@ -14,6 +14,7 @@ import {computeContextImpact,measureContextImpact} from '../core/usage.mjs';
 import {enqueueEvent,drainQueue} from './queue.mjs';
 import {snapshotStale} from '../core/repo-snapshot.mjs';
 import {maybeAutoLearn} from '../core/learn.mjs';
+import {refreshStructure,structureFingerprint,structureEnabled} from '../core/structure.mjs';
 import {pruneRaw,archiveJunkPages} from '../core/wiki.mjs';
 
 function error(status,message) {return Object.assign(new Error(message),{status});}
@@ -334,9 +335,37 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
     if (closed) return;
     for (const p of listProjects()) {
       const dir=p?.rootPath;
-      try {if (dir && fs.existsSync(path.join(dir,'.onecontext','wiki')) && fs.existsSync(path.join(dir,'.git')) && snapshotStale(dir)) enqueueEvent({type:'repo_refresh',scope:'project',projectDir:dir,id:'repo-refresh-'+p.id+'-'+Date.now()});} catch {}
+      try {if (dir && fs.existsSync(path.join(dir,'.onecontext','wiki')) && snapshotStale(dir)) enqueueEvent({type:'repo_refresh',scope:'project',projectDir:dir,id:'repo-refresh-'+p.id+'-'+Date.now()});} catch {}
     }
+    sweepStructure();
   };
+  // Structure sweep: a package, service or repo added while someone is building is linked to its parent
+  // within a minute. Only a project whose fingerprint moved is rebuilt; the rest cost a few stats.
+  const structureSeen=new Map();
+  const sweepStructure=()=>{
+    if (!structureEnabled()) return;
+    let linked=false;
+    for (const p of listProjects()) {
+      try {
+        if (!fs.existsSync(path.join(p.rootPath,'.onecontext','wiki')) || structureSeen.get(p.id)===structureFingerprint(p.rootPath)) continue;
+        for (const c of refreshStructure(p.rootPath)?.changed || []) {syncVaultToDb(db,c.vaultDir,{scope:'project',projectId:c.projectId});linked=true;}
+        structureSeen.set(p.id,structureFingerprint(p.rootPath));
+      } catch {}
+    }
+    if (linked) learnFamily().catch(()=>{});
+  };
+  // Projects that belong together are learned together (0 LLM tokens, skipped when nothing moved).
+  let learningFamily=false;
+  async function learnFamily() {
+    if (learningFamily) return;
+    learningFamily=true;
+    try {
+      for (const p of listProjects()) {
+        if (closed) return;
+        if (p.parentId) await maybeAutoLearn({projectDir:p.rootPath,db,children:false});
+      }
+    } finally {learningFamily=false;}
+  }
   const repoTimer=setInterval(sweepRepos,Number(process.env.ONECONTEXT_REPO_SWEEP_MS)||60000);repoTimer.unref();
   setTimeout(sweepRepos,2000).unref();
   // Raw evidence retention, so the vault does not grow with every tool call ever made.
@@ -354,7 +383,7 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
   // Unchanged fingerprint = 0 disk writes. ONECONTEXT_AUTO_LEARN_INTERVAL_MS=0 disables the timer.
   const autoLearnTick=()=>{
     if (closed) return;
-    maybeAutoLearn({projectDir,db}).catch(()=>{});
+    maybeAutoLearn({projectDir,db,children:false}).then(learnFamily).catch(()=>{});
   };
   const autoLearnEvery=process.env.ONECONTEXT_AUTO_LEARN_INTERVAL_MS===undefined ? 30*60e3 : Number(process.env.ONECONTEXT_AUTO_LEARN_INTERVAL_MS);
   const autoLearnTimer=Number.isFinite(autoLearnEvery) && autoLearnEvery>0 ? setInterval(autoLearnTick,autoLearnEvery) : null;

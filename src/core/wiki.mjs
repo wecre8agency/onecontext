@@ -8,6 +8,9 @@ import { atomicWrite, withLock, getProjectId, getPersonalVaultDir } from './path
 import { isRecallNoise, isJunkPage } from './recall-filter.mjs';
 
 const dirs = ['raw/traces', 'raw/corrections', 'raw/runs', 'wiki/knowledge', 'wiki/playbooks'];
+// Never committed with a vault: raw evidence, and the project map, which names this machine's folders and
+// the (maybe private) projects around a repo that may itself be public. It is rebuilt on every machine.
+const VAULT_IGNORE = ['raw/', 'archive/', '.onecontext-lock*', 'learn-state.json', 'wiki/knowledge/project-map.md'];
 const listFields = ['triggers', 'domains', 'tools', 'anchors', 'evidence', 'tags'];
 const statuses = new Set(['verified','active','drifted','stale','draft']);
 function metaFor(dir, meta = {}) {
@@ -38,9 +41,9 @@ export function ensureVault(vaultDir, meta = {}) {
   initial(vaultPath(vaultDir,'wiki/log.md'), '# Wiki log\n');
   if (scope === 'project') {
     const ignore = vaultPath(vaultDir,'.gitignore');
-    initial(ignore, 'raw/\narchive/\n.onecontext-lock*\n');
+    initial(ignore, VAULT_IGNORE.join('\n') + '\n');
     const existing = fs.readFileSync(ignore,'utf8');
-    const missing = ['raw/','archive/','.onecontext-lock*'].filter(rule=>!existing.split(/\r?\n/).includes(rule));
+    const missing = VAULT_IGNORE.filter(rule=>!existing.split(/\r?\n/).includes(rule));
     if (missing.length) fs.appendFileSync(ignore,'\n' + missing.join('\n') + '\n');
   }
 }

@@ -5,7 +5,7 @@ import { sqliteDriver } from './sqlite.mjs';
 import { JsonIndex, pageRow, jsonDaily, jsonSavings, jsonFirewallEvents } from './json-index.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
-import { getOneContextHome, getPersonalVaultDir, getProjectVaultDir, getProjectId, listProjects, listTeamVaultDirs, projectRoot } from './paths.mjs';
+import { getOneContextHome, getPersonalVaultDir, getProjectVaultDir, getProjectId, listProjects, listTeamVaultDirs, projectFamily, projectRoot } from './paths.mjs';
 import { listVaultPages } from './wiki.mjs';
 import { slugify } from './markdown.mjs';
 import { parseRelations } from './relations.mjs';
@@ -95,12 +95,17 @@ export function searchPages(db,{ query = '',domain,tool,scope,projectId,type,not
   for (const [column,value] of [['scope',scope],['type',type]]) {
     if (value && value !== 'all') { filters.push(column + '=?'); args.push(value); }
   }
-  if (projectId) { filters.push(scope === 'project' ? 'project_id=?' : "(scope IN ('personal','team') OR project_id=?)"); args.push(projectId); }
+  // A project also sees the notes of the projects above and below it. Its own pages rank first, and a
+  // page it has itself ("Dev runbook") hides the one with the same name in a project above.
+  const { ancestors, descendants } = projectId && scope !== 'project' ? projectFamily(projectId) : { ancestors:[],descendants:[] };
+  const family = projectId ? [projectId,...ancestors,...descendants] : [], above = new Set(ancestors);
+  const own = above.size ? new Set(noteRows(db).filter(r => r.project_id === projectId).map(r => r.slug)) : null;
+  if (projectId) { const ids = 'project_id IN (' + family.map(() => '?').join(',') + ')'; filters.push(scope === 'project' ? ids : "(scope IN ('personal','team') OR " + ids + ')'); args.push(...family); }
   const where = filters.length ? ' WHERE ' + filters.join(' AND ') : '';
   const hits = new Map(), now = Date.now();
   const tokens = new Set(cleaned.match(/[\p{L}\p{N}]+/gu) || []);
   function add(row, weight, relevance = 0) {
-    if (hits.has(row.id)) return;
+    if (hits.has(row.id) || (own && above.has(row.project_id) && own.has(row.slug))) return;
     const page = record(row);
     const domainHit = host && page.domains.some(d => domainName(d) === host);
     const toolHit = toolName && page.tools.some(t => t.toLowerCase() === toolName);
@@ -112,7 +117,7 @@ export function searchPages(db,{ query = '',domain,tool,scope,projectId,type,not
     const titleHit = weight >= 0.5 && prefixMatch(title, strength);
     const signal = (domainHit ? 20 : 0) + (trigger ? 32 : 0) + (toolHit ? 5 : 0)
       + (cleaned === title ? 20 : 0) + weight * (4 + (titleHit ? 8 : 0) + Math.min(4,relevance));
-    const score = signal + draftPenalty(page, now);
+    const score = signal + draftPenalty(page, now) - (family.length > 1 && page.scope === 'project' && page.projectId !== projectId ? 6 : 0);
     const pos = words.length ? row.body.toLowerCase().indexOf(words[0]) : 0;
     const start = Math.max(0,pos-45);
     hits.set(page.id, {...page, score, signal, weight, snippet:row.body.slice(start,start+240).replace(/\s+/g,' ').trim()});
@@ -121,7 +126,7 @@ export function searchPages(db,{ query = '',domain,tool,scope,projectId,type,not
   if (db instanceof JsonIndex) {
     pool = db.read().pages.filter(r => (!notesOnly || ['knowledge','playbook'].includes(r.type))
       && (!scope || scope === 'all' || r.scope === scope)
-      && (!type || type === 'all' || r.type === type) && (!projectId || r.scope !== 'project' || r.project_id === projectId));
+      && (!type || type === 'all' || r.type === type) && (!projectId || r.scope !== 'project' || family.includes(r.project_id)));
     for (const row of pool) {
       const text = searchableText(row);
       add(row, prefixMatch(text, exact) ? 1 : prefixMatch(text, related) ? 0.5 : 0);

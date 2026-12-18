@@ -116,6 +116,13 @@ updated_at: 2026-12-13T00:00:00Z
   - For MCP / generic string or content-block array tools: spills when > `thresholdBytes`, returns matching string or `[{ type: 'text', text }]` shape.
   - Under threshold: returns `{ modified: false, bytesBefore, bytesAfter: bytesBefore, estTokensSaved: 0, redactedCount: 0 }`.
 
+### `src/core/discover.mjs` & `src/core/structure.mjs` (project structure)
+- `discover.mjs` reads folders only: `discoverChildRepos(dir)`, `detectComponents(dir)`, `groupsRepos(dir, repos)`, `productOf(repo, repos)`, `readManifest(dir)`.
+- `refreshStructure(projectDir) -> { project, parent, children, family, changed } | null`: idempotent; `changed` lists the vaults to re-index.
+- `setParent(childDir, parentDir)`, `clearParent(childDir)`, `markWorkspace(dir)`: manual corrections, stored in `projects.json` as `parentId`, `parentManual`, `detached`, `workspace`.
+- The page is `wiki/knowledge/project-map.md` (slug `project-map`). It is git-ignored and rebuilt; relations added by hand are kept.
+- `paths.mjs` `projectFamily(id) -> { ancestors, descendants }` scopes recall.
+
 ### `src/core/compiler.mjs`
 - `detectTeachingSignal(promptText)` -> returns `{ isTeaching: boolean, confidence, extractedRule, suspectedDomains, suggestedTitle }` (matches patterns like "always ...", "never ...", "from now on ...", "next time ...", "when getting OTP ...", "don't click ..., instead ...", "remember how to ...", "the flow is ...").
 - `processEvent(db, event)` -> handles queued hook events deterministically offline (zero network):

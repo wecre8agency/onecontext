@@ -7,6 +7,7 @@
 //   - create a subtopic page under it when the note is a distinct, substantial subject, or
 //   - create a new top-level topic only when nothing in the vault fits.
 // Deterministic, local, no model calls.
+import path from 'node:path';
 import { slugify } from './markdown.mjs';
 import { listVaultPages, savePage, readPageByPath } from './wiki.mjs';
 import { isRecallNoise, isJunkPage } from './recall-filter.mjs';
@@ -14,15 +15,17 @@ import { searchPages, syncVaultToDb, getPageRow, noteRows } from './index-db.mjs
 import { listProjects } from './paths.mjs';
 import { withRelation, inverseRelation, cleanRelation } from './relations.mjs';
 import { stem, terms, topicTerms } from './terms.mjs';
+import { MAP_SLUG, setParent } from './structure.mjs';
 export { stem, terms, topicTerms };
 
+const AUTO_PAGES = new Set(['project-snapshot', MAP_SLUG]);   // rebuilt by OneContext: notes never go in there
 const set = (xs) => new Set(xs);
 const overlap = (a, b) => { let n = 0; for (const x of a) if (b.has(x)) n++; return n; };
 
 /** Pages that can hold knowledge: real knowledge/playbook pages, not junk, not auto-rebuilt. */
 export function topicPages(vaultDir, meta = {}) {
   return listVaultPages(vaultDir, meta).filter((p) =>
-    (p.type === 'knowledge' || p.type === 'playbook') && !isRecallNoise(p) && p.slug !== 'project-snapshot');
+    (p.type === 'knowledge' || p.type === 'playbook') && !isRecallNoise(p) && !AUTO_PAGES.has(p.slug));
 }
 function headings(body) {
   return (String(body || '').match(/^#{2,6}\s+.+$/gm) || []).map((h) => h.replace(/^#+\s+/, '').trim());
@@ -242,7 +245,7 @@ export function suggestRelated(db, pageId, { limit = 3 } = {}) {
   const out = [];
   for (const h of searchPages(db, { query, limit: 30 })) {
     if (h.id === me.id || (h.type !== 'knowledge' && h.type !== 'playbook') || h.status !== 'verified' || isRecallNoise(h)) continue;
-    if (h.slug === 'project-snapshot' || linked.has(h.id) || (h.vaultDir === me.vault_dir && linked.has(h.slug))) continue;
+    if (AUTO_PAGES.has(h.slug) || linked.has(h.id) || (h.vaultDir === me.vault_dir && linked.has(h.slug))) continue;
     const row = getPageRow(db,h.id);
     if (String(row?.body || '').includes('[[' + me.id) || (h.vaultDir === me.vault_dir && String(row?.body || '').includes('[[' + me.slug))) continue;
     const theirTitle = topicTerms(h.title), theirText = set(topicTerms(h.title + ' ' + (row?.body || '')));
@@ -271,6 +274,15 @@ export function linkPages(db, { from, to, relation, preferVaultDir } = {}) {
   }
   if (a.id === b.id) return { error: 'a page cannot be related to itself' };
   const rel = cleanRelation(relation), inv = inverseRelation(rel);
+  const brief = (x) => ({ id: x.id, title: x.title, type: x.type });
+  // Two project maps related as parent and child: that is the project structure itself, so record it there.
+  if (a.slug === MAP_SLUG && b.slug === MAP_SLUG && (rel === 'child of' || rel === 'parent of')) {
+    const dir = (row) => path.dirname(row.vault_dir);
+    const r = rel === 'child of' ? setParent(dir(a), dir(b)) : setParent(dir(b), dir(a));
+    if (r.error) return { error: r.error };
+    for (const c of r.changed) syncVaultToDb(db, c.vaultDir, { scope: 'project', projectId: c.projectId });
+    return { from: brief(a), to: brief(b), relation: rel, inverse: inv, changed: r.changed.length > 0 };
+  }
   const write = (row, other, label) => {
     const meta = { vaultDir: row.vault_dir, scope: row.scope, projectId: row.project_id };
     const page = readPageByPath(row.file_path, meta);
@@ -283,6 +295,5 @@ export function linkPages(db, { from, to, relation, preferVaultDir } = {}) {
   };
   const c1 = write(a, b, rel), c2 = write(b, a, inv);
   for (const row of new Map([[a.vault_dir, a], [b.vault_dir, b]]).values()) syncVaultToDb(db, row.vault_dir, { scope: row.scope, projectId: row.project_id });
-  const brief = (x) => ({ id: x.id, title: x.title, type: x.type });
   return { from: brief(a), to: brief(b), relation: rel, inverse: inv, changed: c1 || c2 };
 }

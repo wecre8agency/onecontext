@@ -14,9 +14,6 @@ tools:
   - "Bash"
 anchors: []
 evidence:
-  - "raw/traces/event-a046caf348363d50dc4b9e70.json"
-  - "raw/traces/event-5f4bfbd7c85cf810ef67b1b3.json"
-  - "raw/traces/event-3cc62f5ca33b270c3a0590e0.json"
   - "raw/traces/event-aa14c60fdcd0cf7b6797321a.json"
   - "raw/traces/event-b967bb130390d2c1df2c26b4.json"
   - "raw/traces/event-81df64dc495f97fcea2f5918.json"
@@ -29,12 +26,15 @@ evidence:
   - "raw/traces/event-fa8fcbd96d2e245a33fb6c38.json"
   - "raw/traces/event-43448ca1ce430b25d0021ca1.json"
   - "raw/traces/event-5f67f99bf084d1829641a7e5.json"
+  - "raw/traces/event-f1a95ccf87e2dd62dd491622.json"
+  - "raw/traces/event-ead9d8dee764b9461108d937.json"
+  - "raw/traces/event-cdbc383e34f66d1f7eb96e6e.json"
 tags:
   - "auto-captured"
 parent: "decision-log"
 anchorCommits: {}
 last_verified_at: null
-updated_at: "2026-12-18T06:58:37.534Z"
+updated_at: "2026-12-18T08:34:59.001Z"
 ---
 
 # Token efficiency in memory recall

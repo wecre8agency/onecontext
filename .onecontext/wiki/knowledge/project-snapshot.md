@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-18T08:09:03.157Z"
+updated_at: "2026-12-18T12:32:13.246Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,9 +35,9 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `8319029f41`
+- **Branch:** `main` at `7714604bf9` (3 uncommitted changes when captured)
 - **Remote:** https://github.com/wecre8agency/onecontext.git
-- **Package:** `@wecre8agency/onecontext` v0.4.35 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
+- **Package:** `@wecre8agency/onecontext` v0.4.36 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
 - **Scripts:** `npm run test` (node --test test/*.test.mjs), `npm run daemon` (node ./bin/onecontext.mjs daemon start), `npm run postinstall` (node bin/postinstall.mjs)
 - **Dependencies:** none (zero-dependency)
@@ -54,7 +54,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 - What it does
 - Install
-- Tool support matrix
+- Tool support matrix (19 harnesses + Chrome extension)
 - Use it
 - Example: teach a workflow once
 - Keep memory clean
@@ -76,12 +76,14 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - `plugin/` — README.md, hooks/, skills/
 - `scripts/` — billing-sandbox.mjs
 - `src/` — cli/, core/, daemon/, hooks/, mcp/, ui/
-- `test/` — antigravity.test.mjs, billing.test.mjs, brain.test.mjs, command-filters.test.mjs, command-fixtures.mjs, core.test.mjs, dodo-live.test.mjs, e2e-hooks-and-ui.test.mjs, firewall-context.test.mjs, firewall-v2.test.mjs, … (27 entries)
+- `test/` — antigravity.test.mjs, auto-learn.test.mjs, billing.test.mjs, brain.test.mjs, command-filters.test.mjs, command-fixtures.mjs, core.test.mjs, dodo-live.test.mjs, e2e-hooks-and-ui.test.mjs, firewall-context.test.mjs, … (29 entries)
 - `web/` — api/, billing/, docs/, evolution-dark.png, evolution.png, favicon.svg, hero-quiet.jpg, index.html, launch/, logo-black.svg, … (16 entries)
 - Root files: `BENCHMARKS.md`, `CONTRACT.md`, `LICENSE`, `README.md`, `package.json`
 
 ## Recent commits
 
+- 7714604 2026-12-18 Release 0.4.36: universal 19-tool one-command connect, Smart Auto-Learn, Gemini CLI hooks, GUI node path & Connected Tools UI
+- aac88e3 2026-12-18 Update project memory snapshot
 - 8319029 2026-12-18 Release 0.4.35: hover values on the 14-day chart
 - 69b7595 2026-12-18 Keep the chart hover value when the popup refreshes
 - 64ebea4 2026-12-18 Show saved/added values when hovering the 14-day chart
@@ -92,7 +94,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - 97e75db 2026-12-18 Update project memory snapshot
 - 4e10d59 2026-12-18 Release 0.4.33: recall notes once per session, and per-command output filters
 - a66acf0 2026-12-18 Update project memory snapshot
-- 07a4090 2026-12-18 Send recalled notes once, and trim tool output per command
-- 69e40c1 2026-12-18 Release 0.4.32: compact 660x480 pill Data/Graph/Share popup, Usage & Savings card, and onecontext learn
 
-<!-- onecontext:repo-head 8319029f411dc8fbd091d26d5992f87b688673ee -->
+<!-- onecontext:repo-head 7714604bf97b501e461a470b57dabe636aa678bf -->

@@ -227,3 +227,27 @@
 ## [2026-12-18 07:00] update | Project snapshot | repo snapshot @ 69b7595f46
 
 ## [2026-12-18 08:09] update | Project snapshot | repo snapshot @ 8319029f41
+
+## [2026-12-18 08:12] update | Project snapshot | repo snapshot @ aac88e3116
+
+## [2026-12-18 08:34] update | Token efficiency in memory recall
+
+## [2026-12-18 12:32] update | Project snapshot | repo snapshot @ 7714604bf9
+
+## [2026-12-18 12:44] create | Project map: onecontext | project structure
+
+## [2026-12-18 12:44] update | Dev runbook | onecontext learn
+
+## [2026-12-18 12:44] create | Module: extensions | onecontext learn
+
+## [2026-12-18 12:44] create | Module: src/cli | onecontext learn
+
+## [2026-12-18 12:44] create | Module: src/core | onecontext learn
+
+## [2026-12-18 12:44] create | Module: src/daemon | onecontext learn
+
+## [2026-12-18 12:44] create | Module: src/hooks | onecontext learn
+
+## [2026-12-18 12:44] create | Module: web | onecontext learn
+
+## [2026-12-18 12:44] update | Project map: onecontext | project structure

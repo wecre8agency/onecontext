@@ -1,6 +1,12 @@
 # Context Index
 
 - [[architecture-overview|Architecture overview]] · knowledge · verified
+  - [[module-extensions|Module: extensions]] · knowledge · verified
+  - [[module-src-cli|Module: src/cli]] · knowledge · verified
+  - [[module-src-core|Module: src/core]] · knowledge · verified
+  - [[module-src-daemon|Module: src/daemon]] · knowledge · verified
+  - [[module-src-hooks|Module: src/hooks]] · knowledge · verified
+  - [[module-web|Module: web]] · knowledge · verified
 - [[decision-log|Decision log]] · knowledge · verified
   - [[workflow-20-email-rules-task|20 email rules task]] · playbook · draft
   - [[workflow-claude-mem-context-display-ui|Claude-mem context display UI]] · playbook · draft
@@ -14,5 +20,6 @@
 - [[decisions-payment-gateway-pricing-integration|Decisions: Payment gateway pricing integration]] · knowledge · draft
 - [[decisions-swayam-s-ui-inn-changes|Decisions: Swayam's UI inn changes]] · knowledge · draft
 - [[decisions-token-efficiency-in-memory-recall|Decisions: Token efficiency in memory recall]] · knowledge · draft
+- [[project-map|Project map: onecontext]] · knowledge · verified
 - [[project-snapshot|Project snapshot]] · knowledge · verified
-- [[dev-runbook|Development runbook]] · playbook · verified
+- [[dev-runbook|Dev runbook]] · playbook · verified

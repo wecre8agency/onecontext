@@ -32,7 +32,8 @@
 
 - **Travels across tools.** `CLAUDE.md` and `.cursor/rules` only work inside one tool. OneContext is one vault that every connected harness reads, so a rule taught in Claude Code is recalled in Codex, Cursor and OpenCode.
 - **Learns once.** Tell your AI tool a rule or preference ("keep in mind…", "from now on…", "whenever you…", "I prefer…", a list, or a screenshot of rules) and it is saved. Every later session recalls it; you never repeat yourself.
-- **Connects what it learns, when it matters.** After a save, OneContext points the agent to notes that may be connected (same project, other projects, your personal notes). The agent links one only when it truly relates (`onecontext link "Checkout flow" "Payments API" --as "depends on"`); nothing is linked automatically.
+- **Connects what it learns, when it matters.** After a save, OneContext points the agent to notes that may be connected (same project, other projects, your personal notes). The agent links one only when it truly relates (`onecontext link "Checkout flow" "Payments API" --as "depends on"`); notes are never linked by guesswork.
+- **Knows what belongs to what.** Parent (a company or workspace folder), child (a product or repo) and component (a package, service or module) are found from your folders and linked for you, while learning and while you build. See [Project structure](#project-structure).
 - **Remembers.** Project knowledge, decisions and step-by-step workflows, saved as plain Markdown on your machine.
 - **Recalls on its own.** The right notes are handed to your AI tool before each prompt and tool call. You don't have to ask.
 - **Saves tokens without hiding failures.** The Token Firewall stores long command and test output on disk and hands the AI a short summary that keeps real stack frames, assertion diffs and compiler errors. It runs where the host lets hooks rewrite output: Claude Code and Codex (see the [matrix](#tool-support-matrix)).
@@ -126,6 +127,7 @@ Commands you'll actually use:
 | `onecontext search "deploy"` | Search your memory |
 | `onecontext teach --title "..." --steps "a; b; c"` | Save a workflow yourself |
 | `onecontext link "Page A" "Page B" --as "depends on"` | Connect two notes |
+| `onecontext structure` | Show the parent, child projects and components around this project |
 | `onecontext lint` | Find stale, outdated or broken notes |
 | `onecontext prune` | Preview noisy auto-captured drafts; `--apply` archives them |
 | `onecontext update` | Update to the latest version |
@@ -318,6 +320,27 @@ Your notes in `~/.onecontext/` stay until you delete them.
 Knowledge is a tree of topics (for example *Architecture › Backend › Rate limiting*). A new fact is filed into the deepest topic it fits: appended to that page without duplicates, added as a subtopic, or, only if nothing fits, started as a new topic. `--parent <slug>` places a page explicitly.
 
 Search matches word stems and common synonyms, falls back to fuzzy matching for typos, ranks verified notes above drafts, then follows the graph 1 to 2 hops (parent topic, subtopics, linked notes), so related decisions and gotchas come back with the match. `onecontext link` adds a named relation to both pages (for example "decided by" on one side and "decides" on the other), and it shows up as a labelled edge in the graph.
+
+### Project structure
+
+```text
+acme                    parent: the folder that holds your repos
+  shop                  child: a repo
+    components: apps/web, packages/ui
+    shop-admin          part of shop (same name prefix, same remote owner)
+  site
+```
+
+Each project gets a `Project map` page with named links: `child of`, `parent of`, `has component`, and `depends on` when one project declares another as a dependency. They show in the graph and in recall.
+
+- **Parent:** a folder with a OneContext vault that holds two or more repos. Without a vault, a folder is adopted only when its name is specific (not `code` or `projects`) and most of its repos share one remote owner. Home, temp and system folders are never a parent.
+- **Child:** a git repo up to two levels down. Each has its own memory. Worktrees, dependency folders and other people's clones in subfolders are left out.
+- **Component:** npm, yarn, bun, pnpm, Lerna, Cargo, Go and uv workspace members, and folders with their own manifest. `onecontext learn` writes a note for each one (up to 24).
+- **When:** during `onecontext learn`, at session start and end, and within a minute of a new repo or package appearing while the daemon runs.
+- **Recall:** a child also sees its parent's notes, and its own page wins when both have one. Siblings stay separate.
+- **Privacy:** it is all local, with no model calls. Project maps are git-ignored, so a public repo does not name the private projects around it.
+
+Correct it by hand with `onecontext structure link <child> <parent>`, `structure unlink <child>` or `structure init <folder>`; detection never overrides that. Set `ONECONTEXT_STRUCTURE=0` to turn it off.
 
 ### MCP tools
 

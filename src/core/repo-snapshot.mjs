@@ -6,6 +6,9 @@ import path from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {registerProject,getProjectVaultDir} from './paths.mjs';
 import {ensureVault,readPageByPath,savePage} from './wiki.mjs';
+import {discoverChildRepos,groupsRepos,isWorktree} from './discover.mjs';
+import {getOneContextHome} from './toggle.mjs';
+import {createHash} from 'node:crypto';
 
 export const SNAPSHOT_SLUG = 'project-snapshot';
 const HEAD_MARK = /<!-- onecontext:repo-head ([0-9a-f]{7,40}|none) -->/;
@@ -37,6 +40,18 @@ export function readHead(projectDir) {
   } catch {return null;}
 }
 
+/**
+ * A folder of repositories has no commit of its own, so its version is made of its folders and the
+ * commit of every repo inside: the parent's snapshot follows its children. Null for any other folder.
+ */
+function workspaceHead(dir,repos = discoverChildRepos(dir)) {
+  if (!groupsRepos(dir,repos)) return null;
+  let names = [];
+  try {names = fs.readdirSync(dir).filter(n=>!n.startsWith('.')).sort();} catch {}
+  return createHash('sha1').update(JSON.stringify([names,repos.map(r=>[r.rel,readHead(r.dir)])])).digest('hex');
+}
+const currentHead = dir => readHead(dir) || workspaceHead(dir) || 'none';
+
 function snapshotFile(projectDir) {return path.join(getProjectVaultDir(projectDir),'wiki','knowledge',SNAPSHOT_SLUG+'.md');}
 
 /** The commit the current snapshot page was built from ('none' outside git), or null when there is no snapshot yet. */
@@ -48,7 +63,7 @@ export function snapshotHead(projectDir) {
 export function snapshotStale(projectDir) {
   const built = snapshotHead(projectDir);
   if (!built) return true;
-  return built !== (readHead(projectDir) || 'none');
+  return built !== currentHead(projectDir);
 }
 
 function readmeSummary(dir) {
@@ -113,11 +128,17 @@ export function buildRepoSnapshot(projectDir) {
   parts.push(...manifest(dir),'');
   if (intro) parts.push('## What it is','',intro,'');
   if (headings.length) parts.push('## README sections','',headings.map(h=>'- '+h).join('\n'),'');
+  const repos = head ? [] : discoverChildRepos(dir);
+  if (!head && groupsRepos(dir,repos)) parts.push('## Projects in this folder','',...repos.map(r=>{
+    const last = git(r.dir,['log','-1','--date=short','--pretty=format:%h %ad %s']);
+    return `- **${r.name}** (\`${r.rel}/\`)${last ? ': last commit '+last.slice(0,120) : ''}`;
+  }),'');
   const lay = layout(dir);
   if (lay.length) parts.push('## Layout','',...lay,'');
   if (commits.length) parts.push('## Recent commits','',...commits.map(c=>'- '+c),'');
-  parts.push(`<!-- onecontext:repo-head ${head || 'none'} -->`);
-  return {markdown:parts.join('\n'),head:head || 'none',name};
+  const mark = head || workspaceHead(dir,repos) || 'none';
+  parts.push(`<!-- onecontext:repo-head ${mark} -->`);
+  return {markdown:parts.join('\n'),head:mark,name};
 }
 
 /** Write (or refresh) the snapshot page in the project's vault. Skips when HEAD has not moved unless force. */
@@ -165,7 +186,7 @@ export function findGitRoot(cwd) {
 }
 
 // Keep the local vault out of `git status` without touching the tracked .gitignore.
-function excludeFromGit(projectDir) {
+export function excludeFromGit(projectDir) {
   try {
     let gitDir = path.join(projectDir,'.git');
     if (fs.statSync(gitDir).isFile()) {
@@ -185,18 +206,32 @@ function excludeFromGit(projectDir) {
 }
 
 /**
+ * The project a folder belongs to: the nearest vault, except that a repository sitting below the
+ * vault's folder is a project of its own (a product inside a company folder). Worktrees and checkouts
+ * in hidden or dependency folders stay with the vault above. The OneContext home is never a project.
+ */
+export function resolveRepoDir(cwd) {
+  const home = path.resolve(getOneContextHome());
+  let vaultRoot = null;
+  for (let d = path.resolve(cwd || process.cwd()), i = 0; i < 25; i++) {
+    if (path.join(d,'.onecontext') !== home && fs.existsSync(path.join(d,'.onecontext','wiki'))) {vaultRoot = d; break;}
+    const up = path.dirname(d); if (up === d) break; d = up;
+  }
+  const repo = findGitRoot(cwd);
+  if (!vaultRoot || !repo) return vaultRoot || repo;
+  const below = path.relative(vaultRoot,repo);
+  if (!below || below.startsWith('..') || process.env.ONECONTEXT_STRUCTURE === '0') return vaultRoot;
+  return isWorktree(repo) || below.split(path.sep).some(s=>s.startsWith('.') || SKIP_DIRS.has(s) && s !== path.basename(repo) || s === 'node_modules') ? vaultRoot : repo;
+}
+
+/**
  * Make sure the repo around `cwd` has project memory and a current snapshot.
  * Works for any git repo, from any harness (hooks, MCP, daemon). Returns the
  * project dir, or null when cwd is not inside a git repo (or auto-setup is off).
  */
 export function ensureRepoMemory(cwd,{refresh = true} = {}) {
   if (process.env.ONECONTEXT_AUTO_PROJECT === '0') return null;
-  let projectDir = null;
-  for (let d = path.resolve(cwd || process.cwd()), i = 0; i < 25; i++) {   // an existing vault wins
-    if (fs.existsSync(path.join(d,'.onecontext','wiki'))) {projectDir = d; break;}
-    const up = path.dirname(d); if (up === d) break; d = up;
-  }
-  projectDir ||= findGitRoot(cwd);
+  const projectDir = resolveRepoDir(cwd);
   if (!projectDir) return null;
   const vaultDir = getProjectVaultDir(projectDir);
   if (!fs.existsSync(path.join(vaultDir,'wiki'))) {
@@ -213,7 +248,7 @@ export function refreshRegisteredRepos(projects) {
   const out = [];
   for (const p of projects || []) {
     const dir = p?.rootPath;
-    if (!dir || !fs.existsSync(path.join(dir,'.onecontext','wiki')) || !fs.existsSync(path.join(dir,'.git'))) continue;
+    if (!dir || !fs.existsSync(path.join(dir,'.onecontext','wiki'))) continue;
     try {if (snapshotStale(dir)) {const r = refreshRepoSnapshot(dir); if (r.page) out.push({dir,page:r.page});}} catch {}
   }
   return out;

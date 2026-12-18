@@ -11,6 +11,7 @@ const PAIRS = [
   ['configures', 'configured by'], ['tests', 'tested by'], ['documents', 'documented by'],
   ['calls', 'called by'], ['owns', 'owned by'], ['blocks', 'blocked by'], ['supersedes', 'superseded by'],
   ['reads from', 'read by'], ['writes to', 'written by'], ['follows', 'followed by'], ['feeds', 'fed by'],
+  ['parent of', 'child of'], ['has component', 'component of'],
   ['triggers', 'triggered by'], ['contains', 'contained in'], ['applies to', 'governed by'], ['shares', 'shared with'],
 ];
 const SYMMETRIC = new Set(['related to', 'see also', 'conflicts with', 'alternative to', 'same as', 'syncs with', 'works with']);

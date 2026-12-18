@@ -76,6 +76,26 @@ export function registerProject(dir) {
     return record;
   });
 }
+/** Change fields of a registered project (its parent, for example). Returns the updated record, or null. */
+export function updateProject(dir, patch) {
+  const home = getOneContextHome(), rootPath = projectRoot(dir);
+  return withLock(path.join(home, '.registry-lock'), () => {
+    const rows = listProjects(), record = rows.find(row => row.rootPath === rootPath);
+    if (!record) return null;
+    Object.assign(record, patch);
+    atomicWrite(path.join(home, 'projects.json'), JSON.stringify(rows, null, 2) + '\n');
+    return record;
+  });
+}
+/** Project ids above a project (nearest first) and below it, from the registry's `parentId` links. */
+export function projectFamily(projectId, rows) {
+  if (!rows) { try { rows = listProjects(); } catch { rows = []; } }
+  const byId = new Map(rows.map(p => [p.id, p])), ancestors = [], descendants = [];
+  for (let p = byId.get(byId.get(projectId)?.parentId); p && p.id !== projectId && !ancestors.includes(p.id); p = byId.get(p.parentId)) ancestors.push(p.id);
+  const walk = id => { for (const p of rows) if (p.parentId === id && p.id !== projectId && !descendants.includes(p.id)) { descendants.push(p.id); walk(p.id); } };
+  walk(projectId);
+  return { ancestors, descendants };
+}
 /** Team vaults synced to this machine by OneContext Cloud (read from cloud.json; no network). */
 export function listTeamVaultDirs() {
   try {

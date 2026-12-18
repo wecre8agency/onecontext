@@ -16,7 +16,8 @@ export function teachLine(cli = 'onecontext') {
     + '(`--type playbook` for step-by-step flows; add `--scope project` when it is only about this repo, otherwise it is personal and recalled in every project), '
     + 'or the onecontext_teach MCP tool. Never save secrets. '
     + 'Relating notes is optional: only when two notes truly depend on or affect each other (inside this project, across projects, or with a personal note), '
-    + `relate them with \`${cli} link "<page>" "<page>" --as "depends on"\` (or onecontext_link); a save lists notes that may be connected, ignore them when none fit.`;
+    + `relate them with \`${cli} link "<page>" "<page>" --as "depends on"\` (or onecontext_link); a save lists notes that may be connected, ignore them when none fit. `
+    + `Parent projects, child repos and components are linked for you; when you create or find one that is not, run \`${cli} structure link "<child folder>" "<parent folder>"\`.`;
 }
 
 /** Codex sends Claude-shaped input; its transcripts live under <CODEX_HOME>/sessions/…/rollout-*.jsonl. */
@@ -45,6 +46,9 @@ export function cleanIndex(text) {
   return entries.length ? ['# Context Index', ...entries.map(e => e.line)].join('\n') : '';
 }
 
+const scopedVaults = (cwd) => vaultsFor(cwd).sort((a,b) => compare(a.scope,b.scope)
+  || compare(a.projectId || a.dir,b.projectId || b.dir));
+
 await runHook('session-start', async (input) => {
   const cwd = input.cwd || process.cwd();
   const source = input.source || 'startup';
@@ -70,11 +74,13 @@ await runHook('session-start', async (input) => {
   }
 
   // Any git repo gets project memory on its first session (vault + repo snapshot).
-  if (!vaultsFor(cwd).some((v) => v.scope === 'project')) {
-    try { (await loadCore('core/repo-snapshot.mjs'))?.ensureRepoMemory?.(cwd); } catch { /* degrade */ }
-  }
-  const vaults = vaultsFor(cwd).sort((a,b) => compare(a.scope,b.scope)
-    || compare(a.projectId || a.dir,b.projectId || b.dir));
+  // A repo inside a company folder that already has a vault gets its own too, linked to that parent.
+  try {
+    const snap = await loadCore('core/repo-snapshot.mjs');
+    const known = vaultsFor(cwd).find((v) => v.scope === 'project');
+    if (!known || (!process.env.ONECONTEXT_PROJECT_DIR && snap?.resolveRepoDir?.(cwd) !== known.projectDir)) snap?.ensureRepoMemory?.(cwd);
+  } catch { /* degrade */ }
+  let vaults = scopedVaults(cwd), family = '';
   const watchPaths = vaults.map((v) => path.join(v.dir, 'wiki', 'index.md')).filter((p) => fs.existsSync(p));
 
   // Background daemon: fire-and-forget so queued events get compiled.
@@ -101,11 +107,17 @@ await runHook('session-start', async (input) => {
       const learn = await loadCore('core/learn.mjs');
       if (learn?.maybeAutoLearn) {
         await Promise.race([
-          learn.maybeAutoLearn({ projectDir: project.projectDir }).catch(() => null),
+          learn.maybeAutoLearn({ projectDir: project.projectDir, children: false }).catch(() => null),
           new Promise((resolve) => { const t = setTimeout(resolve, 1200); t.unref?.(); }),
         ]);
       }
     } catch { /* fail open */ }
+    try {
+      const structure = await loadCore('core/structure.mjs');
+      structure?.refreshStructure?.(project.projectDir);
+      family = structure?.structureLine?.(project.projectDir) || '';
+    } catch { /* fail open */ }
+    vaults = scopedVaults(cwd);                // the parent may have been linked just now
   }
 
   // A warm prompt cache already holds the index from earlier in this conversation.
@@ -130,15 +142,16 @@ await runHook('session-start', async (input) => {
   let budget = CTX_LIMIT - header.length - 120;
   const parts = [];
   if (snapshot) { const block = `Project snapshot (auto-built from the repo; read it before exploring):\n${snapshot}`; parts.push(block); budget -= block.length + 2; }
+  if (family) { parts.push(family); budget -= family.length + 2; }
   for (const v of vaults) {
-    const share = v.scope === 'project' ? Math.min(5200, budget) : v.scope === 'team' ? Math.min(budget, 2600) : Math.min(budget, 4200);
+    const share = v.scope === 'parent' ? Math.min(budget, 900) : v.scope === 'project' ? Math.min(5200, budget) : v.scope === 'team' ? Math.min(budget, 2600) : Math.min(budget, 4200);
     let text = '';
     try {
       const wiki = await loadCore('core/wiki.mjs');
       text = wiki?.getCompactIndex ? clip(cleanIndex(wiki.getCompactIndex(v.dir, 9500)), share) : clip(cleanIndex(indexText(v, 9500)), share);
     } catch { text = clip(cleanIndex(indexText(v, 9500)), share); }
     if (!text) continue;
-    const label = v.scope === 'project' ? `Project vault (${v.dir})` : v.scope === 'team' ? `Team vault "${v.name}" (shared with your team; ${v.dir})` : `Personal vault (${v.dir})`;
+    const label = v.scope === 'project' ? `Project vault (${v.dir})` : v.scope === 'parent' ? `Parent project vault "${v.name}" (applies here too; ${v.dir})` : v.scope === 'team' ? `Team vault "${v.name}" (shared with your team; ${v.dir})` : `Personal vault (${v.dir})`;
     const block = `${label}\n${text}`;
     parts.push(block);
     budget -= block.length + 2;
