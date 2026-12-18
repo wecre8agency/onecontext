@@ -3,6 +3,7 @@
 - [[architecture-overview|Architecture overview]] · knowledge · verified
   - [[module-extensions|Module: extensions]] · knowledge · verified
   - [[module-src-cli|Module: src/cli]] · knowledge · verified
+    - [[workflow-wecre8-product-context-disconnect|Wecre8 product context disconnect]] · playbook · draft
   - [[module-src-core|Module: src/core]] · knowledge · verified
   - [[module-src-daemon|Module: src/daemon]] · knowledge · verified
   - [[module-src-hooks|Module: src/hooks]] · knowledge · verified

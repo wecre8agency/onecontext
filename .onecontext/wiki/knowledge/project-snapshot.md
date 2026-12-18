@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-18T12:32:13.246Z"
+updated_at: "2026-12-18T12:46:13.069Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,7 +35,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `7714604bf9` (3 uncommitted changes when captured)
+- **Branch:** `main` at `f69e68a34c`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
 - **Package:** `@wecre8agency/onecontext` v0.4.36 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
@@ -76,12 +76,13 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - `plugin/` — README.md, hooks/, skills/
 - `scripts/` — billing-sandbox.mjs
 - `src/` — cli/, core/, daemon/, hooks/, mcp/, ui/
-- `test/` — antigravity.test.mjs, auto-learn.test.mjs, billing.test.mjs, brain.test.mjs, command-filters.test.mjs, command-fixtures.mjs, core.test.mjs, dodo-live.test.mjs, e2e-hooks-and-ui.test.mjs, firewall-context.test.mjs, … (29 entries)
+- `test/` — antigravity.test.mjs, auto-learn.test.mjs, billing.test.mjs, brain.test.mjs, command-filters.test.mjs, command-fixtures.mjs, core.test.mjs, dodo-live.test.mjs, e2e-hooks-and-ui.test.mjs, firewall-context.test.mjs, … (30 entries)
 - `web/` — api/, billing/, docs/, evolution-dark.png, evolution.png, favicon.svg, hero-quiet.jpg, index.html, launch/, logo-black.svg, … (16 entries)
 - Root files: `BENCHMARKS.md`, `CONTRACT.md`, `LICENSE`, `README.md`, `package.json`
 
 ## Recent commits
 
+- f69e68a 2026-12-18 Link parent projects, child repos and components automatically
 - 7714604 2026-12-18 Release 0.4.36: universal 19-tool one-command connect, Smart Auto-Learn, Gemini CLI hooks, GUI node path & Connected Tools UI
 - aac88e3 2026-12-18 Update project memory snapshot
 - 8319029 2026-12-18 Release 0.4.35: hover values on the 14-day chart
@@ -93,6 +94,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - a78e5ba 2026-12-18 Update project memory snapshot
 - 97e75db 2026-12-18 Update project memory snapshot
 - 4e10d59 2026-12-18 Release 0.4.33: recall notes once per session, and per-command output filters
-- a66acf0 2026-12-18 Update project memory snapshot
 
-<!-- onecontext:repo-head 7714604bf97b501e461a470b57dabe636aa678bf -->
+<!-- onecontext:repo-head f69e68a34ce4b8b8d1e6c22293642c4dfe59029e -->
