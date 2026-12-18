@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-18T03:52:15.515Z"
+updated_at: "2026-12-18T04:02:16.076Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,9 +35,9 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `767e41562c`
+- **Branch:** `main` at `9291507171`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
-- **Package:** `@wecre8agency/onecontext` v0.4.25 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
+- **Package:** `@wecre8agency/onecontext` v0.4.26 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
 - **Scripts:** `npm run test` (node --test test/*.test.mjs), `npm run daemon` (node ./bin/onecontext.mjs daemon start), `npm run postinstall` (node bin/postinstall.mjs)
 - **Dependencies:** none (zero-dependency)
@@ -82,6 +82,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- 9291507 2026-12-18 Release 0.4.26: memory constellation in the session banner
 - 767e415 2026-12-18 Update project memory snapshot
 - 035ec50 2026-12-18 Release 0.4.25: OneContext session banner in the chat
 - 3258864 2026-12-18 Show a OneContext banner in the chat when a session starts
@@ -93,6 +94,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - af60381 2026-12-17 OneContext Bar: tuck the collapsed 1C tab into the screen edge
 - c29cca1 2026-12-17 OneContext Bar: make Start actually start the daemon
 - a0b7529 2026-12-17 Expand token firewall (4KB, Grep/Glob/Web/Codex) and add measured multi-turn context impact
-- 1d4db8b 2026-12-17 Update project memory snapshot
 
-<!-- onecontext:repo-head 767e41562c55d79ab2332abbd1251e066f685033 -->
+<!-- onecontext:repo-head 929150717109efc0a9a5e147a081658859d77228 -->
