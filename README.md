@@ -306,20 +306,21 @@ Search matches word stems and common synonyms, falls back to fuzzy matching for 
 | `PreCompact` / `PostCompact` | Keeps decisions when the conversation is compacted |
 | `SessionEnd` | Queues the session to be filed into memory |
 
-When a session starts, the chat shows a OneContext banner with a small star map of your memory. Each lit star is a note: personal notes on the left, project notes on the right, the OneContext core in the middle.
+When a session starts, the chat shows a OneContext banner. On the left is a map of your memory graph drawn in braille: each star is a note (personal on the left, project on the right, the two newest shine as ✦), the lines are the real links between them, and the OneContext core sits in the middle. On the right: what it knows, what it learned this week, how often it recalled notes, then what it saved.
 
 ```
-◆ OneContext v0.4.26 · active in this session
-  ✧     ●───●     ·        Memory  ● 11 personal   ● 5 project (my-app)
-       ╱ ╲   ╲                     9 notes · 7 playbooks · teach once, recalled everywhere
-  ●───●   ╲   ╲  ●───●
-       ╲   ╲   ╲╱   ╱      Latest  ✦ Browser navigation rules
-   ·    ●───◉───●───●  ✦           ✦ Cold email rules
-       ╱    │    ╲         Saved   ▰▰▰▰▰▰▰▱▱▱ 70%  243k tokens
-  ✦   ●     ●     ·  ·     Engine  ● running  ·  graph http://127.0.0.1:41973
+◆ OneContext v0.4.27 · ● memory on · teach once, recalled everywhere
+ ·    ⡀ ⠄ ⠂ ⠂⠐ ⠐ ⠠ ⢀    ✧    Memory  ● 11 personal  ● 5 project (my-app)
+   ⡀⡰⢔●⣄           ⢀⡠●⠠              ● 9 notes · ◆ 7 playbooks · ⟡ 13 links
+ ⢀◆⠮⢅⣜⠘⡌●⡢⡀     ⢀⡠⠒⠁   ⠈⠠    Learned 16 learned this week · 71 sessions remembered
+⢐   ⡎⠈◆⣿⢗⣬⣝⣦⣄⢀⣠⡲⠥⠒⠒●     ⢁   Recall  ▁▁▁▂█▆▃ 175 recalls this week
+⠠◆⠉⡝⠉⠉◆⢿⣝⠿⢟⡿⠟◉⠻⣫⠭⣉⣉⢉⣉⡭⠝⠛⡟◆   Latest  ✦ Browser navigation rules
+ ⠡●⠥⠔⠚⠉⠁✦⡪⠋     ⠑⠢⣀●  ⢠⠊⡀⠂           ✦ Cold email rules
+  ⠈ ⠄ ✦⠞⠁          ⠑⠣●⡁⠂     Saved   ▰▰▰▰▰▰▱▱▱▱ 62% · 217k tokens · 43 secrets redacted
+✧    ⠈ ⠂ ⠄ ⡀ ⡀⢀ ⠠·⠐ ⠁    ·   Engine  ● running · graph http://127.0.0.1:41973
 ```
 
-A resumed or compacted session gets a one-line version, and a terminal narrower than about 100 columns gets the same rows without the star map. Only you see the banner: it is sent as the hook's `systemMessage`, so it uses no context tokens. Set `ONECONTEXT_BANNER=compact` to always skip the star map, `ONECONTEXT_BANNER=0` to hide the banner, or `NO_COLOR=1` (or `ONECONTEXT_BANNER_COLOR=0`) to drop the colours.
+A resumed or compacted session gets a one-line version, and a terminal narrower than about 100 columns gets the same rows without the graph. Only you see the banner: it is sent as the hook's `systemMessage`, so it uses no context tokens. Set `ONECONTEXT_BANNER=compact` to always skip the graph, `ONECONTEXT_BANNER=0` to hide the banner, or `NO_COLOR=1` (or `ONECONTEXT_BANNER_COLOR=0`) to drop the colours.
 
 Hooks leave earlier messages unchanged. Cache hits depend on the provider. Codex runs the same hooks once you trust them in `/hooks`. Cursor gets `beforeSubmitPrompt` (note attribution) and `afterShellExecution` (trace capture), while MCP and `.cursor/rules/onecontext.mdc` deliver notes to the model; Cursor does not let hooks rewrite shell output, so output trimming stays Claude Code and Codex only.
 

@@ -6,9 +6,9 @@ import path from 'node:path';
 import {
   runHook, vaultsFor, personalVault, loadCore, clip, daemonUp, autostartDaemon,
   readState, writeState, CTX_LIMIT, enqueue, isRecallNoise, cliCommand,
-  scanVaults, daemonRequest, daemonPort, ROOT,
+  scanVaults, daemonRequest, daemonPort, ROOT, memHome,
 } from './hook-runner.mjs';
-import { buildBanner, tallyNotes, packageVersion, bannerEnabled, bannerColor, bannerStyle } from './banner.mjs';
+import { buildBanner, tallyNotes, memoryActivity, packageVersion, bannerEnabled, bannerColor, bannerStyle } from './banner.mjs';
 
 /** Learning is the agent's job too: the hooks cannot read screenshots, files or long rule lists. */
 export function teachLine(cli = 'onecontext') {
@@ -99,9 +99,12 @@ await runHook('session-start', async (input) => {
   if (bannerEnabled()) {
     try {
       const pages = scanVaults(cwd).filter((p) => !isRecallNoise(p) && ['verified', 'active'].includes(p.status));
-      const savings = daemon === 'running' ? (await daemonRequest('GET', '/api/savings?range=all', undefined, 600))?.json : null;
+      const [savings, activity] = await Promise.all([
+        daemon === 'running' ? daemonRequest('GET', '/api/savings?range=all', undefined, 600).then((r) => r?.json || null) : null,
+        memoryActivity(memHome()),
+      ]);
       out.systemMessage = buildBanner({
-        source, version: packageVersion(ROOT), notes: tallyNotes(pages), daemon, savings, port: daemonPort(),
+        source, version: packageVersion(ROOT), notes: tallyNotes(pages), activity, daemon, savings, port: daemonPort(),
         project: project ? path.basename(project.projectDir) : '', color: bannerColor(), style: bannerStyle(), columns: Number(process.env.COLUMNS) || 0,
       });
     } catch { /* the banner never affects context injection */ }

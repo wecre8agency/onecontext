@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-18T04:02:16.076Z"
+updated_at: "2026-12-18T04:05:20.040Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,7 +35,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `9291507171`
+- **Branch:** `main` at `1ac3363d3f`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
 - **Package:** `@wecre8agency/onecontext` v0.4.26 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
@@ -82,6 +82,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- 1ac3363 2026-12-18 Update project memory snapshot
 - 9291507 2026-12-18 Release 0.4.26: memory constellation in the session banner
 - 767e415 2026-12-18 Update project memory snapshot
 - 035ec50 2026-12-18 Release 0.4.25: OneContext session banner in the chat
@@ -93,6 +94,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - 067030f 2026-12-17 Add Read dedupe/diff, SQL/JSON compactor, bloat watchdog, and cache-safe local proxy
 - af60381 2026-12-17 OneContext Bar: tuck the collapsed 1C tab into the screen edge
 - c29cca1 2026-12-17 OneContext Bar: make Start actually start the daemon
-- a0b7529 2026-12-17 Expand token firewall (4KB, Grep/Glob/Web/Codex) and add measured multi-turn context impact
 
-<!-- onecontext:repo-head 929150717109efc0a9a5e147a081658859d77228 -->
+<!-- onecontext:repo-head 1ac3363d3f9d7ff8a8681a4ff8952340eba80632 -->
