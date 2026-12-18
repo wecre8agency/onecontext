@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-18T12:46:13.069Z"
+updated_at: "2026-12-18T13:32:18.716Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,9 +35,9 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `f69e68a34c`
+- **Branch:** `main` at `13bf4bf508`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
-- **Package:** `@wecre8agency/onecontext` v0.4.36 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
+- **Package:** `@wecre8agency/onecontext` v0.4.37 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
 - **Scripts:** `npm run test` (node --test test/*.test.mjs), `npm run daemon` (node ./bin/onecontext.mjs daemon start), `npm run postinstall` (node bin/postinstall.mjs)
 - **Dependencies:** none (zero-dependency)
@@ -82,6 +82,8 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- 13bf4bf 2026-12-18 Update project memory snapshot
+- 9c2c126 2026-12-18 Release 0.4.37: minimize the popup when opening the full graph
 - f69e68a 2026-12-18 Link parent projects, child repos and components automatically
 - 7714604 2026-12-18 Release 0.4.36: universal 19-tool one-command connect, Smart Auto-Learn, Gemini CLI hooks, GUI node path & Connected Tools UI
 - aac88e3 2026-12-18 Update project memory snapshot
@@ -92,7 +94,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - bcbcd24 2026-12-18 Release 0.4.34: 14-day chart in the popup Data tab
 - 29174fe 2026-12-18 Show the 14-day saved/added chart in the popup Data tab
 - a78e5ba 2026-12-18 Update project memory snapshot
-- 97e75db 2026-12-18 Update project memory snapshot
-- 4e10d59 2026-12-18 Release 0.4.33: recall notes once per session, and per-command output filters
 
-<!-- onecontext:repo-head f69e68a34ce4b8b8d1e6c22293642c4dfe59029e -->
+<!-- onecontext:repo-head 13bf4bf50841ea3d2ad26a7138174b61c1de6a0e -->
