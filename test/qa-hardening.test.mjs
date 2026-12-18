@@ -153,7 +153,7 @@ test('MCP stdio: Content-Length framed clients get framed replies (split across 
     const nd = (await run(msgs.map((m) => JSON.stringify(m)).join('\r\n') + '\r\n', false)).toString().split('\n').filter(Boolean).map((l) => JSON.parse(l));
     assert.deepEqual(nd.map((r) => r.id), [1, 2]);
     const tools = JSON.parse((await run(JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'tools/list' }), false)).toString().trim()).result.tools; // no trailing newline at EOF
-    assert.equal(tools.length, 8);
+    assert.equal(tools.length, 9);
   } finally { e.cleanup(); }
 });
 

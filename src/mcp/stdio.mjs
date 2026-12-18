@@ -158,6 +158,11 @@ const TOOLS = [
     inputSchema: { type: 'object', additionalProperties: false, properties: { projectDir: { type: 'string' } } },
   },
   {
+    name: 'onecontext_learn',
+    description: 'Cold-start project learning. mode "plan" (default) reads nothing into the vault and returns the one-time cost ("about N tokens, once"), the sources found and the notes it would write; show it and ask the user. mode "apply" (only after the user agrees) reads the repo once (README/docs, manifests and scripts, CI, Docker, .env.example variable names only, git history, agent rule files, Claude project memory) and writes real notes: Architecture overview, Dev runbook, Conventions, Decision log and one note per main module. Secrets are redacted; notes a person wrote or edited are never overwritten; re-runs are idempotent. No API key needed.',
+    inputSchema: { type: 'object', additionalProperties: false, properties: { mode: { type: 'string', enum: ['plan', 'apply'], default: 'plan' }, projectDir: { type: 'string' } } },
+  },
+  {
     name: 'onecontext_savings',
     description: 'Token meter: how many tokens OneContext saved (Token Firewall trimming large tool outputs), how many it added as recalled context, the net, and the totals with vs without OneContext. Use when the user asks how many tokens were saved or spent.',
     inputSchema: { type: 'object', additionalProperties: false, properties: { range: { type: 'string', enum: ['today', '7d', '30d', 'all'], default: 'all' } } },
@@ -355,12 +360,25 @@ async function toolLint(a) {
   return json(report);
 }
 
+async function toolLearn(a) {
+  const mode = a.mode === undefined ? 'plan' : a.mode;
+  if (!['plan', 'apply'].includes(mode)) return fail('mode must be "plan" or "apply"');
+  const dir = resolveProjectDir(a.projectDir);
+  const learn = await import('../core/learn.mjs');
+  if (mode === 'plan') {
+    const plan = learn.planLearn(dir);
+    return json({ mode, ...plan, next: 'Show the user: "' + plan.summary + '". If they agree, call onecontext_learn with mode "apply".' });
+  }
+  const r = await learn.runLearn(dir);
+  return json({ mode, ...r, next: "Notes are indexed. Try onecontext_recall with 'how do I run the tests here?'" });
+}
+
 function toolSavings(a) {
   const range = ['today', '7d', '30d', 'all'].includes(a.range) ? a.range : 'all';
   return withDb((db) => text(formatSavings(getSavings(db, { since: rangeSince(range) }), { today: 'today', '7d': 'last 7 days', '30d': 'last 30 days', all: 'all time' }[range])));
 }
 
-const HANDLERS = { onecontext_savings: toolSavings, onecontext_recall: toolRecall, onecontext_read: toolRead, onecontext_teach: toolTeach, onecontext_brief: toolBrief, onecontext_skill_attach: toolSkillAttach, onecontext_lint: toolLint, onecontext_link: toolLink };
+const HANDLERS = { onecontext_savings: toolSavings, onecontext_recall: toolRecall, onecontext_read: toolRead, onecontext_teach: toolTeach, onecontext_brief: toolBrief, onecontext_skill_attach: toolSkillAttach, onecontext_lint: toolLint, onecontext_link: toolLink, onecontext_learn: toolLearn };
 
 // ------------------------------------------------------------------ resources
 function readIndex() {

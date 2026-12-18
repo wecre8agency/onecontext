@@ -57,6 +57,14 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
   for (const vault of [personal,current]) {ensureVault(vault.vaultDir,vault);seedStarterExamples(vault.vaultDir,vault);}
   const db=openIndexDb();
   try {syncAllVaults(db,projectDir);} catch(err) {db.close();throw err;}
+  // learn reads and writes only the daemon's own project or one already registered with OneContext.
+  function learnDir(dir) {
+    if (dir===undefined || dir===null || dir==='') return projectDir;
+    if (typeof dir!=='string') throw error(400,'Invalid projectDir');
+    const root=projectRoot(dir);
+    if (root!==projectRoot(projectDir) && !listProjects().some(p=>p.rootPath===root)) throw error(404,'Unknown project');
+    return root;
+  }
   function selectVault(data) {
     if (data.scope==='personal' || (!data.scope && !data.projectDir && !data.projectId)) return personal;
     if (data.scope && data.scope!=='project') throw error(400,'Invalid scope');
@@ -150,6 +158,10 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
         res.end(fs.readFileSync(file));return;
       }
       if (method==='GET' && route==='/api/health') return json(200,{ok:true,localOnly:true,host:'127.0.0.1',port:ownPort,pid:process.pid,version:'0.4.31'});
+      if (method==='GET' && route==='/api/learn/plan') {
+        const {planLearn}=await import('../core/learn.mjs');
+        return json(200,{ok:true,...planLearn(learnDir(q.projectDir))});
+      }
       if (method==='GET' && route==='/api/usage') {
         const usage=await import('../core/usage.mjs');
         return json(200,{ok:true,...await usage.getUsage({range:q.range,force:q.force==='1'})});
@@ -229,6 +241,13 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
       }
       if (method==='POST') {
         const data=await readBody(req);
+        if (route==='/api/learn') {
+          // Writes notes, so it needs an explicit confirm in a JSON body (a stray GET or form post never runs it).
+          if (data.confirm!==true) throw error(400,'Set confirm: true to run learn');
+          const {runLearn}=await import('../core/learn.mjs');
+          const result=await runLearn(learnDir(data.projectDir),{db});
+          return json(200,{ok:true,...result});
+        }
         if (route==='/api/toggle') {
           const next=Object.hasOwn(data,'enabled') ? setEnabled(data.enabled) : toggleEnabled();
           return json(200,{ok:true,...next});

@@ -807,7 +807,88 @@ textarea#editor:focus,#teach input:focus,#teach textarea:focus,#teach select:foc
 #shareModal:focus{outline:none}
 /* ?hud=1: the card fills the 748x590 native floating popup edge to edge (the native window draws the 1px frame) */
 html.hud-mode,html.hud-mode body{background:#0a0a0b;overflow:hidden}
-html.hud-mode body>:not(#shareModal):not(#toast){display:none!important}
+html.hud-share body>:not(#shareModal):not(#toast){display:none!important}
+#hudBar{display:none}
+html.hud-graph #top{display:none!important}
+html.hud-graph #hudBar{display:flex;align-items:center;gap:8px;height:38px;flex:none;padding:0 6px 0 12px;border-bottom:1px solid rgba(255,255,255,.12);background:#0a0a0b;color:#ececef;font:500 12px/1 var(--ui);position:relative;z-index:6;-webkit-user-select:none;user-select:none}
+#hudMark{display:flex;flex:none;color:#ececef}
+#hudVault{min-width:0;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#9a9da6;font:500 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.hb-btn{height:26px;flex:none;display:inline-flex;align-items:center;gap:7px;padding:0 10px;border:1px solid rgba(255,255,255,.16);border-radius:0;background:transparent;color:#ececef;font:500 12px/1 var(--ui);cursor:pointer;transition:border-color .15s,background-color .15s}
+.hb-btn:hover{border-color:rgba(255,255,255,.34);background:rgba(255,255,255,.04)}
+.hb-btn:active{background:rgba(255,255,255,.08)}
+.hb-btn:focus-visible{outline:1px solid #7ea895;outline-offset:1px}
+#hudSaved{border-color:rgba(126,168,149,.55);font:500 12px/1 var(--mono);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+#hudSaved::before{content:"";width:6px;height:6px;flex:none;background:#7ea895}
+#hudSaved:hover{border-color:#7ea895}
+.hb-sp{flex:1;min-width:8px}
+.hb-btn[hidden]{display:none}
+/* popup tabs: Data (default) | Graph | Share, one live page */
+.hb-tabs{display:inline-flex;height:26px;flex:none;border:1px solid rgba(255,255,255,.16)}
+.hb-tabs button{border:0;border-left:1px solid rgba(255,255,255,.16);border-radius:0;background:transparent;color:#9a9da6;font:500 10.5px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;padding:0 11px;cursor:pointer;transition:color .15s,background-color .15s}
+.hb-tabs button:first-child{border-left:0}
+.hb-tabs button:hover{color:#ececef;background:rgba(255,255,255,.04)}
+.hb-tabs button[aria-selected="true"]{color:#0a0a0b;background:#ececef}
+.hb-tabs button:focus-visible{outline:1px solid #7ea895;outline-offset:1px}
+@media (max-width:600px){#hudVault{display:none}}
+#hudData{display:none}
+html.hud-graph #hudData:not([hidden]){position:fixed;top:38px;right:0;bottom:0;left:0;z-index:5;display:flex;flex-direction:column;gap:10px;padding:10px 14px 14px;overflow:auto;background:#0a0a0b;color:#ececef;font:12px/1.4 var(--ui)}
+html.hud-graph #hudData:not([hidden]) ~ #main{visibility:hidden}
+html.hud-mode.hud-graph #shareModal{top:38px;bottom:0;height:auto}
+html.hud-graph #scrim.sh{display:none}
+.hd-head{display:flex;align-items:center;gap:8px;flex:none;min-height:28px}
+.hd-seg{display:inline-flex;height:26px;border:1px solid rgba(255,255,255,.14)}
+.hd-seg button{border:0;border-left:1px solid rgba(255,255,255,.14);border-radius:0;background:transparent;color:#6e717b;font:500 10px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;padding:0 10px;cursor:pointer;transition:color .15s,background-color .15s}
+.hd-seg button:first-child{border-left:0}
+.hd-seg button:hover{color:#ececef}
+.hd-seg button[aria-pressed="true"]{color:#ececef;background:rgba(255,255,255,.08)}
+.hd-asof{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#6e717b;font:500 10px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.hd-btn{height:26px;padding:0 10px;border:1px solid rgba(255,255,255,.14);border-radius:0;background:transparent;color:#b9bbc2;font:500 10px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transition:color .15s,border-color .15s}
+.hd-btn:hover{color:#ececef;border-color:rgba(255,255,255,.3)}
+.hd-btn[aria-busy="true"]{color:#6e717b;cursor:progress}
+#hudData .oc-sw{height:26px}
+.hd-seg button:focus-visible,.hd-btn:focus-visible,.hd-go:focus-visible{outline:1px solid #7ea895;outline-offset:1px}
+.hd-hero{display:grid;grid-template-columns:1fr 1fr;flex:none;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.02)}
+.hd-card{min-width:0;padding:12px 14px 12px}
+.hd-card+.hd-card{border-left:1px solid rgba(255,255,255,.12)}
+.hd-k{display:flex;align-items:center;gap:7px;margin:0;color:#9a9da6;font:500 10px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase}
+.hd-k i{width:6px;height:6px;flex:none;background:#7ea895}
+.hd-n{margin:9px 0 7px;font:500 34px/1 var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.02em;color:#ececef;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hd-saved .hd-n{color:#7ea895}
+.hd-s{margin:3px 0 0;color:#9a9da6;font:500 11px/1.3 var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hd-s b{font-weight:500;color:#ececef}
+.hd-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:1 1 auto;min-height:0}
+.hd-pane{display:flex;flex-direction:column;min-width:0;min-height:0;border:1px solid rgba(255,255,255,.12)}
+.hd-ph{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none;height:30px;padding:0 12px;border-bottom:1px solid rgba(255,255,255,.1)}
+.hd-ph h4{margin:0;color:#9a9da6;font:500 10px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase}
+#hdAgN{color:#6e717b;font:500 10px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.hd-rows{flex:1 1 auto;min-height:0;overflow:auto;padding:4px 12px 8px}
+.hd-row{padding:7px 0 0}
+.hd-rh{display:flex;align-items:center;gap:7px;min-width:0;height:18px}
+.hd-rh svg,.hd-rh img{flex:none}
+.hd-nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#ececef;font:500 12px/1 var(--ui)}
+.hd-badge{flex:none;padding:2px 4px;border:1px solid rgba(126,168,149,.55);color:#7ea895;font:500 8.5px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase}
+.hd-v{margin-left:auto;flex:none;color:#ececef;font:500 12px/1 var(--mono);font-variant-numeric:tabular-nums}
+.hd-bar{height:2px;margin-top:6px;background:rgba(255,255,255,.08)}
+.hd-bar i{display:block;height:100%;background:#9a9da6;opacity:.6}
+.hd-row.fw .hd-bar i{background:#7ea895;opacity:1}
+.hd-sub{margin:10px 0 0;color:#6e717b;font:500 9.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase}
+.hd-empty{margin:10px 0 0;color:#9a9da6;font:12px/1.45 var(--ui)}
+.hd-dl{flex:1 1 auto;min-height:0;margin:0;padding:2px 12px 0}
+.hd-dl>div{padding:9px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+.hd-dl>div:last-child{border-bottom:0}
+.hd-dl dt{margin:0 0 5px;color:#6e717b;font:500 9.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase}
+.hd-dl dd{margin:0;color:#ececef;font:500 12px/1.3 var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hd-acts{display:grid;grid-template-columns:1fr 1fr;flex:none;border-top:1px solid rgba(255,255,255,.12)}
+.hd-go{display:flex;align-items:center;justify-content:space-between;gap:6px;height:34px;padding:0 12px;border:0;border-radius:0;background:transparent;color:#ececef;font:500 11.5px/1 var(--ui);cursor:pointer;transition:background-color .15s,color .15s}
+.hd-go+.hd-go{border-left:1px solid rgba(255,255,255,.12)}
+.hd-go span{color:#9a9da6;transition:transform .15s,color .15s}
+.hd-go:hover{background:rgba(255,255,255,.04)}
+.hd-go:hover span{transform:translateX(2px);color:#ececef}
+.hd-go-s{color:#7ea895}
+.hd-go-s span{color:#7ea895}
+@media (prefers-reduced-motion:reduce){.hd-go span{transition:none}.hd-go:hover span{transform:none}}
+#hudClose{width:28px;padding:0;justify-content:center;border-color:transparent;font-size:18px;font-weight:400;color:#b9bbc2}
+#hudClose:hover{color:#ececef;border-color:rgba(255,255,255,.16)}
 html.hud-mode #shareModal{inset:0;transform:none;width:100%;max-width:none;height:100%;max-height:none;overflow:hidden;border:0;border-radius:0;box-shadow:none;background:#0a0a0b;transition:none}
 html.hud-mode #shareModal.on{display:flex;flex-direction:column}
 @starting-style{html.hud-mode #shareModal.on{opacity:0;transform:none}}
@@ -954,6 +1035,21 @@ html.hud-mode .sh-foot>span:last-child{min-width:0;overflow:hidden;text-overflow
 .us-form button{height:30px;padding:0 12px;border:1px solid var(--calm-line);border-radius:0;background:transparent;color:var(--calm);font:500 10.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase}
 .us-form button:hover{background:var(--calm-soft);border-color:var(--calm)}
 .us-form button[disabled]{opacity:.5;cursor:default}
+#learnBtn{border-color:var(--line2);background:transparent;color:var(--text2)}
+#learnBtn:hover{border-color:var(--calm-line);background:var(--hover);color:var(--text)}
+#learnModal{width:min(540px,92vw);padding:20px 22px}
+#learnModal header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+#learnModal h3{margin:0;font:500 15px/1.2 var(--ui);color:var(--text)}
+#learnModal .lr-path{margin:0 0 12px;font:11px/1.4 var(--mono);color:var(--faint);overflow-wrap:anywhere}
+#learnModal .lr-est{margin:0 0 12px;padding:10px 12px;border:1px solid var(--calm-line);background:var(--calm-soft);font:12px/1.45 var(--mono);color:var(--text)}
+#learnModal .lr-est b{color:var(--calm);font-weight:600}
+#learnModal .lr-list{list-style:none;margin:0 0 12px;padding:0;max-height:240px;overflow:auto;border:1px solid var(--line)}
+#learnModal .lr-list li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 10px;border-bottom:1px solid var(--line);font:12px/1.3 var(--ui);color:var(--text)}
+#learnModal .lr-list li:last-child{border-bottom:0}
+#learnModal .lr-act{flex:none;padding:2px 6px;border:1px solid var(--line2);font:500 9.5px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+#learnModal .lr-act.w{border-color:var(--calm-line);background:var(--calm-soft);color:var(--calm)}
+#learnModal .lr-note{margin:0 0 16px;font:11px/1.45 var(--mono);color:var(--muted)}
+#learnModal .acts{display:flex;justify-content:flex-end;gap:8px}
 </style>
 </head>
 <body class="v-split">
@@ -980,6 +1076,7 @@ html.hud-mode .sh-foot>span:last-child{min-width:0;overflow:hidden;text-overflow
     <button id="lintBtn" class="rb-ib" aria-label="Lint the wiki" data-tip="Lint the wiki"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></svg></button>
     <button id="exportBtn" class="rb-ib" aria-label="Export skills" data-tip="Export skills"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg></button>
   </div>
+  <button id="learnBtn" class="rb-cta" type="button" title="Learn this project once (reads README, manifests, config, git history)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/></svg><span>Learn</span></button>
   <button id="teachBtn" class="rb-cta" title="Teach a playbook"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span>Teach</span></button>
   <span class="nav-sep" aria-hidden="true"></span>
   <button id="meterBtn" class="rb-meter" aria-haspopup="dialog" aria-controls="meterPop" title="Token meter: saved vs added by OneContext">
@@ -997,6 +1094,63 @@ html.hud-mode .sh-foot>span:last-child{min-width:0;overflow:hidden;text-overflow
   </div>
 </header>
 
+<div id="hudBar" role="toolbar" aria-label="OneContext popup">
+  <span id="hudMark" aria-hidden="true"></span>
+  <div id="hudTabs" class="hb-tabs" role="tablist" aria-label="Popup view">
+    <button type="button" role="tab" id="hudTabData" data-hudtab="data" aria-selected="true" aria-controls="hudData">Data</button>
+    <button type="button" role="tab" id="hudTabGraph" data-hudtab="graph" aria-selected="false" aria-controls="main" tabindex="-1">Graph</button>
+    <button type="button" role="tab" id="hudTabShare" data-hudtab="share" aria-selected="false" aria-controls="shareModal" tabindex="-1">Share</button>
+  </div>
+  <span id="hudVault">All vaults</span>
+  <span class="hb-sp"></span>
+  <button type="button" id="hudBack" class="hb-btn" hidden>Back to graph</button>
+  <button type="button" id="hudSaved" class="hb-btn" title="Share your savings card">Share card</button>
+  <button type="button" id="hudOpen" class="hb-btn" title="Open OneContext in your browser">Open full</button>
+  <button type="button" id="hudClose" class="hb-btn" aria-label="Close popup" title="Close (Esc)">&times;</button>
+</div>
+<section id="hudData" role="tabpanel" aria-labelledby="hudTabData" hidden>
+  <div class="hd-head">
+    <div id="hdRange" class="hd-seg" role="group" aria-label="Range">
+      <button type="button" data-hdr="today" aria-pressed="false">Today</button><button type="button" data-hdr="7d" aria-pressed="false">7D</button><button type="button" data-hdr="30d" aria-pressed="false">30D</button><button type="button" data-hdr="all" aria-pressed="false">All</button>
+    </div>
+    <span id="hdAsOf" class="hd-asof" role="status" aria-live="polite"></span>
+    <span class="hb-sp"></span>
+    <button type="button" id="hdRefresh" class="hd-btn" title="Read the latest numbers">Refresh</button>
+    <button id="hudToggleBtn" class="oc-sw" type="button" role="switch" aria-checked="true" aria-label="OneContext protection" title="OneContext is on. Click to pause token saving."><i aria-hidden="true"></i><span>ON</span></button>
+  </div>
+  <div class="hd-hero">
+    <div class="hd-card hd-saved">
+      <p class="hd-k"><i aria-hidden="true"></i>Saved &middot; kept clean</p>
+      <p id="hdSavedN" class="hd-n">0</p>
+      <p id="hdSavedS1" class="hd-s"></p>
+      <p id="hdSavedS2" class="hd-s"></p>
+    </div>
+    <div class="hd-card hd-used">
+      <p class="hd-k" id="hdUsedK">Used &middot; consumed</p>
+      <p id="hdUsedN" class="hd-n">0</p>
+      <p id="hdUsedS1" class="hd-s"></p>
+      <p id="hdUsedS2" class="hd-s"></p>
+    </div>
+  </div>
+  <div class="hd-grid">
+    <div class="hd-pane">
+      <div class="hd-ph"><h4>Agents &amp; credits</h4><span id="hdAgN"></span></div>
+      <div id="hdAgents" class="hd-rows"></div>
+    </div>
+    <div class="hd-pane">
+      <div class="hd-ph"><h4>Memory &amp; proof</h4></div>
+      <dl class="hd-dl">
+        <div><dt>Memory vault</dt><dd id="hdVaultN"></dd></div>
+        <div><dt>Firewall</dt><dd id="hdFw"></dd></div>
+        <div><dt>Proxy</dt><dd id="hdProxy"></dd></div>
+      </dl>
+      <div class="hd-acts">
+        <button type="button" id="hdGoGraph" class="hd-go">Explore graph<span aria-hidden="true">&rarr;</span></button>
+        <button type="button" id="hdGoShare" class="hd-go hd-go-s">Share card<span aria-hidden="true">&rarr;</span></button>
+      </div>
+    </div>
+  </div>
+</section>
 <div id="main">
   <section id="graphPane" aria-label="Knowledge graph">
     <canvas id="cv" role="img" aria-label="Interactive knowledge graph. Click a node to inspect it, double-click to open the full note, drag to move it."></canvas>
@@ -1078,6 +1232,14 @@ html.hud-mode .sh-foot>span:last-child{min-width:0;overflow:hidden;text-overflow
     <div class="acts"><button type="button" class="btn" id="teachCancel">Cancel</button><button class="btn primary" type="submit">Save playbook</button></div>
   </form>
 </div>
+<div id="learnModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="lrTitle" tabindex="-1">
+  <header><h3 id="lrTitle">Learn this project</h3><button type="button" id="learnClose" class="oc-rf sm" aria-label="Close" title="Close · Esc"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8"/></svg></button></header>
+  <p class="lr-path" id="lrPath">Scanning project...</p>
+  <div class="lr-est" id="lrEst">Calculating one-time estimate...</div>
+  <ul class="lr-list" id="lrList"></ul>
+  <p class="lr-note">Env files keep variable names only. Secret guardrails run on every line. Notes you taught or edited by hand are never overwritten.</p>
+  <div class="acts"><button type="button" class="btn" id="learnCancel">Cancel</button><button type="button" class="btn primary" id="learnRunBtn" disabled>Learn project</button></div>
+</div>
 <div id="shareModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="shTitle" tabindex="-1">
   <header class="sh-h">
     <h3 id="shTitle">Share your savings</h3>
@@ -1128,6 +1290,10 @@ const slugify = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/
    Native.on is true only there; plain browser tabs keep every web code path unchanged. */
 const HUD = (() => { try { return new URLSearchParams(location.search).get('hud') === '1'; } catch { return false; } })();
 if (HUD) document.documentElement.classList.add('hud-mode');
+/* ?hud=1 alone: the live knowledge graph inside the floating popup. ?hud=1&share=1: only the share card. */
+const HUD_SHARE = HUD && (() => { try { return new URLSearchParams(location.search).get('share') === '1'; } catch { return false; } })();
+const HUD_GRAPH = HUD && !HUD_SHARE;
+if (HUD) document.documentElement.classList.add(HUD_SHARE ? 'hud-share' : 'hud-graph');
 const store = {
   get(k, d) { try { const v = localStorage.getItem('onecontext.' + k); return v === null ? d : v; } catch { return d; } },
   set(k, v) { try { localStorage.setItem('onecontext.' + k, v); } catch { /* private mode */ } },
@@ -2501,7 +2667,8 @@ function createFromGhost(node) {
 }
 
 function setMode(m) {
-  S.mode = m; store.set('mode', m);
+  S.mode = m; if (!HUD) store.set('mode', m);
+  if (HUD_GRAPH && typeof HudBar !== 'undefined') HudBar.paint();
   document.body.className = 'v-' + m;
   $$('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
   Graph.hideTip();
@@ -2990,6 +3157,7 @@ const Meter = {
     b.classList.toggle('neg', d.net < 0);
     OC.from(d);
     this.title();
+    if (HUD_GRAPH) HudBar.paint();
     if (open) this.render();
   },
   paintSide() {
@@ -3084,7 +3252,7 @@ const OC = {
   /** One source of truth painted onto both switches, the saved pill and the meter's status strip. */
   paint() {
     const on = this.enabled;
-    $$('#ocToggleBtn,#meterToggleBtn').forEach((b) => {
+    $$('#ocToggleBtn,#meterToggleBtn,#hudToggleBtn').forEach((b) => {
       b.setAttribute('aria-checked', String(on));
       b.querySelector('span').textContent = on ? 'ON' : 'OFF';
       b.title = on ? 'OneContext is on. Click to pause token saving.' : OC_PAUSED_TIP;
@@ -3181,12 +3349,12 @@ const Native = {
 const LOGO_D = 'M 82 10 L 64 10 C 47 10, 38 15, 36 24 C 34 29, 28 31, 19 31 Q 16 31 16 34 L 16 42.5 Q 16 45.5 19 45.5 L 36 45.5 L 36 74 L 19 74 Q 16 74 16 77 L 16 87 Q 16 90 19 90 L 82 90 Q 85 90 85 87 L 85 77 Q 85 74 82 74 L 65 74 C 57 74, 53 69, 53 60 L 53 40 C 53 31, 57 26, 65 26 L 82 26 Q 85 26 85 23 L 85 13 Q 85 10 82 10 Z';
 const RANGE_TAG = { today: 'TODAY', '7d': '7 DAYS', '30d': '30 DAYS', all: 'ALL TIME' };
 const SH = {
-  W: 1200, H: 675, T: 2.1, apX: 736, apY0: 150, apY1: 500, cx: 948, cy: 310, scene: null, logo: null,
+  W: 1200, H: 675, T: 2.1, scene: null, logo: null,
   UI: '"Inter","SF Pro Display","SF Pro Text",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif',
   MONO: 'ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace',
   themes: {
-    dark: { bg: '#0a0a0b', ink: '#ececef', ink2: '#b9bbc2', ash: '#9a9da6', faint: '#6e717b', line: 'rgba(255,255,255,.1)', line2: 'rgba(255,255,255,.2)', sage: '#7ea895', sageLine: 'rgba(126,168,149,.55)', dot: '#ececef', log: '#b9bbc2', grid: 0.06 },
-    light: { bg: '#f6f6f4', ink: '#111113', ink2: '#2e3036', ash: '#61646d', faint: '#6e717b', line: 'rgba(17,17,19,.13)', line2: 'rgba(17,17,19,.26)', sage: '#2f634f', sageLine: 'rgba(47,99,79,.55)', dot: '#111113', log: '#2e3036', grid: 0.08 },
+    dark: { bg: '#0a0a0b', ink: '#ececef', ink2: '#b9bbc2', ash: '#9a9da6', faint: '#6e717b', line: 'rgba(255,255,255,.1)', line2: 'rgba(255,255,255,.2)', sage: '#7ea895', sageLine: 'rgba(126,168,149,.55)', dot: '#ececef', node: '#7ea895', edge: 0.14, grid: 0.06, panel: '#111113' },
+    light: { bg: '#f6f6f4', ink: '#111113', ink2: '#2e3036', ash: '#61646d', faint: '#6e717b', line: 'rgba(17,17,19,.13)', line2: 'rgba(17,17,19,.26)', sage: '#2f634f', sageLine: 'rgba(47,99,79,.55)', dot: '#111113', node: '#4a7562', edge: 0.16, grid: 0.08, panel: '#fcfcfa' },
   },
 };
 const fmtC = (n) => {
@@ -3194,34 +3362,85 @@ const fmtC = (n) => {
   return a >= 999500 ? trim((a / 1e6).toFixed(2)) + 'M' : a >= 1e4 ? Math.round(a / 1e3) + 'k' : a >= 1e3 ? trim((a / 1e3).toFixed(1)) + 'k' : String(a);
 };
 const fmtPct = (p) => String(Math.round(p * 10) / 10);
-/** Deterministic scene (seeded), so every replay and the exported PNG settle on the same frame. */
+const shPlural = (n, w) => `${Number(n).toLocaleString('en-US')} ${w}${n === 1 ? '' : 's'}`;
+/** Real daemon counts only; recalls drop out at zero. Never a title. */
+const shCounts = (m) => (m.notes > 0 ? [shPlural(m.notes, 'note'), shPlural(m.links, 'link'), m.recalls > 0 && shPlural(m.recalls, 'recall')].filter(Boolean).join(' \u00b7 ') : '');
+/** Ambient ledger dot field behind the right half; fades toward the text column. */
 function shScene() {
-  let s = 0x1c0ffee;
-  const rnd = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  const { apX, apY0, apY1, cx, cy } = SH, streaks = [], dots = [], seeds = [], sparks = [], grid = [];
-  const rows = 18;
-  for (let i = 0; i < rows; i++) {
-    const segs = [], want = 140 + rnd() * 320; let L = 0;
-    while (L < want) { const w = 6 + rnd() * 54; segs.push([L, w]); L += w + 5 + rnd() * 9; }
-    streaks.push({ y: Math.round(apY0 + 10 + i * ((apY1 - apY0 - 20) / (rows - 1))), h: 1 + Math.round(rnd() * 3), a: 0.16 + rnd() * 0.4, v: 1300 + rnd() * 900, th: 0.06 + rnd() * 0.42, L, segs });
-  }
-  for (let r = 34, ring = 0; r <= 178; r += 18, ring++) {
-    const n = Math.round((2 * Math.PI * r) / (11 + ring * 0.6)), off = rnd() * Math.PI * 2;
-    for (let j = 0; j < n; j++) {
-      const ang = off + (j / n) * Math.PI * 2 + (rnd() - 0.5) * 0.05, rr = r + (rnd() - 0.5) * 2.4, arc = Math.sin(ang * 3 + ring) > 0.55;
-      dots.push({ x: cx + Math.cos(ang) * rr, y: cy + Math.sin(ang) * rr, r: 0.7 + rnd() * 0.7, a: (arc ? 0.2 : 0.09) + rnd() * 0.08, d: ring / 9, sage: false });
-    }
-  }
-  const emit = () => { const st = streaks[Math.floor(rnd() * rows)]; return { y0: st.y + (rnd() - 0.5) * 6, te: st.th + rnd() * Math.min(st.L / st.v, 0.3) }; };
-  for (let i = 0; i < 44; i++) {
-    let d; do d = dots[Math.floor(rnd() * dots.length)]; while (d.sage);
-    d.sage = true;
-    const e = emit();
-    seeds.push({ ...e, d, mx: (apX + d.x) / 2 + (rnd() - 0.5) * 40, my: e.y0 + (rnd() - 0.5) * 90, dur: 0.8 + rnd() * 0.45, r: 1.1 + rnd() * 0.9, a: 0.55 + rnd() * 0.4 });
-  }
-  for (let i = 0; i < 70; i++) sparks.push({ ...emit(), life: 0.5 + rnd() * 0.4, dx: 120 + rnd() * 300, dy: (rnd() - 0.5) * 60, s: rnd() > 0.6 ? 2 : 1, a: 0.35 + rnd() * 0.5 });
+  const grid = [];
   for (let x = 640; x <= 1136; x += 28) for (let y = 136; y <= 528; y += 28) grid.push({ x, y, w: Math.min(1, (x - 640) / 360) });
-  return { streaks, dots, seeds, sparks, grid };
+  return { grid };
+}
+/*
+  Memory topology of the user's real vault. The share card and its X link only use the exact counts
+  (notes, deduplicated links); no title, slug, path or text ever leaves this module.
+*/
+const MG = {
+  X: 760, Y: 150, W: 376, H: 330, MAX: 180, Q: 280, G_MAX: 1200,
+  B62: '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ',
+};
+/** Deterministic force layout (golden-angle seed, hubs first), fitted into the w x h frame. */
+function mgLayout(n, edges, w, h) {
+  const x = new Float64Array(n), y = new Float64Array(n), fx = new Float64Array(n), fy = new Float64Array(n);
+  for (let i = 0; i < n; i++) { const r = Math.sqrt((i + 0.5) / n), a = i * 2.399963229728653; x[i] = r * Math.cos(a); y[i] = r * Math.sin(a); }
+  const k = 1.5 / Math.sqrt(Math.max(1, n)), k2 = k * k;
+  let temp = 0.12;
+  for (let it = 0; it < 260; it++) {
+    fx.fill(0); fy.fill(0);
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+      const dx = x[i] - x[j], dy = y[i] - y[j], f = k2 / Math.max(dx * dx + dy * dy, 1e-6);
+      fx[i] += dx * f; fy[i] += dy * f; fx[j] -= dx * f; fy[j] -= dy * f;
+    }
+    for (const [i, j] of edges) {
+      const dx = x[i] - x[j], dy = y[i] - y[j], f = Math.sqrt(dx * dx + dy * dy) / k;
+      fx[i] -= dx * f; fy[i] -= dy * f; fx[j] += dx * f; fy[j] += dy * f;
+    }
+    for (let i = 0; i < n; i++) {
+      fx[i] -= x[i] * 1.6; fy[i] -= y[i] * 1.6;
+      const d = Math.sqrt(fx[i] * fx[i] + fy[i] * fy[i]);
+      if (d > 0) { const s = Math.min(d, temp) / d; x[i] += fx[i] * s; y[i] += fy[i] * s; }
+    }
+    temp = Math.max(0.002, temp * 0.975);
+  }
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (let i = 0; i < n; i++) { x0 = Math.min(x0, x[i]); x1 = Math.max(x1, x[i]); y0 = Math.min(y0, y[i]); y1 = Math.max(y1, y[i]); }
+  const pad = 10, s = Math.min((w - pad * 2) / Math.max(x1 - x0, 1e-6), (h - pad * 2) / Math.max(y1 - y0, 1e-6));
+  const ox = (w - (x1 - x0) * s) / 2, oy = (h - (y1 - y0) * s) / 2;
+  const out = [];
+  for (let i = 0; i < n; i++) out.push(n === 1 ? [w / 2, h / 2] : [ox + (x[i] - x0) * s, oy + (y[i] - y0) * s]);
+  return out;
+}
+/** Real graph -> capped, laid-out, privacy-safe topology. counts stay exact even when the drawing is capped. */
+function mgBuild(nodes, edges, pid) {
+  const notes = (nodes || []).filter((n) => n && n.id && !n.unresolved && n.type !== 'unresolved' && n.type !== 'tag');
+  const idx = new Map(notes.map((n, i) => [n.id, i])), seen = new Set(), links = [];
+  for (const e of edges || []) {
+    const a = idx.get(e?.source?.id ?? e?.source), b = idx.get(e?.target?.id ?? e?.target);
+    if (a === undefined || b === undefined || a === b) continue;
+    const key = a < b ? a + ':' + b : b + ':' + a;
+    if (!seen.has(key)) { seen.add(key); links.push([a, b]); }
+  }
+  const deg = new Array(notes.length).fill(0);
+  for (const [a, b] of links) { deg[a]++; deg[b]++; }
+  const active = (n) => (pid ? n.projectId === pid : n.scope === 'project');
+  const score = (i) => deg[i] * 2 + (Number(notes[i].backlinksCount) || 0) + (active(notes[i]) ? 4 : 0);
+  const order = notes.map((_, i) => i).sort((a, b) => score(b) - score(a) || (String(notes[a].id) < String(notes[b].id) ? -1 : 1));
+  const keep = order.slice(0, MG.MAX), at = new Map(keep.map((v, i) => [v, i])), n = keep.length;
+  const sub = links.filter(([a, b]) => at.has(a) && at.has(b)).map(([a, b]) => [at.get(a), at.get(b)]);
+  const sdeg = new Array(n).fill(0);
+  for (const [a, b] of sub) { sdeg[a]++; sdeg[b]++; }
+  sub.sort((p, q) => (sdeg[q[0]] + sdeg[q[1]]) - (sdeg[p[0]] + sdeg[p[1]]) || p[0] - q[0] || p[1] - q[1]);
+  // cap the drawn links to the same budget the layout was tuned for
+  const room = Math.max(0, Math.floor((MG.G_MAX - n * 3 - 1) / 3));
+  const shown = sub.slice(0, room).map(([a, b]) => (a < b ? [a, b] : [b, a]));
+  const hubN = Math.min(14, Math.max(1, Math.round(n * 0.07)));
+  const hubs = new Set(keep.map((v, i) => i).filter((i) => sdeg[i] > 0).sort((a, b) => sdeg[b] - sdeg[a] || a - b).slice(0, hubN));
+  const pos = n ? mgLayout(n, shown, MG.W, MG.H) : [];
+  const dots = pos.map(([x, y], i) => ({
+    x: clamp(Math.round((x / MG.W) * MG.Q), 0, MG.Q), y: clamp(Math.round((y / MG.H) * MG.Q), 0, MG.Q),
+    t: hubs.has(i) ? 2 : active(notes[keep[i]]) ? 1 : 0,
+  }));
+  return { notes: notes.length, links: links.length, dots, edges: shown };
 }
 function shWrap(ctx, text, maxW) {
   const out = []; let line = '';
@@ -3240,9 +3459,34 @@ function shNum(ctx, str, x, y, draw = true) {
   }
   return w;
 }
+/** Compact token figure: the CONSUMPTION tab's rule, mirrored by /api/card.png (17.51B, 450M, 25.9M, 108k). */
+const shTk = (n) => { n = Math.max(0, Number(n) || 0); const f = (v, d) => String(+v.toFixed(d)); return n >= 1e9 ? f(n / 1e9, 2) + 'B' : n >= 1e8 ? f(n / 1e6, 0) + 'M' : n >= 1e6 ? f(n / 1e6, 1) + 'M' : n >= 1e4 ? f(n / 1e3, 0) + 'k' : n >= 1e3 ? f(n / 1e3, 1) + 'k' : String(Math.round(n)); };
+/** Agent and platform labels allowed to leave the machine: short public names only (the ag= allowlist). */
+const SH_LABEL = /^[A-Za-z0-9][A-Za-z0-9 .+-]{0,19}$/;
+/** The right-hand USAGE & SAVINGS ledger frame; /api/card.png draws the same box. */
+const LP = { X: 744, Y: 136, W: 392, H: 396 };
+/** Strings and rows for the ledger panel. Aggregates only: agent names, totals and vault counts. */
+function shLedger(m) {
+  const agents = m.agents || [], nAg = agents.filter((a) => a.kind !== 'c').length, na = Math.max(nAg, m.na || 0);
+  const out = {
+    saved: m.starter ? '0' : fmtC(m.net), savedSub: m.starter ? 'armed and watching' : 'kept out of context',
+    used: m.used || (m.without > 0 ? fmtC(m.without) : '0'), usedLabel: m.used || !(m.without > 0) ? 'USED' : 'WOULD USE',
+    usedSub: m.used ? (na > 0 ? `across ${shPlural(na, 'agent')}` : 'consumed in range') : m.without > 0 ? 'without OneContext' : 'no usage logged yet',
+    title: 'BY AGENT', counts: shCounts(m),
+    rows: agents.map((a) => ({ label: a.label, val: a.kind === 'c' ? `${shTk(a.v)} credits` : shTk(a.v), v: a.v, sage: a.kind === 'f', bar: a.kind !== 'c' })),
+  };
+  if (agents.some((a) => a.kind === 'c')) out.title = 'BY AGENT · CREDITS';
+  if (!out.rows.length && m.without > 0) {
+    out.title = 'CONTEXT TOKENS';
+    out.rows = [{ label: 'Without OneContext', val: fmtC(m.without), v: m.without, sage: false, bar: true }, { label: 'With OneContext', val: fmtC(m.with), v: m.with, sage: true, bar: true }];
+  }
+  const max = Math.max(1, ...out.rows.filter((r) => r.bar).map((r) => r.v));
+  for (const r of out.rows) r.f = r.bar ? Math.min(1, r.v / max) : 0;
+  return out;
+}
 /** Renders the card at time t (seconds). t >= SH.T is the settled frame that becomes the PNG. */
 function shDraw(ctx, m, t, k = 1) {
-  const C = SH.themes[m.theme] || SH.themes.dark, { W, H, apX, apY0, apY1 } = SH;
+  const C = SH.themes[m.theme] || SH.themes.dark, { W, H } = SH;
   const sc = SH.scene || (SH.scene = shScene()), logo = SH.logo || (SH.logo = new Path2D(LOGO_D));
   const p = (a, b) => clamp((t - a) / (b - a), 0, 1), eo = (x) => 1 - Math.pow(1 - x, 3);
   const hasLs = 'letterSpacing' in ctx;
@@ -3256,51 +3500,47 @@ function shDraw(ctx, m, t, k = 1) {
   ctx.fillStyle = C.dot;
   const gA = eo(p(0.1, 0.9));
   for (const g of sc.grid) { if (!g.w) continue; ctx.globalAlpha = C.grid * g.w * gA; ctx.fillRect(g.x, g.y, 1, 1); }
-  /* circular constellation, staged from the inside out */
-  for (const d of sc.dots) {
-    if (d.sage) continue;
-    const f = eo(p(0.25 + d.d * 0.6, 0.75 + d.d * 0.6)); if (!f) continue;
-    ctx.globalAlpha = d.a * f; ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fill();
+  /* USAGE & SAVINGS: the user's real numbers in a framed ledger (agent names and totals only) */
+  const L = LP, led = shLedger(m), pa = eo(p(0.1, 0.5)), pe = eo(p(0.45, 1.55)), cw = L.W / 2;
+  const r1 = L.Y + 44, r2 = L.Y + 150, r3 = L.Y + 340;
+  ctx.globalAlpha = pa; ctx.fillStyle = C.panel; ctx.fillRect(L.X, L.Y, L.W, L.H);
+  ctx.strokeStyle = C.line2; ctx.lineWidth = 1; ctx.strokeRect(L.X + 0.5, L.Y + 0.5, L.W - 1, L.H - 1);
+  ctx.fillStyle = C.line; ctx.fillRect(L.X, r1, L.W, 1); ctx.fillRect(L.X, r2, L.W, 1); ctx.fillRect(L.X, r3, L.W, 1); ctx.fillRect(L.X + cw, r1, 1, r2 - r1);
+  ctx.fillStyle = C.sage; ctx.fillRect(L.X + 20, L.Y + 19, 6, 6);
+  font(`500 11px ${SH.MONO}`, 2); ctx.fillStyle = C.ink2; ctx.fillText('USAGE & SAVINGS', L.X + 34, L.Y + 27);
+  font(`500 10px ${SH.MONO}`, 1.8); ctx.fillStyle = C.faint;
+  ctx.fillText('SAVED', L.X + 20, r1 + 26); ctx.fillText(led.usedLabel, L.X + cw + 20, r1 + 26);
+  const bigCell = (fin, live, x, col) => {
+    font(`500 36px ${SH.MONO}`, -0.5);
+    const w0 = shNum(ctx, fin, 0, 0, false), fs = w0 > cw - 40 ? Math.floor((36 * (cw - 40)) / w0) : 36;
+    font(`500 ${fs}px ${SH.MONO}`, -0.5); ctx.fillStyle = col; shNum(ctx, pe >= 1 ? fin : live, x, r1 + 70);
+  };
+  bigCell(led.saved, m.starter ? '0' : fmtC(m.net * pe), L.X + 20, C.sage);
+  bigCell(led.used, m.used && m.usedN > 0 ? shTk(m.usedN * pe) : led.used, L.X + cw + 20, C.ink);
+  font(`500 12px ${SH.MONO}`, 0.4); ctx.fillStyle = C.ash;
+  ctx.fillText(led.savedSub, L.X + 20, r1 + 94); ctx.fillText(led.usedSub, L.X + cw + 20, r1 + 94);
+  font(`500 10px ${SH.MONO}`, 1.8); ctx.fillStyle = C.faint; ctx.fillText(led.title, L.X + 20, r2 + 26);
+  if (led.rows.length) {
+    led.rows.forEach((r, i) => {
+      const y = r2 + 40 + i * (led.rows.length <= 3 ? 44 : 36), ra = eo(p(0.55 + i * 0.1, 0.9 + i * 0.1)), sw = eo(p(0.8 + i * 0.12, 1.6 + i * 0.12));
+      ctx.globalAlpha = pa * ra;
+      font(`400 15px ${SH.UI}`, -0.1); ctx.fillStyle = C.ink; ctx.fillText(r.label, L.X + 20, y + 14);
+      font(`500 13px ${SH.MONO}`, 0.4); ctx.fillStyle = C.ink2; ctx.textAlign = 'right'; ctx.fillText(r.val, L.X + L.W - 20, y + 14); ctx.textAlign = 'left';
+      if (r.bar) {
+        ctx.fillStyle = C.line; ctx.fillRect(L.X + 20, y + 23, L.W - 40, 2);
+        ctx.fillStyle = r.sage ? C.sage : C.ash; ctx.fillRect(L.X + 20, y + 23, Math.max(2, (L.W - 40) * r.f * sw), 2);
+      }
+    });
+  } else {
+    font(`500 12px ${SH.MONO}`, 0.4); ctx.fillStyle = C.faint;
+    ctx.fillText('Agent usage appears after', L.X + 20, r2 + 60); ctx.fillText('your first logged session.', L.X + 20, r2 + 80);
   }
-  const oa = eo(p(0.3, 1.1));
-  ctx.globalAlpha = 0.6 * oa; ctx.strokeStyle = C.line; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.arc(SH.cx, SH.cy, 188, 0, Math.PI * 2); ctx.stroke();
-  ctx.fillStyle = C.faint; ctx.globalAlpha = oa;
-  for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) ctx.fillRect(SH.cx + dx * 188 - (dy ? 4 : 0), SH.cy + dy * 188 - (dx ? 4 : 0), dy ? 9 : 1, dx ? 9 : 1);
-
-  /* the Token Firewall aperture */
-  const ga = eo(p(0, 0.28)), mid = (apY0 + apY1) / 2, half = ((apY1 - apY0) / 2) * ga;
-  const glow = t < 0.9 ? Math.sin(Math.PI * p(0.05, 0.9)) : 0;
-  ctx.fillStyle = C.sage;
-  if (glow > 0) { ctx.globalAlpha = 0.16 * glow; ctx.fillRect(apX - 3, mid - half, 7, half * 2); }
-  ctx.globalAlpha = 0.5 + 0.5 * glow; ctx.fillRect(apX, mid - half, 1, half * 2);
-  ctx.fillStyle = C.faint; ctx.globalAlpha = 0.7 * ga;
-  for (let y = apY0; y <= apY1; y += 25) { ctx.fillRect(apX - 6, y, 4, 1); ctx.fillRect(apX + 3, y, 4, 1); }
-  ctx.globalAlpha = ga; mark(apX - 9, apY0 - 32, 18, C.sage);
-  font(`500 10px ${SH.MONO}`, 2); ctx.fillStyle = C.faint; ctx.fillText('TOKEN FIREWALL', apX + 18, apY0 - 19);
-
-  /* noisy log streaks collapse through the aperture */
-  if (t < 0.9) {
-    const env = eo(p(0, 0.12)) * (1 - p(0.6, 0.82));
-    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, apX, H); ctx.clip(); ctx.fillStyle = C.log;
-    for (const s of sc.streaks) {
-      const xh = apX + s.v * (t - s.th); if (xh - s.L > apX) continue;
-      ctx.globalAlpha = s.a * env;
-      for (const [o, w] of s.segs) { const x1 = xh - o - w; if (x1 > apX || xh - o < 0) continue; ctx.fillRect(x1, s.y - s.h / 2, w, s.h); }
-    }
-    ctx.restore();
-  }
-  /* fine sage particles shed at the aperture */
-  ctx.fillStyle = C.sage;
-  for (const q of sc.sparks) {
-    const u = (t - q.te) / q.life; if (u <= 0 || u >= 1) continue;
-    const e = eo(u); ctx.globalAlpha = q.a * (1 - u); ctx.fillRect(apX + q.dx * e, q.y0 + q.dy * e, q.s, q.s);
-  }
-  for (const q of sc.seeds) {
-    const u = (t - q.te) / q.dur; if (u <= 0) continue;
-    const e = eo(Math.min(1, u)), bz = (a, c, b) => (1 - e) * (1 - e) * a + 2 * (1 - e) * e * c + e * e * b;
-    ctx.globalAlpha = q.a * Math.min(1, u * 4); ctx.beginPath(); ctx.arc(bz(apX, q.mx, q.d.x), bz(q.y0, q.my, q.d.y), q.r, 0, Math.PI * 2); ctx.fill();
-  }
+  /* memory vault footer: real daemon counts, recalls only when recorded */
+  ctx.globalAlpha = pa;
+  const cnt = led.counts || 'Teach once, recalled everywhere', one = cnt.length <= 30;
+  font(`500 10px ${SH.MONO}`, 1.8); ctx.fillStyle = C.faint; ctx.fillText('MEMORY VAULT', L.X + 20, one ? r3 + 33 : r3 + 22);
+  font(`500 13px ${SH.MONO}`, 0.4); ctx.fillStyle = led.counts ? C.ink : C.faint;
+  if (one) { ctx.textAlign = 'right'; ctx.fillText(cnt, L.X + L.W - 20, r3 + 33); ctx.textAlign = 'left'; } else ctx.fillText(cnt, L.X + 20, r3 + 44);
 
   /* top bar: 1C mark, wordmark, specimen tag */
   const tb = eo(p(0, 0.3));
@@ -3368,25 +3608,48 @@ function shDraw(ctx, m, t, k = 1) {
     const x = x0 - sx * off, y = y0 - sy * off;
     ctx.fillRect(x, y, sx * 18, sy * 1.5); ctx.fillRect(x, y, sx * 1.5, sy * 18);
   }
-  /* a single sage pulse from the aperture mark confirms the card is ready */
+  /* a single sage pulse from the SAVED marker confirms the card is ready */
   const pu = p(1.8, 2.1);
-  if (pu > 0 && pu < 1) { ctx.globalAlpha = 0.5 * (1 - pu); ctx.strokeStyle = C.sage; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(apX, apY0 - 23, 10 + 30 * eo(pu), 0, Math.PI * 2); ctx.stroke(); }
+  if (pu > 0 && pu < 1) { const q = 3 + 16 * eo(pu); ctx.globalAlpha = 0.5 * (1 - pu); ctx.strokeStyle = C.node; ctx.lineWidth = 1; ctx.strokeRect(LP.X + 23 - q, LP.Y + 22 - q, q * 2, q * 2); }
   ctx.globalAlpha = 1;
   if (hasLs) ctx.letterSpacing = '0px';
 }
 const ShareCard = {
-  range: 'all', theme: 'dark', preset: 0, data: null, raf: 0, done: false, opener: null, blobP: null, blobKey: '', seq: 0,
+  range: 'all', theme: 'dark', preset: 0, data: null, graph: null, usage: null, raf: 0, done: false, opener: null, blobP: null, blobKey: '', seq: 0,
   isOpen() { return $('#shareModal').classList.contains('on'); },
+  /** Memory first, tokens as the proof. Same copy as web/api/_lib/card.mjs builds for the X preview. */
   msgs(m) {
-    if (m.starter) return Array(3).fill('OneContext Token Firewall is armed and watching. Ready to keep saving.');
-    const c = fmtC(m.net);
-    return [`Saved ${c} tokens using OneContext. Less log noise, more shipping. Keep saving.`,
+    const c = fmtC(m.net), things = shPlural(m.notes, 'thing');
+    const lead = m.notes > 0
+      ? (m.starter ? `OneContext remembered ${things} for me across my AI tools.` : `OneContext remembered ${things} for me and saved ${c} tokens.`)
+      : (m.starter ? 'Armed and learning with OneContext.' : `Saved ${c} tokens using OneContext. Less log noise, more shipping. Keep saving.`);
+    if (m.starter) return [lead, lead, lead];
+    return [lead,
       `${c} tokens kept out of my AI context window. Taught once, remembered locally.`,
       `${Math.round(m.pct)}% less context clutter with OneContext. My agents actually remember now. Keep saving.`];
+  },
+  /** Real /api/usage for the card's range: total used, top agents by tokens, one known web platform's credits. */
+  usageModel() {
+    const u = this.usage, tot = Math.max(0, Math.round(Number(u?.totals?.totalTokens) || 0));
+    const clean = (v) => String(v || '').replace(/\s+/g, ' ').trim();
+    const fw = (a) => (typeof a.firewallSupported === 'boolean' ? a.firewallSupported : /claude|codex/i.test(`${a.agent || ''} ${a.label || ''}`));
+    const seen = new Set(), uniq = (e) => { const k = e.label.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; };
+    const ags = (u?.byAgent || []).map((a) => ({ label: clean(a.label || a.agent), v: Math.max(0, Math.round(Number(a.totalTokens) || 0)), kind: fw(a) ? 'f' : '' }))
+      .filter((a) => a.v > 0 && SH_LABEL.test(a.label)).sort((a, b) => b.v - a.v).filter(uniq);
+    // A web platform is named on the card only when it is a known public brand (has a logo); free-typed names stay local.
+    const known = typeof ocLogoKey === 'function' ? ocLogoKey : () => '';
+    const pl = (u?.platforms || []).filter((x) => Number.isFinite(x.creditsRemaining) && x.creditsRemaining >= 0 && (known(x.id) || known(x.platform) || known(x.domain)))
+      .map((x) => ({ label: clean(x.platform), v: Math.round(x.creditsRemaining), kind: 'c' })).find((x) => SH_LABEL.test(x.label) && !seen.has(x.label.toLowerCase()));
+    const agents = ags.slice(0, pl ? 3 : 4);
+    if (pl) agents.push(pl);
+    return { usedN: tot, used: tot > 0 ? shTk(tot) : '', agents, na: ags.length };
   },
   model() {
     const d = this.data || {}, net = Number(d.net) || 0;
     const m = { theme: this.theme, range: this.range, net: Math.max(0, Math.round(net)), starter: !(net > 0), pct: Number(d.percentSaved) || 0, calls: Number(d.saved?.calls) || 0, without: Number(d.withoutOneContext) || 0, with: Number(d.withOneContext) || 0 };
+    const G = this.graph;
+    m.graph = G; m.notes = G ? G.notes : 0; m.links = G ? G.links : 0; m.recalls = Math.max(0, Math.round(Number(d.added?.injections) || 0));
+    Object.assign(m, this.usageModel());
     m.msg = this.msgs(m)[this.preset] || this.msgs(m)[0];
     return m;
   },
@@ -3405,6 +3668,7 @@ const ShareCard = {
     this.theme = st === 'light' || st === 'dark' ? st : document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
     this.preset = [0, 1, 2].includes(sp) ? sp : 0;
     this.data = Meter.data && Meter.range === this.range ? Meter.data : null;
+    this.usage = typeof Usage !== 'undefined' && Usage.data && Usage.data.range === this.range ? Usage.data : null;
     this.paintCtrls(); this.status(false);
     $('#scrim').classList.add('on', 'sh');
     const md = $('#shareModal'); md.classList.add('on'); md.focus({ preventScroll: true });
@@ -3416,16 +3680,17 @@ const ShareCard = {
     $('#scrim').classList.remove('sh');
     const o = this.opener; this.opener = null;
     if (o && o.isConnected && o.focus) requestAnimationFrame(() => o.focus({ preventScroll: true }));
-    Native.post({ type: 'close' }); // x or Escape hides the native floating popup
+    if (!HUD_GRAPH) Native.post({ type: 'close' }); // x or Escape hides the share-only popup; the graph popup stays
+    else if (typeof HudTabs !== 'undefined') HudTabs.shareClosed(); // back to the Data or Graph tab it came from
   },
   async load() {
     const my = ++this.seq;
     $('#shPostBtn').disabled = true;
     const pid = S.vault && S.vault.startsWith('project:') ? `&projectId=${encodeURIComponent(S.vault.slice(8))}` : '';
     try {
-      const d = await api('GET', `/api/savings?range=${this.range}${pid}`);
+      const [d, G, u] = await Promise.all([api('GET', `/api/savings?range=${this.range}${pid}`), this.loadGraph(), this.loadUsage()]);
       if (my !== this.seq) return false;
-      this.data = d;
+      this.data = d; this.graph = G; this.usage = u;
       OC.from(d);
       $('#shPostBtn').disabled = false;
       return true;
@@ -3433,6 +3698,26 @@ const ShareCard = {
       if (my === this.seq) toast('Savings unavailable. Refresh to retry. ' + e.message, 3600);
       return my === this.seq;
     }
+  },
+  /** Real consumption for the right-hand ledger; null (card falls back to its own totals) when the daemon has no usage API. */
+  async loadUsage() {
+    try {
+      const r = await fetch(`/api/usage?range=${encodeURIComponent(this.range)}`);
+      if (!r.ok) return null;
+      const j = await r.json();
+      return j && j.ok !== false ? j : null;
+    } catch { return null; }
+  },
+  /** The live graph the app already holds, else one fetch of it. Only counts, positions and tiers survive mgBuild. */
+  async loadGraph() {
+    try {
+      if (!S.full.nodes.length) {
+        if (!S.projects.length) await loadProjects().catch(() => {});
+        await loadFull();
+      }
+      const pid = S.vault.startsWith('project:') ? S.vault.slice(8) : S.activeProjectId;
+      return mgBuild(S.full.nodes, S.full.edges, pid);
+    } catch { return null; }
   },
   size() {
     const cv = $('#shareCardCanvas'), k = (window.devicePixelRatio || 1) > 1 ? 2 : 1;
@@ -3519,6 +3804,13 @@ const ShareCard = {
       t: fmtC(m.net), p: fmtPct(m.pct), n: String(Math.min(999999, Math.max(0, Math.round(m.calls)))),
       b: fmtC(m.without), a: fmtC(m.with), r: m.range, m: String(this.preset), theme: m.theme,
     });
+    if (m.notes > 0) { qs.set('notes', String(Math.min(999999, m.notes))); qs.set('links', String(Math.min(999999, m.links))); }
+    if (m.notes > 0 && m.recalls > 0) qs.set('recalls', String(Math.min(999999, m.recalls)));
+    // Aggregates only: total used, top agents as Label:tokens (f = Token Firewall on, c = platform credits left).
+    if (m.used) qs.set('used', m.used);
+    if (m.agents.length) qs.set('ag', m.agents.map((a) => `${a.label}:${a.v}${a.kind ? ':' + a.kind : ''}`).join(','));
+    const nAg = m.agents.filter((a) => a.kind !== 'c').length;
+    if (m.agents.length && m.na > nAg) qs.set('na', String(Math.min(99, m.na)));
     const intent = new URL('https://x.com/intent/tweet');
     intent.searchParams.set('text', m.msg);
     intent.searchParams.set('url', `https://${SITE}/s?${qs}`);
@@ -3534,6 +3826,160 @@ const ShareCard = {
   },
 };
 $('#ocToggleBtn').onclick = () => OC.set(!OC.enabled);
+/** Thin top bar of the ?hud=1 graph popup: vault, savings (opens the share card), full graph, close. */
+/* ---------- floating popup (?hud=1): Data (default) | Graph | Share over one live page ---------- */
+const HUD_TAB = (() => { try { return new URLSearchParams(location.search).get('tab') || 'data'; } catch { return 'data'; } })();
+const HudTabs = {
+  TABS: ['data', 'graph', 'share'], tab: 'data', prev: 'data',
+  set(t) {
+    if (!this.TABS.includes(t)) t = 'data';
+    if (t === 'share') {
+      if (this.tab !== 'share') this.prev = this.tab;
+      this.tab = 'share'; this.mark();
+      if (!ShareCard.isOpen()) ShareCard.open(Meter.range);
+      return;
+    }
+    const wasShare = this.tab === 'share';
+    this.tab = t; this.prev = t; this.mark();
+    if (wasShare && ShareCard.isOpen()) closeOverlays();
+    if (t === 'graph') this.fitGraph();
+    else HudData.paint();
+  },
+  /** ShareCard closed by its x, Escape or another tab: land back where the user came from. */
+  shareClosed() {
+    if (this.tab !== 'share') return;
+    this.tab = this.prev === 'graph' ? 'graph' : 'data'; this.mark();
+    if (this.tab === 'graph') this.fitGraph();
+  },
+  fitGraph() { requestAnimationFrame(() => { Graph.resize(); Graph.fit(); }); },
+  mark() {
+    const under = this.tab === 'share' ? this.prev : this.tab;
+    $$('#hudTabs [data-hudtab]').forEach((b) => { const on = b.dataset.hudtab === this.tab; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
+    $('#hudData').hidden = under !== 'data';
+    $('#hudBack').hidden = this.tab !== 'graph' || S.mode === 'graph';
+  },
+};
+const HudData = {
+  seq: 0, busy: false, at: 0,
+  async load() {
+    const my = ++this.seq; this.busy = true; this.paint();
+    await Promise.all([Meter.refresh(), Usage.load()]);
+    if (my !== this.seq) return;
+    this.busy = false; this.at = Date.now(); this.paint();
+  },
+  /** Notes and links counted exactly like the share card (no unresolved ghosts, no tags, deduplicated links). */
+  counts() {
+    const ids = new Set((S.full.nodes || []).filter((n) => n && n.id && !n.unresolved && n.type !== 'unresolved' && n.type !== 'tag').map((n) => n.id));
+    const seen = new Set();
+    for (const e of S.full.edges || []) {
+      const a = e?.source?.id ?? e?.source, b = e?.target?.id ?? e?.target;
+      if (a === b || !ids.has(a) || !ids.has(b)) continue;
+      seen.add(a < b ? a + '|' + b : b + '|' + a);
+    }
+    return { notes: ids.size, links: seen.size };
+  },
+  paint() {
+    if (!HUD_GRAPH || HudTabs.tab !== 'data') return;
+    const R = Meter.range, num = (n) => Math.max(0, Math.round(Number(n) || 0)).toLocaleString('en-US');
+    $$('#hdRange [data-hdr]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.hdr === R)));
+    const rb = $('#hdRefresh'); rb.setAttribute('aria-busy', String(this.busy)); rb.textContent = this.busy ? 'Reading' : 'Refresh';
+    const d = Meter.data && (!Meter.data.range || Meter.data.range === R) ? Meter.data : null;
+    const u = Usage.state === 'ok' && Usage.data && Usage.reqRange === R ? Usage.data : null;
+    $('#hdAsOf').textContent = this.busy ? '' : !d ? 'Daemon offline' : this.at ? 'Updated ' + new Date(this.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+
+    /* SAVED: net tokens kept out of context, split into firewall and proxy, plus the measured re-reads */
+    const net = d ? Math.max(0, Math.round(Number(d.net) || 0)) : 0, ci = d?.contextImpact || {};
+    const fw = Number(d?.savedByFirewall ?? d?.saved?.tokens) || 0, px = Number(d?.savedByProxy) || 0, reads = Number(ci.contextReadsAvoided) || 0, pct = Number(d?.percentSaved) || 0;
+    $('#hdSavedN').textContent = d ? fmtC(net) : '0';
+    $('#hdSavedS1').innerHTML = d ? `<b>${fmtC(fw)}</b> trimmed${px > 0 ? ` &middot; <b>${fmtC(px)}</b> proxy` : ''}` : 'Start the daemon to read savings';
+    $('#hdSavedS2').innerHTML = d ? `<b>${fmtPct(pct)}%</b> less noise${reads > 0 ? ` &middot; <b>${fmtC(reads)}</b> re-reads avoided` : ''}` : '';
+
+    /* USED: every token the agents consumed in range (real logs), else the honest without-OneContext figure */
+    const t = u?.totals || {}, total = Math.max(0, Number(t.totalTokens) || 0);
+    const k = $('#hdUsedK');
+    if (total > 0) {
+      const cached = Math.round(((Number(t.cacheRead) || 0) / total) * 100), ratio = (net / total) * 100;
+      k.textContent = 'Used \u00b7 consumed';
+      $('#hdUsedN').textContent = Usage.tk(total);
+      $('#hdUsedS1').innerHTML = `<b>${num(t.calls)}</b> calls &middot; <b>${cached}%</b> cached re-reads`;
+      $('#hdUsedS2').innerHTML = net > 0 ? `saved = <b>${ratio >= 1 ? ratio.toFixed(1) : ratio.toFixed(2)}%</b> of all tokens used` : 'nothing saved yet in this range';
+    } else {
+      const wo = Number(d?.withoutOneContext) || 0;
+      k.textContent = wo > 0 ? 'Would use \u00b7 without OneContext' : 'Used \u00b7 consumed';
+      $('#hdUsedN').textContent = wo > 0 ? fmtC(wo) : '0';
+      $('#hdUsedS1').innerHTML = wo > 0 ? `<b>${fmtC(Number(d.withOneContext) || 0)}</b> with OneContext` : '';
+      $('#hdUsedS2').textContent = Usage.state === 'unsupported' ? 'Update OneContext for per-agent usage' : Usage.state === 'error' ? 'Usage logs unreadable right now' : Usage.state === 'loading' ? 'Reading agent logs' : 'No agent usage logged in this range';
+    }
+
+    /* AGENTS & CREDITS: real agents by tokens, then tracked web platforms' credits */
+    const agents = u ? [...(u.byAgent || [])].filter((a) => Number(a.totalTokens) > 0).sort((a, b) => b.totalTokens - a.totalTokens) : [];
+    const plats = u ? (u.platforms || []).filter((p) => Number.isFinite(p.creditsRemaining)) : [];
+    const amax = Math.max(1, ...agents.map((a) => a.totalTokens));
+    const shownA = agents.slice(0, plats.length ? 3 : 4), shownP = plats.slice(0, 5 - shownA.length);
+    $('#hdAgN').textContent = agents.length ? `${agents.length} agent${agents.length === 1 ? '' : 's'}` : '';
+    const aRow = (a) => {
+      const on = typeof a.firewallSupported === 'boolean' ? a.firewallSupported : /claude|codex/i.test(`${a.agent || ''} ${a.label || ''}`);
+      const name = a.label || a.agent || 'Agent';
+      return `<div class="hd-row${on ? ' fw' : ''}"><div class="hd-rh">${ocLogo(ocLogoKey(a.agent) || ocLogoKey(a.label), name, 14)}<span class="hd-nm">${esc(name)}</span>${on ? `<span class="hd-badge" title="${esc(a.firewallNote || 'Hooks + Token Firewall active')}">Firewall</span>` : ''}<span class="hd-v">${Usage.tk(a.totalTokens)}</span></div><div class="hd-bar"><i style="width:${Math.max(1, (a.totalTokens / amax) * 100).toFixed(1)}%"></i></div></div>`;
+    };
+    const pRow = (p) => {
+      const unit = p.creditsUnit || 'credits', tot = Number(p.creditsTotal) || 0, usd = unit === '$' || /^usd$/i.test(unit);
+      const val = usd ? `$${Usage.num(p.creditsRemaining)}${tot ? ' / $' + Usage.num(tot) : ''}` : `${Usage.num(p.creditsRemaining)}${tot ? ' / ' + Usage.num(tot) : ''} ${esc(unit)}`;
+      const w = tot > 0 ? Math.max(1, Math.min(100, (p.creditsRemaining / tot) * 100)) : 0;
+      return `<div class="hd-row"><div class="hd-rh">${ocLogo(ocLogoKey(p.id) || ocLogoKey(p.platform) || ocLogoKey(p.domain), p.platform, 14)}<span class="hd-nm">${esc(p.platform)}</span><span class="hd-v">${val}</span></div>${w ? `<div class="hd-bar" role="img" aria-label="${Math.round(w)}% remaining"><i style="width:${w.toFixed(1)}%"></i></div>` : ''}</div>`;
+    };
+    const empty = Usage.state === 'unsupported' ? 'This daemon has no usage API yet. Update and restart OneContext to see per-agent usage.'
+      : Usage.state === 'error' ? 'Could not read agent logs: ' + esc(Usage.err)
+      : Usage.state === 'loading' || this.busy ? 'Reading agent logs...' : 'No agent has logged tokens in this range.';
+    $('#hdAgents').innerHTML = (shownA.length ? shownA.map(aRow).join('') : `<p class="hd-empty">${empty}</p>`)
+      + (shownP.length ? `<p class="hd-sub">Web platforms &middot; credits left</p>${shownP.map(pRow).join('')}` : '');
+
+    /* MEMORY & PROOF: real vault counts, firewall and proxy work */
+    const c = this.counts(), recalls = Math.max(0, Math.round(Number(d?.added?.injections) || 0));
+    $('#hdVaultN').textContent = shCounts({ notes: c.notes, links: c.links, recalls }) || 'No notes yet. Teach one to start.';
+    const fwCalls = Number(d?.saved?.calls) || 0, pxCalls = Number(d?.proxy?.calls ?? d?.proxyEvents) || 0;
+    $('#hdFw').textContent = d ? (fwCalls > 0 ? `${num(fwCalls)} outputs trimmed \u00b7 ${fmtC(fw)}` : 'Armed, nothing trimmed yet') : 'Offline';
+    $('#hdProxy').textContent = d ? (pxCalls > 0 ? `${num(pxCalls)} calls compressed \u00b7 ${fmtC(px)}` : 'No proxied calls in range') : 'Offline';
+  },
+};
+const HudBar = {
+  paint() {
+    if (!HUD_GRAPH) return;
+    const d = Meter.data, net = d ? Math.max(0, Math.round(Number(d.net) || 0)) : 0;
+    $('#hudSaved').textContent = net > 0 ? `${fmtC(net)} saved` : 'Share card';
+    const pid = S.vault.startsWith('project:') ? S.vault.slice(8) : S.activeProjectId;
+    const pr = S.projects.find((x) => x.id === pid);
+    $('#hudVault').textContent = S.vault === 'personal' ? 'Personal vault' : pr ? (pr.name || pr.id) : 'All vaults';
+    $('#hudBack').hidden = S.mode === 'graph' || HudTabs.tab !== 'graph';
+    HudData.paint();
+  },
+  openFull() {
+    const url = location.origin + '/';
+    if (Native.post({ type: 'openExternal', url })) return;
+    const w = window.open(url, '_blank');
+    if (w) { try { w.opener = null; } catch { /* cross-origin */ } }
+  },
+};
+if (HUD_GRAPH) {
+  $('#hudMark').innerHTML = `<svg viewBox="0 0 100 100" width="16" height="16"><path fill="currentColor" d="${LOGO_D}"/></svg>`;
+  $('#hudSaved').onclick = () => HudTabs.set('share');
+  $('#hudOpen').onclick = () => HudBar.openFull();
+  $('#hudClose').onclick = () => Native.post({ type: 'close' });
+  $('#hudBack').onclick = () => setMode('graph');
+  $('#hudTabs').onclick = (e) => { const b = e.target.closest('[data-hudtab]'); if (b) HudTabs.set(b.dataset.hudtab); };
+  $('#hudTabs').onkeydown = (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const order = HudTabs.TABS, i = order.indexOf(HudTabs.tab), nx = order[(i + (e.key === 'ArrowRight' ? 1 : order.length - 1)) % order.length];
+    HudTabs.set(nx); $(`#hudTabs [data-hudtab="${nx}"]`).focus();
+  };
+  $('#hdRange').onclick = (e) => { const b = e.target.closest('[data-hdr]'); if (!b || b.dataset.hdr === Meter.range) return; Meter.range = b.dataset.hdr; store.set('meter.range', Meter.range); HudData.load(); };
+  $('#hdRefresh').onclick = () => HudData.load();
+  $('#hudToggleBtn').onclick = () => OC.set(!OC.enabled);
+  $('#hdGoGraph').onclick = () => HudTabs.set('graph');
+  $('#hdGoShare').onclick = () => HudTabs.set('share');
+  HudTabs.set(HudTabs.TABS.includes(HUD_TAB) && HUD_TAB !== 'share' ? HUD_TAB : 'data');
+}
 $('#topRefreshBtn').onclick = () => Refresh.run();
 $('#meterPop').addEventListener('submit', (e) => { if (e.target.id === 'usForm') { e.preventDefault(); Usage.save(e.target); } });
 $('#meterPop').addEventListener('keydown', (e) => {
@@ -3958,6 +4404,65 @@ $('#qList').addEventListener('mousemove', (e) => { const r = e.target.closest('.
 $('#teachBtn').onclick = () => openTeach();
 $('#teachCancel').onclick = closeOverlays;
 $('#teachForm').addEventListener('submit', submitTeach);
+const LearnUi = {
+  plan: null, busy: false,
+  selectedProjectDir() {
+    if (!S.vault || !S.vault.startsWith('project:')) return '';
+    const pid = S.vault.slice(8);
+    const p = (S.projects || []).find((x) => x.id === pid);
+    return p?.path || p?.projectDir || p?.root || '';
+  },
+  async open() {
+    closeOverlays();
+    this.plan = null; this.busy = false;
+    $('#lrPath').textContent = 'Scanning project...';
+    $('#lrEst').textContent = 'Calculating one-time estimate...';
+    $('#lrList').innerHTML = '';
+    const runBtn = $('#learnRunBtn'); runBtn.disabled = true; runBtn.textContent = 'Learn project';
+    $('#scrim').classList.add('on'); $('#learnModal').classList.add('on'); $('#learnModal').focus();
+    const dir = this.selectedProjectDir();
+    try {
+      const q = dir ? `?projectDir=${encodeURIComponent(dir)}` : '';
+      const plan = await api('GET', '/api/learn/plan' + q);
+      this.plan = plan;
+      $('#lrPath').textContent = plan.projectDir || 'Active project';
+      const writes = (plan.notes || []).filter((n) => ['create', 'replace', 'update'].includes(n.action)).length;
+      $('#lrEst').innerHTML = `<b>${esc(plan.summary || 'Ready')}</b>`;
+      $('#lrList').innerHTML = (plan.notes || []).map((n) => {
+        const w = ['create', 'replace', 'update'].includes(n.action);
+        return `<li><span>${esc(n.title)}</span><span class="lr-act${w ? ' w' : ''}">${esc(n.label || n.action)}</span></li>`;
+      }).join('') || '<li><span>No notes planned for this folder.</span></li>';
+      runBtn.disabled = writes === 0;
+      runBtn.textContent = writes === 0 ? 'Already up to date' : `Learn project (${writes} note${writes === 1 ? '' : 's'})`;
+    } catch (e) {
+      $('#lrEst').textContent = 'Could not scan project: ' + (e.message || 'error');
+    }
+  },
+  async run() {
+    if (this.busy || !this.plan) return;
+    this.busy = true;
+    const runBtn = $('#learnRunBtn'); runBtn.disabled = true; runBtn.textContent = 'Learning...';
+    try {
+      const res = await api('POST', '/api/learn', { confirm: true, projectDir: this.plan.projectDir || undefined });
+      closeOverlays();
+      const parts = [];
+      if (res.created?.length) parts.push(`${res.created.length} created`);
+      if (res.updated?.length) parts.push(`${res.updated.length} updated`);
+      if (res.preserved?.length) parts.push(`${res.preserved.length} preserved`);
+      toast(`Learned project: ${parts.join(', ') || 'up to date'}`, 4200);
+      await reloadAll();
+      Meter.refresh();
+    } catch (e) {
+      toast('Learn failed: ' + (e.message || 'error'), 4200);
+      runBtn.disabled = false; runBtn.textContent = 'Learn project';
+    }
+    this.busy = false;
+  },
+};
+$('#learnBtn').onclick = () => LearnUi.open();
+$('#learnClose').onclick = closeOverlays;
+$('#learnCancel').onclick = closeOverlays;
+$('#learnRunBtn').onclick = () => LearnUi.run();
 $('#scrim').onclick = closeOverlays;
 $('#localBtn').onclick = (e) => { e.stopPropagation(); showLocal(); };
 $('#lintBtn').onclick = (e) => { e.stopPropagation(); runLintUi(); };
@@ -4016,6 +4521,7 @@ document.addEventListener('keydown', (e) => {
     if (overlay) closeOverlays();
     else if (GS.open && $('#gs').contains(document.activeElement)) { setGsOpen(false); $('#gsBtn').focus(); }
     else if (Timelapse.on) Timelapse.stop();
+    else if (HUD_GRAPH) { if (HudTabs.tab === 'graph' && S.mode !== 'graph') setMode('graph'); else if (HudTabs.tab === 'graph' && S.sel) deselect(); else if (HudTabs.tab === 'graph') HudTabs.set('data'); else Native.post({ type: 'close' }); }
     else if (S.edit && !S.dirty) { S.edit = false; renderDoc(); }
     else if (S.mode === 'graph' && S.sel) deselect();
     return;
@@ -4055,7 +4561,20 @@ setInterval(async () => {
 
 (async function boot() {
   document.documentElement.dataset.theme = !HUD && store.get('theme', 'dark') === 'light' ? 'light' : 'dark';
-  if (HUD) { // floating popup: only the share card, no graph load behind it
+  if (HUD_GRAPH) { // floating popup: the live graph, notes open in the side drawer
+    setMode('graph'); renderCrumbs(); renderDoc();
+    try {
+      await loadProjects();
+      await reloadAll({ keepSel: true });
+      lastSig = sigOf({ nodes: S.full.nodes });
+      HudBar.paint(); HudData.load(); OC.load();
+    } catch (e) {
+      const m = $('#gmsg'); m.style.display = 'flex';
+      m.innerHTML = `<div><h2 style="color:var(--text2);font-weight:600;margin:0 0 6px">Can't reach the OneContext daemon</h2>Start it with <code>onecontext daemon start</code>, then reopen.<br><small>${esc(e.message)}</small></div>`;
+    }
+    return;
+  }
+  if (HUD) { // share-only popup: just the share card, no graph load behind it
     ShareCard.open(new URLSearchParams(location.search).get('range'));
     OC.load();
     return;

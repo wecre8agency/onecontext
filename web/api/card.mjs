@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { Resvg } from '@resvg/resvg-js';
-import { escapeXml, parseCardParams, tokenCount, ORIGIN } from './_lib/card.mjs';
+import { escapeXml, parseCardParams, tokenCount, ORIGIN, ledger as ledgerRows } from './_lib/card.mjs';
 
 // Static instances of the project's Latin Geist fonts. No host font discovery.
 const fontFiles = ['Geist-Light.ttf', 'Geist-Regular.ttf', 'GeistMono-Medium.ttf']
@@ -8,8 +8,8 @@ const fontFiles = ['Geist-Light.ttf', 'Geist-Regular.ttf', 'GeistMono-Medium.ttf
 const options = { font: { fontFiles, loadSystemFonts: false } };
 const logo = 'M 82 10 L 64 10 C 47 10, 38 15, 36 24 C 34 29, 28 31, 19 31 Q 16 31 16 34 L 16 42.5 Q 16 45.5 19 45.5 L 36 45.5 L 36 74 L 19 74 Q 16 74 16 77 L 16 87 Q 16 90 19 90 L 82 90 Q 85 90 85 87 L 85 77 Q 85 74 82 74 L 65 74 C 57 74, 53 69, 53 60 L 53 40 C 53 31, 57 26, 65 26 L 82 26 Q 85 26 85 23 L 85 13 Q 85 10 82 10 Z';
 const themes = {
-  dark: { bg: '#0a0a0b', ink: '#ececef', secondary: '#b9bbc2', ash: '#9a9da6', sage: '#7ea895', line: '#ffffff', opacity: .1 },
-  light: { bg: '#f6f6f4', ink: '#111113', secondary: '#2e3036', ash: '#61646d', sage: '#2f634f', line: '#111113', opacity: .13 },
+  dark: { bg: '#0a0a0b', ink: '#ececef', secondary: '#b9bbc2', ash: '#9a9da6', faint: '#6e717b', sage: '#7ea895', node: '#7ea895', edge: .14, line: '#ffffff', opacity: .1, panel: '#111113' },
+  light: { bg: '#f6f6f4', ink: '#111113', secondary: '#2e3036', ash: '#61646d', faint: '#6e717b', sage: '#2f634f', node: '#4a7562', edge: .16, line: '#111113', opacity: .13, panel: '#fcfcfa' },
 };
 const svg = body => `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675">${body}</svg>`;
 const mark = (x, y, scale, color) => `<path transform="translate(${x} ${y}) scale(${scale})" fill="${color}" d="${logo}"/>`;
@@ -18,60 +18,52 @@ const mono = (x, y, size, spacing, color, value, anchor = 'start') =>
 const sans = (x, y, size, color, value, weight = 400, spacing = -.2) =>
   `<text x="${x}" y="${y}" font-family="Geist" font-weight="${weight}" font-size="${size}" letter-spacing="${spacing}" fill="${color}">${escapeXml(value)}</text>`;
 
-// Measure the actual outlines so the longest allowed counters still fit beside the aperture.
+// Measure the actual outlines so the longest allowed counters still fit beside the usage panel.
 function width(value, weight = 400, tracking = 0) {
   const text = sans(0, 100, 100, '#000', value, weight, tracking);
   return new Resvg(svg(text), options).getBBox().width / 100;
 }
 
-function firewall(c) {
-  // shScene's PRNG state after the animated log streaks. Only the settled dots remain.
-  let seed = 999450698;
-  function random() {
-    seed = (seed + 0x6D2B79F5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  }
-  const dots = [];
-  for (let r = 34, ring = 0; r <= 178; r += 18, ring++) {
-    const count = Math.round(2 * Math.PI * r / (11 + ring * .6)), offset = random() * Math.PI * 2;
-    for (let j = 0; j < count; j++) {
-      const angle = offset + j / count * Math.PI * 2 + (random() - .5) * .05;
-      const radius = r + (random() - .5) * 2.4;
-      dots.push({
-        x: 948 + Math.cos(angle) * radius, y: 310 + Math.sin(angle) * radius,
-        r: .7 + random() * .7, opacity: (Math.sin(angle * 3 + ring) > .55 ? .2 : .09) + random() * .08,
-      });
-    }
-  }
-  for (let i = 0; i < 44; i++) {
-    let dot;
-    do { dot = dots[Math.floor(random() * dots.length)]; } while (dot.sage);
-    // Skip the six animation-only samples for emission, trajectory and duration.
-    for (let j = 0; j < 6; j++) random();
-    Object.assign(dot, { sage: true, r: 1.1 + random() * .9, opacity: .55 + random() * .4 });
-  }
+// Ambient ledger dot field behind the right half, fading toward the text column (shScene's grid).
+function ledger(c) {
   let art = '';
   for (let x = 668; x <= 1136; x += 28) {
     const alpha = (c.opacity === .1 ? .06 : .08) * Math.min(1, (x - 640) / 360);
     for (let y = 136; y <= 528; y += 28) art += `<rect x="${x}" y="${y}" width="1" height="1" fill="${c.ink}" opacity="${alpha}"/>`;
   }
-  for (const d of dots) {
-    art += `<circle cx="${d.x}" cy="${d.y}" r="${d.r}" opacity="${d.opacity}" fill="${d.sage ? c.sage : c.ink}"/>`;
-  }
-  let ticks = '';
-  for (let y = 150; y <= 500; y += 25) ticks += `M730 ${y + .5}h4m5 0h4`;
-  return `${art}
-    <circle cx="948" cy="310" r="188" fill="none" stroke="${c.line}" opacity="${c.opacity * .6}"/>
-    <path d="M944 122.5h9M944 498.5h9M760.5 306v9M1136.5 306v9" stroke="#6e717b"/>
-    <path d="M736.5 150v350" stroke="${c.sage}" opacity=".5"/>
-    <path d="${ticks}" stroke="#6e717b" opacity=".7"/>
-    ${mark(727, 118, .18, c.sage)}
-    ${mono(754, 131, 10, 2, '#6e717b', 'TOKEN FIREWALL')}`;
+  return art;
 }
+const grids = { dark: ledger(themes.dark), light: ledger(themes.light) };
 
-const artwork = { dark: firewall(themes.dark), light: firewall(themes.light) };
+// The settled frame of the app card's USAGE & SAVINGS ledger (shDraw): real totals, agent names and vault counts only.
+const LP = { X: 744, Y: 136, W: 392, H: 396 };
+// Geist Mono advances 0.6em; the big figure shrinks to its cell like the app's measured shNum.
+const bigSize = value => Math.min(36, Math.floor((LP.W / 2 - 40) / (value.length * .6 * 1.02)));
+function usagePanel(card, c) {
+  const { X, Y, W, H } = LP, cw = W / 2, r1 = Y + 44, r2 = Y + 150, r3 = Y + 340, L = ledgerRows(card);
+  let art = `<rect x="${X + .5}" y="${Y + .5}" width="${W - 1}" height="${H - 1}" fill="${c.panel}" stroke="${c.line}" stroke-opacity="${2 * c.opacity}"/>
+    <path d="M${X} ${r1 + .5}h${W}M${X} ${r2 + .5}h${W}M${X} ${r3 + .5}h${W}M${X + cw + .5} ${r1}V${r2}" stroke="${c.line}" opacity="${c.opacity}"/>
+    <rect x="${X + 20}" y="${Y + 19}" width="6" height="6" fill="${c.sage}"/>
+    ${mono(X + 34, Y + 27, 11, 2, c.secondary, 'USAGE & SAVINGS')}
+    ${mono(X + 20, r1 + 26, 10, 1.8, c.faint, 'SAVED')}${mono(X + cw + 20, r1 + 26, 10, 1.8, c.faint, L.usedLabel)}
+    ${mono(X + 20, r1 + 70, bigSize(L.saved), -.5, c.sage, L.saved)}${mono(X + cw + 20, r1 + 70, bigSize(L.used), -.5, c.ink, L.used)}
+    ${mono(X + 20, r1 + 94, 12, .4, c.ash, L.savedSub)}${mono(X + cw + 20, r1 + 94, 12, .4, c.ash, L.usedSub)}
+    ${mono(X + 20, r2 + 26, 10, 1.8, c.faint, L.title)}`;
+  if (L.rows.length) {
+    L.rows.forEach((r, i) => {
+      const y = r2 + 40 + i * (L.rows.length <= 3 ? 44 : 36);
+      art += sans(X + 20, y + 14, 15, c.ink, r.label, 400, -.1) + mono(X + W - 20, y + 14, 13, .4, c.secondary, r.val, 'end');
+      if (r.bar) art += `<rect x="${X + 20}" y="${y + 23}" width="${W - 40}" height="2" fill="${c.line}" opacity="${c.opacity}"/>
+        <rect x="${X + 20}" y="${y + 23}" width="${Math.max(2, Math.round((W - 40) * r.f * 100) / 100)}" height="2" fill="${r.sage ? c.sage : c.ash}"/>`;
+    });
+  } else {
+    art += mono(X + 20, r2 + 60, 12, .4, c.faint, 'Agent usage appears after') + mono(X + 20, r2 + 80, 12, .4, c.faint, 'your first logged session.');
+  }
+  const counts = L.counts || 'Teach once, recalled everywhere', one = counts.length <= 30;
+  art += mono(X + 20, one ? r3 + 33 : r3 + 22, 10, 1.8, c.faint, 'MEMORY VAULT');
+  art += one ? mono(X + W - 20, r3 + 33, 13, .4, L.counts ? c.ink : c.faint, counts, 'end') : mono(X + 20, r3 + 44, 13, .4, L.counts ? c.ink : c.faint, counts);
+  return art;
+}
 
 function pills(card, c) {
   const labels = card.starter ? ['Token Firewall armed', '100% local', 'Keep saving'] : [
@@ -104,14 +96,15 @@ function comparison(card, c) {
     ${mono(1136, 562, 13, .8, c.secondary, `(${card.b})`, 'end')}`;
 }
 
-function cardSvg(card) {
+export function cardSvg(card) {
   const c = themes[card.theme], tag = `TOKEN METER · ${card.range}`;
   const hero = card.starter ? 'Armed' : card.t, label = card.starter ? 'and watching' : 'tokens saved';
   const em = width(hero, 300, -3.5), size = Math.min(168, Math.floor(395 / em));
   const messageSize = Math.min(28, Math.floor(630 / Math.max(...card.lines.map(line => width(line)))));
   return svg(`
     <rect width="1200" height="675" fill="${c.bg}"/>
-    ${artwork[card.theme]}
+    ${grids[card.theme]}
+    ${usagePanel(card, c)}
     ${mark(64, 52, .28, c.ink)}
     ${mono(104, 71, 15, 3.2, c.ink, 'ONECONTEXT')}
     <rect x="${Math.round(1136 - tag.length * 10.2 - 18)}" y="62" width="6" height="6" fill="${c.sage}"/>

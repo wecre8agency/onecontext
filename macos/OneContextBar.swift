@@ -85,9 +85,10 @@ private final class FloatingPanel: NSPanel {
     override var canBecomeMain: Bool { false }
     override func cancelOperation(_ sender: Any?) { onCancel?() }
 
-    static func make(size: NSSize, keyable: Bool, behavior: NSWindow.CollectionBehavior) -> FloatingPanel {
+    static func make(size: NSSize, keyable: Bool, behavior: NSWindow.CollectionBehavior, resizable: Bool = false) -> FloatingPanel {
+        let mask: NSWindow.StyleMask = resizable ? [.borderless, .nonactivatingPanel, .resizable] : [.borderless, .nonactivatingPanel]
         let panel = FloatingPanel(contentRect: NSRect(origin: .zero, size: size),
-                                  styleMask: [.borderless, .nonactivatingPanel],
+                                  styleMask: mask,
                                   backing: .buffered, defer: false)
         panel.keyable = keyable
         panel.level = .statusBar
@@ -358,7 +359,11 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
     // Floating HUD pill
     private static let pillSize = NSSize(width: 312, height: 34)
     private static let collapsedSize = NSSize(width: 34, height: 34)
-    private static let popupSize = NSSize(width: 748, height: 590)
+    // The popup opens compact on the Data view (Graph and Share are one tab away); edge-resizable, a resize is kept for the session.
+    private static let defaultPopupSize = NSSize(width: 660, height: 480)
+    private static let minPopupSize = NSSize(width: 520, height: 400)
+    private var popupSize = OneContextBar.defaultPopupSize
+    private var popupShare = false // false: Data view (/?hud=1), true: savings card (/?share=1&hud=1)
     private var pill: FloatingPanel?
     private var pillSurface: LedgerSurface?
     private var expandedViews: [NSView] = []
@@ -769,6 +774,7 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
         defaults.removeObject(forKey: "hudY")
         hudCollapsed = false
         hudDockLeft = false
+        popupSize = Self.defaultPopupSize
         hudVisible = true
         if let pill {
             let origin = clampedPillOrigin(defaultPillOrigin(), size: Self.pillSize)
@@ -992,16 +998,18 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
 
     // MARK: Share popup
 
-    @objc private func share() { showPopup() }
+    @objc private func share() { showPopup(share: true) }
 
+    /// One click on the pill opens the compact Data view (Graph and Share one tab away) right inside the floating popup.
     @objc private func togglePopup() {
-        if popupVisible { hidePopup() } else { showPopup() }
+        if popupVisible { hidePopup() } else { showPopup(share: false) }
     }
 
     private func ensurePopup() -> (FloatingPanel, WKWebView) {
         if let popup, let webView { return (popup, webView) }
-        let size = Self.popupSize
-        let panel = FloatingPanel.make(size: size, keyable: true, behavior: [.canJoinAllSpaces, .fullScreenAuxiliary])
+        let size = popupSize
+        let panel = FloatingPanel.make(size: size, keyable: true, behavior: [.canJoinAllSpaces, .fullScreenAuxiliary], resizable: true)
+        panel.minSize = Self.minPopupSize
         panel.onCancel = { [weak self] in self?.hidePopup() }
         let surface = LedgerSurface(frame: NSRect(origin: .zero, size: size))
         surface.autoresizesSubviews = true
@@ -1013,7 +1021,7 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
         web.setValue(false, forKey: "drawsBackground") // no white flash before the dark card paints
         web.navigationDelegate = self
         web.uiDelegate = self
-        web.setAccessibilityLabel("OneContext savings card")
+        web.setAccessibilityLabel("OneContext usage and memory")
         surface.addSubview(web)
         panel.contentView = surface
         popup = panel
@@ -1021,14 +1029,18 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
         return (panel, web)
     }
 
-    private func showPopup() {
+    private func showPopup(share: Bool) {
         guard online else {
             if !starting { startDaemon() }
             return
         }
+        rememberPopupSize()
         let (panel, web) = ensurePopup()
+        popupShare = share
         let stamp = Int(Date().timeIntervalSince1970 * 1000)
-        guard let url = URL(string: "\(origin)/?share=1&hud=1&range=all&t=\(stamp)") else { return }
+        let path = share ? "/?share=1&hud=1&range=all" : "/?hud=1"
+        guard let url = URL(string: "\(origin)\(path)&t=\(stamp)") else { return }
+        web.setAccessibilityLabel(share ? "OneContext savings card" : "OneContext usage and memory")
         web.load(URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10))
         placePopup()
         panel.orderFrontRegardless()
@@ -1038,9 +1050,17 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
 
     private func hidePopup() {
         guard let popup else { return }
+        rememberPopupSize()
         popup.orderOut(nil)
         // Stop the reveal animation and timers while hidden; the next open reloads a fresh card.
         if let blank = URL(string: "about:blank") { webView?.load(URLRequest(url: blank)) }
+    }
+
+    /// Keeps a user's edge resize for the rest of the session (Reset HUD Position restores the default).
+    private func rememberPopupSize() {
+        guard let popup, popup.isVisible else { return }
+        popupSize = NSSize(width: max(Self.minPopupSize.width, popup.frame.width.rounded()),
+                           height: max(Self.minPopupSize.height, popup.frame.height.rounded()))
     }
 
     /// Right below the pill, flipped above it when there is no room, always inside the visible frame.
@@ -1050,8 +1070,8 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
         let screen = NSScreen.screens.first(where: { $0.frame.intersects(anchor) }) ?? NSScreen.main ?? NSScreen.screens.first
         let visible = screen?.visibleFrame ?? anchor
         let gap: CGFloat = 8, margin: CGFloat = 8
-        let width = min(Self.popupSize.width, visible.width - margin * 2)
-        let height = min(Self.popupSize.height, visible.height - margin * 2)
+        let width = min(popupSize.width, visible.width - margin * 2)
+        let height = min(popupSize.height, visible.height - margin * 2)
         var x = anchor.maxX - width
         if x < visible.minX + margin { x = anchor.minX }
         var y = anchor.minY - gap - height
@@ -1165,7 +1185,7 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-        if popupVisible { showPopup() }
+        if popupVisible { showPopup(share: popupShare) }
     }
 
     // MARK: Browser fallbacks

@@ -99,6 +99,8 @@ Usage: onecontext <command> [options]
   uninstall [--dry-run] [--only ..]  Remove only OneContext entries from those harnesses (vaults untouched)
   mcp                              Run the local stdio MCP server (recall/read/teach/lint tools)
   init [dir]                       Create personal + project vaults with starter pages
+  learn [--yes] [--dry-run] [--json]  Read this project once (docs, manifests, CI, git, agent rules) and write real
+                                   notes: Architecture overview, Dev runbook, Conventions, Decision log, modules
   daemon start|stop|status         Run the 127.0.0.1-only server (UI + API)
   on | off | toggle                Resume, pause or switch all automatic hooks
   share [--range today|7d|30d|all] [--no-browser]
@@ -200,7 +202,61 @@ async function cmdInit(args, { out }) {
   out('');
   out('Next:');
   out('  onecontext install             # auto-wire Claude Code, Codex, Cursor, OpenCode, Gemini CLI and Hermes');
+  out(`  ${LEARN_HINT}`);
   return 0;
+}
+
+const LEARN_HINT = 'onecontext learn               # reads this project once so recall works right away';
+
+/** `onecontext learn`: show the one-time plan and cost, confirm, then write real project notes. */
+async function cmdLearn(args, { out, err }) {
+  const learn = await core('core/learn.mjs');
+  const dir = projectDirFor(args.positionals[0] ? path.resolve(args.positionals[0]) : undefined);
+  const json = !!args.values.json, dry = !!args.values['dry-run'];
+  const plan = learn.planLearn(dir);
+  if (dry || (json && !args.values.yes)) {
+    if (json) out(JSON.stringify({ ok: true, dryRun: true, ...plan }, null, 2));
+    else { printLearnPlan(plan, out); out(''); out('Dry run: nothing was written. Run `onecontext learn --yes` to write these notes.'); }
+    return 0;
+  }
+  if (!json) printLearnPlan(plan, out);
+  if (!args.values.yes) {
+    if (!process.stdin.isTTY) {
+      out('');
+      out('Not a terminal: nothing was written. Re-run with --yes to write these notes: onecontext learn --yes');
+      return 0;
+    }
+    const answer = await askLine('Proceed? [Y/n] ');
+    if (/^\s*n/i.test(answer)) { out('Cancelled. Nothing was written.'); return 0; }
+  }
+  let r;
+  try { r = await learn.runLearn(dir); }
+  catch (e) { err(`learn failed: ${String(e?.message || e).split('\n')[0]}`); return 1; }
+  if (json) { out(JSON.stringify({ ok: true, ...r }, null, 2)); return 0; }
+  out('');
+  out(`Learned: ${r.created.length} created, ${r.updated.length} updated, ${r.unchanged.length} unchanged, ${r.preserved.length} preserved (user-edited)`);
+  for (const n of r.notes.filter((x) => ['create', 'update', 'replace'].includes(x.action))) out(`  + ${n.title}${n.action === 'replace' ? '  (replaced the generic starter page)' : ''}`);
+  for (const t of r.preserved) out(`  = ${t}  (preserved, user-edited)`);
+  if (r.recorded) out(`Token Meter: recorded about ${r.recorded.estimatedTokens.toLocaleString('en-US')} tokens, once`);
+  out(`Vault: ${r.vaultDir}`);
+  out("Try asking your agent: 'how do I run the tests here?'");
+  return 0;
+}
+function printLearnPlan(plan, out) {
+  out(`OneContext learn: ${plan.projectDir}`);
+  out(`Sources found (${plan.sources.length}):`);
+  for (const s of plan.sources) out(`  - ${s.path}`);
+  out('Planned notes:');
+  for (const n of plan.notes) out(`  - ${n.title.padEnd(28)} ${n.label}`);
+  out(`One-time cost: about ${plan.estimatedTokens.toLocaleString('en-US')} tokens, once`);
+}
+function askLine(prompt) {
+  return new Promise((resolve) => {
+    process.stdout.write(prompt);
+    process.stdin.setEncoding('utf8');
+    process.stdin.once('data', (d) => { process.stdin.pause(); resolve(String(d)); });
+    process.stdin.resume();
+  });
 }
 
 async function writePidFiles(info) {
@@ -920,7 +976,11 @@ const installCtx = () => ({
   },
 });
 export const paid = makePlanCommands({ core, home, version: VERSION, openBrowser, projectDirFor });
-const cmdInstall = (args, io) => runInstall(args, io, installCtx());
+const cmdInstall = async (args, io) => {
+  const rc = await runInstall(args, io, installCtx());
+  if (rc === 0 && !args.values['dry-run'] && !args.values.json) io.out('Learn repo : onecontext learn   (reads this project once so recall works right away)');
+  return rc;
+};
 const cmdUninstall = (args, io) => runUninstall(args, io, installCtx());
 
 /**
@@ -1112,7 +1172,7 @@ const OPTIONS = {
   seats: { type: 'string' }, email: { type: 'string' }, key: { type: 'string' }, role: { type: 'string' }, vaults: { type: 'string' },
   vault: { type: 'string' }, strict: { type: 'string' }, history: { type: 'boolean' }, months: { type: 'string' }, subject: { type: 'string' },
   'no-wait': { type: 'boolean' }, 'build-only': { type: 'boolean' }, 'no-menubar': { type: 'boolean' }, claude: { type: 'boolean' }, compact: { type: 'boolean' }, plain: { type: 'boolean' },
-  mode: { type: 'string' },
+  mode: { type: 'string' }, yes: { type: 'boolean', short: 'y' },
 };
 
 export async function main(argv = process.argv.slice(2), ioOverride) {
@@ -1128,7 +1188,7 @@ export async function main(argv = process.argv.slice(2), ioOverride) {
   if (cmd === 'version' || (!cmd && args.values.version)) { io.out(VERSION); return 0; }
   if (!cmd || cmd === 'help' || args.values.help) { io.out(HELP); return 0; }
   const table = {
-    init: cmdInit, install: cmdInstall, uninstall: cmdUninstall, mcp: cmdMcp, daemon: cmdDaemon,
+    init: cmdInit, learn: cmdLearn, install: cmdInstall, uninstall: cmdUninstall, mcp: cmdMcp, daemon: cmdDaemon,
     open: cmdOpen, graph: cmdOpen, ui: cmdOpen,
     on: (_, io) => cmdToggle(true, io), off: (_, io) => cmdToggle(false, io), toggle: (_, io) => cmdToggle(undefined, io),
     share: (args, io) => cmdOpen(args, io, true), menubar: cmdMenuBar,

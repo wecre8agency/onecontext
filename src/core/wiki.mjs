@@ -144,6 +144,12 @@ function persist(vaultDir, input, meta) {
   // Topic tree: the slug of the page this one is a subtopic of (same vault). '' clears it.
   const parent = fm.parent !== undefined ? fm.parent : old?.frontmatter.parent;
   if (parent && slugify(parent) !== slug) fields.parent = slugify(parent);
+  // Provenance: 'starter' (seeded example), 'learned' (written by `onecontext learn`, with the
+  // sha256 of the body it wrote so later hand edits are detected). A new body drops 'starter'.
+  const origin = fm.origin !== undefined ? fm.origin : (old?.frontmatter.origin === 'starter' && input.body !== undefined && String(input.body).trim() !== String(old.body ?? '').trim() ? undefined : old?.frontmatter.origin);
+  if (typeof origin === 'string' && origin) fields.origin = origin;
+  const learnedHash = fm.learned_hash !== undefined ? fm.learned_hash : old?.frontmatter.learned_hash;
+  if (fields.origin && typeof learnedHash === 'string' && learnedHash) fields.learned_hash = learnedHash;
   fields.anchorCommits = Object.fromEntries(fields.anchors.map(anchor => [anchor, fm.anchorCommits?.[anchor] ?? (status==='verified' && old?.status!=='verified' ? undefined : old?.frontmatter.anchorCommits?.[anchor]) ?? anchorVersion(path.dirname(vaultDir),anchor)]));
   fields.last_verified_at = fm.last_verified_at || (status === 'verified' && old?.status !== 'verified' ? now : old?.frontmatter.last_verified_at || null);
   fields.updated_at = now;
@@ -255,22 +261,32 @@ export function exportPlaybooksToClaudeSkills(vaultDir,targetSkillsDir) {
   }
   return {exported};
 }
+const STARTER_EXAMPLES = personal => personal ? [
+  ['playbook','gmail-otp-fetch','Find your requested Gmail verification message','1. Open your signed-in inbox.\n2. Match the sender and request time.\n3. Complete your own verification in the requesting tab.\n\nSee [[browser-navigation-rules]].',['gmail otp','verification code'],['mail.google.com']],
+  ['playbook','browser-navigation-rules','Browser navigation rules','1. Confirm the active tab and origin.\n2. Read the current page labels before choosing an action.\n3. Check the resulting page.\n\nSee [[daily-workflow-principles]].',['browser navigation'],['mail.google.com']],
+  ['knowledge','daily-workflow-principles','Daily workflow principles','Capture the result and keep only the steps that reproduced it. For a recurring inbox task, see [[gmail-otp-fetch]].',['daily workflow'],[]]
+] : [
+  ['knowledge','architecture-overview','Architecture overview','Markdown is the source of truth. SQLite indexes can be rebuilt. Follow [[dev-runbook]] and record decisions in [[decision-log]].',['architecture'],[]],
+  ['playbook','dev-runbook','Development runbook','1. Read the project manifest.\n2. Run the local tests.\n3. Record the outcome in [[decision-log]].',['run tests'],[]],
+  ['knowledge','decision-log','Decision log','Keep raw evidence local and version the reviewed wiki pages. See [[architecture-overview]].',['project decisions'],[]]
+];
+const starterBody = (type, title, body) => '# ' + title + '\n\n' + (type === 'playbook' ? '## Verified Steps\n\n' : '') + body;
+/** True for a seeded example page nobody has changed since (tagged or marked starter, body still the seed). */
+export function isStarterPage(page) {
+  if (!page) return false;
+  const fm = page.frontmatter || {}, tags = Array.isArray(fm.tags) ? fm.tags : (Array.isArray(page.tags) ? page.tags : []);
+  if (fm.origin !== 'starter' && !tags.includes('starter')) return false;
+  const seed = [...STARTER_EXAMPLES(true), ...STARTER_EXAMPLES(false)].find(([type, slug]) => type === page.type && slug === page.slug);
+  return !!seed && starterBody(seed[0], seed[2], seed[3]).trim() === String(page.body ?? '').trim();
+}
 export function seedStarterExamples(vaultDir, meta = {}) {
   const identity = metaFor(vaultDir,meta);
   ensureVault(vaultDir,identity);
   return withLock(vaultPath(vaultDir,'.onecontext-lock'),() => {
     if (listVaultPages(vaultDir,identity).some(p => p.type !== 'index')) return [];
     const personal = identity.scope === 'personal';
-    const examples = personal ? [
-      ['playbook','gmail-otp-fetch','Find your requested Gmail verification message','1. Open your signed-in inbox.\n2. Match the sender and request time.\n3. Complete your own verification in the requesting tab.\n\nSee [[browser-navigation-rules]].',['gmail otp','verification code'],['mail.google.com']],
-      ['playbook','browser-navigation-rules','Browser navigation rules','1. Confirm the active tab and origin.\n2. Read the current page labels before choosing an action.\n3. Check the resulting page.\n\nSee [[daily-workflow-principles]].',['browser navigation'],['mail.google.com']],
-      ['knowledge','daily-workflow-principles','Daily workflow principles','Capture the result and keep only the steps that reproduced it. For a recurring inbox task, see [[gmail-otp-fetch]].',['daily workflow'],[]]
-    ] : [
-      ['knowledge','architecture-overview','Architecture overview','Markdown is the source of truth. SQLite indexes can be rebuilt. Follow [[dev-runbook]] and record decisions in [[decision-log]].',['architecture'],[]],
-      ['playbook','dev-runbook','Development runbook','1. Read the project manifest.\n2. Run the local tests.\n3. Record the outcome in [[decision-log]].',['run tests'],[]],
-      ['knowledge','decision-log','Decision log','Keep raw evidence local and version the reviewed wiki pages. See [[architecture-overview]].',['project decisions'],[]]
-    ];
+    const examples = STARTER_EXAMPLES(personal);
     const artifact = writeRawArtifact(vaultDir,'runs','starter-' + randomUUID() + '.md',personal ? 'Example review: verified the inbox origin, message sender and timestamp before continuing.' : 'Example design review: Markdown is durable. Search and graph data can be rebuilt locally.');
-    return examples.map(([type,slug,title,body,triggers,domains]) => persist(vaultDir,{ type,slug,title,body: '# ' + title + '\n\n' + (type === 'playbook' ? '## Verified Steps\n\n' : '') + body,status:'verified',triggers,domains,evidence:[artifact.relPath],tags:['starter'] },identity));
+    return examples.map(([type,slug,title,body,triggers,domains]) => persist(vaultDir,{ type,slug,title,body: starterBody(type,title,body),status:'verified',triggers,domains,evidence:[artifact.relPath],tags:['starter'],origin:'starter' },identity));
   });
 }

@@ -227,6 +227,15 @@ test('HUD Swift source compiles cleanly with Cocoa + WebKit and keeps the floati
     'hidesOnDeactivate = false', 'name: "onecontext"', '"copyPng"', '"downloadPng"', '"openExternal"', '"stateChanged"', 'hud=1', 'Reset HUD Position']) {
     assert.ok(swift.includes(needle), needle);
   }
+  // One pill click opens the compact Data view (no share=1); the menu item still opens the savings card.
+  assert.match(swift, /@objc private func togglePopup\(\) \{\s*if popupVisible \{ hidePopup\(\) \} else \{ showPopup\(share: false\) \}/);
+  assert.match(swift, /@objc private func share\(\) \{ showPopup\(share: true\) \}/);
+  assert.ok(swift.includes('let path = share ? "/?share=1&hud=1&range=all" : "/?hud=1"'));
+  assert.ok(swift.includes('"Share Savings Card on X..."') && swift.includes('"Open Knowledge Graph"'));
+  assert.match(swift, /defaultPopupSize = NSSize\(width: 660, height: 480\)/);
+  assert.match(swift, /minPopupSize = NSSize\(width: 520, height: 400\)/);
+  assert.ok(swift.includes('.resizable') && swift.includes('panel.minSize = Self.minPopupSize'));
+  assert.doesNotMatch(r.stderr, /warning:/);
 });
 
 test('LaunchAgent plist is written and removed only inside an isolated directory', async t => {
@@ -288,4 +297,21 @@ test('share card ?hud=1 mode is self-contained and only uses the native bridge i
   assert.match(html, /html\.hud-mode #shareModal\{inset:0/);
   for (const type of ['copyPng', 'downloadPng', 'openExternal', 'close', 'stateChanged']) assert.ok(html.includes(`type: '${type}'`), type);
   assert.match(html, /HUD && !!window\.webkit\?\.messageHandlers\?\.onecontext/);
+  // ?hud=1 alone is the compact Data | Graph | Share popup; ?hud=1&share=1 stays the share-only card.
+  assert.match(html, /html\.hud-share body>:not\(#shareModal\):not\(#toast\)\{display:none!important\}/);
+  for (const id of ['hudBar', 'hudVault', 'hudSaved', 'hudOpen', 'hudClose', 'hudBack']) assert.ok(html.includes(`id="${id}"`), id);
+  assert.match(html, /html\.hud-graph #hudBar\{[^}]*height:38px/);
+  for (const id of ['hudTabs', 'hudData', 'hudTabData', 'hudTabGraph', 'hudTabShare', 'hdRange', 'hdRefresh', 'hudToggleBtn', 'hdSavedN', 'hdUsedN', 'hdAgents', 'hdVaultN', 'hdGoGraph', 'hdGoShare']) assert.ok(html.includes(`id="${id}"`), id);
+  // One pill click lands on Data; Graph and Share are one tab away and Share returns to the tab it came from.
+  assert.match(html, /HudTabs\.set\(HudTabs\.TABS\.includes\(HUD_TAB\) && HUD_TAB !== 'share' \? HUD_TAB : 'data'\)/);
+  assert.match(html, /aria-selected="true" aria-controls="hudData">Data</);
+  assert.match(html, /fitGraph\(\) \{ requestAnimationFrame\(\(\) => \{ Graph\.resize\(\); Graph\.fit\(\); \}\); \}/);
+  assert.match(html, /else if \(typeof HudTabs !== 'undefined'\) HudTabs\.shareClosed\(\)/);
+  assert.match(html, /await Promise\.all\(\[Meter\.refresh\(\), Usage\.load\(\)\]\)/, 'Data reads real /api/savings and /api/usage');
+  assert.match(html, /html\.hud-mode\.hud-graph #shareModal\{top:38px;bottom:0;height:auto\}/, 'the Share tab keeps the tab bar visible');
+  assert.match(html, /const url = location\.origin \+ '\/';\s*if \(Native\.post\(\{ type: 'openExternal', url \}\)\) return;/);
+  assert.match(html, /\$\('#hudSaved'\)\.onclick = \(\) => HudTabs\.set\('share'\)/);
+  assert.match(html, /if \(!ShareCard\.isOpen\(\)\) ShareCard\.open\(Meter\.range\)/);
+  assert.match(html, /if \(!HUD_GRAPH\) Native\.post\(\{ type: 'close' \}\)/, 'closing the card from the graph popup returns to the graph');
+  assert.doesNotMatch(html, /border-radius:(?!0)[^;}]*;[^}]*#hud|#hud[^{]*\{[^}]*border-radius:[1-9]/);
 });
