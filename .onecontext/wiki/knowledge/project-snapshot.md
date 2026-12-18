@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-18T04:48:10.673Z"
+updated_at: "2026-12-18T06:39:19.306Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,9 +35,9 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `bc38873cfe`
+- **Branch:** `main` at `549aae4feb`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
-- **Package:** `@wecre8agency/onecontext` v0.4.31 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
+- **Package:** `@wecre8agency/onecontext` v0.4.32 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
 - **Scripts:** `npm run test` (node --test test/*.test.mjs), `npm run daemon` (node ./bin/onecontext.mjs daemon start), `npm run postinstall` (node bin/postinstall.mjs)
 - **Dependencies:** none (zero-dependency)
@@ -76,12 +76,17 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - `plugin/` — README.md, hooks/, skills/
 - `scripts/` — billing-sandbox.mjs
 - `src/` — cli/, core/, daemon/, hooks/, mcp/, ui/
-- `test/` — antigravity.test.mjs, billing.test.mjs, brain.test.mjs, core.test.mjs, dodo-live.test.mjs, e2e-hooks-and-ui.test.mjs, firewall-context.test.mjs, mcp-and-installer.test.mjs, proxy.test.mjs, qa-hardening.test.mjs, … (22 entries)
+- `test/` — antigravity.test.mjs, billing.test.mjs, brain.test.mjs, command-filters.test.mjs, command-fixtures.mjs, core.test.mjs, dodo-live.test.mjs, e2e-hooks-and-ui.test.mjs, firewall-context.test.mjs, firewall-v2.test.mjs, … (27 entries)
 - `web/` — api/, billing/, docs/, evolution-dark.png, evolution.png, favicon.svg, hero-quiet.jpg, index.html, launch/, logo-black.svg, … (16 entries)
 - Root files: `BENCHMARKS.md`, `CONTRACT.md`, `LICENSE`, `README.md`, `package.json`
 
 ## Recent commits
 
+- 549aae4 2026-12-18 Update project memory snapshot
+- 07a4090 2026-12-18 Send recalled notes once, and trim tool output per command
+- 69e40c1 2026-12-18 Release 0.4.32: compact 660x480 pill Data/Graph/Share popup, Usage & Savings card, and onecontext learn
+- 01dfc3f 2026-12-18 Add compact 660x480 pill Data/Graph/Share popup, Usage & Savings share card, and onecontext learn
+- bb3cab0 2026-12-18 Update project memory snapshot
 - bc38873 2026-12-18 Release 0.4.31: session banner in Codex and any terminal
 - 2fe9815 2026-12-18 Release 0.4.30: every graph node is a circle
 - a4d4440 2026-12-18 Update project memory snapshot
@@ -89,10 +94,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - 2b67282 2026-12-18 Update project memory snapshot
 - 39b1bdd 2026-12-18 Release 0.4.28: centred graph core, solid title, original text rows
 - 08d4a30 2026-12-18 Update project memory snapshot
-- 052ae69 2026-12-18 Release 0.4.27: braille memory graph and memory-first banner
-- 1ac3363 2026-12-18 Update project memory snapshot
-- 9291507 2026-12-18 Release 0.4.26: memory constellation in the session banner
-- 767e415 2026-12-18 Update project memory snapshot
-- 035ec50 2026-12-18 Release 0.4.25: OneContext session banner in the chat
 
-<!-- onecontext:repo-head bc38873cfe8891a65c79838f4aab35994d5c547b -->
+<!-- onecontext:repo-head 549aae4feb816b2dd8ae5e6ecaaed0d5d86b944d -->
