@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-18T06:45:34.269Z"
+updated_at: "2026-12-18T06:47:34.519Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,9 +35,9 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `a78e5ba29d`
+- **Branch:** `main` at `bcbcd2403b`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
-- **Package:** `@wecre8agency/onecontext` v0.4.33 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
+- **Package:** `@wecre8agency/onecontext` v0.4.34 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
 - **Scripts:** `npm run test` (node --test test/*.test.mjs), `npm run daemon` (node ./bin/onecontext.mjs daemon start), `npm run postinstall` (node bin/postinstall.mjs)
 - **Dependencies:** none (zero-dependency)
@@ -82,6 +82,8 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- bcbcd24 2026-12-18 Release 0.4.34: 14-day chart in the popup Data tab
+- 29174fe 2026-12-18 Show the 14-day saved/added chart in the popup Data tab
 - a78e5ba 2026-12-18 Update project memory snapshot
 - 97e75db 2026-12-18 Update project memory snapshot
 - 4e10d59 2026-12-18 Release 0.4.33: recall notes once per session, and per-command output filters
@@ -92,7 +94,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - bb3cab0 2026-12-18 Update project memory snapshot
 - bc38873 2026-12-18 Release 0.4.31: session banner in Codex and any terminal
 - 2fe9815 2026-12-18 Release 0.4.30: every graph node is a circle
-- a4d4440 2026-12-18 Update project memory snapshot
-- 11c45a3 2026-12-18 Release 0.4.29: dot-grid canvas behind the memory graph
 
-<!-- onecontext:repo-head a78e5ba29d721dc5e806c0a0a32075888c323261 -->
+<!-- onecontext:repo-head bcbcd2403b93048d836533d0fb2b71b928c65fac -->
