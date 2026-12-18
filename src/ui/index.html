@@ -644,6 +644,14 @@ kbd{border-color:var(--line);background:transparent;color:var(--faint);font-size
 .mt-axis{font:10px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
 .mt-k{display:inline-block;width:6px;height:6px;margin:0 5px 1px 0;vertical-align:middle;background:var(--calm)}
 .mt-k.a{background:var(--warn);opacity:.9}
+.mt-days{position:relative}
+.mt-days i:hover{background:rgba(128,132,142,.16)}
+.mt-days:hover i:not(:hover) b{opacity:.45}
+.mt-tip{display:none;position:absolute;z-index:6;bottom:calc(100% + 4px);left:var(--x);transform:translateX(calc(var(--x) * -1));gap:10px;padding:6px 8px;border:1px solid var(--line2);background:var(--panel);color:var(--text);font:500 11px/1 var(--mono);font-style:normal;font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none}
+.mt-days i:hover .mt-tip{display:flex}
+.mt-tip em{font-style:normal;color:var(--calm)}
+.mt-tip em.a{color:var(--warn)}
+.hd-days .mt-tip{border-color:rgba(255,255,255,.22);background:#17181b;color:#ececef}
 .mt-top{margin:10px 0 0}
 .mt-top li{gap:10px;padding:6px 0;border-top:1px solid var(--line);font:11.5px var(--mono);color:var(--muted)}
 .mt-top li span{color:var(--knowledge)}
@@ -3203,7 +3211,10 @@ const Meter = {
   /** Saved and added tokens per day for the last 14 days (always 14, whatever the range). Meter panel and popup Data tab. */
   days(daily) {
     const list = daily || [], dmax = Math.max(1, ...list.map((x) => x.saved + x.added)), sum = (k) => list.reduce((n, x) => n + x[k], 0).toLocaleString();
-    const bars = list.map((x) => `<i title="${esc(x.day)}: ${x.saved.toLocaleString()} saved, ${x.added.toLocaleString()} added"><b style="height:${(x.saved / dmax) * 100}%"></b><b class="a" style="height:${(x.added / dmax) * 100}%"></b></i>`).join('');
+    // Drawn in the page, not a native title: macOS shows those only for the active app, and the popup never activates.
+    // --x slides the tip with the bar while keeping it inside the chart (0% = left edge, 100% = right edge).
+    const label = (day) => new Date(day + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+    const bars = list.map((x, i) => `<i style="--x:${((i / Math.max(1, list.length - 1)) * 100).toFixed(1)}%"><b style="height:${(x.saved / dmax) * 100}%"></b><b class="a" style="height:${(x.added / dmax) * 100}%"></b><span class="mt-tip">${esc(label(x.day))}<em>${x.saved.toLocaleString('en-US')} saved</em><em class="a">${x.added.toLocaleString('en-US')} added</em></span></i>`).join('');
     return `<div class="mt-days" role="img" aria-label="Last 14 days: ${sum('saved')} tokens saved, ${sum('added')} added">${bars}</div><div class="mt-axis"><span>14 days ago</span><span><i class="mt-k"></i>saved <i class="mt-k a" style="margin-left:8px"></i>added</span><span>today</span></div>`;
   },
   render() {

@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-18T06:47:34.519Z"
+updated_at: "2026-12-18T06:54:01.885Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,7 +35,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `bcbcd2403b`
+- **Branch:** `main` at `673222d17f`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
 - **Package:** `@wecre8agency/onecontext` v0.4.34 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
@@ -82,6 +82,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- 673222d 2026-12-18 Update project memory snapshot
 - bcbcd24 2026-12-18 Release 0.4.34: 14-day chart in the popup Data tab
 - 29174fe 2026-12-18 Show the 14-day saved/added chart in the popup Data tab
 - a78e5ba 2026-12-18 Update project memory snapshot
@@ -93,6 +94,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - 01dfc3f 2026-12-18 Add compact 660x480 pill Data/Graph/Share popup, Usage & Savings share card, and onecontext learn
 - bb3cab0 2026-12-18 Update project memory snapshot
 - bc38873 2026-12-18 Release 0.4.31: session banner in Codex and any terminal
-- 2fe9815 2026-12-18 Release 0.4.30: every graph node is a circle
 
-<!-- onecontext:repo-head bcbcd2403b93048d836533d0fb2b71b928c65fac -->
+<!-- onecontext:repo-head 673222d17f6d69e0e6db3606ebf9a844f73a17d3 -->
