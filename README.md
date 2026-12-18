@@ -11,7 +11,7 @@
 
 <p align="center">
   <strong>Cross-harness memory and a failure-preserving Token Firewall for your AI coding tools.</strong><br />
-  One local vault shared by Claude Code, Codex, Cursor, OpenCode, plus Gemini CLI, Hermes, and any MCP agent.
+  One command connects every AI tool on your machine to one local vault: 19 harnesses, plus a Chrome extension for web AI.
 </p>
 
 <p align="center">
@@ -48,9 +48,11 @@ You need **Node.js 20 or newer** (check with `node -v`). Node 22.5+ is recommend
 
 ```bash
 npm i -g @wecre8agency/onecontext
+# or, without a global install:
+npx @wecre8agency/onecontext connect
 ```
 
-That's it. The install finds the AI tools on your machine and connects them. **Open a new session in your AI tool** and OneContext is active.
+**One command connects every AI tool on your machine.** It detects and wires each installed AI tool in one shot, starts the local vault and daemon, enables the cache-safe compression proxy for Claude Code (when no custom gateway is set), and learns your repo with zero LLM tokens. **Open a new session in your AI tool** and OneContext is active.
 
 Check that it worked:
 
@@ -58,23 +60,51 @@ Check that it worked:
 onecontext status
 ```
 
-> **Nothing connected?** Some npm versions block install scripts. Run `onecontext install` once and you're set.
+> **Nothing connected?** Some npm versions block install scripts. Run `onecontext connect` once and you're set.
 
-### Tool support matrix
+### Tool support matrix (19 harnesses + Chrome extension)
 
 Every tool shares the same memory. What differs is how much each host lets OneContext do.
 
-| Tool | Lifecycle hooks | Token Firewall | Memory channel |
-| --- | --- | --- | --- |
-| Claude Code | Full: session start, every prompt, every tool call, compaction, session end | Yes: shell and MCP output trimmed, failures kept | MCP + skills export |
-| Codex | Full (trust them once in `/hooks`) | Yes | MCP |
-| Cursor | Native `beforeSubmitPrompt` + `afterShellExecution` trace hooks (`~/.cursor/hooks.json`) | No: Cursor does not let hooks rewrite shell output | MCP + `.cursor/rules/onecontext.mdc` |
-| OpenCode | None that can rewrite output | No | MCP + recall directive in global `AGENTS.md` |
-| Gemini CLI | None that can rewrite output | No | MCP + recall directive in `GEMINI.md` |
-| Hermes | None | No | MCP |
-| Any other MCP agent | None | No | Add `onecontext mcp` as a local stdio server |
+**Full Token Firewall + lifecycle hooks + MCP**
 
-Installed a new AI tool later? Run `onecontext install` again. It's safe to re-run and never touches your own settings.
+| Tool | What you get |
+| --- | --- |
+| Claude Code | Lifecycle hooks, Token Firewall, Cache-Safe Proxy (auto-enabled), MCP + `CLAUDE.md` |
+| Codex | Lifecycle hooks, Token Firewall, MCP + `AGENTS.md` (trust the hooks once in `/hooks`) |
+| Antigravity (IDE, App, CLI & T3 Code) | Lifecycle hooks, Token Firewall (`overwriteResult`), MCP in both `config/` and `antigravity/` |
+
+**Lifecycle hooks + MCP + shared memory**
+
+| Tool | What you get |
+| --- | --- |
+| Gemini CLI | Lifecycle hooks (`SessionStart`, `BeforeAgent`), MCP + `GEMINI.md`. Gemini does not let hooks rewrite shell output |
+| Cursor | Lifecycle hooks (`beforeSubmitPrompt`, `afterShellExecution`), MCP + `.cursor/rules`. Cursor does not let hooks rewrite shell output |
+
+**Shared local vault via MCP (auto-connected in one command)**
+
+| Tool | What you get |
+| --- | --- |
+| Claude Desktop | MCP |
+| Windsurf | MCP + global rules |
+| VS Code / GitHub Copilot | MCP (`servers` in `mcp.json`) |
+| GitHub Copilot CLI | MCP |
+| Cline | MCP |
+| Roo Code | MCP |
+| OpenCode | MCP + `AGENTS.md` |
+| Zed | MCP (`context_servers`) |
+| Continue | MCP (drop-in YAML) |
+| AWS Kiro | MCP |
+| Factory Droid | MCP |
+| Block Goose | MCP |
+| Sourcegraph Amp | MCP |
+| Hermes | MCP |
+
+**Web AI platforms** (ChatGPT, Claude.ai, Gemini Web, Morphic, Higgsfield, Runway): the local Chrome extension in `extensions/chrome-usage` tracks usage. Load it once with Load Unpacked in Chrome; browsers do not allow CLI auto-install.
+
+Tools without lifecycle hooks share the vault through MCP only, so they get recall but no Token Firewall. Any other MCP agent can use `onecontext mcp` as a local stdio server.
+
+Installed a new AI tool later? Run `onecontext connect` to re-scan (or click **Connect All** in the OneContext popup). It's safe to re-run and never touches your own settings.
 
 ---
 
@@ -251,8 +281,8 @@ Your notes in `~/.onecontext/` stay until you delete them.
 
 | Problem | Fix |
 | --- | --- |
-| My AI tool doesn't use OneContext | Run `onecontext install`, then start a **new** session |
-| Not sure the install script ran | Read `~/.onecontext/postinstall.log`, or just run `onecontext install` |
+| My AI tool doesn't use OneContext | Run `onecontext connect`, then start a **new** session |
+| Not sure the install script ran | Read `~/.onecontext/postinstall.log`, or just run `onecontext connect` |
 | Want to see changes before they're made | `onecontext install --dry-run` |
 | Only want some tools connected | `onecontext install --only claude,codex` |
 | Port 41973 is already in use | Set `ONECONTEXT_PORT` to another port |

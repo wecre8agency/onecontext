@@ -123,3 +123,67 @@ export function uninstallMenuBarLaunchAgent({ launchAgentsDir = realAgents(), ho
   const stopped = live ? stopMenuBar(menuBarPaths(homeDir).binary) : 0;
   return { file, removed, stopped };
 }
+
+// ------------------------------------------------------------------ daemon login item (macOS)
+export const DAEMON_LABEL = 'com.wecre8agency.onecontext.daemon';
+
+/**
+ * LaunchAgent that keeps the loopback daemon alive across logins. KeepAlive restarts it only after a crash
+ * (SuccessfulExit=false): `onecontext daemon stop` exits 0 and stays stopped, and a second copy that finds the
+ * port already served by a healthy daemon also exits 0 instead of looping every ThrottleInterval.
+ */
+export function daemonLaunchAgentPlist(nodeBin, cliPath, homeDir = realHome()) {
+  const log = path.join(homeDir, 'daemon-launchd.log');
+  const envBlock = isDefaultHome(homeDir) ? '' : `
+  <key>EnvironmentVariables</key><dict><key>ONECONTEXT_HOME</key><string>${xml(homeDir)}</string></dict>`;
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>${xml(DAEMON_LABEL)}</string>
+  <key>ProgramArguments</key><array><string>${xml(nodeBin)}</string><string>${xml(cliPath)}</string><string>daemon</string><string>run</string><string>--quiet</string></array>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>
+  <key>ThrottleInterval</key><integer>30</integer>
+  <key>ProcessType</key><string>Background</string>
+  <key>StandardOutPath</key><string>${xml(log)}</string>
+  <key>StandardErrorPath</key><string>${xml(log)}</string>${envBlock}
+</dict></plist>
+`;
+}
+
+/**
+ * Write the daemon LaunchAgent. launchctl runs only for the real ~/Library/LaunchAgents and the default
+ * OneContext home; a test (custom ONECONTEXT_HOME or launchAgentsDir) only gets the plist file.
+ */
+export function installDaemonLaunchAgent({ nodeBin = process.execPath, cliPath, homeDir = realHome(), launchAgentsDir = realAgents() } = {}) {
+  if (!cliPath) throw new Error('cliPath is required');
+  const file = path.join(launchAgentsDir, DAEMON_LABEL + '.plist');
+  const next = daemonLaunchAgentPlist(nodeBin, cliPath, homeDir);
+  let prev = null;
+  try { prev = fs.readFileSync(file, 'utf8'); } catch { /* new */ }
+  const changed = prev !== next;
+  if (changed) { fs.mkdirSync(launchAgentsDir, { recursive: true }); atomicWrite(file, next); }
+  const live = process.platform === 'darwin' && path.resolve(launchAgentsDir) === realAgents() && isDefaultHome(homeDir)
+    && typeof process.getuid === 'function';
+  let loaded = false;
+  if (live) {
+    const domain = `gui/${process.getuid()}`;
+    const listed = spawnSync('launchctl', ['print', `${domain}/${DAEMON_LABEL}`], { stdio: 'ignore', timeout: 5000 }).status === 0;
+    if (listed && changed) spawnSync('launchctl', ['bootout', `${domain}/${DAEMON_LABEL}`], { stdio: 'ignore', timeout: 5000 });
+    if (!listed || changed) spawnSync('launchctl', ['bootstrap', domain, file], { stdio: 'ignore', timeout: 5000 });
+    loaded = true;
+  }
+  return { file, changed, loaded };
+}
+
+export function uninstallDaemonLaunchAgent({ launchAgentsDir = realAgents(), homeDir = realHome() } = {}) {
+  const file = path.join(launchAgentsDir, DAEMON_LABEL + '.plist');
+  const removed = fs.existsSync(file);
+  const live = process.platform === 'darwin' && path.resolve(launchAgentsDir) === realAgents() && isDefaultHome(homeDir);
+  // bootout stops the launchd-owned daemon; `onecontext uninstall` stops any detached one separately.
+  if (live && removed && typeof process.getuid === 'function') {
+    spawnSync('launchctl', ['bootout', `gui/${process.getuid()}/${DAEMON_LABEL}`], { stdio: 'ignore', timeout: 5000 });
+  }
+  fs.rmSync(file, { force: true });
+  return { file, removed };
+}

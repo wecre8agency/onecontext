@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>OneContext: local memory so your AI stops burning tokens.</title>
-<meta name="description" content="A local memory layer for Claude Code, Codex, Cursor, and OpenCode. Remember project context, filter noisy tool logs, and explore your local knowledge graph on 127.0.0.1." />
+<meta name="description" content="One command connects every AI tool on your machine. A local memory vault and token firewall shared by 19 harnesses, from Claude Code and Codex to Cursor, Windsurf and VS Code, plus a Chrome extension for web AI." />
 <link rel="canonical" href="https://onecontext.wecre8agency.com/" />
 <link rel="icon" type="image/svg+xml" href="favicon.svg" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -13,7 +13,7 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://onecontext.wecre8agency.com/" />
 <meta property="og:title" content="OneContext: local memory so your AI stops burning tokens." />
-<meta property="og:description" content="Persistent local memory, noisy log filtering, reusable playbooks, and an interactive local knowledge graph for Claude Code, Codex, Cursor, and OpenCode." />
+<meta property="og:description" content="One command detects and wires every AI tool on your machine to one local vault: persistent memory, a failure-preserving token firewall, and a local knowledge graph." />
 <meta property="og:image" content="https://onecontext.wecre8agency.com/og-card.png" />
 <meta name="twitter:image" content="https://onecontext.wecre8agency.com/og-card.png" />
 <meta name="twitter:card" content="summary_large_image" />
@@ -663,7 +663,8 @@
         <div class="hero-copy">
           <div class="kicker">Free &middot; MIT &middot; no account</div>
           <h1>Local memory for every&nbsp;AI coding&nbsp;tool.</h1>
-          <p class="lede">One memory vault on your machine, shared by every harness. Your agents stop re-reading the repo and pick up where the last session left off.</p>
+          <p class="lede">One command connects every AI tool on your machine to one local vault. Your agents stop re-reading the repo and pick up where the last session left off.</p>
+          <p class="lede" style="margin-top:-6px;font-size:.92em;opacity:.85"><code>npm i -g @wecre8agency/onecontext</code> (or <code>npx @wecre8agency/onecontext connect</code>) detects and wires every installed AI tool, starts the vault and daemon, turns on the cache-safe compression proxy for Claude Code, and learns your repo with zero LLM tokens.</p>
           <button class="install" type="button" data-copy="install" aria-label="Copy install command: npm i -g @wecre8agency/onecontext && onecontext install">
             <span class="cmd"><span class="p" aria-hidden="true">$</span><span class="cmd-t">npm i -g @wecre8agency/onecontext &amp;&amp; onecontext install</span></span>
             <span class="cs">Copy</span>
@@ -749,7 +750,7 @@
     <div class="wrap">
       <div class="kicker"><i>03</i>Shared memory across tools</div>
       <h2 id="mem-h">Teach one tool. Every tool remembers.</h2>
-      <p class="sub">One local Markdown vault shared by Claude Code, Codex, Cursor and OpenCode. <code>CLAUDE.md</code> or <code>.cursor/rules</code> stay locked to one tool; this memory travels with you.</p>
+      <p class="sub">One local Markdown vault shared by all 19 supported AI tools, wired in one command. <code>CLAUDE.md</code> or <code>.cursor/rules</code> stay locked to one tool; this memory travels with you.</p>
 
       <div class="mem-flow">
         <div class="card mem-a">
@@ -824,11 +825,12 @@
         </div>
       </div>
       <div class="caps" aria-label="What each tool gets">
-        <div class="cap-i"><span class="cap-t">Claude Code</span><span class="cap-v">Lifecycle hooks &middot; <b>Token Firewall</b> &middot; MCP &middot; skills export</span></div>
-        <div class="cap-i"><span class="cap-t">Codex</span><span class="cap-v">Lifecycle hooks (trust once in /hooks) &middot; <b>Token Firewall</b> &middot; MCP</span></div>
-        <div class="cap-i"><span class="cap-t">Cursor</span><span class="cap-v">MCP &middot; .cursor/rules &middot; lifecycle trace hooks &middot; no output rewrite</span></div>
-        <div class="cap-i"><span class="cap-t">OpenCode &middot; Gemini CLI</span><span class="cap-v">MCP &middot; AGENTS.md / GEMINI.md recall directives &middot; no output hooks</span></div>
+        <div class="cap-i"><span class="cap-t">Full firewall + hooks + MCP</span><span class="cap-v"><b>Claude Code</b>: lifecycle hooks &middot; Token Firewall &middot; cache-safe proxy (auto-on) &middot; MCP + CLAUDE.md<br /><b>Codex</b>: lifecycle hooks &middot; Token Firewall &middot; MCP + AGENTS.md<br /><b>Antigravity</b> (IDE, App, CLI, T3 Code): lifecycle hooks &middot; Token Firewall (overwriteResult) &middot; MCP</span></div>
+        <div class="cap-i"><span class="cap-t">Hooks + MCP + shared memory</span><span class="cap-v"><b>Gemini CLI</b>: SessionStart, BeforeAgent hooks &middot; MCP + GEMINI.md<br /><b>Cursor</b>: beforeSubmitPrompt, afterShellExecution hooks &middot; MCP + .cursor/rules<br />No shell output rewrite on these two.</span></div>
+        <div class="cap-i"><span class="cap-t">Shared vault via MCP</span><span class="cap-v">Claude Desktop &middot; Windsurf &middot; VS Code / GitHub Copilot &middot; Copilot CLI &middot; Cline &middot; Roo Code &middot; OpenCode &middot; Zed &middot; Continue &middot; AWS Kiro &middot; Factory Droid &middot; Block Goose &middot; Sourcegraph Amp &middot; Hermes. Auto-connected in the same command.</span></div>
+        <div class="cap-i"><span class="cap-t">Web AI platforms</span><span class="cap-v">ChatGPT &middot; Claude.ai &middot; Gemini Web &middot; Morphic &middot; Higgsfield &middot; Runway via the local Chrome extension (<code>extensions/chrome-usage</code>). One-time Load Unpacked in Chrome: browsers do not allow CLI auto-install.</span></div>
       </div>
+      <p class="note" style="margin-top:14px">Installed a new AI tool later? Run <code>onecontext connect</code> to re-scan, or click <b>Connect All</b> in the OneContext popup.</p>
       <p class="note">our runs on one repo &middot; ~4 chars/token</p>
     </div>
   </section>
@@ -976,7 +978,7 @@
         <ul class="foot-list">
           <li><span class="static">Claude Code</span></li>
           <li><span class="static">Codex CLI</span></li>
-          <li><span class="static">Cursor &amp; OpenCode</span></li>
+          <li><span class="static">Cursor, Antigravity &amp; 16 more</span></li>
           <li><a class="mail" href="mailto:hello@wecre8agency.com">hello@wecre8agency.com</a></li>
         </ul>
       </div>

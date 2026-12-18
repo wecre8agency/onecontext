@@ -244,7 +244,7 @@ test('install: undetected harnesses are skipped, --only forces one, invalid JSON
     fs.writeFileSync(path.join(e.dirs.claude, 'settings.json'), '{ not json');
     const r = cli(['install', '--no-daemon'], e.env);
     assert.equal(r.status, 1);
-    assert.match(r.stdout, /codex\s+: not detected/);
+    assert.match(r.stdout, /not detected : .*\bcodex\b/);
     assert.equal(fs.readFileSync(path.join(e.dirs.claude, 'settings.json'), 'utf8'), '{ not json');
     assert.ok(!fs.existsSync(e.dirs.codex));
     const forced = cli(['install', '--no-daemon', '--only', 'codex'], e.env);

@@ -898,6 +898,36 @@ html.hud-graph #scrim.sh{display:none}
 .hd-go:hover span{transform:translateX(2px);color:#ececef}
 .hd-go-s{color:#7ea895}
 .hd-go-s span{color:#7ea895}
+.ct{--ct-ok:#7ea895;--ct-warn:#b89a6a;display:grid;gap:7px;min-width:0}
+.ct[hidden]{display:none}
+.ct-top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.ct-k{margin:0;color:var(--faint);font:500 9.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
+.ct-btn{flex:none;height:22px;padding:0 9px;border:1px solid var(--line);border-radius:0;background:transparent;color:var(--text2);font:500 9.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transition:color .15s,border-color .15s,background-color .15s}
+.ct-btn:hover{color:var(--text);border-color:var(--ct-ok)}
+.ct-btn:focus-visible{outline:1px solid var(--ct-ok);outline-offset:1px}
+.ct-btn[aria-busy="true"]{color:var(--faint);cursor:progress;border-color:var(--line)}
+.ct-st{margin:0;min-width:0;color:var(--muted);font:500 11px/1.3 var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ct-st.ok{color:var(--ct-ok)}.ct-st.bad{color:var(--ct-warn)}
+.ct-chips{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+.ct-chip{display:inline-flex;align-items:center;gap:5px;height:18px;max-width:100%;padding:0 6px;border:1px solid var(--line);border-radius:0;color:var(--muted);font:500 10px/1 var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ct-chip i{flex:none;width:5px;height:5px;background:var(--ct-warn)}
+.ct-chip.w{border-color:var(--ct-ok);color:var(--text2)}
+.ct-chip.w i{background:var(--ct-ok)}
+.ct-chip.more{border-style:dashed}
+#hudData .ct{--line:rgba(255,255,255,.14);--faint:#6e717b;--muted:#9a9da6;--text2:#b9bbc2;--text:#ececef;flex:none;padding:9px 12px 10px;border-top:1px solid rgba(255,255,255,.12)}
+#hudData .ct-chips{flex-wrap:nowrap;overflow:hidden}
+#hudData .ct{gap:5px;padding:7px 12px 8px}
+#hudData .ct-btn{height:20px;padding:0 8px}
+#hudData .ct-st{line-height:12px}
+#hudData .ct-chip{height:16px}
+.hd-pane.ct-on{min-height:0}
+.hd-pane.ct-on .hd-dl{flex:none;padding-top:0}
+.hd-pane.ct-on .hd-dl>div{padding:5px 0}
+.hd-pane.ct-on .hd-dl dt{margin-bottom:3px}
+.hd-pane.ct-on .hd-acts{margin-top:auto}
+@media (max-height:430px){#hudData .ct-chips{display:none}#hudData.ct-on .hd-n{font-size:28px;margin:6px 0 5px}#hudData.ct-on .hd-card{padding:9px 14px 9px}#hudData.ct-on .hd-days{padding:6px 12px 7px}#hudData.ct-on .hd-days .mt-days{height:44px}#hudData .ct{grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;padding:5px 12px}#hudData .ct-top{display:contents}#hudData .ct-k{display:none}#hudData .ct-btn{grid-column:2;grid-row:1}#hudData .ct-st{grid-column:1;grid-row:1}.hd-pane.ct-on .hd-dl>div{padding:3px 0}.hd-pane.ct-on .hd-dl dt{margin-bottom:2px;font-size:9px}.hd-pane.ct-on .hd-dl dd{font-size:11.5px;line-height:1.2}}
+#mtTools{margin:0 0 14px;padding:10px 12px;border:1px solid var(--line)}
+@media (prefers-reduced-motion:reduce){.ct-btn{transition:none}}
 @media (prefers-reduced-motion:reduce){.hd-go span{transition:none}.hd-go:hover span{transform:none}}
 #hudClose{width:28px;padding:0;justify-content:center;border-color:transparent;font-size:18px;font-weight:400;color:#b9bbc2}
 #hudClose:hover{color:#ececef;border-color:rgba(255,255,255,.16)}
@@ -1157,6 +1187,7 @@ html.hud-mode .sh-foot>span:last-child{min-width:0;overflow:hidden;text-overflow
         <div><dt>Firewall</dt><dd id="hdFw"></dd></div>
         <div><dt>Proxy</dt><dd id="hdProxy"></dd></div>
       </dl>
+      <div id="hdTools" class="ct" hidden></div>
       <div class="hd-acts">
         <button type="button" id="hdGoGraph" class="hd-go">Explore graph<span aria-hidden="true">&rarr;</span></button>
         <button type="button" id="hdGoShare" class="hd-go hd-go-s">Share card<span aria-hidden="true">&rarr;</span></button>
@@ -3055,6 +3086,7 @@ const Usage = {
   num(n) { n = Number(n) || 0; return n.toLocaleString('en-US', { maximumFractionDigits: Number.isInteger(n) ? 0 : 2 }); },
   ago(t) { const ms = Date.now() - new Date(t).getTime(); if (!Number.isFinite(ms)) return ''; const m = Math.max(0, Math.round(ms / 6e4)); return m < 1 ? 'just now' : m < 60 ? m + 'm ago' : m < 1440 ? Math.round(m / 60) + 'h ago' : Math.round(m / 1440) + 'd ago'; },
   async load() {
+    Tools.load();
     const range = Meter.range, seq = ++this.seq;
     this.reqRange = range;
     if (!this.data) { this.state = 'loading'; this.paint(); }
@@ -3073,11 +3105,12 @@ const Usage = {
   },
   root(body) {
     if ($('#usRoot', body)) return;
-    body.innerHTML = `<div id="usRoot"><div id="usHero"></div>
+    body.innerHTML = `<div id="usRoot"><div id="usHero"></div><div id="mtTools" class="ct" hidden></div>
       <div class="us-sh"><h5>Local agents</h5><em id="usAgN"></em></div><div id="usAgents"></div>
       <div class="us-sh"><h5>Web platforms</h5><button type="button" class="us-add" id="usAddBtn" aria-expanded="${this.logOpen}" aria-controls="usForm">+ Log</button></div>
       <form class="us-form" id="usForm" autocomplete="off"${this.logOpen ? '' : ' hidden'}><input id="usfPlat" placeholder="Platform" maxlength="40" aria-label="Platform"><input id="usfRem" placeholder="Remaining" inputmode="decimal" aria-label="Remaining credits"><input id="usfUnit" placeholder="Unit" value="credits" maxlength="16" aria-label="Unit"><button type="submit">Save</button></form>
       <div id="usPlats"></div></div>`;
+    Tools.paint();
   },
   render() { const body = $('#mtBody'); if (body && Meter.tab === 'use') { this.root(body); this.paint(); } },
   paint() {
@@ -3214,7 +3247,7 @@ const Meter = {
     // Drawn in the page, not a native title: macOS shows those only for the active app, and the popup never activates.
     // --x slides the tip with the bar while keeping it inside the chart (0% = left edge, 100% = right edge).
     const label = (day) => new Date(day + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
-    const bars = list.map((x, i) => `<i style="--x:${((i / Math.max(1, list.length - 1)) * 100).toFixed(1)}%"><b style="height:${(x.saved / dmax) * 100}%"></b><b class="a" style="height:${(x.added / dmax) * 100}%"></b><span class="mt-tip">${esc(label(x.day))}<em>${x.saved.toLocaleString('en-US')} saved</em><em class="a">${x.added.toLocaleString('en-US')} added</em></span></i>`).join('');
+    const bars = list.map((x, i) => `<i style="--x:${((i / Math.max(1, list.length - 1)) * 100).toFixed(1)}%"><b style="height:${(x.saved / dmax) * 100}%"></b><b class="a" style="height:${(x.added / dmax) * 100}%${x.added > 0 ? ';min-height:3px' : ''}"></b><span class="mt-tip">${esc(label(x.day))}<em>${x.saved.toLocaleString('en-US')} saved</em><em class="a">${x.added.toLocaleString('en-US')} added</em></span></i>`).join('');
     return `<div class="mt-days" role="img" aria-label="Last 14 days: ${sum('saved')} tokens saved, ${sum('added')} added">${bars}</div><div class="mt-axis"><span>14 days ago</span><span><i class="mt-k"></i>saved <i class="mt-k a" style="margin-left:8px"></i>added</span><span>today</span></div>`;
   },
   render() {
@@ -3879,6 +3912,61 @@ const HudTabs = {
     $('#hudBack').hidden = this.tab !== 'graph' || S.mode === 'graph';
   },
 };
+/* ---------- connected AI tools: GET /api/tools, POST /api/connect (older daemons answer 404, the strip stays hidden) ---------- */
+const Tools = {
+  data: null, state: 'idle', busy: false, msg: '', msgKind: '', msgTimer: 0, seq: 0, loading: false,
+  async load() {
+    if (this.loading) return;
+    this.loading = true; const my = ++this.seq;
+    try {
+      const res = await fetch('/api/tools', { cache: 'no-store' });
+      if (!res.ok) throw new Error(String(res.status));
+      const j = await res.json();
+      if (!j || j.ok === false || !Array.isArray(j.tools)) throw new Error('bad response');
+      if (my === this.seq) { this.data = j; this.state = 'ok'; }
+    } catch { if (my === this.seq && !this.data) this.state = 'off'; }
+    this.loading = false; this.paint();
+  },
+  async connect() {
+    if (this.busy || this.state !== 'ok') return;
+    this.busy = true; this.msg = ''; this.paint();
+    const t0 = Date.now();
+    try {
+      const res = await fetch('/api/connect', { method: 'POST', cache: 'no-store' });
+      const j = res.ok ? await res.json() : null;
+      if (!j || j.ok === false || !Array.isArray(j.tools)) throw new Error('bad response');
+      this.seq++; this.data = { ...this.data, ...j };
+      const n = Array.isArray(j.newlyWired) ? j.newlyWired.length : 0;
+      this.msgKind = 'ok';
+      this.msg = n > 0 ? `Connected ${n} new tool${n === 1 ? '' : 's'} (restart ${n === 1 ? 'it' : 'them'} once)` : `All ${j.detectedCount} detected tools already connected`;
+    } catch { this.msgKind = 'bad'; this.msg = 'Could not connect tools. Try again.'; }
+    const wait = Math.max(0, 450 - (Date.now() - t0));
+    if (wait) await new Promise((r) => setTimeout(r, wait));
+    this.busy = false; this.paint();
+    clearTimeout(this.msgTimer);
+    this.msgTimer = setTimeout(() => { this.msg = ''; this.paint(); }, 7000);
+  },
+  html(id, cap) {
+    const d = this.data, det = d.tools.filter((t) => t.detected);
+    const wired = Number(d.wiredCount) || 0, dc = Number(d.detectedCount) || det.length;
+    const stat = this.busy ? 'Scanning...' : this.msg || (dc === 0 ? 'No AI tools detected yet' : wired >= dc ? `${wired} of ${dc} detected wired` : `${wired} wired · ${dc - wired} available`);
+    const kind = this.busy ? '' : this.msg ? this.msgKind : wired >= dc && dc > 0 ? 'ok' : '';
+    det.sort((a, b) => (b.wired ? 1 : 0) - (a.wired ? 1 : 0));
+    const shown = cap && det.length > cap ? det.slice(0, cap - 1) : det;
+    const chip = (t) => `<span class="ct-chip${t.wired ? ' w' : ''}" title="${esc(t.name)}: ${t.wired ? 'wired' : 'detected, not wired yet'}"><i aria-hidden="true"></i>${esc(t.name)}</span>`;
+    const more = shown.length < det.length ? `<span class="ct-chip more" title="${esc(det.slice(shown.length).map((t) => t.name).join(', '))}">+${det.length - shown.length}</span>` : '';
+    return `<div class="ct-top"><p class="ct-k">Connected tools</p><button type="button" id="${id}" class="ct-btn" aria-busy="${this.busy}"${this.busy ? ' disabled' : ''} title="Detect every installed AI tool and wire it to your vault">${this.busy ? 'Scanning...' : 'Connect All'}</button></div>`
+      + `<p class="ct-st ${kind}" role="status" aria-live="polite">${esc(stat)}</p>`
+      + (det.length ? `<div class="ct-chips">${shown.map(chip).join('')}${more}</div>` : '');
+  },
+  paint() {
+    const on = this.state === 'ok' && this.data;
+    const hd = $('#hdTools'), mt = $('#mtTools');
+    if (hd) { hd.closest('.hd-pane')?.classList.toggle('ct-on', !!on); $('#hudData')?.classList.toggle('ct-on', !!on); hd.hidden = !on; if (on) hd.innerHTML = this.html('hdConnectBtn', 5); }
+    if (mt) { mt.hidden = !on; if (on) mt.innerHTML = this.html('mtConnectBtn', 0); }
+  },
+};
+document.addEventListener('click', (e) => { if (e.target.closest('#hdConnectBtn,#mtConnectBtn')) Tools.connect(); });
 const HudData = {
   seq: 0, busy: false, at: 0,
   async load() {

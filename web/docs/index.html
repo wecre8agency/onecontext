@@ -661,7 +661,7 @@
     <!-- ============ GETTING STARTED ============ -->
     <p class="group-label">Getting started</p>
     <h2 id="overview">What OneContext does</h2>
-    <p>OneContext gives your AI coding tools a memory that lives on your computer. Teach it something once, and Claude Code, Codex, Cursor, OpenCode, Gemini CLI and Hermes remember it in every new session. Native memories like <code>CLAUDE.md</code> or <code>.cursor/rules</code> only work inside one tool; OneContext is one vault that every harness reads.</p>
+    <p>OneContext gives your AI coding tools a memory that lives on your computer. Teach it something once, and every one of 19 supported AI tools, from Claude Code and Codex to Cursor, Windsurf and VS Code, remembers it in every new session. Native memories like <code>CLAUDE.md</code> or <code>.cursor/rules</code> only work inside one tool; OneContext is one vault that every harness reads.</p>
 
     <div class="cells">
       <div class="cell">
@@ -688,9 +688,11 @@
 
     <ol class="steps">
       <li>
-        <span class="step-title">Install the package</span>
-        <div class="code"><pre><code>npm i -g @wecre8agency/onecontext</code></pre></div>
-        <p>The install finds the AI tools on your machine and connects each one.</p>
+        <span class="step-title">Install and connect every AI tool in one command</span>
+        <div class="code"><pre><code>npm i -g @wecre8agency/onecontext
+<span class="c"># or, without a global install:</span>
+npx @wecre8agency/onecontext connect</code></pre></div>
+        <p>One command detects and wires every AI tool installed on your machine, starts the local vault and daemon, enables the cache-safe compression proxy for Claude Code (when no custom gateway is set), and learns your repo with zero LLM tokens.</p>
       </li>
       <li>
         <span class="step-title">Open a new session in your AI tool</span>
@@ -703,26 +705,41 @@
       </li>
     </ol>
 
-    <div class="note"><strong>Nothing connected?</strong> Some npm versions block install scripts. Run <code>onecontext install</code> once and you're set.</div>
+    <div class="note"><strong>Nothing connected?</strong> Some npm versions block install scripts. Run <code>onecontext connect</code> once and you're set.</div>
 
-    <h2 id="tools">Supported AI tools</h2>
-    <p>The install connects every tool it finds. Your existing settings, hooks and MCP servers are kept as they are. Every tool shares the same memory; what differs is how much each host lets OneContext do.</p>
+    <h2 id="tools">Supported AI tools (19 harnesses + Chrome extension)</h2>
+    <p>One command connects every tool it finds. Your existing settings, hooks and MCP servers are kept as they are. Every tool shares the same memory; what differs is how much each host lets OneContext do.</p>
     <div class="table-wrap">
       <table class="t-matrix">
         <thead><tr><th>Tool</th><th>Lifecycle hooks</th><th>Token Firewall</th><th>Memory channel</th></tr></thead>
         <tbody>
-          <tr><td>Claude Code</td><td>Full: session start, every prompt, every tool call, compaction, session end</td><td class="yes">Yes: shell and MCP output trimmed, failures kept</td><td>MCP + skills export</td></tr>
-          <tr><td>Codex</td><td>Full (trust them once in <code>/hooks</code>)</td><td class="yes">Yes</td><td>MCP</td></tr>
-          <tr><td>Cursor</td><td>Native: <code>beforeSubmitPrompt</code> + <code>afterShellExecution</code> trace hooks</td><td class="no">No: Cursor does not let hooks rewrite shell output</td><td>MCP + <code>.cursor/rules/onecontext.mdc</code></td></tr>
-          <tr><td>OpenCode</td><td>None that can rewrite output</td><td class="no">No</td><td>MCP + recall directive in global <code>AGENTS.md</code></td></tr>
-          <tr><td>Gemini CLI</td><td>None that can rewrite output</td><td class="no">No</td><td>MCP + recall directive in <code>GEMINI.md</code></td></tr>
+          <tr><td>Claude Code</td><td>Full: session start, every prompt, every tool call, compaction, session end</td><td class="yes">Yes: shell and MCP output trimmed, failures kept. Cache-safe proxy auto-enabled</td><td>MCP + <code>CLAUDE.md</code></td></tr>
+          <tr><td>Codex</td><td>Full (trust them once in <code>/hooks</code>)</td><td class="yes">Yes</td><td>MCP + <code>AGENTS.md</code></td></tr>
+          <tr><td>Antigravity (IDE, App, CLI &amp; T3 Code)</td><td>Full lifecycle hooks</td><td class="yes">Yes (<code>overwriteResult</code>)</td><td>MCP in both <code>config/</code> and <code>antigravity/</code></td></tr>
+          <tr><td>Gemini CLI</td><td><code>SessionStart</code>, <code>BeforeAgent</code></td><td class="no">No: Gemini does not let hooks rewrite shell output</td><td>MCP + <code>GEMINI.md</code></td></tr>
+          <tr><td>Cursor</td><td><code>beforeSubmitPrompt</code> + <code>afterShellExecution</code> trace hooks</td><td class="no">No: Cursor does not let hooks rewrite shell output</td><td>MCP + <code>.cursor/rules</code></td></tr>
+          <tr><td>Claude Desktop</td><td>None</td><td class="no">No</td><td>MCP</td></tr>
+          <tr><td>Windsurf</td><td>None</td><td class="no">No</td><td>MCP + global rules</td></tr>
+          <tr><td>VS Code / GitHub Copilot</td><td>None</td><td class="no">No</td><td>MCP (<code>servers</code> in <code>mcp.json</code>)</td></tr>
+          <tr><td>GitHub Copilot CLI</td><td>None</td><td class="no">No</td><td>MCP</td></tr>
+          <tr><td>Cline</td><td>None</td><td class="no">No</td><td>MCP</td></tr>
+          <tr><td>Roo Code</td><td>None</td><td class="no">No</td><td>MCP</td></tr>
+          <tr><td>OpenCode</td><td>None</td><td class="no">No</td><td>MCP + <code>AGENTS.md</code></td></tr>
+          <tr><td>Zed</td><td>None</td><td class="no">No</td><td>MCP (<code>context_servers</code>)</td></tr>
+          <tr><td>Continue</td><td>None</td><td class="no">No</td><td>MCP (drop-in YAML)</td></tr>
+          <tr><td>AWS Kiro</td><td>None</td><td class="no">No</td><td>MCP</td></tr>
+          <tr><td>Factory Droid</td><td>None</td><td class="no">No</td><td>MCP</td></tr>
+          <tr><td>Block Goose</td><td>None</td><td class="no">No</td><td>MCP</td></tr>
+          <tr><td>Sourcegraph Amp</td><td>None</td><td class="no">No</td><td>MCP</td></tr>
           <tr><td>Hermes</td><td>None</td><td class="no">No</td><td>MCP</td></tr>
-          <tr><td>Any MCP agent</td><td>None</td><td class="no">No</td><td>Add <code>onecontext mcp</code> as a local stdio server</td></tr>
+          <tr><td>Any other MCP agent</td><td>None</td><td class="no">No</td><td>Add <code>onecontext mcp</code> as a local stdio server</td></tr>
         </tbody>
       </table>
     </div>
-    <div class="note"><strong>Why the difference?</strong> The Token Firewall replaces long output before the model reads it, which only works where the host lets a hook rewrite tool output. Claude Code and Codex do. Cursor's <code>afterShellExecution</code> hook only observes, so Cursor gets recall and trace capture but full output still reaches the model.</div>
-    <p>Installed a new AI tool later? Run <code>onecontext install</code> again. It's safe to run as often as you like.</p>
+    <div class="note"><strong>Web AI platforms</strong> (ChatGPT, Claude.ai, Gemini Web, Morphic, Higgsfield, Runway): the local Chrome extension in <code>extensions/chrome-usage</code> tracks them. It needs a one-time Load Unpacked in Chrome, because browsers do not allow CLI auto-install.</div>
+    <div class="note"><strong>Why the difference?</strong> The Token Firewall replaces long output before the model reads it, which only works where the host lets a hook rewrite tool output. Claude Code, Codex and Antigravity do. Cursor's <code>afterShellExecution</code> hook only observes, and Gemini CLI hooks cannot rewrite shell output, so those get recall and trace capture but full output still reaches the model.</div>
+    <p>Installed a new AI tool later? Run <code>onecontext connect</code> to re-scan (or click <strong>Connect All</strong> in the OneContext popup). It's safe to run as often as you like.</p>
+
 
     <!-- ============ USING IT ============ -->
     <p class="group-label">Using it</p>
@@ -774,6 +791,7 @@ onecontext prune --apply   <span class="c"># archive them (moved to .onecontext/
       <table>
         <thead><tr><th>Command</th><th>What it does</th></tr></thead>
         <tbody>
+          <tr><td><code>onecontext connect</code></td><td>Re-scan and wire every AI tool on this machine in one shot (run it after installing a new tool)</td></tr>
           <tr><td><code>onecontext install</code></td><td>Connect every AI tool found on this machine and start the background service</td></tr>
           <tr><td><code>onecontext uninstall</code></td><td>Remove OneContext from your AI tools. Your notes are kept</td></tr>
           <tr><td><code>onecontext update</code></td><td>Update to the latest version (also <code>upgrade</code> or <code>--update</code>)</td></tr>
@@ -960,8 +978,8 @@ npm uninstall -g @wecre8agency/onecontext</code></pre></div>
       <table>
         <thead><tr><th>Problem</th><th>Fix</th></tr></thead>
         <tbody>
-          <tr><td>My AI tool doesn't use OneContext</td><td>Run <code>onecontext install</code>, then start a <strong>new</strong> session</td></tr>
-          <tr><td>Not sure the install script ran</td><td>Read <code>~/.onecontext/postinstall.log</code>, or just run <code>onecontext install</code></td></tr>
+          <tr><td>My AI tool doesn't use OneContext</td><td>Run <code>onecontext connect</code>, then start a <strong>new</strong> session</td></tr>
+          <tr><td>Not sure the install script ran</td><td>Read <code>~/.onecontext/postinstall.log</code>, or just run <code>onecontext connect</code></td></tr>
           <tr><td>Want to see changes before they're made</td><td><code>onecontext install --dry-run</code></td></tr>
           <tr><td>Only want some tools connected</td><td><code>onecontext install --only claude,codex</code></td></tr>
           <tr><td>Port 41973 is already in use</td><td>Set <code>ONECONTEXT_PORT</code> to another port</td></tr>

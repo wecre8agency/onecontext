@@ -1,5 +1,6 @@
-// OneContext universal auto-installer. One command wires every installed LLM harness
-// (Claude Code, Codex, Cursor, OpenCode, Gemini CLI, Hermes) to the local vaults. Idempotent,
+// OneContext universal auto-installer. One command wires every installed LLM harness (Claude Code,
+// Claude Desktop, Codex, Antigravity, Cursor, Windsurf, VS Code, Copilot CLI, Cline, Roo, Gemini CLI,
+// OpenCode, Zed, Continue, Kiro, Factory, Goose, Amp, Hermes) to the local vaults. Idempotent,
 // reversible, never overwrites user config: only OneContext-tagged entries are ever added or removed.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -7,7 +8,8 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 
-export const TARGETS = ['claude', 'codex', 'cursor', 'opencode', 'gemini', 'antigravity', 'hermes'];
+export const TARGETS = ['claude', 'claude-desktop', 'codex', 'antigravity', 'cursor', 'windsurf', 'vscode', 'copilot', 'cline', 'roo',
+  'gemini', 'opencode', 'zed', 'continue', 'kiro', 'factory', 'goose', 'amp', 'hermes'];
 const TAG = 'ONECONTEXT_MANAGED=1';
 const TOML_START = '# onecontext:start';
 const TOML_END = '# onecontext:end';
@@ -48,14 +50,115 @@ const dirFor = {
   // ONECONTEXT_GEMINI_DIR override (tests, profiles) moves it too and never touches the real ~/.gemini.
   antigravity: () => path.resolve(process.env.ONECONTEXT_ANTIGRAVITY_DIR || path.join(dirFor.gemini(), 'config')),
 };
-const detected = (t) => configDirs(t).some((d) => fs.existsSync(d))
-  || (t === 'antigravity' && !process.env.ONECONTEXT_ANTIGRAVITY_DIR && !process.env.ONECONTEXT_GEMINI_DIR && fs.existsSync(path.join(os.homedir(), '.t3', 'userdata', 'providers', 'antigravity')));
+
+/**
+ * True for test / sandbox runs: a custom ONECONTEXT_HOME or ONECONTEXT_NO_EXTERNAL=1. Isolated runs never probe
+ * /Applications, PATH binaries or ~/.t3, and newer targets count as detected only through their explicit
+ * ONECONTEXT_<TOOL>_DIR override, so a test can never wire the real user's editors.
+ */
+export function isIsolated(env = process.env) {
+  return env.ONECONTEXT_NO_EXTERNAL === '1'
+    || Boolean(env.ONECONTEXT_HOME && path.resolve(env.ONECONTEXT_HOME) !== path.resolve(os.homedir(), '.onecontext'));
+}
+const isWin = () => process.platform === 'win32';
+const isMac = () => process.platform === 'darwin';
+const appData = () => process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming');
+/** Per-OS app-support dir: macOS ~/Library/Application Support/<mac>, Windows %APPDATA%/<win>, Linux ~/.config/<linux>. */
+function appSupport(mac, win = mac, linux = mac) {
+  if (isMac()) return path.join(os.homedir(), 'Library', 'Application Support', mac);
+  if (isWin()) return path.join(appData(), win);
+  return path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), linux);
+}
+const vscodeUserDir = () => path.resolve(process.env.ONECONTEXT_VSCODE_DIR || appSupport(path.join('Code', 'User')));
+const envDir = (name) => (process.env[name] ? path.resolve(process.env[name]) : null);
+Object.assign(dirFor, {
+  'claude-desktop': () => envDir('ONECONTEXT_CLAUDE_DESKTOP_DIR') || path.resolve(appSupport('Claude')),
+  windsurf: () => envDir('ONECONTEXT_WINDSURF_DIR') || path.join(os.homedir(), '.codeium', 'windsurf'),
+  vscode: vscodeUserDir,
+  copilot: () => envDir('ONECONTEXT_COPILOT_DIR') || path.resolve(process.env.COPILOT_HOME || path.join(os.homedir(), '.copilot')),
+  cline: () => envDir('ONECONTEXT_CLINE_DIR') || path.join(vscodeUserDir(), 'globalStorage', 'saoudrizwan.claude-dev', 'settings'),
+  roo: () => envDir('ONECONTEXT_ROO_DIR') || path.join(vscodeUserDir(), 'globalStorage', 'rooveterinaryinc.roo-cline', 'settings'),
+  zed: () => envDir('ONECONTEXT_ZED_DIR') || (isWin() ? path.join(appData(), 'Zed') : path.join(os.homedir(), '.config', 'zed')),
+  continue: () => envDir('ONECONTEXT_CONTINUE_DIR') || path.join(os.homedir(), '.continue'),
+  kiro: () => envDir('ONECONTEXT_KIRO_DIR') || path.join(os.homedir(), '.kiro'),
+  factory: () => envDir('ONECONTEXT_FACTORY_DIR') || path.join(os.homedir(), '.factory'),
+  goose: () => envDir('ONECONTEXT_GOOSE_DIR') || (isWin() ? path.join(appData(), 'Block', 'goose', 'config') : path.join(os.homedir(), '.config', 'goose')),
+  amp: () => envDir('ONECONTEXT_AMP_DIR') || (isWin() ? path.join(appData(), 'amp') : path.join(os.homedir(), '.config', 'amp')),
+});
+/** Antigravity's own app dir (<gemini home>/antigravity), next to the shared <gemini home>/config. */
+function antigravityAppDir() {
+  if (process.env.ONECONTEXT_ANTIGRAVITY_APP_DIR) return path.resolve(process.env.ONECONTEXT_ANTIGRAVITY_APP_DIR);
+  if (process.env.ONECONTEXT_ANTIGRAVITY_DIR) return path.join(path.dirname(path.resolve(process.env.ONECONTEXT_ANTIGRAVITY_DIR)), 'antigravity');
+  if (isIsolated() && !process.env.ONECONTEXT_GEMINI_DIR) return null; // never the real ~/.gemini from a test
+  return path.join(dirFor.gemini(), 'antigravity');
+}
+
+// Env override per newer target: in an isolated run these targets are detected only when it is set.
+const OVERRIDE = {
+  'claude-desktop': 'ONECONTEXT_CLAUDE_DESKTOP_DIR', windsurf: 'ONECONTEXT_WINDSURF_DIR', vscode: 'ONECONTEXT_VSCODE_DIR',
+  copilot: 'ONECONTEXT_COPILOT_DIR', cline: 'ONECONTEXT_CLINE_DIR', roo: 'ONECONTEXT_ROO_DIR', zed: 'ONECONTEXT_ZED_DIR',
+  continue: 'ONECONTEXT_CONTINUE_DIR', kiro: 'ONECONTEXT_KIRO_DIR', factory: 'ONECONTEXT_FACTORY_DIR',
+  goose: 'ONECONTEXT_GOOSE_DIR', amp: 'ONECONTEXT_AMP_DIR',
+};
+// Extra signals for real (non-isolated) installs: the app bundle on macOS or the CLI on PATH.
+const PROBES = {
+  claude: { bins: ['claude'] },
+  'claude-desktop': { apps: ['Claude.app'] },
+  codex: { apps: ['Codex.app'], bins: ['codex'] },
+  antigravity: { apps: ['Antigravity.app'], bins: ['agy', 'antigravity'] },
+  cursor: { apps: ['Cursor.app'], bins: ['cursor', 'cursor-agent'] },
+  windsurf: { apps: ['Windsurf.app'], bins: ['windsurf'] },
+  gemini: { bins: ['gemini'] },
+  opencode: { bins: ['opencode'] },
+  zed: { bins: ['zed'] },
+  kiro: { bins: ['kiro'] },
+  factory: { bins: ['droid'] },
+  goose: { bins: ['goose'] },
+  amp: { bins: ['amp'] },
+};
+function probed(t) {
+  const p = PROBES[t];
+  if (!p) return false;
+  if (isMac() && (p.apps || []).some((a) => fs.existsSync(path.join('/Applications', a)))) return true;
+  return (p.bins || []).some((b) => isCliOnPath(b));
+}
+export function detected(t) {
+  if (OVERRIDE[t]) {
+    if (isIsolated() && !process.env[OVERRIDE[t]]) return false;
+    const dir = dirFor[t]();
+    if (fs.existsSync(dir)) return true;
+    // Cline / Roo store settings under the VS Code extension's globalStorage dir; the extension dir is the signal.
+    if ((t === 'cline' || t === 'roo') && !process.env[OVERRIDE[t]] && fs.existsSync(path.dirname(dir))) return true;
+    return !isIsolated() && !process.env[OVERRIDE[t]] && probed(t);
+  }
+  if (configDirs(t).some((d) => fs.existsSync(d))) return true;
+  if (t === 'antigravity') {
+    const app = antigravityAppDir();
+    if (app && fs.existsSync(app)) return true;
+    if (!isIsolated() && !process.env.ONECONTEXT_ANTIGRAVITY_DIR && !process.env.ONECONTEXT_GEMINI_DIR
+      && fs.existsSync(path.join(os.homedir(), '.t3', 'userdata', 'providers', 'antigravity'))) return true;
+  }
+  if (isIsolated()) return false;
+  // A real install with a binary/app but no config dir yet: only for targets without a dir override in use.
+  const overridden = { claude: 'ONECONTEXT_CLAUDE_DIR', codex: 'ONECONTEXT_CODEX_DIR', cursor: 'ONECONTEXT_CURSOR_DIR', opencode: 'ONECONTEXT_OPENCODE_DIR',
+    gemini: 'ONECONTEXT_GEMINI_DIR', antigravity: 'ONECONTEXT_ANTIGRAVITY_DIR', hermes: 'ONECONTEXT_HERMES_DIR' }[t];
+  if (overridden && process.env[overridden]) return false;
+  if (t === 'antigravity' && process.env.ONECONTEXT_GEMINI_DIR) return false;
+  return probed(t);
+}
 
 // ------------------------------------------------------------------ fs helpers
 function writeAtomic(file, data) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const tmp = `${file}.${randomUUID()}.tmp`;
-  try { fs.writeFileSync(tmp, data); fs.renameSync(tmp, file); } finally { fs.rmSync(tmp, { force: true }); }
+  let mode = null;
+  try { mode = fs.statSync(file).mode & 0o777; } catch { /* new file */ }
+  try {
+    fs.writeFileSync(tmp, data);
+    // Keep the original permissions (e.g. a 0600 ~/.claude.json stays private).
+    if (mode !== null && !isWin()) fs.chmodSync(tmp, mode);
+    fs.renameSync(tmp, file);
+  } finally { fs.rmSync(tmp, { force: true }); }
 }
 function readText(file) { try { return fs.readFileSync(file, 'utf8'); } catch (e) { if (e.code === 'ENOENT') return null; throw e; } }
 function readJson(file) {
@@ -230,7 +333,19 @@ export function jsoncDelete(t, outer, inner, file = 'file') {
 }
 
 // ------------------------------------------------------------------ shared pieces
-function mcpCommand(ctx) { return { command: 'node', args: [path.join(ctx.ROOT, 'bin', 'onecontext.mjs'), 'mcp'] }; }
+/**
+ * The Node binary written into configs. GUI apps on macOS/Linux (Claude Desktop, Cursor, VS Code, Zed,
+ * Antigravity) start children with a minimal PATH (/usr/bin:/bin) that lacks Homebrew's node, so a real
+ * install pins the absolute path of the node running the installer. Isolated runs keep a bare `node`.
+ */
+export function nodeBin(env = process.env) {
+  const exe = process.execPath;
+  if (!isIsolated(env) && exe && fs.existsSync(exe) && /^node(?:\.exe)?$/i.test(path.basename(exe))) return exe;
+  return 'node';
+}
+/** Shell-safe form of nodeBin() for command strings; bare `node` stays unquoted so old entries still match. */
+function nodeCmd() { const n = nodeBin(); return n === 'node' ? n : JSON.stringify(n); }
+function mcpCommand(ctx) { return { command: nodeBin(), args: [path.join(ctx.ROOT, 'bin', 'onecontext.mjs'), 'mcp'] }; }
 function mcpEnv() { return process.env.ONECONTEXT_HOME ? { ONECONTEXT_HOME: path.resolve(process.env.ONECONTEXT_HOME) } : null; }
 function recallDirective() {
   return [
@@ -267,7 +382,7 @@ function claudeHooks(ctx) {
       ...(g.matcher ? { matcher: g.matcher } : {}),
       hooks: g.hooks.map((h) => ({
         ...h,
-        command: `${TAG} ` + h.command.replace(/\$\{ONECONTEXT_ROOT:-\$\{CLAUDE_PLUGIN_ROOT\}\/\.\.\}/g, ctx.ROOT),
+        command: `${TAG} ` + h.command.replace(/\$\{ONECONTEXT_ROOT:-\$\{CLAUDE_PLUGIN_ROOT\}\/\.\.\}/g, ctx.ROOT).replace(/^node /, nodeCmd() + ' '),
       })),
     }));
   }
@@ -308,19 +423,33 @@ function mergeHooks(existing = {}, ours) {
 }
 
 // ------------------------------------------------------------------ Claude Code
-function statusCommand(root) {
-  return 'node ' + JSON.stringify(path.join(root, 'src', 'hooks', 'statusline.mjs'));
+export function statusCommand(root, node = nodeCmd()) {
+  return node + ' ' + JSON.stringify(path.join(root, 'src', 'hooks', 'statusline.mjs'));
 }
-function ownsStatusLine(settings, ctx) {
+export function ownsStatusLine(settings, ctx) {
   const line = settings.statusLine;
   return line?.type === 'command' && [ctx.ROOT, settings.env?.ONECONTEXT_ROOT].some(
-    root => typeof root === 'string' && root && line.command === statusCommand(root)
+    root => typeof root === 'string' && root && [nodeCmd(), 'node', JSON.stringify(process.execPath)].some((n) => line.command === statusCommand(root, n))
   );
+}
+/** Claude Code keeps user MCP servers in ~/.claude.json (default dir) or <CLAUDE_CONFIG_DIR>/.claude.json. */
+function claudeJsonFor(dir) {
+  if (process.env.ONECONTEXT_CLAUDE_JSON) return path.resolve(process.env.ONECONTEXT_CLAUDE_JSON);
+  if (process.env.ONECONTEXT_CLAUDE_DIR || isIsolated()) return path.join(dir, '.claude.json');
+  return path.resolve(dir) === path.join(os.homedir(), '.claude') ? path.join(os.homedir(), '.claude.json') : path.join(dir, '.claude.json');
 }
 async function wireClaudeDir(ctx, dir) {
   const file = path.join(dir, 'settings.json');
   const settings = readJson(file);
   const pluginOn = Object.entries(settings.enabledPlugins || {}).some(([k, v]) => k.startsWith('onecontext@') && v);
+  // Parse .claude.json before writing anything, so a malformed one leaves this dir untouched.
+  const claudeJson = claudeJsonFor(dir);
+  const cjSrc = readText(claudeJson);
+  let cjOut = null;
+  if (!pluginOn) {
+    const entry = { ...mcpCommand(ctx), ...(mcpEnv() ? { env: mcpEnv() } : {}) };
+    cjOut = jsoncSet(cjSrc ?? '', 'mcpServers', 'onecontext', entry, claudeJson);
+  } else if (cjSrc !== null) parseJsonc(cjSrc, claudeJson);
   const notes = [];
   stripTaggedHooks(settings);
   if (pluginOn) notes.push(`plugin onecontext@* already provides hooks in ${dir}; skipped duplicate hook registration`);
@@ -332,6 +461,13 @@ async function wireClaudeDir(ctx, dir) {
   settings.env = { ...(settings.env || {}), ONECONTEXT_ROOT: ctx.ROOT };
   writeJson(file, settings);
   notes.push(`hooks + env.ONECONTEXT_ROOT in ${file}`);
+  if (cjOut !== null) {
+    if (cjOut !== cjSrc) { backupOnce(claudeJson); writeAtomic(claudeJson, cjOut); }
+    notes.push(`mcpServers.onecontext in ${claudeJson}`);
+  } else notes.push(`plugin onecontext@* already provides the MCP server; skipped mcpServers in ${claudeJson}`);
+  const md = path.join(dir, 'CLAUDE.md');
+  writeAtomic(md, upsertBlock(readText(md) ?? '', MD_START, MD_END, recallDirective()));
+  notes.push(`auto-recall directive in ${md}`);
   // Export verified playbooks as Claude skills (tracked so uninstall removes only these).
   const wiki = await ctx.core('core/wiki.mjs');
   const skills = [];
@@ -341,7 +477,7 @@ async function wireClaudeDir(ctx, dir) {
 }
 async function installClaude(ctx, o) {
   const dirs = presentDirs('claude');
-  if (o.dry) return { target: 'claude', notes: dirs.flatMap((d) => [`would register hooks + env.ONECONTEXT_ROOT in ${path.join(d, 'settings.json')}`, `would export verified playbooks to ${path.join(d, 'skills')}`]) };
+  if (o.dry) return { target: 'claude', notes: dirs.flatMap((d) => [`would register hooks + env.ONECONTEXT_ROOT in ${path.join(d, 'settings.json')}`, `would merge mcpServers.onecontext into ${claudeJsonFor(d)}`, `would add auto-recall directive to ${path.join(d, 'CLAUDE.md')}`, `would export verified playbooks to ${path.join(d, 'skills')}`]) };
   const notes = [], skills = [], wired = [], errors = [];
   for (const dir of dirs) {
     try { const r = await wireClaudeDir(ctx, dir); notes.push(...r.notes); skills.push(...r.skills); wired.push(dir); }
@@ -354,6 +490,11 @@ function uninstallClaude(ctx, o) {
   const dirs = [...new Set([...configDirs('claude'), ...(o.manifest?.claude?.dirs || [])])];
   const notes = [];
   for (const dir of dirs) {
+    const cj = claudeJsonFor(dir);
+    const cjNote = removeJsonMember(cj, 'mcpServers', 'onecontext', o, { keepFile: true });
+    if (cjNote) notes.push(cjNote);
+    const md = stripMdFile(path.join(dir, 'CLAUDE.md'), o.dry);
+    if (md) notes.push(md);
     const file = path.join(dir, 'settings.json');
     if (!fs.existsSync(file)) continue;
     const settings = readJson(file);
@@ -470,7 +611,7 @@ function cursorHooks(ctx, dir, remove = false, dry = false) {
   let changed = false;
   const quote = value => "'" + value.replaceAll("'", "'\\''") + "'";
   const home = mcpEnv()?.ONECONTEXT_HOME;
-  const command = TAG + (home ? ' ONECONTEXT_HOME=' + quote(home) : '') + ' node ' + quote(path.join(ctx.ROOT,'src/hooks/cursor-hook.mjs'));
+  const command = TAG + (home ? ' ONECONTEXT_HOME=' + quote(home) : '') + ' ' + (nodeBin() === 'node' ? 'node' : quote(nodeBin())) + ' ' + quote(path.join(ctx.ROOT,'src/hooks/cursor-hook.mjs'));
   for (const event of ['beforeSubmitPrompt','afterShellExecution']) {
     const existing = hooks[event] ?? [];
     if (!Array.isArray(existing)) throw new Error(`${file} has an invalid ${event} array and was left untouched`);
@@ -574,23 +715,57 @@ function uninstallOpencode(ctx, o) {
 }
 
 // ------------------------------------------------------------------ Gemini CLI
+// Gemini CLI hooks: tagged SessionStart + BeforeAgent groups (never AfterTool), appended after the user's own.
+const GEMINI_EVENTS = ['SessionStart', 'BeforeAgent'];
+function geminiHookGroup(ctx) {
+  return { hooks: [{ name: 'onecontext-recall', type: 'command', command: `${TAG} ${nodeCmd()} ${JSON.stringify(path.join(ctx.ROOT, 'src', 'hooks', 'gemini-hook.mjs'))}`, timeout: 5000 }] };
+}
+/** Re-tag Gemini hooks in JSONC text: strip ours from both events, then add ours back when ctx is given. */
+function geminiHooksText(text, file, ctx) {
+  let t = text;
+  const cur = t.trim() ? parseJsonc(t, file) : {};
+  const hooks = cur.hooks;
+  if (hooks !== undefined && (!hooks || typeof hooks !== 'object' || Array.isArray(hooks))) throw new Error(`${file} has an invalid "hooks" value; left untouched`);
+  let removed = 0;
+  for (const ev of GEMINI_EVENTS) {
+    const groups = hooks?.[ev];
+    if (groups !== undefined && !Array.isArray(groups)) throw new Error(`${file} has an invalid hooks.${ev} value; left untouched`);
+    const kept = [];
+    for (const g of groups || []) {
+      if (!Array.isArray(g?.hooks)) { kept.push(g); continue; }
+      const inner = g.hooks.filter((h) => !isOurs(h));
+      removed += g.hooks.length - inner.length;
+      if (inner.length) kept.push(inner.length === g.hooks.length ? g : { ...g, hooks: inner });
+    }
+    const next = ctx ? [...kept, geminiHookGroup(ctx)] : kept;
+    if (JSON.stringify(next) === JSON.stringify(groups || [])) continue;
+    if (next.length) t = jsoncSet(t, 'hooks', ev, next, file);
+    else { const d = jsoncDelete(t, 'hooks', ev, file); if (d !== null) t = d; }
+  }
+  return { text: t, removed };
+}
 function installGemini(ctx, o) {
   const dir = dirFor.gemini(), file = path.join(dir, 'settings.json'), md = path.join(dir, 'GEMINI.md');
-  if (o.dry) return { target: 'gemini', notes: [`would merge mcpServers.onecontext into ${file}`, `would add auto-recall directive to ${md}`] };
+  if (o.dry) return { target: 'gemini', notes: [`would merge mcpServers.onecontext + SessionStart/BeforeAgent hooks into ${file}`, `would add auto-recall directive to ${md}`] };
   const entry = { ...mcpCommand(ctx), ...(mcpEnv() ? { env: mcpEnv() } : {}) };
-  const out = jsoncSet(readText(file) ?? '', 'mcpServers', 'onecontext', entry, file);
-  backupOnce(file);
-  writeAtomic(file, out);
+  const src = readText(file);
+  // Compute every edit in memory first: a malformed settings.json throws here and stays untouched.
+  const out = geminiHooksText(jsoncSet(src ?? '', 'mcpServers', 'onecontext', entry, file), file, ctx).text;
+  if (out !== src) { backupOnce(file); writeAtomic(file, out); }
   writeAtomic(md, upsertBlock(readText(md) ?? '', MD_START, MD_END, recallDirective()));
-  return { target: 'gemini', notes: [`mcpServers.onecontext in ${file}`, `auto-recall directive in ${md}`] };
+  return { target: 'gemini', notes: [`mcpServers.onecontext + SessionStart/BeforeAgent hooks in ${file}`, `auto-recall directive in ${md}`] };
 }
 function uninstallGemini(ctx, o) {
   const dir = dirFor.gemini(), file = path.join(dir, 'settings.json'), notes = [];
   const src = readText(file);
-  const out = src === null ? null : jsoncDelete(src, 'mcpServers', 'onecontext', file);
-  if (out !== null) {
-    if (!o.dry) { if (Object.keys(parseJsonc(out, file)).length) writeAtomic(file, out); else fs.rmSync(file, { force: true }); }
-    notes.push(`removed mcpServers.onecontext from ${file}`);
+  if (src !== null) {
+    const noMcp = jsoncDelete(src, 'mcpServers', 'onecontext', file);
+    const { text: out, removed } = geminiHooksText(noMcp ?? src, file, null);
+    if (out !== src) {
+      if (!o.dry) { if (Object.keys(out.trim() ? parseJsonc(out, file) : {}).length) writeAtomic(file, out); else fs.rmSync(file, { force: true }); }
+      if (noMcp !== null) notes.push(`removed mcpServers.onecontext from ${file}`);
+      if (removed) notes.push(`removed ${removed} OneContext hook(s) from ${file}`);
+    }
   }
   const md = stripMdFile(path.join(dir, 'GEMINI.md'), o.dry);
   if (md) notes.push(md);
@@ -621,7 +796,7 @@ function installHermes(ctx, o) {
   const lines = stripYamlLines(src.split('\n'));
   const key = lines.findIndex((l) => /^mcp_servers:\s*(#.*)?$/.test(l));
   if (key < 0 && lines.some((l) => /^mcp_servers:/.test(l))) {
-    return { target: 'hermes', status: 'manual', notes: [`${file} writes mcp_servers inline; left untouched. Add under it: onecontext: { command: node, args: [${mcpCommand(ctx).args.join(', ')}] }`] };
+    return { target: 'hermes', status: 'manual', notes: [`${file} writes mcp_servers inline; left untouched. Add under it: onecontext: { command: ${nodeBin()}, args: [${mcpCommand(ctx).args.join(', ')}] }`] };
   }
   if (key >= 0) {
     const isContent = (l) => l.trim() && !l.trim().startsWith('#');
@@ -658,7 +833,7 @@ function uninstallHermes(ctx, o) {
 const ANTIGRAVITY_KEY = 'onecontext';
 const ANTIGRAVITY_MATCHER = 'run_command|read_file|view_file|search_web|read_url_content|call_mcp_tool|mcp_.*|read_resource';
 export function antigravityHooks(ctx) {
-  const command = `${TAG} node ${JSON.stringify(path.join(ctx.ROOT, 'src', 'hooks', 'antigravity-hook.mjs'))}`;
+  const command = `${TAG} ${nodeCmd()} ${JSON.stringify(path.join(ctx.ROOT, 'src', 'hooks', 'antigravity-hook.mjs'))}`;
   const hook = (timeout) => ({ type: 'command', command, timeout });
   return {
     SessionStart: [hook(5)],
@@ -672,12 +847,18 @@ function installAntigravity(ctx, o) {
   if (o.dry) return { target: 'antigravity', notes: [`would set "${ANTIGRAVITY_KEY}" hooks (SessionStart, PreInvocation, PostToolUse, Stop) in ${hooksFile}`, `would merge mcpServers.onecontext into ${mcpFile}`] };
   // Parse both files before writing either, so a malformed file leaves everything untouched.
   const hooks = readJson(hooksFile), mcp = readJson(mcpFile);
+  // The Antigravity app also reads <gemini home>/antigravity/mcp_config.json; wire it when that dir exists.
+  const appDir = antigravityAppDir(), appFile = appDir && fs.existsSync(appDir) ? path.join(appDir, 'mcp_config.json') : null;
+  const appSrc = appFile ? readText(appFile) : null;
+  if (appSrc !== null) parseJsonc(appSrc, appFile);
   hooks[ANTIGRAVITY_KEY] = antigravityHooks(ctx);
   const servers = mcp.mcpServers && typeof mcp.mcpServers === 'object' && !Array.isArray(mcp.mcpServers) ? mcp.mcpServers : {};
   mcp.mcpServers = { ...servers, onecontext: { ...mcpCommand(ctx), env: { ONECONTEXT_ROOT: ctx.ROOT, ...(mcpEnv() || {}) } } };
   writeJson(hooksFile, hooks);
   writeJson(mcpFile, mcp);
-  return { target: 'antigravity', notes: [`"${ANTIGRAVITY_KEY}" hooks in ${hooksFile} (Token Firewall via PostToolUse overwriteResult)`, `mcpServers.onecontext in ${mcpFile}`], manifest: { dir } };
+  const notes = [`"${ANTIGRAVITY_KEY}" hooks in ${hooksFile} (Token Firewall via PostToolUse overwriteResult)`, `mcpServers.onecontext in ${mcpFile}`];
+  if (appFile) { setJsonMember(appFile, 'mcpServers', 'onecontext', mcp.mcpServers.onecontext); notes.push(`mcpServers.onecontext in ${appFile}`); }
+  return { target: 'antigravity', notes, manifest: { dir, ...(appFile ? { appDirs: [appDir] } : {}) } };
 }
 function uninstallAntigravity(ctx, o) {
   const dir = dirFor.antigravity(), hooksFile = path.join(dir, 'hooks.json'), mcpFile = path.join(dir, 'mcp_config.json'), notes = [];
@@ -693,11 +874,256 @@ function uninstallAntigravity(ctx, o) {
     if (!o.dry) writeAtomic(mcpFile, JSON.stringify(mcp, null, 2) + '\n');
     notes.push(`removed mcpServers.onecontext from ${mcpFile}`);
   }
+  const appDirs = new Set((o.manifest?.antigravity?.appDirs || []).filter((d) => typeof d === 'string'));
+  const live = antigravityAppDir();
+  if (live) appDirs.add(live);
+  for (const d of appDirs) { const n = removeJsonMember(path.join(d, 'mcp_config.json'), 'mcpServers', 'onecontext', o); if (n) notes.push(n); }
   return { target: 'antigravity', notes };
 }
 
-const INSTALL = { claude: installClaude, codex: installCodex, cursor: installCursor, opencode: installOpencode, gemini: installGemini, antigravity: installAntigravity, hermes: installHermes };
-const UNINSTALL = { claude: uninstallClaude, codex: uninstallCodex, cursor: uninstallCursor, opencode: uninstallOpencode, gemini: uninstallGemini, antigravity: uninstallAntigravity, hermes: uninstallHermes };
+// ------------------------------------------------------------------ MCP-only JSON/JSONC targets
+// Every edit goes through jsoncSet/jsoncDelete: comments, key order and formatting survive, and a
+// malformed file throws before anything is written, so that one target fails and the rest go on.
+const entryFor = (ctx, pre = {}, post = {}) => ({ ...pre, ...mcpCommand(ctx), ...(mcpEnv() ? { env: mcpEnv() } : {}), ...post });
+const MCP_TARGETS = {
+  'claude-desktop': { file: (d) => path.join(d, 'claude_desktop_config.json'), outer: 'mcpServers', entry: (ctx) => entryFor(ctx) },
+  windsurf: { file: (d) => path.join(d, 'mcp_config.json'), outer: 'mcpServers', entry: (ctx) => entryFor(ctx), md: (d) => path.join(d, 'memories', 'global_rules.md') },
+  vscode: { file: (d) => path.join(d, 'mcp.json'), outer: 'servers', entry: (ctx) => entryFor(ctx, { type: 'stdio' }) },
+  // Copilot CLI requires a server type and a tool allow-list; '*' exposes every OneContext tool.
+  copilot: { file: (d) => path.join(d, 'mcp-config.json'), outer: 'mcpServers', entry: (ctx) => entryFor(ctx, { type: 'local' }, { tools: ['*'] }) },
+  cline: { file: (d) => path.join(d, 'cline_mcp_settings.json'), outer: 'mcpServers', entry: (ctx) => entryFor(ctx, {}, { disabled: false }) },
+  roo: { file: (d) => path.join(d, 'mcp_settings.json'), outer: 'mcpServers', entry: (ctx) => entryFor(ctx, {}, { disabled: false }) },
+  zed: { file: (d) => path.join(d, 'settings.json'), outer: 'context_servers', entry: (ctx) => entryFor(ctx, { source: 'custom' }, { enabled: true }) },
+  kiro: { file: (d) => path.join(d, 'settings', 'mcp.json'), outer: 'mcpServers', entry: (ctx) => entryFor(ctx, {}, { disabled: false }) },
+  factory: { file: (d) => path.join(d, 'mcp.json'), outer: 'mcpServers', entry: (ctx) => entryFor(ctx, { type: 'stdio' }, { disabled: false }) },
+  amp: { file: (d) => path.join(d, 'settings.json'), outer: 'amp.mcpServers', entry: (ctx) => entryFor(ctx) },
+};
+/** Set file[outer][inner] = value (comment-preserving). Returns true when the file changed. */
+function setJsonMember(file, outer, inner, value) {
+  const src = readText(file);
+  const out = jsoncSet(src ?? '', outer, inner, value, file);
+  if (out === src) return false;
+  backupOnce(file);
+  writeAtomic(file, out);
+  return true;
+}
+/**
+ * Remove file[outer][inner]. A file left as {} is deleted only when OneContext created it (no
+ * .onecontext.bak exists); a file the user already had is always kept. Returns a note or null.
+ */
+function removeJsonMember(file, outer, inner, o) {
+  const src = readText(file);
+  if (src === null) return null;
+  const out = jsoncDelete(src, outer, inner, file);
+  if (out === null) return null;
+  if (!o.dry) {
+    const empty = !Object.keys(parseJsonc(out, file)).length;
+    if (empty && !fs.existsSync(file + '.onecontext.bak')) fs.rmSync(file, { force: true });
+    else writeAtomic(file, out);
+  }
+  return `removed ${outer}.${inner} from ${file}`;
+}
+/** Dirs a target was (or may have been) wired in. Isolated runs never fall back to the real default dir. */
+function targetDirs(t, manifest) {
+  const dirs = new Set((manifest?.[t]?.dirs || []).filter((d) => typeof d === 'string'));
+  if (!(isIsolated() && OVERRIDE[t] && !process.env[OVERRIDE[t]])) dirs.add(dirFor[t]());
+  return [...dirs];
+}
+function installMcpTarget(t) {
+  return (ctx, o) => {
+    const spec = MCP_TARGETS[t], dir = dirFor[t](), file = spec.file(dir), md = spec.md?.(dir);
+    const key = `${spec.outer}.onecontext`;
+    if (o.dry) return { target: t, notes: [`would merge ${key} into ${file}`, ...(md ? [`would add auto-recall directive to ${md}`] : [])] };
+    setJsonMember(file, spec.outer, 'onecontext', spec.entry(ctx));
+    const notes = [`${key} in ${file}`];
+    if (md) { writeAtomic(md, upsertBlock(readText(md) ?? '', MD_START, MD_END, recallDirective())); notes.push(`auto-recall directive in ${md}`); }
+    return { target: t, notes, manifest: { dirs: [dir] } };
+  };
+}
+function uninstallMcpTarget(t) {
+  return (ctx, o) => {
+    const spec = MCP_TARGETS[t], notes = [];
+    for (const dir of targetDirs(t, o.manifest)) {
+      const n = removeJsonMember(spec.file(dir), spec.outer, 'onecontext', o);
+      if (n) notes.push(n);
+      if (spec.md) { const m = stripMdFile(spec.md(dir), o.dry); if (m) notes.push(m); }
+    }
+    return { target: t, notes };
+  };
+}
+
+// ------------------------------------------------------------------ Continue.dev (standalone mcpServers/onecontext.yaml)
+const MANAGED_YAML = '# onecontext:managed';
+const continueFile = (dir) => path.join(dir, 'mcpServers', 'onecontext.yaml');
+function continueYaml(ctx) {
+  const { command, args } = mcpCommand(ctx), env = mcpEnv(), q = (s) => JSON.stringify(String(s));
+  const lines = [MANAGED_YAML, 'name: OneContext', 'version: 0.0.1', 'schema: v1', 'mcpServers:', '  - name: onecontext', `    command: ${q(command)}`, '    args:', ...args.map((a) => `      - ${q(a)}`)];
+  if (env) { lines.push('    env:'); for (const [k, v] of Object.entries(env)) lines.push(`      ${k}: ${q(v)}`); }
+  return lines.join('\n') + '\n';
+}
+function installContinue(ctx, o) {
+  const dir = dirFor.continue(), file = continueFile(dir);
+  if (o.dry) return { target: 'continue', notes: [`would write ${file} (your config.yaml is left untouched)`] };
+  const src = readText(file);
+  if (src !== null && !src.includes(MANAGED_YAML)) throw new Error(`${file} exists and is not managed by OneContext; left untouched`);
+  const createdDir = !fs.existsSync(path.dirname(file));
+  if (src !== continueYaml(ctx)) writeAtomic(file, continueYaml(ctx));
+  return { target: 'continue', notes: [`MCP block ${file} (config.yaml untouched)`], manifest: { dirs: [dir], ...(createdDir ? { createdDirs: [path.dirname(file)] } : {}) } };
+}
+function uninstallContinue(ctx, o) {
+  const notes = [];
+  for (const dir of targetDirs('continue', o.manifest)) {
+    const file = continueFile(dir), src = readText(file);
+    if (src === null || !src.includes(MANAGED_YAML)) continue;
+    if (!o.dry) {
+      fs.rmSync(file, { force: true });
+      if ((o.manifest?.continue?.createdDirs || []).includes(path.dirname(file))) { try { fs.rmdirSync(path.dirname(file)); } catch { /* not empty */ } }
+    }
+    notes.push(`removed ${file}`);
+  }
+  return { target: 'continue', notes };
+}
+
+// ------------------------------------------------------------------ Goose (config.yaml extensions:, marker-delimited)
+function gooseEntry(ctx, ind) {
+  const { command, args } = mcpCommand(ctx), env = mcpEnv(), q = (s) => JSON.stringify(String(s));
+  const lines = [`${ind}onecontext:`, `${ind}  name: OneContext`, `${ind}  description: ${q('OneContext local context, playbooks and recall')}`, `${ind}  type: stdio`,
+    `${ind}  cmd: ${q(command)}`, `${ind}  args:`, ...args.map((a) => `${ind}    - ${q(a)}`), `${ind}  enabled: true`];
+  if (env) { lines.push(`${ind}  envs:`); for (const [k, v] of Object.entries(env)) lines.push(`${ind}    ${k}: ${q(v)}`); }
+  lines.push(`${ind}  timeout: 300`);
+  return lines;
+}
+/** Goose rewrites config.yaml itself and drops comments, so also find an unmarked extensions.onecontext we wrote. */
+function stripGooseUnmarked(lines) {
+  const key = lines.findIndex((l) => /^extensions:\s*(#.*)?$/.test(l));
+  if (key < 0) return lines;
+  const isContent = (l) => l.trim() && !l.trim().startsWith('#');
+  let end = lines.findIndex((l, k) => k > key && isContent(l) && /^\S/.test(l));
+  if (end < 0) end = lines.length;
+  const start = lines.findIndex((l, k) => k > key && k < end && /^[ \t]+onecontext:\s*$/.test(l));
+  if (start < 0) return lines;
+  const ind = /^([ \t]+)/.exec(lines[start])[1].length;
+  let stop = lines.findIndex((l, k) => k > start && isContent(l) && (/^([ \t]*)/.exec(l)[1].length <= ind));
+  if (stop < 0 || stop > end) stop = end;
+  if (!lines.slice(start, stop).some((l) => l.includes('onecontext.mjs'))) return lines;
+  const out = [...lines];
+  out.splice(start, stop - start);
+  return out;
+}
+function installGoose(ctx, o) {
+  const dir = dirFor.goose(), file = path.join(dir, 'config.yaml');
+  if (o.dry) return { target: 'goose', notes: [`would add extensions.onecontext to ${file}`] };
+  const src = readText(file) ?? '';
+  const lines = stripGooseUnmarked(stripYamlLines(src.split('\n')));
+  const key = lines.findIndex((l) => /^extensions:\s*(#.*)?$/.test(l));
+  if (key < 0 && lines.some((l) => /^extensions:/.test(l))) {
+    return { target: 'goose', status: 'manual', notes: [`${file} writes extensions inline; left untouched. Add: goose configure, Add Extension, Command-line, "${nodeCmd()} ${mcpCommand(ctx).args.join(' ')}"`] };
+  }
+  if (key >= 0) {
+    const isContent = (l) => l.trim() && !l.trim().startsWith('#');
+    const firstChild = lines.findIndex((l, k) => k > key && isContent(l));
+    const ind = firstChild > 0 ? (/^([ \t]+)\S/.exec(lines[firstChild])?.[1] || '  ') : '  ';
+    lines.splice(key + 1, 0, `${ind}${YAML_START}`, ...gooseEntry(ctx, ind), `${ind}${YAML_END}`);
+  } else {
+    while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+    if (lines.length) lines.push('');
+    lines.push(YAML_START, 'extensions:', ...gooseEntry(ctx, '  '), YAML_END, '');
+  }
+  const next = lines.join('\n');
+  if (next !== src) { backupOnce(file); writeAtomic(file, next); }
+  return { target: 'goose', notes: [`extensions.onecontext in ${file}`], manifest: { dirs: [dir] } };
+}
+function uninstallGoose(ctx, o) {
+  const notes = [];
+  for (const dir of targetDirs('goose', o.manifest)) {
+    const file = path.join(dir, 'config.yaml'), src = readText(file);
+    if (src === null) continue;
+    const lines = src.split('\n'), out = stripGooseUnmarked(stripYamlLines(lines));
+    if (out.length === lines.length) continue;
+    const text = out.join('\n');
+    if (!o.dry) { if (text.trim()) writeAtomic(file, text); else fs.rmSync(file, { force: true }); }
+    notes.push(`removed extensions.onecontext from ${file}`);
+  }
+  return { target: 'goose', notes };
+}
+
+// ------------------------------------------------------------------ registry + inspection
+const T = (name, tier, capabilities) => ({ name, tier, capabilities });
+export const TARGET_META = {
+  claude: T('Claude Code', 'firewall+proxy', ['hooks', 'mcp', 'firewall', 'proxy', 'status line', 'skills']),
+  'claude-desktop': T('Claude Desktop', 'mcp', ['mcp']),
+  codex: T('OpenAI Codex', 'firewall', ['hooks', 'mcp', 'firewall', 'AGENTS.md']),
+  antigravity: T('Google Antigravity', 'firewall', ['hooks', 'mcp', 'firewall']),
+  cursor: T('Cursor', 'hooks+mcp', ['hooks', 'mcp', 'rules']),
+  windsurf: T('Windsurf', 'mcp', ['mcp', 'rules']),
+  vscode: T('VS Code (Copilot Chat)', 'mcp', ['mcp']),
+  copilot: T('GitHub Copilot CLI', 'mcp', ['mcp']),
+  cline: T('Cline', 'mcp', ['mcp']),
+  roo: T('Roo Code', 'mcp', ['mcp']),
+  gemini: T('Gemini CLI', 'hooks+mcp', ['hooks', 'mcp', 'GEMINI.md']),
+  opencode: T('OpenCode', 'mcp', ['mcp', 'AGENTS.md']),
+  zed: T('Zed', 'mcp', ['mcp']),
+  continue: T('Continue', 'mcp', ['mcp']),
+  kiro: T('Kiro', 'mcp', ['mcp']),
+  factory: T('Factory Droid', 'mcp', ['mcp']),
+  goose: T('Goose', 'mcp', ['mcp']),
+  amp: T('Amp', 'mcp', ['mcp']),
+  hermes: T('Hermes Agent', 'mcp', ['mcp']),
+};
+/** The main config file per target (what `inspectTools` checks for the onecontext entry). */
+function configPathFor(t) {
+  const d = dirFor[t]();
+  switch (t) {
+    case 'claude': return claudeJsonFor(configDirs('claude')[0]);
+    case 'codex': return path.join(configDirs('codex')[0], 'config.toml');
+    case 'antigravity': return path.join(d, 'mcp_config.json');
+    case 'cursor': return path.join(d, 'mcp.json');
+    case 'gemini': return path.join(d, 'settings.json');
+    case 'opencode': { const c = path.join(d, 'opencode.jsonc'); return fs.existsSync(c) ? c : path.join(d, 'opencode.json'); }
+    case 'continue': return continueFile(d);
+    case 'goose': return path.join(d, 'config.yaml');
+    case 'hermes': return path.join(d, 'config.yaml');
+    default: return MCP_TARGETS[t] ? MCP_TARGETS[t].file(d) : d;
+  }
+}
+function isWired(t) {
+  try {
+    if (isIsolated() && OVERRIDE[t] && !process.env[OVERRIDE[t]]) return false;
+    const file = configPathFor(t), src = readText(file);
+    if (src === null) {
+      // Claude via the plugin or a settings-only hook install still counts as wired.
+      if (t === 'claude') return configDirs('claude').some((d) => (readText(path.join(d, 'settings.json')) || '').includes('ONECONTEXT_ROOT'));
+      return false;
+    }
+    if (t === 'continue') return src.includes(MANAGED_YAML);
+    if (/\.(toml|ya?ml)$/.test(file)) return /(^|\s)onecontext:|mcp_servers\.onecontext|\[mcp_servers\.onecontext\]/m.test(src);
+    const obj = parseJsonc(src, file);
+    const outer = MCP_TARGETS[t]?.outer || (t === 'opencode' ? 'mcp' : 'mcpServers');
+    if (obj?.[outer] && typeof obj[outer] === 'object' && Object.hasOwn(obj[outer], 'onecontext')) return true;
+    if (t === 'claude') return configDirs('claude').some((d) => (readText(path.join(d, 'settings.json')) || '').includes('ONECONTEXT_ROOT'));
+    return false;
+  } catch { return false; }
+}
+/** One row per target: what is installed, what OneContext has wired, and what it can do there. */
+export function inspectTools(ctx) { // eslint-disable-line no-unused-vars
+  return TARGETS.map((id) => {
+    const meta = TARGET_META[id];
+    let configPath = null;
+    try { configPath = configPathFor(id); } catch { /* unresolvable on this OS */ }
+    return { id, name: meta.name, detected: detected(id), wired: isWired(id), capabilities: [...meta.capabilities], tier: meta.tier, configPath };
+  });
+}
+
+const INSTALL = {
+  claude: installClaude, codex: installCodex, cursor: installCursor, opencode: installOpencode, gemini: installGemini, antigravity: installAntigravity, hermes: installHermes,
+  continue: installContinue, goose: installGoose,
+  ...Object.fromEntries(Object.keys(MCP_TARGETS).map((t) => [t, installMcpTarget(t)])),
+};
+const UNINSTALL = {
+  claude: uninstallClaude, codex: uninstallCodex, cursor: uninstallCursor, opencode: uninstallOpencode, gemini: uninstallGemini, antigravity: uninstallAntigravity, hermes: uninstallHermes,
+  continue: uninstallContinue, goose: uninstallGoose,
+  ...Object.fromEntries(Object.keys(MCP_TARGETS).map((t) => [t, uninstallMcpTarget(t)])),
+};
 
 // ------------------------------------------------------------------ commands
 function selected(args, io) {
@@ -731,6 +1157,7 @@ function ensureGlobalCli(ctx, { dry, out }) {
     out(`  cli      : ready (${onPath})`);
     return { ctx, onPath: true };
   }
+  if (ctx.skipGlobalCli) return { ctx, onPath: !!onPath };
   // Never run global npm install inside isolated test runs (ONECONTEXT_HOME set), from npm's own
   // postinstall, or when explicitly opted out.
   if (process.env.ONECONTEXT_HOME || process.env.ONECONTEXT_NO_GLOBAL_INSTALL === '1') {
@@ -750,6 +1177,21 @@ function ensureGlobalCli(ctx, { dry, out }) {
   return { ctx, onPath: !!onPath };
 }
 
+/**
+ * Learn a project once, for free: only when its vault has no user notes yet (starter pages, the
+ * auto repo snapshot and learned notes do not count). Returns the number of notes written, or 0.
+ */
+async function autoLearn(ctx, projectDir) {
+  const vault = path.join(projectDir, '.onecontext');
+  if (!fs.existsSync(vault)) return 0;
+  const wiki = await ctx.core('core/wiki.mjs');
+  const pages = wiki.listVaultPages(vault);
+  const user = pages.filter((p) => path.basename(p.filePath || "") !== "index.md" && !wiki.isStarterPage(p) && !(p.tags || []).includes('repo-snapshot') && !(p.tags || []).includes('learned') && p.origin !== 'learned');
+  if (user.length) return 0;
+  const learn = await ctx.core('core/learn.mjs');
+  const r = await learn.runLearn(projectDir);
+  return Number(r?.notesWritten) || 0;
+}
 export async function cmdInstall(args, io, ctx) {
   const { out, err } = io;
   const dry = !!args.values['dry-run'];
@@ -781,6 +1223,11 @@ export async function cmdInstall(args, io, ctx) {
     const lines = [];
     const code = await ctx.startDaemon({ out: (s) => lines.push(s), err: (s) => lines.push(s) });
     out(`  daemon   : ${code === 0 ? lines.join(' ') : 'not started (' + lines.join(' ') + ')'}`);
+    // macOS: also start the daemon at login (launchd). Default home only; never from an isolated test home.
+    if (ctx.daemonAgent?.supported?.() && !ctx.daemonAgent.isolated()) {
+      try { const r = await ctx.daemonAgent.install(); out(`  autostart: daemon starts at login (${r.agent})`); }
+      catch (e) { out(`  autostart: not set (${String(e?.message || e).split('\n')[0].slice(0, 160)})`); }
+    }
   }
 
   // 2b. macOS floating bar + login item. Strictly fail-open: a missing swiftc never fails install.
@@ -802,21 +1249,41 @@ export async function cmdInstall(args, io, ctx) {
 
   // 3. harnesses
   const manifest = readManifest(ctx);
-  const results = [];
+  const results = [], missing = [];
   let failed = 0;
   for (const t of TARGETS) {
     const explicit = only?.includes(t);
     if (only && !explicit) continue;
-    if (!detected(t) && !explicit) { out(`  ${t.padEnd(8)} : not detected (${configDirs(t).join(', ')})`); continue; }
+    if (!detected(t) && !explicit) { missing.push(t); continue; }
     try {
       const r = await INSTALL[t](ctx, { dry, projectDir });
       if (r.manifest) manifest[t] = mergeManifest(manifest[t], r.manifest);
       results.push(r);
-      out(`  ${t.padEnd(8)} : ${dry ? 'plan' : (r.status || 'wired')}`);
+      out(`  ${t.padEnd(8)} : ${dry ? 'plan' : (r.status || 'wired')} (${TARGET_META[t].capabilities.join(', ')})`);
       r.notes.forEach((n) => out(`             - ${n}`));
     } catch (e) { failed++; err(`  ${t.padEnd(8)} : FAILED ${e.message}`); }
   }
+  if (missing.length) out(`  not detected : ${missing.join(', ')}`);
   if (!dry && Object.keys(manifest).length) { fs.mkdirSync(ctx.home(), { recursive: true }); writeAtomic(manifestFile(ctx), JSON.stringify(manifest, null, 2) + '\n'); }
+
+  // 4. compression proxy for Claude Code (max mode, cache-safe). Never over a custom third-party base URL,
+  // never in an isolated (test) home unless the caller explicitly opts in with ctx.forceProxy.
+  const claudeWired = results.some((r) => r.target === 'claude' && !r.status);
+  if (!dry && claudeWired && !args.values['no-daemon'] && !args.values['no-proxy'] && (!isIsolated() || ctx.forceProxy) && ctx.enableProxy) {
+    try {
+      const r = await ctx.enableProxy();
+      if (r?.enabled) out('  proxy    : enabled for Claude Code (max mode, cache-safe)');
+      else if (r?.reason) out(`  proxy    : skipped (${r.reason})`);
+    } catch (e) { out(`  proxy    : skipped (${String(e?.message || e).split('\n')[0].slice(0, 160)})`); }
+  }
+
+  // 5. zero-token auto-learn for a fresh project vault (no LLM, fail-open).
+  if (!dry && !args.values['no-learn'] && !only && path.resolve(projectDir) !== os.homedir()) {
+    try {
+      const r = await autoLearn(ctx, projectDir);
+      if (r) out(`  learn    : learned ${r} note${r === 1 ? '' : 's'} from this repo (0 LLM tokens)`);
+    } catch { /* never fails install */ }
+  }
   out(results.length ? '\nDone. Restart your LLM tools once; they now recall your local context automatically.' : failed ? '\nNo harness was wired (see the errors above). Existing config was left untouched.' : `\nNo harness detected. Use --only ${TARGETS.join(',')} to force one.`);
   const next = dry ? [] : results.map((r) => r.next).filter(Boolean);
   if (next.length) { out('One-time approvals:'); next.forEach((n) => out(`  - ${n}`)); }
@@ -847,6 +1314,21 @@ export async function cmdUninstall(args, io, ctx) {
       r.notes.forEach((n) => out(`${t.padEnd(8)} : ${n}`));
       if (!dry) delete manifest[t];
     } catch (e) { failed++; err(`${t.padEnd(8)} : FAILED ${e.message}`); }
+  }
+  // Claude Code base URL: put back what was there before OneContext (or drop ours).
+  // Same isolation rule as install: a test home never edits the real Claude Code settings.
+  if ((!only || only.includes('claude')) && ctx.disableProxy && (!isIsolated() || ctx.forceProxy)) {
+    try {
+      const r = await ctx.disableProxy({ dry });
+      if (r?.changed) { removed++; out(`claude   : ${dry ? 'would restore' : 'restored'} ANTHROPIC_BASE_URL in ${r.file}`); }
+    } catch (e) { out(`claude   : could not restore ANTHROPIC_BASE_URL (${String(e?.message || e).split('\n')[0]})`); }
+  }
+  if (!only && ctx.daemonAgent?.supported?.() && !ctx.daemonAgent.isolated()) {
+    if (dry) out('daemon   : would remove the daemon login item');
+    else {
+      try { const r = await ctx.daemonAgent.uninstall(); if (r.removed) { removed++; out('daemon   : removed the daemon login item'); } }
+      catch (e) { out(`daemon   : could not remove the login item (${String(e?.message || e).split('\n')[0]})`); }
+    }
   }
   // The login item and running bar belong to the default home only; isolated homes never touch them.
   if (!only && ctx.menuBar?.supported() && !ctx.menuBar.isolated()) {

@@ -13,9 +13,14 @@ import {runLint} from '../core/compiler.mjs';
 import {computeContextImpact,measureContextImpact} from '../core/usage.mjs';
 import {enqueueEvent,drainQueue} from './queue.mjs';
 import {snapshotStale} from '../core/repo-snapshot.mjs';
+import {maybeAutoLearn} from '../core/learn.mjs';
 import {pruneRaw,archiveJunkPages} from '../core/wiki.mjs';
 
 function error(status,message) {return Object.assign(new Error(message),{status});}
+let connecting=null;
+function toolsReport(tools) {
+  return {ok:true,total:tools.length,wiredCount:tools.filter((t)=>t.wired).length,detectedCount:tools.filter((t)=>t.detected).length,tools};
+}
 // Measured multi-turn context impact for /api/savings. The status line gives the daemon ~16 ms, so the
 // request never waits on the session-log join: it serves the last measured value (refreshed in the
 // background at most every 30 s, or at once when new firewall events arrive) or a pending placeholder.
@@ -130,11 +135,11 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
       const method=req.method;
       // Usage routes also accept the local Chrome extension and other loopback pages (never a web origin).
       const origin=req.headers.origin;
-      const usageRoute=route==='/api/usage' || route==='/api/usage/platform';
+      const usageRoute=route==='/api/usage' || route==='/api/usage/platform' || route==='/api/tools';
       if (usageRoute && origin && USAGE_ORIGIN.test(origin)) {
         cors=origin;
         if (method==='OPTIONS') {
-          res.writeHead(204,{'access-control-allow-origin':origin,'access-control-allow-methods':route==='/api/usage' ? 'GET, OPTIONS' : 'POST, DELETE, OPTIONS','access-control-allow-headers':'Content-Type','access-control-max-age':'600',vary:'Origin'});
+          res.writeHead(204,{'access-control-allow-origin':origin,'access-control-allow-methods':route==='/api/usage' || route==='/api/tools' ? 'GET, OPTIONS' : 'POST, DELETE, OPTIONS','access-control-allow-headers':'Content-Type','access-control-max-age':'600',vary:'Origin'});
           res.end();return;
         }
       } else {
@@ -157,7 +162,7 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
         res.writeHead(200,{'content-type':mime[path.extname(file)] || 'application/octet-stream','x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-frame-options':'DENY','content-security-policy':csp,'cache-control':'no-store'});
         res.end(fs.readFileSync(file));return;
       }
-      if (method==='GET' && route==='/api/health') return json(200,{ok:true,localOnly:true,host:'127.0.0.1',port:ownPort,pid:process.pid,version:'0.4.35'});
+      if (method==='GET' && route==='/api/health') return json(200,{ok:true,localOnly:true,host:'127.0.0.1',port:ownPort,pid:process.pid,version:'0.4.36'});
       if (method==='GET' && route==='/api/learn/plan') {
         const {planLearn}=await import('../core/learn.mjs');
         return json(200,{ok:true,...planLearn(learnDir(q.projectDir))});
@@ -198,6 +203,11 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
         return json(200,{...telemetry,...graph.stats,telemetry,counts:graph.stats});
       }
       if (method==='GET' && route==='/api/toggle') return json(200,{ok:true,...getToggleState()});
+      if (method==='GET' && route==='/api/tools') {
+        // Read-only: which of the supported AI tools are installed here and which ones OneContext has wired.
+        const {inspectTools}=await import('../cli/installer.mjs');
+        return json(200,toolsReport(inspectTools({})));
+      }
       if (method==='GET' && route==='/api/savings') {
         const range=['today','7d','30d','all'].includes(q.range) ? q.range : 'all';
         const sv=getSavings(db,{since:rangeSince(range),projectId:q.projectId || null});
@@ -247,6 +257,16 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
           const {runLearn}=await import('../core/learn.mjs');
           const result=await runLearn(learnDir(data.projectDir),{db});
           return json(200,{ok:true,...result});
+        }
+        if (route==='/api/connect') {
+          // Wires every detected tool (same code as onecontext install), without restarting this daemon,
+          // launching GUI windows, learning or touching the proxy. One run at a time.
+          const {inspectTools}=await import('../cli/installer.mjs');
+          const before=new Set(inspectTools({}).filter((t)=>t.wired).map((t)=>t.id));
+          const run=connecting || (connecting=import('../cli/commands.mjs').then((m)=>m.connectTools()).finally(()=>{connecting=null;}));
+          const r=await run;
+          const tools=inspectTools({});
+          return json(200,{...toolsReport(tools),ok:r.rc===0,newlyWired:tools.filter((t)=>t.wired && !before.has(t.id)).map((t)=>t.id),log:r.lines});
         }
         if (route==='/api/toggle') {
           const next=Object.hasOwn(data,'enabled') ? setEnabled(data.enabled) : toggleEnabled();
@@ -330,6 +350,15 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
     if (n) try {syncAllVaults(db);} catch {}
   };
   const pruneTimer=setInterval(pruneVaults,6*3600e3);pruneTimer.unref();
+  // Auto-learn (0 LLM tokens): re-learn the active project only when its repo fingerprint moved.
+  // Unchanged fingerprint = 0 disk writes. ONECONTEXT_AUTO_LEARN_INTERVAL_MS=0 disables the timer.
+  const autoLearnTick=()=>{
+    if (closed) return;
+    maybeAutoLearn({projectDir,db}).catch(()=>{});
+  };
+  const autoLearnEvery=process.env.ONECONTEXT_AUTO_LEARN_INTERVAL_MS===undefined ? 30*60e3 : Number(process.env.ONECONTEXT_AUTO_LEARN_INTERVAL_MS);
+  const autoLearnTimer=Number.isFinite(autoLearnEvery) && autoLearnEvery>0 ? setInterval(autoLearnTick,autoLearnEvery) : null;
+  autoLearnTimer?.unref();
   setTimeout(pruneVaults,5000).unref();
   if (process.env.ONECONTEXT_DB_SYNC!=='0') scheduleRemoteSync(3000);
   // OneContext Cloud (Pro/Team): encrypted vault sync every minute; savings history and skill-pack
@@ -374,7 +403,7 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
   let closing;
   function close() {
     if (!closing) {
-      closed=true;clearInterval(timer);clearInterval(repoTimer);clearInterval(pruneTimer);clearTimeout(remoteTimer);clearTimeout(cloudTimer);
+      closed=true;clearInterval(timer);clearInterval(repoTimer);clearInterval(pruneTimer);if (autoLearnTimer) clearInterval(autoLearnTimer);clearTimeout(remoteTimer);clearTimeout(cloudTimer);
       closing=new Promise((resolve,reject)=>server.close(err=>{
         try {drainQueue(db);} catch(e) {err ||= e;} finally {db.close();}
         if (err) reject(err);else resolve();
@@ -382,5 +411,5 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
     }
     return closing;
   }
-  return {server,port:boundPort,url:'http://127.0.0.1:'+boundPort,close};
+  return {server,port:boundPort,url:'http://127.0.0.1:'+boundPort,close,autoLearnTimer,autoLearnTick};
 }

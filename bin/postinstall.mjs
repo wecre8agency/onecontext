@@ -13,6 +13,10 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const env = process.env;
 const say = (s) => process.stdout.write(s + '\n');
 
+export function isolatedHome(e = env) {
+  return e.ONECONTEXT_NO_EXTERNAL === '1' || Boolean(e.ONECONTEXT_HOME && path.resolve(e.ONECONTEXT_HOME) !== path.resolve(os.homedir(), '.onecontext'));
+}
+
 export function skipReason(e = env) {
   if (e.ONECONTEXT_SKIP_POSTINSTALL === '1') return 'ONECONTEXT_SKIP_POSTINSTALL=1';
   if (!(e.npm_config_global === 'true' || e.npm_config_location === 'global')) return 'not a global install';
@@ -28,7 +32,11 @@ if (isMain) {
     if (why) {
       if (why !== 'not a global install') say(`onecontext: skipped auto-setup (${why}). Run \`onecontext install\` to connect your AI tools.`);
     } else {
-      const r = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'onecontext.mjs'), 'install', '--no-daemon', '--project', os.homedir()], {
+      // A real global install is the whole setup: daemon (+ macOS login item), proxy and every tool.
+      // A custom ONECONTEXT_HOME (tests, profiles) never starts a daemon on the shared port.
+      const args = [path.join(ROOT, 'bin', 'onecontext.mjs'), 'install', '--project', os.homedir()];
+      if (isolatedHome()) args.push('--no-daemon');
+      const r = spawnSync(process.execPath, args, {
         env: { ...env, ONECONTEXT_NO_GLOBAL_INSTALL: '1' }, encoding: 'utf8', timeout: 120000,
       });
       const log = `${r.stdout || ''}${r.stderr || ''}`;

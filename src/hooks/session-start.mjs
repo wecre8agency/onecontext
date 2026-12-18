@@ -95,6 +95,17 @@ await runHook('session-start', async (input) => {
       }
       snapshot = snap?.snapshotExcerpt?.(project.projectDir, 1800) || '';
     } catch { /* degrade */ }
+    // Auto-learn (0 LLM tokens): refresh learned notes only when the repo fingerprint moved.
+    // Bounded so SessionStart stays fast; an unfinished run is retried by the daemon timer.
+    try {
+      const learn = await loadCore('core/learn.mjs');
+      if (learn?.maybeAutoLearn) {
+        await Promise.race([
+          learn.maybeAutoLearn({ projectDir: project.projectDir }).catch(() => null),
+          new Promise((resolve) => { const t = setTimeout(resolve, 1200); t.unref?.(); }),
+        ]);
+      }
+    } catch { /* fail open */ }
   }
 
   // A warm prompt cache already holds the index from earlier in this conversation.

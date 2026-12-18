@@ -567,7 +567,9 @@ export async function runLearn(projectDir, opts = {}) {
   try {
     if (db && opts.reindex !== false) indexed = idx.syncAllVaults(db, a.root);
     // One-time cost goes in the Token Meter so it shows next to what recall saves later. A no-op re-run costs nothing new.
-    if (db && opts.record !== false && notesWritten > 0) {
+    // Background refreshes (recordMeter: false) only count notes that are new; rewriting learned notes adds nothing.
+    const meterNotes = opts.recordMeter === false ? out.created.length : notesWritten;
+    if (db && opts.record !== false && meterNotes > 0) {
       recorded = { estimatedTokens: a.estimatedTokens, bytesOut: a.bytesRead };
       idx.recordTelemetry(db, { eventType: 'context_injected', projectId: meta.projectId, bytesIn: 0, bytesOut: a.bytesRead, detail: { kind: 'learn', projectDir: a.root, notesWritten, estimatedTokens: a.estimatedTokens } });
     }
@@ -581,4 +583,127 @@ export async function runLearn(projectDir, opts = {}) {
 /** One-line human summary of a learn result. */
 export function describeLearnResult(r) {
   return `${r.created.length} created, ${r.updated.length} updated, ${r.unchanged.length} unchanged, ${r.preserved.length} preserved (user-edited)`;
+}
+
+// ------------------------------------------------------------------ auto-learn
+// Event-driven refresh with zero LLM tokens: a cheap read-only fingerprint of the repo (git HEAD plus
+// the top-level manifests and rule files) decides whether `learn` needs to run again. When nothing
+// moved, nothing is read or written. Learned notes a person edited stay protected by learned_hash.
+const FINGERPRINT_FILES = ['package.json', 'pyproject.toml', 'Cargo.toml', 'go.mod', 'README.md', 'AGENTS.md', 'CLAUDE.md', 'GEMINI.md', 'Dockerfile', '.env.example'];
+const AUTO_LEARN_FILE = 'auto-learn.json';
+const LEARN_STATE_FILE = 'learn-state.json';
+const defaultHome = () => path.resolve(process.env.ONECONTEXT_HOME || path.join(os.homedir(), '.onecontext'));
+const readJson = (file) => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return null; } };
+
+/** The checked-out commit, read straight from .git (no git process), or '' outside a repo. */
+export function gitHeadSha(projectDir) {
+  try {
+    let gitDir = path.join(projectDir, '.git');
+    const st = fs.statSync(gitDir);
+    if (st.isFile()) { // worktree or submodule: "gitdir: <path>"
+      const m = fs.readFileSync(gitDir, 'utf8').match(/^gitdir:\s*(.+)$/m);
+      if (!m) return '';
+      gitDir = path.resolve(projectDir, m[1].trim());
+    }
+    const head = fs.readFileSync(path.join(gitDir, 'HEAD'), 'utf8').trim();
+    const ref = head.match(/^ref:\s*(.+)$/)?.[1];
+    if (!ref) return /^[0-9a-f]{7,64}$/i.test(head) ? head : '';
+    const dirs = [gitDir];
+    const common = readText(path.join(gitDir, 'commondir'));
+    if (common) dirs.push(path.resolve(gitDir, common.trim()));
+    for (const d of dirs) {
+      const sha = readText(path.join(d, ref)).trim();
+      if (sha) return sha;
+    }
+    for (const d of dirs) {
+      const packed = readText(path.join(d, 'packed-refs'));
+      const line = packed.split('\n').find((l) => l.endsWith(' ' + ref));
+      if (line) return line.split(' ')[0];
+    }
+    return 'unborn:' + ref;
+  } catch { return ''; }
+}
+function readText(file) { try { return fs.readFileSync(file, 'utf8'); } catch { return ''; } }
+
+/** Fast, read-only fingerprint of what `learn` reads: git HEAD + size/mtime of key top-level files. */
+export function computeRepoFingerprint(projectDir) {
+  const root = path.resolve(projectDir || process.cwd());
+  const head = gitHeadSha(root);
+  const h = createHash('sha256').update('head:' + head + '\n');
+  for (const name of FINGERPRINT_FILES) {
+    try { const st = fs.statSync(path.join(root, name)); h.update(`${name}:${st.size}:${Math.floor(st.mtimeMs)}\n`); }
+    catch { h.update(`${name}:-\n`); }
+  }
+  try {
+    const wf = path.join(root, '.github', 'workflows');
+    const entries = fs.readdirSync(wf).sort();
+    for (const e of entries) {
+      try { const st = fs.statSync(path.join(wf, e)); h.update(`wf/${e}:${st.size}:${Math.floor(st.mtimeMs)}\n`); } catch { h.update(`wf/${e}\n`); }
+    }
+  } catch { h.update('wf:-\n'); }
+  return { fingerprint: h.digest('hex').slice(0, 32), head };
+}
+
+/** Auto-learn is on unless <home>/auto-learn.json says { "enabled": false }. */
+export function readAutoLearn(homeDir = defaultHome()) {
+  const cfg = readJson(path.join(homeDir, AUTO_LEARN_FILE));
+  return !(cfg && cfg.enabled === false);
+}
+
+export function writeAutoLearn(homeDir = defaultHome(), enabled = true) {
+  fs.mkdirSync(homeDir, { recursive: true, mode: 0o700 });
+  const file = path.join(homeDir, AUTO_LEARN_FILE);
+  const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify({ enabled: !!enabled, updatedAt: new Date().toISOString() }, null, 2) + '\n');
+  fs.renameSync(tmp, file);
+  return !!enabled;
+}
+
+export const readLearnState = (projectDir) => readJson(path.join(getProjectVaultDir(projectDir), LEARN_STATE_FILE));
+
+function writeLearnState(projectDir, state) {
+  const file = path.join(getProjectVaultDir(projectDir), LEARN_STATE_FILE);
+  const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(state, null, 2) + '\n');
+  fs.renameSync(tmp, file);
+}
+
+/** Record the current fingerprint after a manual `learn`, so the next auto check does not repeat it. */
+export function markLearned(projectDir) {
+  try {
+    if (!fs.existsSync(getProjectVaultDir(projectDir))) return null;
+    const fp = computeRepoFingerprint(projectRoot(projectDir));
+    const state = { fingerprint: fp.fingerprint, head: fp.head, lastRunAt: new Date().toISOString() };
+    writeLearnState(projectDir, state);
+    return state;
+  } catch { return null; }
+}
+
+/**
+ * Re-run `learn` only when the repo fingerprint moved. Fail-open: never throws.
+ * Returns { skipped: true, reason } or { skipped: false, result, state }.
+ */
+const AUTO_INFLIGHT = new Set();
+export async function maybeAutoLearn({ projectDir, homeDir, env = process.env, ...opts } = {}) {
+  try {
+    if (!readAutoLearn(homeDir || defaultHome())) return { skipped: true, reason: 'disabled' };
+    if (String(env.ONECONTEXT_AUTO_LEARN ?? '') === '0') return { skipped: true, reason: 'disabled-env' };
+    if (!projectDir) return { skipped: true, reason: 'no-project' };
+    const root = projectRoot(projectDir);
+    if (root === path.resolve(os.homedir())) return { skipped: true, reason: 'home-dir' };
+    if (!fs.existsSync(getProjectVaultDir(root))) return { skipped: true, reason: 'no-vault' };
+    const fp = computeRepoFingerprint(root);
+    const prev = readLearnState(root);
+    if (prev && prev.fingerprint === fp.fingerprint) return { skipped: true, reason: 'unchanged' };
+    if (AUTO_INFLIGHT.has(root)) return { skipped: true, reason: 'running' };
+    AUTO_INFLIGHT.add(root);
+    try {
+      const result = await runLearn(root, { ...opts, recordMeter: false });
+      const state = { fingerprint: fp.fingerprint, head: fp.head, lastRunAt: new Date().toISOString() };
+      writeLearnState(root, state);
+      return { skipped: false, result, state };
+    } finally { AUTO_INFLIGHT.delete(root); }
+  } catch (e) {
+    return { skipped: true, reason: 'error', error: String(e?.message || e) };
+  }
 }

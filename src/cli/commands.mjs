@@ -14,7 +14,7 @@ import { makePlanCommands } from './plan-commands.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(HERE, '..', '..');
 const DEFAULT_PORT = 41973;
-const VERSION = '0.4.35';
+const VERSION = '0.4.36';
 
 const home = () => path.resolve(process.env.ONECONTEXT_HOME || path.join(os.homedir(), '.onecontext'));
 const personalDir = () => path.join(home(), 'personal');
@@ -93,14 +93,19 @@ Usage: onecontext <command> [options]
   update [--dry-run] [--force]      Update to the latest version from npm, re-wire your AI tools, restart the daemon
                                    (also: onecontext --update, onecontext upgrade)
   version                          Print the installed version (also: -v, --version)
-  install [--dry-run] [--no-daemon] [--no-menubar] [--project dir] [--only claude,codex,cursor,opencode,gemini,antigravity,hermes]
-                                   One command: init vaults, start daemon, auto-wire every detected LLM harness
-                                   (macOS: also launches the floating OneContext Bar and adds it as a login item)
+  install [--dry-run] [--no-daemon] [--no-menubar] [--no-proxy] [--no-learn] [--project dir] [--only <tools>]
+                                   One command (also: connect, setup): init vaults, start the daemon, auto-wire every
+                                   detected AI tool: claude, claude-desktop, codex, antigravity, cursor, windsurf, vscode,
+                                   copilot, cline, roo, gemini, opencode, zed, continue, kiro, factory, goose, amp, hermes.
+                                   Also routes Claude Code through the compression proxy (unless a custom base URL is set)
+                                   and learns a fresh repo once (0 LLM tokens). macOS: daemon + OneContext Bar start at login
   uninstall [--dry-run] [--only ..]  Remove only OneContext entries from those harnesses (vaults untouched)
   mcp                              Run the local stdio MCP server (recall/read/teach/lint tools)
   init [dir]                       Create personal + project vaults with starter pages
   learn [--yes] [--dry-run] [--json]  Read this project once (docs, manifests, CI, git, agent rules) and write real
                                    notes: Architecture overview, Dev runbook, Conventions, Decision log, modules
+  learn --auto on|off|status        Auto-Learn (on by default, 0 LLM tokens): re-learn when git HEAD or a key
+                                   manifest/rule file changes; user-edited notes are never overwritten
   daemon start|stop|status         Run the 127.0.0.1-only server (UI + API)
   on | off | toggle                Resume, pause or switch all automatic hooks
   share [--range today|7d|30d|all] [--no-browser]
@@ -201,7 +206,7 @@ async function cmdInit(args, { out }) {
   out(`  starter pages  : ${r.seeded} created, ${r.indexed} indexed`);
   out('');
   out('Next:');
-  out('  onecontext install             # auto-wire Claude Code, Codex, Cursor, OpenCode, Gemini CLI and Hermes');
+  out('  onecontext install             # auto-wire every detected AI tool (Claude, Codex, Cursor, VS Code, Gemini, Zed, ...)');
   out(`  ${LEARN_HINT}`);
   return 0;
 }
@@ -211,6 +216,24 @@ const LEARN_HINT = 'onecontext learn               # reads this project once so 
 /** `onecontext learn`: show the one-time plan and cost, confirm, then write real project notes. */
 async function cmdLearn(args, { out, err }) {
   const learn = await core('core/learn.mjs');
+  // Auto-Learn toggle: `learn --auto on|off|status` or `learn auto on|off|status`.
+  const autoFlag = args.values.auto;
+  if (autoFlag !== undefined || (args.positionals[0] === 'auto' && (args.positionals.length === 1 || /^(on|off|status|enable|disable)$/i.test(args.positionals[1] || '')))) {
+    const pos = args.positionals[0] === 'auto';
+    const mode = String((typeof autoFlag === 'string' && autoFlag) || (pos ? args.positionals[1] : (autoFlag === true ? args.positionals[0] : '')) || 'status').toLowerCase();
+    if (!/^(on|off|status|enable|disable)$/.test(mode)) { err(`learn --auto: expected on, off or status (got "${mode}")`); return 2; }
+    if (mode !== 'status') learn.writeAutoLearn(undefined, mode === 'on' || mode === 'enable');
+    const enabled = learn.readAutoLearn();
+    const envOff = String(process.env.ONECONTEXT_AUTO_LEARN ?? '') === '0';
+    const dirA = projectDirFor(args.values.project);
+    const state = learn.readLearnState?.(dirA) || null;
+    if (args.values.json) { out(JSON.stringify({ ok: true, autoLearn: enabled && !envOff, enabled, envOverride: envOff, projectDir: dirA, state }, null, 2)); return 0; }
+    out(`Auto-Learn: ${enabled ? 'on' : 'off'}${envOff ? ' (paused by ONECONTEXT_AUTO_LEARN=0)' : ''}`);
+    out('  Re-reads this project with 0 LLM tokens when git HEAD or a key manifest/rule file changes. Notes you edited are never overwritten.');
+    if (state?.lastRunAt) out(`  Last learned: ${state.lastRunAt}${state.head ? ` at ${String(state.head).slice(0, 12)}` : ''}`);
+    if (mode === 'status') out(`  Toggle: onecontext learn --auto ${enabled ? 'off' : 'on'}`);
+    return 0;
+  }
   const dir = projectDirFor(args.positionals[0] ? path.resolve(args.positionals[0]) : undefined);
   const json = !!args.values.json, dry = !!args.values['dry-run'];
   const plan = learn.planLearn(dir);
@@ -232,6 +255,7 @@ async function cmdLearn(args, { out, err }) {
   let r;
   try { r = await learn.runLearn(dir); }
   catch (e) { err(`learn failed: ${String(e?.message || e).split('\n')[0]}`); return 1; }
+  try { learn.markLearned?.(dir); } catch { /* auto-learn state is best effort */ }
   if (json) { out(JSON.stringify({ ok: true, ...r }, null, 2)); return 0; }
   out('');
   out(`Learned: ${r.created.length} created, ${r.updated.length} updated, ${r.unchanged.length} unchanged, ${r.preserved.length} preserved (user-edited)`);
@@ -273,7 +297,13 @@ async function daemonRun(args, { out }) {
   const server = await core('daemon/server.mjs');
   const wantPort = Number(args.values.port) || Number(process.env.ONECONTEXT_PORT) || DEFAULT_PORT;
   const projectDir = projectDirFor();
-  const started = await server.startDaemonServer({ port: wantPort, projectDir, uiDir: path.join(ROOT, 'src', 'ui') });
+  let started;
+  try { started = await server.startDaemonServer({ port: wantPort, projectDir, uiDir: path.join(ROOT, 'src', 'ui') }); }
+  catch (e) {
+    // launchd KeepAlive restarts only after a failure, so a healthy daemon on the port is a clean exit.
+    if (e?.code === 'EADDRINUSE' && await daemonHealth()) { if (!args.values.quiet) out(`onecontext daemon already serving port ${wantPort}`); return 0; }
+    throw e;
+  }
   const info = { pid: process.pid, port: started.port || wantPort, startedAt: new Date().toISOString() };
   await writePidFiles(info);
   if (!args.values.quiet) out(`onecontext daemon listening on http://127.0.0.1:${info.port}`);
@@ -406,6 +436,17 @@ async function installMenuBar() {
   openMenuBar(mb, built);
   const agent = mb.installMenuBarLaunchAgent({ homeDir: home() });
   return { app: built.app, agent };
+}
+
+/** macOS login item that restarts the daemon after a crash or reboot (default home only). */
+async function installDaemonAgent() {
+  const mb = await core('cli/menubar.mjs');
+  const r = mb.installDaemonLaunchAgent({ nodeBin: process.execPath, cliPath: path.join(ROOT, 'bin', 'onecontext.mjs'), homeDir: home() });
+  return { agent: r.file, ...r };
+}
+async function uninstallDaemonAgent() {
+  const mb = await core('cli/menubar.mjs');
+  return mb.uninstallDaemonLaunchAgent({ homeDir: home() });
 }
 
 async function uninstallMenuBar() {
@@ -974,14 +1015,33 @@ const installCtx = () => ({
     install: installMenuBar,
     uninstall: uninstallMenuBar,
   },
+  daemonAgent: {
+    supported: () => process.platform === 'darwin',
+    isolated: () => !defaultHome(),
+    install: installDaemonAgent,
+    uninstall: uninstallDaemonAgent,
+  },
+  enableProxy: autoEnableProxy,
+  disableProxy: restoreClaudeBaseUrl,
 });
 export const paid = makePlanCommands({ core, home, version: VERSION, openBrowser, projectDirFor });
 const cmdInstall = async (args, io) => {
   const rc = await runInstall(args, io, installCtx());
-  if (rc === 0 && !args.values['dry-run'] && !args.values.json) io.out('Learn repo : onecontext learn   (reads this project once so recall works right away)');
+  if (rc === 0 && !args.values['dry-run'] && !args.values.json && (args.values['no-learn'] || args.values.only)) io.out('Learn repo : onecontext learn   (reads this project once so recall works right away)');
   return rc;
 };
 const cmdUninstall = (args, io) => runUninstall(args, io, installCtx());
+/**
+ * Daemon POST /api/connect: wire every detected tool now. No daemon restart, no menu bar, no learn, no
+ * proxy change, no global npm install, and no project vault (the daemon's cwd is not a project).
+ */
+export async function connectTools() {
+  const lines = [];
+  const io = { out: (s) => lines.push(String(s)), err: (s) => lines.push(String(s)) };
+  const values = { 'no-daemon': true, 'no-menubar': true, 'no-learn': true, 'no-proxy': true, project: os.homedir() };
+  const rc = await runInstall({ values, positionals: [] }, io, { ...installCtx(), skipGlobalCli: true });
+  return { rc, lines };
+}
 
 /**
  * Self-update: install the latest published version globally, then let the NEW code re-wire
@@ -1064,6 +1124,52 @@ function writeSettings(file, settings) {
   fs.writeFileSync(tmp, JSON.stringify(settings, null, 2) + '\n');
   fs.renameSync(tmp, file);
 }
+// `onecontext proxy disable` is a choice: remember it so a later install/update never re-enables it.
+const proxyOptOutFile = () => path.join(home(), 'proxy-optout');
+/**
+ * Claude Code settings file for install/uninstall. A custom (test) ONECONTEXT_HOME only ever edits an
+ * explicitly given Claude dir, never the real ~/.claude/settings.json. Returns null when there is none.
+ */
+function installClaudeSettingsFile() {
+  const dir = process.env.ONECONTEXT_CLAUDE_DIR || process.env.CLAUDE_CONFIG_DIR;
+  if (dir) return path.join(path.resolve(dir), 'settings.json');
+  return defaultHome() ? path.join(os.homedir(), '.claude', 'settings.json') : null;
+}
+/**
+ * install: route Claude Code through the compression proxy when nothing else owns its base URL.
+ * Never replaces a custom ANTHROPIC_BASE_URL, never runs without a healthy daemon, never after an opt-out.
+ */
+export async function autoEnableProxy() {
+  if (fs.existsSync(proxyOptOutFile())) return { enabled: false, reason: 'turned off earlier with onecontext proxy disable' };
+  const file = installClaudeSettingsFile();
+  if (!file) return { enabled: false, reason: 'custom ONECONTEXT_HOME without a Claude dir' };
+  const settings = readJsonFile(file) || {};
+  const cur = settings.env?.ANTHROPIC_BASE_URL;
+  if (cur && !PROXY_URL_RE.test(cur)) return { enabled: false, reason: `custom ANTHROPIC_BASE_URL ${cur} kept` };
+  if (!await daemonHealth()) return { enabled: false, reason: 'daemon not running' };
+  const P = await core('core/proxy.mjs');
+  if (P.readProxyMode(home(), {}).source !== 'file') P.writeProxyMode(home(), 'max');
+  const url = `http://127.0.0.1:${port()}/proxy/anthropic`;
+  if (cur !== url) writeSettings(file, { ...settings, env: { ...(settings.env || {}), ANTHROPIC_BASE_URL: url } });
+  return { enabled: true, file, url };
+}
+/** uninstall: put Claude Code's base URL back to what it was before OneContext (or drop ours). */
+export async function restoreClaudeBaseUrl({ dry = false } = {}) {
+  const file = installClaudeSettingsFile();
+  if (!file) return { changed: false, file };
+  const settings = readJsonFile(file);
+  const env = { ...(settings?.env || {}) };
+  if (!settings || !env.ANTHROPIC_BASE_URL || !PROXY_URL_RE.test(env.ANTHROPIC_BASE_URL)) return { changed: false, file };
+  const prev = env.ONECONTEXT_PREV_ANTHROPIC_BASE_URL;
+  delete env.ANTHROPIC_BASE_URL;
+  delete env.ONECONTEXT_PREV_ANTHROPIC_BASE_URL;
+  if (prev) env.ANTHROPIC_BASE_URL = prev;
+  const next = { ...settings, env };
+  if (!Object.keys(env).length) delete next.env;
+  if (!dry) writeSettings(file, next);
+  return { changed: true, file, restored: prev || null };
+}
+
 async function cmdProxy(args, { out, err }) {
   const sub = args.positionals[0] || 'status';
   const base = `http://127.0.0.1:${port()}`, anthropicUrl = `${base}/proxy/anthropic`, openaiUrl = `${base}/proxy/openai/v1`;
@@ -1091,6 +1197,7 @@ async function cmdProxy(args, { out, err }) {
     const curMode = P.readProxyMode(home(), {});
     const mode = modeArg ?? (curMode.source === 'file' ? curMode.mode : 'max');
     if (modeArg !== undefined || curMode.source !== 'file') P.writeProxyMode(home(), mode);
+    fs.rmSync(proxyOptOutFile(), { force: true });
     const settings = readJsonFile(file) || {};
     const env = { ...(settings.env || {}) };
     const prev = env.ANTHROPIC_BASE_URL;
@@ -1104,6 +1211,7 @@ async function cmdProxy(args, { out, err }) {
     return 0;
   }
   if (sub === 'disable') {
+    try { fs.mkdirSync(home(), { recursive: true }); fs.writeFileSync(proxyOptOutFile(), new Date().toISOString() + '\n'); } catch { /* best effort */ }
     const settings = readJsonFile(file);
     const env = { ...(settings?.env || {}) };
     if (!settings || !env.ANTHROPIC_BASE_URL || !PROXY_URL_RE.test(env.ANTHROPIC_BASE_URL)) {
@@ -1171,8 +1279,8 @@ const OPTIONS = {
   help: { type: 'boolean', short: 'h' },
   seats: { type: 'string' }, email: { type: 'string' }, key: { type: 'string' }, role: { type: 'string' }, vaults: { type: 'string' },
   vault: { type: 'string' }, strict: { type: 'string' }, history: { type: 'boolean' }, months: { type: 'string' }, subject: { type: 'string' },
-  'no-wait': { type: 'boolean' }, 'build-only': { type: 'boolean' }, 'no-menubar': { type: 'boolean' }, claude: { type: 'boolean' }, compact: { type: 'boolean' }, plain: { type: 'boolean' },
-  mode: { type: 'string' }, yes: { type: 'boolean', short: 'y' },
+  'no-wait': { type: 'boolean' }, 'build-only': { type: 'boolean' }, 'no-menubar': { type: 'boolean' }, 'no-proxy': { type: 'boolean' }, 'no-learn': { type: 'boolean' }, claude: { type: 'boolean' }, compact: { type: 'boolean' }, plain: { type: 'boolean' },
+  mode: { type: 'string' }, yes: { type: 'boolean', short: 'y' }, auto: { type: 'string' },
 };
 
 export async function main(argv = process.argv.slice(2), ioOverride) {
@@ -1188,7 +1296,7 @@ export async function main(argv = process.argv.slice(2), ioOverride) {
   if (cmd === 'version' || (!cmd && args.values.version)) { io.out(VERSION); return 0; }
   if (!cmd || cmd === 'help' || args.values.help) { io.out(HELP); return 0; }
   const table = {
-    init: cmdInit, learn: cmdLearn, install: cmdInstall, uninstall: cmdUninstall, mcp: cmdMcp, daemon: cmdDaemon,
+    init: cmdInit, learn: cmdLearn, install: cmdInstall, connect: cmdInstall, setup: cmdInstall, uninstall: cmdUninstall, mcp: cmdMcp, daemon: cmdDaemon,
     open: cmdOpen, graph: cmdOpen, ui: cmdOpen,
     on: (_, io) => cmdToggle(true, io), off: (_, io) => cmdToggle(false, io), toggle: (_, io) => cmdToggle(undefined, io),
     share: (args, io) => cmdOpen(args, io, true), menubar: cmdMenuBar,
