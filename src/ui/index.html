@@ -873,6 +873,10 @@ html.hud-graph #scrim.sh{display:none}
 .hd-row.fw .hd-bar i{background:#7ea895;opacity:1}
 .hd-sub{margin:10px 0 0;color:#6e717b;font:500 9.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase}
 .hd-empty{margin:10px 0 0;color:#9a9da6;font:12px/1.45 var(--ui)}
+.hd-days{--calm:#7ea895;--warn:#b89a6a;flex:none;padding:10px 12px 11px;border-top:1px solid rgba(255,255,255,.1)}
+.hd-days[hidden]{display:none}
+.hd-days .mt-days{height:56px;margin:0 0 7px;border-bottom:1px solid rgba(255,255,255,.14)}
+.hd-days .mt-axis{color:#6e717b;font:500 9.5px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase}
 .hd-dl{flex:1 1 auto;min-height:0;margin:0;padding:2px 12px 0}
 .hd-dl>div{padding:9px 0;border-bottom:1px solid rgba(255,255,255,.07)}
 .hd-dl>div:last-child{border-bottom:0}
@@ -1136,6 +1140,7 @@ html.hud-mode .sh-foot>span:last-child{min-width:0;overflow:hidden;text-overflow
     <div class="hd-pane">
       <div class="hd-ph"><h4>Agents &amp; credits</h4><span id="hdAgN"></span></div>
       <div id="hdAgents" class="hd-rows"></div>
+      <div id="hdDays" class="hd-days" hidden></div>
     </div>
     <div class="hd-pane">
       <div class="hd-ph"><h4>Memory &amp; proof</h4></div>
@@ -3195,6 +3200,12 @@ const Meter = {
       <div class="mt-cta"><button type="button" id="shareCardBtn" class="mt-share"><span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.5 4.5 2.5 6.5 7 7-4.5.5-6.5 2.5-7 7-.5-4.5-2.5-6.5-7-7 4.5-.5 6.5-2.5 7-7Z"/><path d="M19 15.5c.2 1.6.9 2.3 2.5 2.5-1.6.2-2.3.9-2.5 2.5-.2-1.6-.9-2.3-2.5-2.5 1.6-.2 2.3-.9 2.5-2.5Z"/></svg>Share Savings Card</span><small>1200 × 675 PNG</small></button></div>`;
     OC.paint();
   },
+  /** Saved and added tokens per day for the last 14 days (always 14, whatever the range). Meter panel and popup Data tab. */
+  days(daily) {
+    const list = daily || [], dmax = Math.max(1, ...list.map((x) => x.saved + x.added)), sum = (k) => list.reduce((n, x) => n + x[k], 0).toLocaleString();
+    const bars = list.map((x) => `<i title="${esc(x.day)}: ${x.saved.toLocaleString()} saved, ${x.added.toLocaleString()} added"><b style="height:${(x.saved / dmax) * 100}%"></b><b class="a" style="height:${(x.added / dmax) * 100}%"></b></i>`).join('');
+    return `<div class="mt-days" role="img" aria-label="Last 14 days: ${sum('saved')} tokens saved, ${sum('added')} added">${bars}</div><div class="mt-axis"><span>14 days ago</span><span><i class="mt-k"></i>saved <i class="mt-k a" style="margin-left:8px"></i>added</span><span>today</span></div>`;
+  },
   render() {
     const d = this.data, el = $('#meterPop');
     if (!$('#mtBody', el)) this.shell(el);
@@ -3208,8 +3219,6 @@ const Meter = {
     if (!d) { body.innerHTML = '<p>Loading…</p>'; return; }
     const max = Math.max(d.withoutOneContext, d.withOneContext, 1);
     const pct = (v) => Math.max(0, Math.min(100, (v / max) * 100)).toFixed(1) + '%';
-    const dmax = Math.max(1, ...d.daily.map((x) => x.saved + x.added));
-    const days = d.daily.map((x) => `<i title="${esc(x.day)}: ${x.saved.toLocaleString()} saved, ${x.added.toLocaleString()} added"><b style="height:${(x.saved / dmax) * 100}%"></b><b class="a" style="height:${(x.added / dmax) * 100}%"></b></i>`).join('');
     const ago = (t) => { const m = Math.round((Date.now() - new Date(t)) / 6e4); return m < 60 ? m + 'm ago' : m < 1440 ? Math.round(m / 60) + 'h ago' : Math.round(m / 1440) + 'd ago'; };
     const top = d.top.filter((t) => t.tokensSaved > 0).map((t) => `<li><span>${esc(t.tool || 'tool output')}</span><em>${this.fmt(t.tokensBefore)} → ${this.fmt(t.tokensAfter)}</em><b>−${this.fmt(t.tokensSaved)}</b><em>${ago(t.ts)}</em></li>`).join('');
     const ci = d.contextImpact, ctxN = ci ? Number(ci.contextReadsAvoided) : 0;
@@ -3229,7 +3238,7 @@ const Meter = {
       <dt><b>Net</b></dt><dd class="${d.net < 0 ? 'neg' : 'pos'}"><b>${d.net < 0 ? '+' : '−'}${Math.abs(d.net).toLocaleString()}</b></dd></dl>
       ${Number(d.savedByProxy) > 0 ? '' : '<p class="mt-hint" id="mtProxyHint">Run <code>onecontext proxy enable</code> to compress schemas &amp; old images</p>'}
       ${ctxBox}
-      <div class="mt-days" aria-label="Last 14 days">${days}</div><div class="mt-axis"><span>14 days ago</span><span><i class="mt-k"></i>saved <i class="mt-k a" style="margin-left:8px"></i>added</span><span>today</span></div>
+      ${this.days(d.daily)}
       ${top ? `<h4 style="margin:14px 0 0">Biggest savings</h4><ul class="mt-top">${top}</ul>` : ''}
       <p class="mt-note">Measured from real byte counts (tokens ≈ bytes ÷ ${d.bytesPerToken}). Full outputs stay on disk. Ask your agent "how many tokens did OneContext save?" or run <code>onecontext savings</code>.</p>`;
   },
@@ -3933,6 +3942,11 @@ const HudData = {
       : Usage.state === 'loading' || this.busy ? 'Reading agent logs...' : 'No agent has logged tokens in this range.';
     $('#hdAgents').innerHTML = (shownA.length ? shownA.map(aRow).join('') : `<p class="hd-empty">${empty}</p>`)
       + (shownP.length ? `<p class="hd-sub">Web platforms &middot; credits left</p>${shownP.map(pRow).join('')}` : '');
+
+    /* LAST 14 DAYS: the meter's saved/added chart; hidden until there is something to show */
+    const daily = Array.isArray(d?.daily) && d.daily.some((x) => x.saved > 0 || x.added > 0) ? d.daily : null;
+    $('#hdDays').hidden = !daily;
+    $('#hdDays').innerHTML = daily ? Meter.days(daily) : '';
 
     /* MEMORY & PROOF: real vault counts, firewall and proxy work */
     const c = this.counts(), recalls = Math.max(0, Math.round(Number(d?.added?.injections) || 0));

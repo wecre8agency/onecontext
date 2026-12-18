@@ -301,10 +301,12 @@ test('share card ?hud=1 mode is self-contained and only uses the native bridge i
   assert.match(html, /html\.hud-share body>:not\(#shareModal\):not\(#toast\)\{display:none!important\}/);
   for (const id of ['hudBar', 'hudVault', 'hudSaved', 'hudOpen', 'hudClose', 'hudBack']) assert.ok(html.includes(`id="${id}"`), id);
   assert.match(html, /html\.hud-graph #hudBar\{[^}]*height:38px/);
-  for (const id of ['hudTabs', 'hudData', 'hudTabData', 'hudTabGraph', 'hudTabShare', 'hdRange', 'hdRefresh', 'hudToggleBtn', 'hdSavedN', 'hdUsedN', 'hdAgents', 'hdVaultN', 'hdGoGraph', 'hdGoShare']) assert.ok(html.includes(`id="${id}"`), id);
+  for (const id of ['hudTabs', 'hudData', 'hudTabData', 'hudTabGraph', 'hudTabShare', 'hdRange', 'hdRefresh', 'hudToggleBtn', 'hdSavedN', 'hdUsedN', 'hdAgents', 'hdDays', 'hdVaultN', 'hdGoGraph', 'hdGoShare']) assert.ok(html.includes(`id="${id}"`), id);
   // One pill click lands on Data; Graph and Share are one tab away and Share returns to the tab it came from.
   assert.match(html, /HudTabs\.set\(HudTabs\.TABS\.includes\(HUD_TAB\) && HUD_TAB !== 'share' \? HUD_TAB : 'data'\)/);
   assert.match(html, /aria-selected="true" aria-controls="hudData">Data</);
+  assert.equal(html.match(/class="mt-days"/g).length, 1, 'the 14-day chart has one renderer');
+  assert.match(html, /\$\('#hdDays'\)\.innerHTML = daily \? Meter\.days\(daily\) : ''/, 'the Data tab shows the 14-day chart');
   assert.match(html, /fitGraph\(\) \{ requestAnimationFrame\(\(\) => \{ Graph\.resize\(\); Graph\.fit\(\); \}\); \}/);
   assert.match(html, /else if \(typeof HudTabs !== 'undefined'\) HudTabs\.shareClosed\(\)/);
   assert.match(html, /await Promise\.all\(\[Meter\.refresh\(\), Usage\.load\(\)\]\)/, 'Data reads real /api/savings and /api/usage');
