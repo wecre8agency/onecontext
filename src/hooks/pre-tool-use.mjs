@@ -4,6 +4,7 @@
 // Never returns updatedInput or a permission decision: safe in auto mode.
 import {
   runHook, scanVaults, scorePages, hostsIn, formatHits, readState, writeState, clip, isRecallNoise,
+  seenInSession, wasSeen, recallBudget, isTranscriptTitled, TRANSCRIPT_MIN_SCORE,
 } from './hook-runner.mjs';
 
 function gotchasOf(body, max = 3) {
@@ -15,33 +16,46 @@ function gotchasOf(body, max = 3) {
 await runHook('pre-tool-use', async (input) => {
   const tool = String(input.tool_name || '');
   if (!tool) return;
+  // Score what the call does, not the agent's own prose about it (a Bash `description` that says
+  // "artifact" must not pull in the artifacts playbook).
   let hay = '';
-  try { hay = JSON.stringify(input.tool_input ?? {}); } catch { hay = ''; }
+  try {
+    const ti = input.tool_input && typeof input.tool_input === 'object' && !Array.isArray(input.tool_input) ? { ...input.tool_input } : (input.tool_input ?? {});
+    if (ti && typeof ti === 'object') delete ti.description;
+    hay = JSON.stringify(ti);
+  } catch { hay = ''; }
   hay = hay.slice(0, 6000);
   const hosts = hostsIn(hay);
-  const pages = scanVaults(input.cwd || process.cwd(), { types: ['playbooks', 'knowledge'] }).filter((p) => !isRecallNoise(p));
+  // Same bar as prompt recall: verified/active notes only. The repo snapshot is orientation for the
+  // session start and for "how is this repo built" prompts, never an attachment to a tool call.
+  const pages = scanVaults(input.cwd || process.cwd(), { types: ['playbooks', 'knowledge'] })
+    .filter((p) => !isRecallNoise(p) && ['verified', 'active'].includes(p.status) && !p.tags.includes('repo-snapshot'));
   if (!pages.length) return;
 
   const text = `${hay} ${tool.replace(/^mcp__/, '').replace(/__/g, ' ').replace(/_/g, ' ')}`;
-  const hits = scorePages(pages, { text, domains: hosts, tool }).filter((p) => p.score >= 6).slice(0, 2);
+  const hits = scorePages(pages, { text, domains: hosts, tool })
+    .filter((p) => p.score >= (isTranscriptTitled(p) ? TRANSCRIPT_MIN_SCORE : 6)).slice(0, 2);
   if (!hits.length) return;
 
   const state = readState(input.session_id);
-  const seen = new Set(state.pre || []);
-  const fresh = hits.filter((h) => !seen.has(h.id));
+  const seen = seenInSession(state);
+  const fresh = hits.filter((h) => !wasSeen(seen, h));
   // Remember the best playbook per host so a later failure can be attributed to exactly one page.
   const domainMap = { ...(state.domainMap || {}), ...Object.fromEntries(hosts.map((h) => [h, hits[0].id])) };
   if (!fresh.length) { writeState(input.session_id, { ...state, domainMap }); return; }
 
+  const spent = Number(state.recallChars) || 0;
+  const withSteps = spent < recallBudget();
   let ctx = formatHits(fresh, {
-    header: 'OneContext playbook on file for this action (user-taught, redacted):', maxChars: 1700, stepMax: 5,
+    header: 'OneContext playbook on file for this action (user-taught, redacted):', maxChars: 1700, stepMax: 5, withSteps,
   });
-  const gotchas = fresh.flatMap((h) => gotchasOf(h.body));
+  const gotchas = withSteps ? fresh.flatMap((h) => gotchasOf(h.body)) : [];
   if (gotchas.length) ctx = clip(`${ctx}\n  Gotchas on file:\n${gotchas.map((g) => `    ${g}`).join('\n')}`, 2000);
 
   writeState(input.session_id, {
     ...state,
-    pre: [...seen, ...fresh.map((h) => h.id)].slice(-40),
+    recallChars: spent + ctx.length,
+    pre: [...(state.pre || []), ...fresh.map((h) => h.id)].slice(-40),
     active: { ...(state.active || {}), ...Object.fromEntries(fresh.map((h) => [h.id, h.title])) },
     domainMap,
   });

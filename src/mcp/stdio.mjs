@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { getPersonalVaultDir, getProjectVaultDir, getProjectId, registerProject, projectRoot } from '../core/paths.mjs';
+import { getPersonalVaultDir, getProjectVaultDir, getProjectId, registerProject, projectRoot, listProjects, listTeamVaultDirs } from '../core/paths.mjs';
 import { ensureVault, savePage, getCompactIndex, readPageByPath, listVaultPages } from '../core/wiki.mjs';
 import { getPageRow, openIndexDb, syncAllVaults, syncVaultToDb, searchPages, buildGraph, getSavings, rangeSince, formatSavings } from '../core/index-db.mjs';
 import { isRecallNoise, isJunkPage } from '../core/recall-filter.mjs';
@@ -166,6 +166,20 @@ const TOOLS = [
     name: 'onecontext_savings',
     description: 'Token meter: how many tokens OneContext saved (Token Firewall trimming large tool outputs), how many it added as recalled context, the net, and the totals with vs without OneContext. Use when the user asks how many tokens were saved or spent.',
     inputSchema: { type: 'object', additionalProperties: false, properties: { range: { type: 'string', enum: ['today', '7d', '30d', 'all'], default: 'all' } } },
+  },
+  {
+    name: 'onecontext_search_output',
+    description: 'Search a saved full tool output (the path in a "[OneContext full redacted output: ...]" footer, or its file name) for a phrase. Returns matching lines with line numbers and context. Use it to see lines the Token Firewall trimmed instead of re-running the command.',
+    annotations: { readOnlyHint: true },
+    inputSchema: {
+      type: 'object', required: ['id_or_path', 'query'], additionalProperties: false,
+      properties: {
+        id_or_path: { type: 'string', description: 'The raw log path from the footer, or just its file name.' },
+        query: { type: 'string', description: 'Case-insensitive phrase; if no line has the phrase, lines with every word match.' },
+        context: { type: 'integer', minimum: 0, maximum: 10, default: 2, description: 'Lines shown around each match.' },
+        max_lines: { type: 'integer', minimum: 1, maximum: 400, default: 60, description: 'Cap on returned lines.' },
+      },
+    },
   },
 ];
 
@@ -378,7 +392,67 @@ function toolSavings(a) {
   return withDb((db) => text(formatSavings(getSavings(db, { since: rangeSince(range) }), { today: 'today', '7d': 'last 7 days', '30d': 'last 30 days', all: 'all time' }[range])));
 }
 
-const HANDLERS = { onecontext_savings: toolSavings, onecontext_recall: toolRecall, onecontext_read: toolRead, onecontext_teach: toolTeach, onecontext_brief: toolBrief, onecontext_skill_attach: toolSkillAttach, onecontext_lint: toolLint, onecontext_link: toolLink, onecontext_learn: toolLearn };
+// ------------------------------------------------------------------ saved tool outputs (Token Firewall raw logs)
+/** raw/runs of every known vault: personal, this project, registered projects, team vaults. Real paths only. */
+function rawRunDirs() {
+  const dirs = [path.join(getPersonalVaultDir(), 'raw', 'runs'), path.join(getProjectVaultDir(resolveProjectDir()), 'raw', 'runs')];
+  try { for (const p of listProjects()) if (typeof p?.rootPath === 'string') dirs.push(path.join(p.rootPath, '.onecontext', 'raw', 'runs')); } catch { /* registry unreadable */ }
+  for (const t of listTeamVaultDirs()) dirs.push(path.join(t.dir, 'raw', 'runs'));
+  const real = new Set();
+  for (const d of dirs) { try { real.add(fs.realpathSync(d)); } catch { /* not created yet */ } }
+  return [...real];
+}
+/** The log file behind a footer path or bare file name; null unless it really sits directly inside a known raw/runs dir. */
+function resolveRawLog(idOrPath) {
+  const s = String(idOrPath ?? '').trim().replace(/^\[?OneContext full redacted output:\s*/, '').replace(/\].*$/s, '').trim();
+  if (!s || s.includes('\0')) return null;
+  const dirs = rawRunDirs();
+  const candidates = path.isAbsolute(s) ? [s] : /^[A-Za-z0-9._-]+$/.test(s) && !/^\.+$/.test(s) ? dirs.map((d) => path.join(d, s)) : [];
+  for (const c of candidates) {
+    try {
+      const file = fs.realpathSync(c); // symlinks resolved first, so a link out of raw/runs is rejected
+      if (!dirs.includes(path.dirname(file))) continue;
+      const st = fs.statSync(file);
+      if (st.isFile()) return { file, size: st.size };
+    } catch { /* missing: try the next vault */ }
+  }
+  return null;
+}
+const clampInt = (v, min, max, dflt) => (Number.isFinite(Number(v)) && v !== null && v !== '' && v !== undefined ? Math.min(max, Math.max(min, Math.trunc(Number(v)))) : dflt);
+function toolSearchOutput(a) {
+  const query = String(a.query ?? '').trim().toLowerCase();
+  if (!query) return fail('query is required');
+  const hit = resolveRawLog(a.id_or_path);
+  if (!hit) return fail('not a saved OneContext output: pass the path from a "[OneContext full redacted output: ...]" footer, or its file name');
+  if (hit.size > 64 * 1024 * 1024) return fail(`log too large to search (${hit.size} bytes)`);
+  const context = clampInt(a.context, 0, 10, 2), maxLines = clampInt(a.max_lines, 1, 400, 60);
+  const lines = fs.readFileSync(hit.file, 'utf8').split('\n');
+  if (lines.length > 1 && lines[lines.length - 1] === '') lines.pop();
+  const low = lines.map((l) => l.toLowerCase());
+  let matches = low.flatMap((l, i) => (l.includes(query) ? [i] : []));
+  let how = '';
+  const words = query.split(/\s+/);
+  if (!matches.length && words.length > 1) { matches = low.flatMap((l, i) => (words.every((w) => l.includes(w)) ? [i] : [])); how = ' containing every word'; }
+  const head = `${path.basename(hit.file)}: ${matches.length} matching line${matches.length === 1 ? '' : 's'}${how} of ${lines.length}`;
+  if (!matches.length) return text(`${head}. Try a shorter phrase, or Read the file with offset/limit.`);
+  const isMatch = new Set(matches), out = [];
+  let shown = 0, last = -1;
+  for (const m of matches) {
+    const from = Math.max(0, m - context, last + 1), to = Math.min(lines.length - 1, m + context);
+    if (shown >= maxLines) break;
+    if (last >= 0 && from > last + 1 && from <= to) out.push('--');
+    for (let i = from; i <= to && shown < maxLines; i++) {
+      const l = lines[i];
+      out.push(`${i + 1}${isMatch.has(i) ? ':' : '-'} ${l.length > 400 ? l.slice(0, 300) + ' ... ' + l.slice(-80) : l}`);
+      shown++; last = i;
+    }
+  }
+  const left = matches.filter((m) => m > last).length;
+  if (left) out.push(`... [${left} more matching lines; raise max_lines or narrow the query]`);
+  return text([head, ...out].join('\n'));
+}
+
+const HANDLERS = { onecontext_search_output: toolSearchOutput, onecontext_savings: toolSavings, onecontext_recall: toolRecall, onecontext_read: toolRead, onecontext_teach: toolTeach, onecontext_brief: toolBrief, onecontext_skill_attach: toolSkillAttach, onecontext_lint: toolLint, onecontext_link: toolLink, onecontext_learn: toolLearn };
 
 // ------------------------------------------------------------------ resources
 function readIndex() {

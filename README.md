@@ -122,6 +122,15 @@ onecontext prune --apply   # archive them (moved to .onecontext/archive/, never 
 
 Recall ranks notes you taught or verified above auto-captured drafts, expands common synonyms, and falls back to fuzzy matching, so a typo or a different word still finds the note.
 
+Recall is also careful with tokens:
+
+- **Once per session.** A note is sent in full once. If it matches again, one short line points back to it. After a compaction it can be sent again.
+- **Linked notes are folded.** When two matching notes are linked in the graph, the best match is sent and the other is listed by title on its `connected` line.
+- **Your words only.** Task notifications, system reminders and a tool call's own description never trigger recall.
+- **A session budget.** After about 16,000 characters of recalled notes, recall sends titles and file paths instead of steps. Change it with `ONECONTEXT_RECALL_BUDGET` (characters).
+
+When the Token Firewall trims an output, the full text stays on disk. Your AI tool can search it with the `onecontext_search_output` MCP tool, or read the file, which is never trimmed again. To skip trimming for one command, add `# onecontext:raw` to it; set `ONECONTEXT_RAW=1` to turn trimming off.
+
 ---
 
 ## Database support
@@ -301,7 +310,7 @@ Search matches word stems and common synonyms, falls back to fuzzy matching for 
 | `SessionStart` | Adds the short memory index, built the same way every time so the prompt cache stays warm, and shows you a banner in the chat that OneContext is on |
 | `UserPromptSubmit` | Recalls high-confidence matching notes and saves rules you teach |
 | `PreToolUse` | Adds workflows for the website or tool being used |
-| `PostToolUse` | Token Firewall: stores long output on disk and passes a summary that keeps stack frames, assertion diffs and compiler errors |
+| `PostToolUse` | Token Firewall: stores long output on disk and passes a summary that keeps stack frames, assertion diffs and compiler errors. Git, `ls`/`find`/`tree`, test runners, `tsc`/`eslint` and `gh` have their own filters |
 | `PostToolUseFailure` | Marks a workflow as outdated so the next success fixes it |
 | `PreCompact` / `PostCompact` | Keeps decisions when the conversation is compacted |
 | `SessionEnd` | Queues the session to be filed into memory |

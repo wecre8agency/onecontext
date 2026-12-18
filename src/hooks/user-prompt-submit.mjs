@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import {
   runHook, daemonRequest, promptRecall, formatHits, hostsIn, enqueue, redact, loadCore, readState, writeState, clip, findProjectDir, topicFrom, cliCommand,
+  userText, tooShortToRecall, foldLinked, seenInSession, wasSeen, recallBudget, REINJECT_AFTER_TURNS,
 } from './hook-runner.mjs';
 
 // Explicit "keep this" phrasing (same as core/compiler TEACH_PHRASE, kept here so ordinary prompts never load core).
@@ -114,22 +115,30 @@ await runHook('user-prompt-submit', async (input, ctx) => {
     }
   }
 
-  // ---- recall
+  // ---- recall: only on the user's own words (task notifications and system reminders are machine text)
   const hosts = hostsIn(prompt);
-  const hits = await promptRecall(prompt, cwd);
+  const said = userText(prompt);
+  const machineOnly = !said;
   const state = readState(input.session_id);
-  const injected = new Set(state.injected || []);
-  // Deterministic: same prompt -> same text. Skip pages already injected this session
-  // unless they are the top hit (so repeated asks are still answered, cache-stably).
-  const fresh = hits.filter((h, i) => i === 0 || !injected.has(h.id));
+  const promptTurns = (Number(state.promptTurns) || 0) + 1;
+  const hits = machineOnly || tooShortToRecall(said) ? [] : foldLinked(await promptRecall(said, cwd));
+  const seen = seenInSession(state);
+  const injectedAt = state.injectedAt || {};
+  // Each note goes in once per session. If it matches again, a one-line pointer stands in for its
+  // steps, unless it was sent long ago (REINJECT_AFTER_TURNS prompts) and may be out of focus.
+  const stale = (h) => promptTurns - (Number(injectedAt[h.id]) || 0) >= REINJECT_AFTER_TURNS;
+  const fresh = hits.filter((h) => !wasSeen(seen, h) || (injectedAt[h.id] != null && stale(h)));
+  const reminders = hits.length && wasSeen(seen, hits[0]) && !fresh.includes(hits[0]) ? [hits[0]] : [];
+  // Past the session budget, recall sends index lines (title + file) instead of steps.
+  const spent = Number(state.recallChars) || 0;
   const additionalContext = formatHits(fresh, {
     header: 'OneContext local notes matching this request (taught by the user earlier; secrets are redacted):',
-    maxChars: 2600, stepMax: 6,
+    maxChars: 2600, stepMax: 6, withSteps: spent < recallBudget(), reminders,
   });
 
   // ---- brain brief: deterministic, advisory, never blocks (lazy-loaded; skipped for teaching prompts)
   let brief = null;
-  if (!isTeaching && ctx && ctx.left() > 600 && process.env.ONECONTEXT_BRAIN !== '0') {
+  if (!isTeaching && !machineOnly && ctx && ctx.left() > 600 && process.env.ONECONTEXT_BRAIN !== '0') {
     try {
       const brain = await loadCore('core/brain.mjs');
       if (brain?.buildBrief) {
@@ -143,7 +152,6 @@ await runHook('user-prompt-submit', async (input, ctx) => {
 
   // What this session is about (first real prompt), used to name what it saves.
   const topic = !state.topic && !isTeaching ? topicFrom(prompt) : '';
-  const promptTurns = (Number(state.promptTurns) || 0) + 1;
   let alert = null;
   try { alert = budgetAlert(state, promptTurns, input.transcript_path); } catch { alert = null; }
   if (input.session_id || fresh.length || brief || topic) {
@@ -153,7 +161,9 @@ await runHook('user-prompt-submit', async (input, ctx) => {
       ...(alert ? { budgetWarnTurn: promptTurns } : {}),
       ...(topic ? { topic } : {}),
       ...(fresh.length ? {
-        injected: [...new Set([...injected, ...fresh.map((h) => h.id)])].slice(-40),
+        injected: [...new Set([...(state.injected || []), ...fresh.map((h) => h.id)])].slice(-40),
+        injectedAt: Object.fromEntries(Object.entries({ ...injectedAt, ...Object.fromEntries(fresh.map((h) => [h.id, promptTurns])) }).slice(-40)),
+        recallChars: spent + additionalContext.length,
         active: { ...(state.active || {}), ...Object.fromEntries(fresh.map((h) => [h.id, h.title])) },
       } : {}),
       ...(brief ? { lastIntent: brief.intent, briefedRepoHash: brief.repoHash } : {}),

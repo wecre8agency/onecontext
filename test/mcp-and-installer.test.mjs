@@ -57,7 +57,7 @@ test('MCP stdio server: initialize, tools/list, teach (redacted), recall, read, 
     assert.deepEqual((await call('ping')).result, {});
 
     const tools = (await call('tools/list')).result.tools.map((t) => t.name).sort();
-    assert.deepEqual(tools, ['onecontext_brief', 'onecontext_learn', 'onecontext_link', 'onecontext_lint', 'onecontext_read', 'onecontext_recall', 'onecontext_savings', 'onecontext_skill_attach', 'onecontext_teach']);
+    assert.deepEqual(tools, ['onecontext_brief', 'onecontext_learn', 'onecontext_link', 'onecontext_lint', 'onecontext_read', 'onecontext_recall', 'onecontext_savings', 'onecontext_search_output', 'onecontext_skill_attach', 'onecontext_teach']);
 
     const taught = await tool('onecontext_teach', {
       title: 'Fetch Acme portal login code', type: 'playbook', domains: ['portal.acme.test'], triggers: ['acme login code'],

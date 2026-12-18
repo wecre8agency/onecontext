@@ -189,19 +189,22 @@ export function writeRawArtifact(vaultDir,subdir,filename,content) {
 /**
  * Retention for raw evidence: traces and runs older than maxAgeDays, or beyond the newest
  * maxFiles, are deleted unless a page cites them. Corrections (user teachings) are kept.
+ * Token Firewall output logs (raw/runs/*.log, one per trimmed tool output) are ranked on their own:
+ * kept for maxAgeDays (14) and capped at the newest maxLogs (500), so they never push evidence out.
  */
-export function pruneRaw(vaultDir,{maxAgeDays = 14,maxFiles = 150,now = Date.now()} = {}) {
+export function pruneRaw(vaultDir,{maxAgeDays = 14,maxFiles = 150,maxLogs = 500,now = Date.now()} = {}) {
   const cited = new Set();
   try {for (const p of listVaultPages(vaultDir,{})) for (const ev of p.evidence || []) cited.add(path.normalize(String(ev)));} catch {return {removed:0};}
   let removed = 0;
-  for (const sub of ['traces','runs']) {
+  const groups = [['traces',f=>f.endsWith('.json') || f.endsWith('.md'),maxFiles],['runs',f=>f.endsWith('.json') || f.endsWith('.md'),maxFiles],['runs',f=>f.endsWith('.log'),maxLogs]];
+  for (const [sub,match,cap] of groups) {
     const dir = path.join(vaultDir,'raw',sub);
     let files;
-    try {files = fs.readdirSync(dir).filter(f=>f.endsWith('.json') || f.endsWith('.md')).map(f=>({f,t:fs.statSync(path.join(dir,f)).mtimeMs}));} catch {continue;}
+    try {files = fs.readdirSync(dir).filter(match).map(f=>({f,t:fs.statSync(path.join(dir,f)).mtimeMs}));} catch {continue;}
     files.sort((a,b)=>b.t-a.t);
     files.forEach(({f,t},i)=>{
       if (cited.has(path.join('raw',sub,f))) return;
-      if (i >= maxFiles || now - t > maxAgeDays * 864e5) {try {fs.rmSync(path.join(dir,f));removed++;} catch {}}
+      if (i >= cap || now - t > maxAgeDays * 864e5) {try {fs.rmSync(path.join(dir,f));removed++;} catch {}}
     });
   }
   return {removed};

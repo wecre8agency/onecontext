@@ -5,6 +5,7 @@ import { redactObject, redactText } from './redactor.mjs';
 import { getPersonalVaultDir } from './paths.mjs';
 import { writeRawArtifact } from './wiki.mjs';
 import { slugify } from './markdown.mjs';
+import { runCommandFilter, rawBypass, queryTerms, foldRepeats, commandOf } from './command-filters.mjs';
 
 // Tool families the firewall knows by name (case-insensitive). Claude Code calls its shell "Bash";
 // Codex hosts use shell / exec_command / shell_command; some MCP-style hosts use run_command.
@@ -25,9 +26,12 @@ const ANSI = /\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g;
 const CONTROL = /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g;
 const cleanLine = line => (line.replace(ANSI, '').split('\r').filter(Boolean).pop() ?? '').replace(CONTROL, '');
 const clipLine = line => (line.length > 240 ? line.slice(0, 145) + ' … ' + line.slice(-80) : line);
-function compact(text) {
+/** Lines that mention a distinctive term of the tool input (command args, pattern, description) kept per output. */
+const QUERY_KEEP = 25;
+function compact(text, terms = []) {
   if (!text) return '';
-  const lines = text.split(/\r?\n/).map(cleanLine);
+  // Repeats fold first: a line seen 3+ times becomes one line + " (×N)", so noise cannot crowd out signal.
+  const lines = foldRepeats(text.split(/\r?\n/).map(cleanLine));
   const failure = /\b(?:AssertionError|TypeError|ReferenceError|SyntaxError|RangeError|Error:|ERR_|FAIL\b|not ok\s|Expected\b|Actual\b|Received\b|Assertion\b|Traceback\b|panic:|fatal:|exit code [1-9]|exited with (?:code )?[1-9]|TS\d{4}:|error\[E\d+\])|✖/i;
   const hunk = /^(?:diff --git |\+\+\+ |--- |@@ )/;
   const frame = /^\s+(?:at\s+|File\s+")/;
@@ -55,6 +59,15 @@ function compact(text) {
   take(headers.slice(0, 20).flatMap(i => [i - 1, i + 1]), 20);
   take(secondary.slice(0, 6), 20);
   take([0, 1, lines.length - 2, lines.length - 1], 24);
+  // Query-aware keep: the lines the agent asked for (grep pattern, gh search term...) survive, deterministically.
+  if (terms.length) {
+    let kept = 0;
+    for (let i = 0; i < lines.length && kept < QUERY_KEEP; i++) {
+      if (positions.has(i)) continue;
+      const low = lines[i].toLowerCase();
+      if (terms.some(t => low.includes(t))) { positions.add(i); kept++; }
+    }
+  }
   const out = [];
   let last = -1;
   for (const i of [...positions].sort((a,b) => a-b)) {
@@ -123,7 +136,7 @@ function keyUrls(text, limit = 10) {
   return [...seen];
 }
 /** Title and headings, the first ~12 informative lines, key URLs, then a footer to the raw artifact. */
-function compactWeb(text, footerPath, { footer = true, urls: extraUrls = [] } = {}) {
+function compactWeb(text, footerPath, { footer = true, urls: extraUrls = [], terms = [] } = {}) {
   const raw = String(text || '');
   const lines = stripHtml(raw).split(/\r?\n/).map(l => cleanLine(l).replace(/[ \t]+/g, ' ').trim()).filter(Boolean);
   const errors = [], picks = new Set();
@@ -133,6 +146,14 @@ function compactWeb(text, footerPath, { footer = true, urls: extraUrls = [] } = 
     if (/^(?:#{1,6}\s+\S|Title:\s*\S)/.test(line)) { if (headings < 8) { picks.add(i); headings++; } return; }
     if (line.length >= 25 && !BOILER.test(line) && info < 12) { picks.add(i); info++; }
   });
+  if (terms.length) {
+    let kept = 0;
+    lines.forEach((line, i) => {
+      if (kept >= QUERY_KEEP || picks.has(i) || errors.includes(i)) return;
+      const low = line.toLowerCase();
+      if (terms.some(t => low.includes(t))) { picks.add(i); kept++; }
+    });
+  }
   const out = errors.map(i => lines[i]);
   let last = -1;
   for (const i of [...picks].sort((a, b) => a - b)) {
@@ -293,7 +314,7 @@ export function structuredSummary(input, footerPath, { minNestedBytes = 4096 } =
 // First reads of source files are lossless. Re-reads of unchanged files become a one-line pointer to
 // the copy already in context (an immediate retry always gets the full text back); modified files
 // become a unified diff; giant data files (logs, lockfiles, CSV) become a schema + head/tail summary.
-export const READ_LIMITS = { snapMin: 2048, snapMax: 512 * 1024, snapsPerSession: 40, diffMin: 4096, diffMaxLines: 4000, dataMin: 6144, dataJsonMin: 12288, staleTurns: 15 };
+export const READ_LIMITS = { snapMin: 2048, snapMax: 512 * 1024, snapsPerSession: 40, diffMin: 4096, diffMaxLines: 4000, dataMin: 6144, dataJsonMin: 12288, staleTurns: 15, rawPageMax: 200 * 1024 };
 const CONFIG_JSON = new Set(['package.json', 'tsconfig.json', 'jsconfig.json', 'manifest.json', 'settings.json', 'hooks.json', 'composer.json', 'vercel.json']);
 const LOCK_NAMES = new Set(['package-lock.json', 'yarn.lock', 'pnpm-lock.yaml', 'composer.lock', 'cargo.lock', 'poetry.lock']);
 const DATA_EXT = /(?:\.(?:log|jsonl|ndjson|csv|tsv|lock|map|svg)|\.min\.(?:js|css))$/i;
@@ -305,6 +326,17 @@ export function readKindOf(filePath, bytes) {
   if (LOCK_NAMES.has(base) || DATA_EXT.test(base)) return bytes >= READ_LIMITS.dataMin ? 'data' : 'source';
   if (base.endsWith('.json') && !CONFIG_JSON.has(base) && bytes >= READ_LIMITS.dataJsonMin) return 'data';
   return 'source';
+}
+/**
+ * A full output the firewall saved earlier (<vault>/raw/runs/*). The agent opened it to see what a summary left
+ * out, so it is never summarized, deduped or diffed again: personal vault, the hook's vault, any project's .onecontext.
+ */
+export function isRawRunLog(absPath, vaultDir = null) {
+  const p = path.resolve(String(absPath || ''));
+  const under = dir => { const rel = path.relative(dir, p); return !!rel && !rel.startsWith('..') && !path.isAbsolute(rel); };
+  if (under(path.join(getPersonalVaultDir(), 'raw', 'runs'))) return true;
+  if (vaultDir && under(path.join(path.resolve(vaultDir), 'raw', 'runs'))) return true;
+  return p.includes(path.sep + path.join('.onecontext', 'raw', 'runs') + path.sep);
 }
 /** Where the file text lives in a Read response, and how to put new text back in the same shape. */
 function readSlot(resp) {
@@ -466,6 +498,18 @@ export function filterReadOutput({ toolInput, toolResponse, vaultDir = getPerson
     if (after >= before) return null;
     return { modified: true, updatedToolOutput: updated, rawPath, bytesBefore: before, bytesAfter: after, estTokensSaved: Math.max(0, Math.floor((before - after) / 4)), redactedCount: 0, mode, readKey: key };
   };
+  // Raw output logs pass through untouched, with or without offset/limit. Only a read over the hard cap is cut,
+  // and then as a contiguous page with the offset to continue from (never by omitting middle lines).
+  if (isRawRunLog(abs, vaultDir)) {
+    if (bytes <= READ_LIMITS.rawPageMax) return none({ mode: 'raw_log_full' });
+    const all = text.split('\n');
+    let used = 0, n = 0;
+    while (n < all.length && used + Buffer.byteLength(all[n]) + 1 <= READ_LIMITS.rawPageMax) used += Buffer.byteLength(all[n++]) + 1;
+    n = Math.max(n, 1);
+    const first = Number(toolResponse?.file?.startLine) || offset || 1;
+    const page = all.slice(0, n).join('\n') + '\n[OneContext raw log page: lines ' + first + '-' + (first + n - 1) + ' shown, ' + (all.length - n) + ' more in this read. Read with offset=' + (first + n) + ' (and a limit) for the next page, or find lines with onecontext_search_output.]';
+    return done(slot.put(page), 'raw_log_page', abs) || none();
+  }
   // Escape hatch: the last answer for this exact read was a stub or a summary, so the agent wants the text.
   // The pass-through below refreshes the fingerprint and snapshot, so later diffs start from this copy.
   const retry = !!prev?.stubbedLast;
@@ -553,6 +597,46 @@ function structuredOutput({safe,stdio,shellOutput,blocks,keep,name,toolResponse}
   return {updated, after, mode:s.mode};
 }
 
+/** Footer of a trimmed output. The bracketed part is parsed elsewhere (path up to "]"), so the hint stays outside it. */
+export const rawFooter = rawPath => '[OneContext full redacted output: ' + rawPath + '] (find lines with onecontext_search_output, or Read it with offset/limit)';
+/** Put the saved artifact's path where RAW_SLOT stands in an already-shaped tool output. */
+const fillSlot = (updated, absPath) => JSON.parse(JSON.stringify(updated).split(JSON.stringify(RAW_SLOT).slice(1, -1)).join(JSON.stringify(absPath).slice(1, -1)));
+/** A one-line JSON document stored as indented JSON, so the raw log can be paged with offset/limit and searched by line. */
+function prettyRaw(text) {
+  if (typeof text !== 'string' || text.length < 2 || !/^\s*[[{]/.test(text) || text.split('\n').length > text.length / 200) return text;
+  try { return JSON.stringify(JSON.parse(text), null, 2); } catch { return text; }
+}
+/** Shell outputs that read an earlier raw log back (cat / sed -n on raw/runs/*) pass through up to this size. */
+const RAW_SHELL_MAX = 32 * 1024;
+/**
+ * Per-command filter (git, ls/find/tree, test runners, tsc/eslint, gh) in the host's exact shape, footer as RAW_SLOT.
+ * Runs before the generic compactor; null when no filter fits or it would not cut at least 20%.
+ */
+function commandOutput({safe,stdio,shellOutput,blocks,keep,name,toolResponse,command,terms}) {
+  const exitCode = [toolResponse?.exit_code, toolResponse?.exitCode, toolResponse?.returncode].find(Number.isInteger) ?? null;
+  const footer = rawFooter(RAW_SLOT);
+  if (stdio) {
+    const out = String(safe.stdout || ''), err = String(safe.stderr || '');
+    const stream = size(err) > size(out) ? 'stderr' : 'stdout', other = stream === 'stdout' ? 'stderr' : 'stdout';
+    const f = runCommandFilter(command, stream === 'stdout' ? out : err, exitCode);
+    if (!f) return null;
+    const updated = {...safe, [stream]: f.text + '\n' + footer};
+    if (other in safe || name === 'bash') { const t = String(safe[other] || ''); updated[other] = size(t) <= STRUCTURED_THRESHOLD ? t : compact(t, terms); }
+    if (name === 'bash') { updated.interrupted = Boolean(toolResponse.interrupted); updated.isImage = Boolean(toolResponse.isImage); }
+    return {updated, mode:'cmd_' + f.name};
+  }
+  const src = shellOutput ? String(safe.output) : typeof safe === 'string' ? safe : blocks ? textBlocksOf(Array.isArray(safe) ? safe : safe.content) : null;
+  if (src === null) return null;
+  const f = runCommandFilter(command, src, exitCode);
+  if (!f) return null;
+  const text = f.text + '\n' + footer;
+  let updated;
+  if (shellOutput) updated = {...safe, output: text};
+  else if (typeof safe === 'string') updated = text;
+  else { const content = [{type:'text', text}, ...keep]; updated = Array.isArray(safe) ? content : {...safe, content}; }
+  return {updated, mode:'cmd_' + f.name};
+}
+
 /** Structured outputs (JSON rows, nested JSON, tables) are trimmed from 2 KB when that saves at least 35%. */
 export const STRUCTURED_THRESHOLD = 2048;
 export function filterToolOutput({toolName,toolInput,toolResponse,vaultDir=getPersonalVaultDir(),thresholdBytes=4096,sessionId=null,reads=null,turn=0,agentId=null,cwd}) {
@@ -562,10 +646,14 @@ export function filterToolOutput({toolName,toolInput,toolResponse,vaultDir=getPe
   // Binary payloads (screenshots) must reach the model byte-for-byte.
   if (toolResponse && typeof toolResponse === 'object' && (toolResponse.isImage || toolResponse.type === 'image')) return none();
   if (toolResponse === undefined || toolResponse === null) return none();
+  // Bypass: ONECONTEXT_RAW=1 in the hook env, or the command carries `# onecontext:raw` / ONECONTEXT_RAW=1.
+  if (process.env.ONECONTEXT_RAW === '1') return none();
   // Claude's Read: lossless first read of source, dedupe / diff on re-reads, summaries for giant data files.
   // Edit / Write / MultiEdit / NotebookEdit / apply_patch and other hosts' read tools stay lossless.
   if (name === 'read') return filterReadOutput({toolInput,toolResponse,vaultDir,sessionId,reads,turn,agentId,cwd});
   if (family === 'lossless') return none();
+  const command = commandOf(toolInput);
+  if (command && rawBypass(command)) return none();
   const shape = shapeOf(toolResponse);
   const stdio = shape === 'stdio' && (family === 'shell' || name === 'bash');
   const blocks = (shape === 'blocks' || shape === 'content') ? (shape === 'blocks' ? toolResponse : toolResponse.content) : null;
@@ -578,6 +666,7 @@ export function filterToolOutput({toolName,toolInput,toolResponse,vaultDir=getPe
     : shellOutput ? size(toolResponse.output) : size(target);
   const text = stdio ? String(toolResponse.stdout || '') + '\n' + String(toolResponse.stderr || '')
     : shellOutput ? toolResponse.output : blocks ? textBlocksOf(textBlocks) : typeof target === 'string' ? target : JSON.stringify(target ?? '');
+  if (family === 'shell' && /[\\/]raw[\\/]runs[\\/]/.test(command) && before <= RAW_SHELL_MAX) return none(before);
   const noisy = family === 'shell' && before > 1024 && (text.match(/^(?:\[[^\]\n]+\]|\s*(?:DEBUG|TRACE|INFO|npm (?:http|verbose)))\s/gim) || []).length >= 16;
   const structuredOk = family !== 'search' && family !== 'web';
   if (before <= Math.min(thresholdBytes, STRUCTURED_THRESHOLD) && !noisy) return none(before);
@@ -585,35 +674,47 @@ export function filterToolOutput({toolName,toolInput,toolResponse,vaultDir=getPe
   if (before <= thresholdBytes && !noisy && !quick) return none(before);
   const clean = redactObject(target);
   const safe = clean.value;
-  const raw = stdio ? String(safe.stdout || '') + (safe.stdout && safe.stderr ? '\n' : '') + String(safe.stderr || '')
+  // Distinctive words of the request (command args, grep pattern, Bash description, web prompt) for query-aware keep.
+  const terms = family === 'shell' || family === 'web' ? queryTerms(toolInput) : [];
+  // The raw log is plain text, one JSON value per line when the output was a JSON document (MCP blocks included).
+  const raw = prettyRaw(stdio ? String(safe.stdout || '') + (safe.stdout && safe.stderr ? '\n' : '') + String(safe.stderr || '')
     : shellOutput ? String(safe.output)
     : typeof safe === 'string' ? safe
-    : blocks && family !== 'other' ? textBlocksOf(Array.isArray(safe) ? safe : safe.content)
-    : JSON.stringify(safe, null, family === 'other' ? 0 : 2);
-  const saveRaw = () => writeRawArtifact(vaultDir,'runs',Date.now() + '-' + randomUUID() + '-' + slugify(redactText(toolName).text).slice(0,48) + '.log',raw);
+    : blocks ? textBlocksOf(Array.isArray(safe) ? safe : safe.content)
+    : JSON.stringify(safe, null, 2));
+  let saved = null;
+  const saveRaw = () => (saved ??= writeRawArtifact(vaultDir,'runs',Date.now() + '-' + randomUUID() + '-' + slugify(redactText(toolName).text).slice(0,48) + '.log',raw));
+  const sizeOut = u => (stdio ? size(u.stdout || '') + size(u.stderr || '') : shellOutput ? size(u.output) : size(u));
+  const shaped = (s) => {
+    const artifact = saveRaw();
+    const updatedToolOutput = fillSlot(s.updated, artifact.absPath);
+    const after = sizeOut(updatedToolOutput);
+    return after < before ? {modified:true,updatedToolOutput,rawPath:artifact.absPath,bytesBefore:before,bytesAfter:after,estTokensSaved:Math.max(0,Math.floor((before-after)/4)),redactedCount:clean.redactedCount+artifact.redactedCount,mode:s.mode} : null;
+  };
+  // Known commands first (git, ls/find/tree, test runners, tsc/eslint, gh): deterministic, failure-preserving filters.
+  if (family === 'shell' && command) {
+    const c = commandOutput({safe,stdio,shellOutput,blocks,keep,name,toolResponse,command,terms});
+    const r = c && shaped(c);
+    if (r) return r;
+  }
   if (quick) {
     const s = structuredOutput({safe,stdio,shellOutput,blocks,keep,name,toolResponse});
-    if (s && s.after <= before * 0.65) {
-      const artifact = saveRaw();
-      const updatedToolOutput = JSON.parse(JSON.stringify(s.updated).split(JSON.stringify(RAW_SLOT).slice(1, -1)).join(JSON.stringify(artifact.absPath).slice(1, -1)));
-      const after = stdio ? size(updatedToolOutput.stdout || '') + size(updatedToolOutput.stderr || '')
-        : shellOutput ? size(updatedToolOutput.output) : size(updatedToolOutput);
-      if (after < before) return {modified:true,updatedToolOutput,rawPath:artifact.absPath,bytesBefore:before,bytesAfter:after,estTokensSaved:Math.max(0,Math.floor((before-after)/4)),redactedCount:clean.redactedCount+artifact.redactedCount,mode:s.mode};
-    }
+    const r = s && s.after <= before * 0.65 ? shaped(s) : null;
+    if (r) return r;
     if (before <= thresholdBytes && !noisy) return none(before);
   }
   const artifact = saveRaw();
   const rawPath = artifact.absPath;
-  const footer = '[OneContext full redacted output: ' + rawPath + ']';
+  const footer = rawFooter(rawPath);
   const compactText = family === 'search' ? t => compactSearch(t, rawPath)
-    : family === 'web' ? t => compactWeb(t, rawPath)
-    : t => compact(t) + '\n' + footer;
+    : family === 'web' ? t => compactWeb(t, rawPath, { terms })
+    : t => compact(t, terms) + '\n' + footer;
   let updatedToolOutput;
   if (stdio) {
     const hasStdout = 'stdout' in safe || !('stderr' in safe);
     updatedToolOutput = {...safe};
-    if (hasStdout) updatedToolOutput.stdout = [compact(String(safe.stdout || '')),footer].filter(Boolean).join('\n');
-    if ('stderr' in safe || name === 'bash') updatedToolOutput.stderr = [compact(String(safe.stderr || '')), hasStdout ? '' : footer].filter(Boolean).join('\n');
+    if (hasStdout) updatedToolOutput.stdout = [compact(String(safe.stdout || ''), terms),footer].filter(Boolean).join('\n');
+    if ('stderr' in safe || name === 'bash') updatedToolOutput.stderr = [compact(String(safe.stderr || ''), terms), hasStdout ? '' : footer].filter(Boolean).join('\n');
     if (name === 'bash') { updatedToolOutput.interrupted = Boolean(toolResponse.interrupted); updatedToolOutput.isImage = Boolean(toolResponse.isImage); }
   } else if (shellOutput) {
     updatedToolOutput = {...safe, output: compactText(String(safe.output))};
@@ -642,13 +743,13 @@ export function filterToolOutput({toolName,toolInput,toolResponse,vaultDir=getPe
   } else {
     updatedToolOutput = {...safe};
     if (typeof safe.result === 'string') {
-      updatedToolOutput.result = compactWeb(safe.result, rawPath, { urls: typeof safe.url === 'string' ? [safe.url] : [] });
+      updatedToolOutput.result = compactWeb(safe.result, rawPath, { urls: typeof safe.url === 'string' ? [safe.url] : [], terms });
     } else if (Array.isArray(safe.results)) {
       updatedToolOutput.results = compactSearchResults(safe.results, rawPath);
     } else {
       const key = largestStringKey(safe);
       if (!key) return none(before);
-      updatedToolOutput[key] = compactWeb(safe[key], rawPath);
+      updatedToolOutput[key] = compactWeb(safe[key], rawPath, { terms });
     }
   }
   const after = stdio ? size(updatedToolOutput.stdout || '') + size(updatedToolOutput.stderr || '')

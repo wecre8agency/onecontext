@@ -453,10 +453,79 @@ export function connections(hit, pages) {
   for (const p of pages) if (p.parent === hit.slug && !isRecallNoise(p)) linked.add(p.title);
   return { path: chain.length > 1 ? chain.join(' › ') : '', linked: [...linked].slice(0, 4) };
 }
+/**
+ * A note whose title is just the first words of a dictated or pasted message ("Hello hello. So the thing is…").
+ * It is kept and searchable, but its long title matches many prompts by word overlap, so auto-recall asks more of it.
+ */
+export function isTranscriptTitled(p) {
+  const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const title = norm(p?.title);
+  if (title.length < 60) return false;
+  return norm(String(p?.body || '').slice(0, 4000)).includes(title) || (p?.triggers || []).some((t) => norm(t) === title);
+}
+export const TRANSCRIPT_MIN_SCORE = 10;
+
+/**
+ * The user's own words in a prompt: harness/system blocks (task notifications, system reminders,
+ * cross-session messages) are dropped. Recall on machine text injects notes nobody asked for.
+ */
+export function userText(prompt) {
+  return String(prompt || '')
+    .replace(/<(system-reminder|task-notification|cross-session-message|local-command-stdout|command-message|onecontext_brief)\b[\s\S]*?(?:<\/\1>|$)/gi, ' ')
+    .replace(/^\s*\[(?:SYSTEM NOTIFICATION|Orca|Cross-session)[^\n]*$/gim, ' ')
+    .replace(/\s+/g, ' ').trim();
+}
+/**
+ * Nothing to search on ("ok", "go", "y"): no content words (claude-mem skips prompts under 20 chars for the
+ * same reason). A single word still recalls, but only on an exact trigger or domain: the score bar is 6.
+ */
+export function tooShortToRecall(text) {
+  return tokens(text).length === 0;
+}
+
+/**
+ * Session recall budget (chars of recalled notes, all hooks together). Past it, recall sends
+ * index lines (title + file) instead of steps; the agent reads a file only when it needs it.
+ * Research: more injected context hurts accuracy, not only cost (Chroma "Context Rot", 2025).
+ */
+export function recallBudget(env = process.env) {
+  const n = Number(env.ONECONTEXT_RECALL_BUDGET);
+  return Number.isFinite(n) && n >= 0 ? n : 16000;
+}
+/** Re-inject a note in full only after this many prompts (it has likely scrolled out of focus). */
+export const REINJECT_AFTER_TURNS = 12;
+
+/** Ids/slugs already in this session's context, whichever hook put them there. */
+export function seenInSession(state) {
+  return new Set([...(state?.injected || []), ...(state?.pre || []), ...(state?.injectedSlugs || []).map((s) => `slug:${s}`)]);
+}
+export function wasSeen(seen, hit) {
+  return seen.has(hit.id) || seen.has(`slug:${hit.slug}`);
+}
+
+/**
+ * Graph-aware folding: when a lower hit is linked to a higher one (parent, child or [[wikilink]]),
+ * it is listed by title on the higher hit's "connected" line instead of repeating its steps.
+ * The agent can open it by file; the link itself already says how they relate.
+ */
+export function foldLinked(hits) {
+  const out = [];
+  for (const h of hits) {
+    const host = out.find((o) => (o.linked || []).includes(h.title) || (h.linked || []).includes(o.title) || h.parent === o.slug || o.parent === h.slug);
+    if (host) {
+      host.linked = [...new Set([...(host.linked || []), h.title])].slice(0, 5);
+      host.folded = [...(host.folded || []), h.id];
+      continue;
+    }
+    out.push({ ...h });
+  }
+  return out;
+}
+
 // Keep the relevance threshold independent of verification and recency bonuses.
 export async function promptRecall(text, cwd) {
   const hits = await searchKnowledge({text,domains:hostsIn(text),cwd,limit:3});
-  return hits.filter(hit => hit.score >= 6);
+  return hits.filter(hit => hit.score >= (isTranscriptTitled(hit) ? TRANSCRIPT_MIN_SCORE : 6));
 }
 export async function searchKnowledge({ text, domains = [], tool = '', cwd, limit = 3, types = ['playbooks', 'knowledge'] }) {
   const all = scanVaults(cwd, { types });
@@ -478,19 +547,24 @@ export async function searchKnowledge({ text, domains = [], tool = '', cwd, limi
 }
 
 /** Compose compact, factual context lines for matching pages. */
-export function formatHits(hits, { header, maxChars, withSteps = true, stepMax = 5 }) {
-  if (!hits.length) return '';
+export function formatHits(hits, { header, maxChars, withSteps = true, stepMax = 5, reminders = [] }) {
+  if (!hits.length && !reminders.length) return '';
+  // Only notes already in context: one short line, no header, no paths.
+  if (!hits.length) return clip(`OneContext: ${reminders.map((p) => `"${p.title}"`).join(', ')} (recalled earlier in this session) applies again.`, maxChars);
   const lines = [header];
   for (const p of hits) {
     const flag = p.status && p.status !== 'verified' ? ` [${p.status}: may be outdated]` : p.status === 'verified' ? ' [verified]' : '';
     const kind = p.type === 'playbook' ? 'Playbook' : 'Note';
-    const meta = [p.domains?.length ? `domains: ${p.domains.slice(0, 3).join(', ')}` : '', p.triggers?.length ? `triggers: ${p.triggers.slice(0, 3).join(' | ')}` : ''].filter(Boolean).join('; ');
+    // Index-only lines (over budget) carry just enough to open the file.
+    const meta = !withSteps ? '' : [p.domains?.length ? `domains: ${p.domains.slice(0, 3).join(', ')}` : '', p.triggers?.length ? `triggers: ${p.triggers.slice(0, 3).join(' | ')}` : ''].filter(Boolean).join('; ');
     lines.push(`- ${kind} "${p.title}"${flag}${meta ? ` (${meta})` : ''}`);
-    if (p.path) lines.push(`    topic: ${p.path}`);
+    if (withSteps && p.path) lines.push(`    topic: ${p.path}`);
     if (withSteps) for (const s of stepsOf(p.body || '', stepMax)) lines.push(`    ${s}`);
     if (p.linked?.length) lines.push(`    connected: ${p.linked.join(' | ')}`);
     if (p.filePath) lines.push(`    file: ${p.filePath}`);
   }
+  // A note already in context earlier this session: one pointer line, not its steps again.
+  for (const p of reminders) lines.push(`- "${p.title}" applies again (recalled earlier in this session)`);
   return clip(lines.join('\n'), maxChars);
 }
 

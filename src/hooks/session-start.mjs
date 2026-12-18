@@ -62,10 +62,11 @@ await runHook('session-start', async (input) => {
 
   // Fresh session state for this session id (keeps injection de-duplication honest).
   if (source !== 'resume' && source !== 'compact') writeState(input.session_id, { injected: [], failures: [], active: {}, reads: {} });
-  // After a compaction the earlier file reads are gone from context: Read dedupe starts over.
+  // After a compaction the earlier file reads and recalled notes are gone from context:
+  // Read dedupe and recall dedupe (and the recall budget) start over.
   else if (source === 'compact' && input.session_id) {
     const s = readState(input.session_id);
-    writeState(input.session_id, { ...s, reads: {}, promptTurns: 0, budgetWarnTurn: null });
+    writeState(input.session_id, { ...s, reads: {}, promptTurns: 0, budgetWarnTurn: null, injected: [], pre: [], injectedAt: {}, injectedSlugs: [], recallChars: 0 });
   }
 
   // Any git repo gets project memory on its first session (vault + repo snapshot).
@@ -134,5 +135,10 @@ await runHook('session-start', async (input) => {
   }
   if (!parts.length) return out;
   hso.additionalContext = clip(`${header}\n\n${parts.join('\n\n')}`, CTX_LIMIT);
+  // The snapshot is now in context: later hooks must not send it again this session.
+  if (snapshot && input.session_id) {
+    const s = readState(input.session_id);
+    writeState(input.session_id, { ...s, injectedSlugs: [...new Set([...(s.injectedSlugs || []), 'project-snapshot'])] });
+  }
   return out;
 }, { budgetMs: 4500 });
