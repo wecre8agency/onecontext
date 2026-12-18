@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-18T06:54:01.885Z"
+updated_at: "2026-12-18T06:58:02.053Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,7 +35,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `673222d17f`
+- **Branch:** `main` at `64ebea498c` (2 uncommitted changes when captured)
 - **Remote:** https://github.com/wecre8agency/onecontext.git
 - **Package:** `@wecre8agency/onecontext` v0.4.34 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
@@ -82,6 +82,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- 64ebea4 2026-12-18 Show saved/added values when hovering the 14-day chart
 - 673222d 2026-12-18 Update project memory snapshot
 - bcbcd24 2026-12-18 Release 0.4.34: 14-day chart in the popup Data tab
 - 29174fe 2026-12-18 Show the 14-day saved/added chart in the popup Data tab
@@ -93,6 +94,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - 69e40c1 2026-12-18 Release 0.4.32: compact 660x480 pill Data/Graph/Share popup, Usage & Savings card, and onecontext learn
 - 01dfc3f 2026-12-18 Add compact 660x480 pill Data/Graph/Share popup, Usage & Savings share card, and onecontext learn
 - bb3cab0 2026-12-18 Update project memory snapshot
-- bc38873 2026-12-18 Release 0.4.31: session banner in Codex and any terminal
 
-<!-- onecontext:repo-head 673222d17f6d69e0e6db3606ebf9a844f73a17d3 -->
+<!-- onecontext:repo-head 64ebea498c00e5aff8000c9a541dd10a108b1171 -->

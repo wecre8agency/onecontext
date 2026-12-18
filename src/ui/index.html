@@ -3957,7 +3957,9 @@ const HudData = {
     /* LAST 14 DAYS: the meter's saved/added chart; hidden until there is something to show */
     const daily = Array.isArray(d?.daily) && d.daily.some((x) => x.saved > 0 || x.added > 0) ? d.daily : null;
     $('#hdDays').hidden = !daily;
-    $('#hdDays').innerHTML = daily ? Meter.days(daily) : '';
+    // Redrawn only when its numbers change: a repaint under the mouse would drop the hover value.
+    const days = daily ? Meter.days(daily) : '';
+    if (days !== this.daysHtml) { this.daysHtml = days; $('#hdDays').innerHTML = days; }
 
     /* MEMORY & PROOF: real vault counts, firewall and proxy work */
     const c = this.counts(), recalls = Math.max(0, Math.round(Number(d?.added?.injections) || 0));

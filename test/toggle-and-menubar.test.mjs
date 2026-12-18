@@ -307,7 +307,7 @@ test('share card ?hud=1 mode is self-contained and only uses the native bridge i
   assert.match(html, /aria-selected="true" aria-controls="hudData">Data</);
   assert.equal(html.match(/class="mt-days"/g).length, 1, 'the 14-day chart has one renderer');
   assert.match(html, /\.mt-days i:hover \.mt-tip\{display:flex\}/, 'hovering a day shows its numbers in the page: the popup never activates, so native titles stay hidden');
-  assert.match(html, /\$\('#hdDays'\)\.innerHTML = daily \? Meter\.days\(daily\) : ''/, 'the Data tab shows the 14-day chart');
+  assert.match(html, /const days = daily \? Meter\.days\(daily\) : '';\s*if \(days !== this\.daysHtml\)/, 'the Data tab shows the 14-day chart and keeps the hover value across repaints');
   assert.match(html, /fitGraph\(\) \{ requestAnimationFrame\(\(\) => \{ Graph\.resize\(\); Graph\.fit\(\); \}\); \}/);
   assert.match(html, /else if \(typeof HudTabs !== 'undefined'\) HudTabs\.shareClosed\(\)/);
   assert.match(html, /await Promise\.all\(\[Meter\.refresh\(\), Usage\.load\(\)\]\)/, 'Data reads real /api/savings and /api/usage');
