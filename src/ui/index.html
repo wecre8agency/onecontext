@@ -3568,7 +3568,9 @@ const LP = { X: 744, Y: 136, W: 392, H: 396 };
 function shLedger(m) {
   const agents = m.agents || [], nAg = agents.filter((a) => a.kind !== 'c').length, na = Math.max(nAg, m.na || 0);
   const out = {
-    saved: m.starter ? '0' : fmtC(m.net), savedSub: m.starter ? 'armed and watching' : 'kept out of context',
+    // The hero already shows tokens saved, so this cell shows the share of tokens cut.
+    saved: m.starter ? '0' : (m.pct > 0 ? fmtPct(m.pct) + '%' : fmtC(m.net)), savedLabel: !m.starter && m.pct > 0 ? 'CUT' : 'SAVED',
+    savedSub: m.starter ? 'armed and watching' : (m.pct > 0 ? 'fewer tokens sent' : 'kept out of context'),
     used: m.used || (m.without > 0 ? fmtC(m.without) : '0'), usedLabel: m.used || !(m.without > 0) ? 'USED' : 'WOULD USE',
     usedSub: m.used ? (na > 0 ? `across ${shPlural(na, 'agent')}` : 'consumed in range') : m.without > 0 ? 'without OneContext' : 'no usage logged yet',
     title: 'BY AGENT', counts: shCounts(m),
@@ -3579,9 +3581,21 @@ function shLedger(m) {
     out.title = 'CONTEXT TOKENS';
     out.rows = [{ label: 'Without OneContext', val: fmtC(m.without), v: m.without, sage: false, bar: true }, { label: 'With OneContext', val: fmtC(m.with), v: m.with, sage: true, bar: true }];
   }
-  const max = Math.max(1, ...out.rows.filter((r) => r.bar).map((r) => r.v));
-  for (const r of out.rows) r.f = r.bar ? Math.min(1, r.v / max) : 0;
+  // One agent leaves the panel half empty: show where the savings came from below it.
+  if (!m.starter && out.rows.filter((r) => r.bar).length < 3) {
+    const src = [['Compressed by proxy', m.px], ['Trimmed tool output', m.fw], ['Re-reads avoided', m.reads]].filter(([, v]) => v > 0);
+    if (src.length) out.sources = src.map(([label, v]) => ({ label, val: fmtC(v), v, sage: true, bar: true }));
+  }
+  shTop(out);
   return out;
+}
+/** Top 4 rows by size, the rest folded into "+N more"; each bar row gets its share of the total. */
+function shTop(out) {
+  const bars = out.rows.filter((r) => r.bar), total = bars.reduce((a, r) => a + (Number(r.v) || 0), 0) || 1;
+  out.rows.sort((x, y) => (y.v || 0) - (x.v || 0));
+  if (out.rows.length > 4) { const rest = out.rows.splice(3); out.more = rest.length; }
+  const max = Math.max(1, ...out.rows.filter((r) => r.bar).map((r) => r.v));
+  for (const r of out.rows) { r.f = r.bar ? Math.min(1, r.v / max) : 0; r.share = r.bar && out.title !== 'CONTEXT TOKENS' ? Math.round((r.v / total) * 100) : null; }
 }
 /** Renders the card at time t (seconds). t >= SH.T is the settled frame that becomes the PNG. */
 function shDraw(ctx, m, t, k = 1) {
@@ -3608,28 +3622,45 @@ function shDraw(ctx, m, t, k = 1) {
   ctx.fillStyle = C.sage; ctx.fillRect(L.X + 20, L.Y + 19, 6, 6);
   font(`500 11px ${SH.MONO}`, 2); ctx.fillStyle = C.ink2; ctx.fillText('USAGE & SAVINGS', L.X + 34, L.Y + 27);
   font(`500 10px ${SH.MONO}`, 1.8); ctx.fillStyle = C.faint;
-  ctx.fillText('SAVED', L.X + 20, r1 + 26); ctx.fillText(led.usedLabel, L.X + cw + 20, r1 + 26);
+  ctx.fillText(led.savedLabel || 'SAVED', L.X + 20, r1 + 26); ctx.fillText(led.usedLabel, L.X + cw + 20, r1 + 26);
   const bigCell = (fin, live, x, col) => {
     font(`500 36px ${SH.MONO}`, -0.5);
     const w0 = shNum(ctx, fin, 0, 0, false), fs = w0 > cw - 40 ? Math.floor((36 * (cw - 40)) / w0) : 36;
     font(`500 ${fs}px ${SH.MONO}`, -0.5); ctx.fillStyle = col; shNum(ctx, pe >= 1 ? fin : live, x, r1 + 70);
   };
-  bigCell(led.saved, m.starter ? '0' : fmtC(m.net * pe), L.X + 20, C.sage);
+  bigCell(led.saved, m.starter ? '0' : led.savedLabel === 'CUT' ? fmtPct(m.pct * pe) + '%' : fmtC(m.net * pe), L.X + 20, C.sage);
   bigCell(led.used, m.used && m.usedN > 0 ? shTk(m.usedN * pe) : led.used, L.X + cw + 20, C.ink);
   font(`500 12px ${SH.MONO}`, 0.4); ctx.fillStyle = C.ash;
   ctx.fillText(led.savedSub, L.X + 20, r1 + 94); ctx.fillText(led.usedSub, L.X + cw + 20, r1 + 94);
   font(`500 10px ${SH.MONO}`, 1.8); ctx.fillStyle = C.faint; ctx.fillText(led.title, L.X + 20, r2 + 26);
   if (led.rows.length) {
     led.rows.forEach((r, i) => {
-      const y = r2 + 40 + i * (led.rows.length <= 3 ? 44 : 36), ra = eo(p(0.55 + i * 0.1, 0.9 + i * 0.1)), sw = eo(p(0.8 + i * 0.12, 1.6 + i * 0.12));
+      const y = r2 + 40 + i * 40, ra = eo(p(0.55 + i * 0.1, 0.9 + i * 0.1)), sw = eo(p(0.8 + i * 0.12, 1.6 + i * 0.12));
       ctx.globalAlpha = pa * ra;
-      font(`400 15px ${SH.UI}`, -0.1); ctx.fillStyle = C.ink; ctx.fillText(r.label, L.X + 20, y + 14);
-      font(`500 13px ${SH.MONO}`, 0.4); ctx.fillStyle = C.ink2; ctx.textAlign = 'right'; ctx.fillText(r.val, L.X + L.W - 20, y + 14); ctx.textAlign = 'left';
+      font(`500 15px ${SH.UI}`, -0.1); ctx.fillStyle = C.ink; ctx.fillText(r.label, L.X + 20, y + 14);
+      ctx.textAlign = 'right';
+      font(`500 13px ${SH.MONO}`, 0.4); ctx.fillStyle = C.ink; ctx.fillText(r.val, L.X + L.W - 20, y + 14);
+      if (r.share !== null && r.share !== undefined) { const vw = ctx.measureText(r.val).width; font(`500 12px ${SH.MONO}`, 0.4); ctx.fillStyle = C.faint; ctx.fillText(r.share + '%', L.X + L.W - 28 - vw, y + 14); }
+      ctx.textAlign = 'left';
       if (r.bar) {
-        ctx.fillStyle = C.line; ctx.fillRect(L.X + 20, y + 23, L.W - 40, 2);
-        ctx.fillStyle = r.sage ? C.sage : C.ash; ctx.fillRect(L.X + 20, y + 23, Math.max(2, (L.W - 40) * r.f * sw), 2);
+        const bw = L.W - 40, round = (x, w) => { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y + 22, w, 4, 2); else ctx.rect(x, y + 22, w, 4); ctx.fill(); };
+        ctx.fillStyle = C.line; round(L.X + 20, bw);
+        ctx.fillStyle = r.sage ? C.sage : C.ink2; round(L.X + 20, Math.max(4, bw * r.f * sw));
       }
     });
+    if (led.more) { ctx.globalAlpha = pa; font(`500 12px ${SH.MONO}`, 0.4); ctx.fillStyle = C.faint; ctx.fillText(`+ ${led.more} more`, L.X + 20, r2 + 40 + led.rows.length * 40 + 12); }
+    if (led.sources) {
+      const top = r2 + 40 + led.rows.length * 40 + (led.more ? 28 : 8), max = Math.max(...led.sources.map((r) => r.v)) || 1;
+      ctx.globalAlpha = pa; font(`500 10px ${SH.MONO}`, 1.8); ctx.fillStyle = C.faint; ctx.fillText('WHERE IT CAME FROM', L.X + 20, top + 10);
+      led.sources.forEach((r, i) => {
+        const y = top + 22 + i * 34, sw = eo(p(1 + i * 0.12, 1.8 + i * 0.12));
+        if (y + 26 > r3 - 6) return;
+        font(`500 14px ${SH.UI}`, -0.1); ctx.fillStyle = C.ink2; ctx.fillText(r.label, L.X + 20, y + 13);
+        ctx.textAlign = 'right'; font(`500 12.5px ${SH.MONO}`, 0.4); ctx.fillStyle = C.ink; ctx.fillText(r.val, L.X + L.W - 20, y + 13); ctx.textAlign = 'left';
+        const bw = L.W - 40, round = (x, w) => { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y + 20, w, 3, 1.5); else ctx.rect(x, y + 20, w, 3); ctx.fill(); };
+        ctx.fillStyle = C.line; round(L.X + 20, bw); ctx.fillStyle = C.sage; round(L.X + 20, Math.max(3, bw * (r.v / max) * sw));
+      });
+    }
   } else {
     font(`500 12px ${SH.MONO}`, 0.4); ctx.fillStyle = C.faint;
     ctx.fillText('Agent usage appears after', L.X + 20, r2 + 60); ctx.fillText('your first logged session.', L.X + 20, r2 + 80);
@@ -3745,7 +3776,7 @@ const ShareCard = {
   },
   model() {
     const d = this.data || {}, net = Number(d.net) || 0;
-    const m = { theme: this.theme, range: this.range, net: Math.max(0, Math.round(net)), starter: !(net > 0), pct: Number(d.percentSaved) || 0, calls: Number(d.saved?.calls) || 0, without: Number(d.withoutOneContext) || 0, with: Number(d.withOneContext) || 0 };
+    const m = { theme: this.theme, range: this.range, net: Math.max(0, Math.round(net)), starter: !(net > 0), pct: Number(d.percentSaved) || 0, calls: Number(d.saved?.calls) || 0, without: Number(d.withoutOneContext) || 0, with: Number(d.withOneContext) || 0, fw: Number(d.savedByFirewall ?? d.saved?.tokens) || 0, px: Number(d.savedByProxy) || 0, reads: Number(d.contextImpact?.totalContextAvoided) || 0 };
     const G = this.graph;
     m.graph = G; m.notes = G ? G.notes : 0; m.links = G ? G.links : 0; m.recalls = Math.max(0, Math.round(Number(d.added?.injections) || 0));
     Object.assign(m, this.usageModel());

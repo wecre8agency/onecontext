@@ -45,17 +45,19 @@ function usagePanel(card, c) {
     <path d="M${X} ${r1 + .5}h${W}M${X} ${r2 + .5}h${W}M${X} ${r3 + .5}h${W}M${X + cw + .5} ${r1}V${r2}" stroke="${c.line}" opacity="${c.opacity}"/>
     <rect x="${X + 20}" y="${Y + 19}" width="6" height="6" fill="${c.sage}"/>
     ${mono(X + 34, Y + 27, 11, 2, c.secondary, 'USAGE & SAVINGS')}
-    ${mono(X + 20, r1 + 26, 10, 1.8, c.faint, 'SAVED')}${mono(X + cw + 20, r1 + 26, 10, 1.8, c.faint, L.usedLabel)}
+    ${mono(X + 20, r1 + 26, 10, 1.8, c.faint, L.savedLabel || 'SAVED')}${mono(X + cw + 20, r1 + 26, 10, 1.8, c.faint, L.usedLabel)}
     ${mono(X + 20, r1 + 70, bigSize(L.saved), -.5, c.sage, L.saved)}${mono(X + cw + 20, r1 + 70, bigSize(L.used), -.5, c.ink, L.used)}
     ${mono(X + 20, r1 + 94, 12, .4, c.ash, L.savedSub)}${mono(X + cw + 20, r1 + 94, 12, .4, c.ash, L.usedSub)}
     ${mono(X + 20, r2 + 26, 10, 1.8, c.faint, L.title)}`;
   if (L.rows.length) {
     L.rows.forEach((r, i) => {
-      const y = r2 + 40 + i * (L.rows.length <= 3 ? 44 : 36);
-      art += sans(X + 20, y + 14, 15, c.ink, r.label, 400, -.1) + mono(X + W - 20, y + 14, 13, .4, c.secondary, r.val, 'end');
-      if (r.bar) art += `<rect x="${X + 20}" y="${y + 23}" width="${W - 40}" height="2" fill="${c.line}" opacity="${c.opacity}"/>
-        <rect x="${X + 20}" y="${y + 23}" width="${Math.max(2, Math.round((W - 40) * r.f * 100) / 100)}" height="2" fill="${r.sage ? c.sage : c.ash}"/>`;
+      const y = r2 + 40 + i * 40;
+      art += sans(X + 20, y + 14, 15, c.ink, r.label, 500, -.1) + mono(X + W - 20, y + 14, 13, .4, c.ink, r.val, 'end');
+      if (r.share !== null && r.share !== undefined) art += mono(X + W - 28 - r.val.length * 13 * .6, y + 14, 12, .4, c.faint, r.share + '%', 'end');
+      if (r.bar) art += `<rect x="${X + 20}" y="${y + 22}" width="${W - 40}" height="4" rx="2" fill="${c.line}" opacity="${c.opacity}"/>
+        <rect x="${X + 20}" y="${y + 22}" width="${Math.max(4, Math.round((W - 40) * r.f * 100) / 100)}" height="4" rx="2" fill="${r.sage ? c.sage : c.secondary}"/>`;
     });
+    if (L.more) art += mono(X + 20, r2 + 40 + L.rows.length * 40 + 12, 12, .4, c.faint, `+ ${L.more} more`);
   } else {
     art += mono(X + 20, r2 + 60, 12, .4, c.faint, 'Agent usage appears after') + mono(X + 20, r2 + 80, 12, .4, c.faint, 'your first logged session.');
   }

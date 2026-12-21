@@ -107,7 +107,8 @@ export function ledger(card) {
   const nAg = card.agents.filter(a => a.kind !== 'c').length, na = Math.max(nAg, card.na || 0);
   const without = card.b && tokenCount(card.b) > 0 ? card.b : '';
   const out = {
-    saved: card.starter ? '0' : card.t, savedSub: card.starter ? 'armed and watching' : 'kept out of context',
+    saved: card.starter ? '0' : (Number(card.p) > 0 ? card.p + '%' : card.t), savedLabel: !card.starter && Number(card.p) > 0 ? 'CUT' : 'SAVED',
+    savedSub: card.starter ? 'armed and watching' : (Number(card.p) > 0 ? 'fewer tokens sent' : 'kept out of context'),
     used: card.used || without || '0', usedLabel: card.used || !without ? 'USED' : 'WOULD USE',
     usedSub: card.used ? (na > 0 ? `across ${plural(na, 'agent')}` : 'consumed in range') : without ? 'without OneContext' : 'no usage logged yet',
     title: card.agents.some(a => a.kind === 'c') ? 'BY AGENT · CREDITS' : 'BY AGENT', counts: card.counts,
@@ -118,7 +119,10 @@ export function ledger(card) {
     out.rows = [{ label: 'Without OneContext', val: card.b, v: tokenCount(card.b), sage: false, bar: true },
       { label: 'With OneContext', val: card.a || '0', v: tokenCount(card.a), sage: true, bar: true }];
   }
+  const bars = out.rows.filter(r => r.bar), total = bars.reduce((a, r) => a + (Number(r.v) || 0), 0) || 1;
+  out.rows.sort((x, y) => (y.v || 0) - (x.v || 0));
+  if (out.rows.length > 4) { const rest = out.rows.splice(3); out.more = rest.length; }
   const max = Math.max(1, ...out.rows.filter(r => r.bar).map(r => r.v));
-  for (const r of out.rows) r.f = r.bar ? Math.min(1, r.v / max) : 0;
+  for (const r of out.rows) { r.f = r.bar ? Math.min(1, r.v / max) : 0; r.share = r.bar && out.title !== 'CONTEXT TOKENS' ? Math.round((r.v / total) * 100) : null; }
   return out;
 }
