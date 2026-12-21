@@ -39,7 +39,7 @@
 - **Saves tokens without hiding failures.** The Token Firewall stores long command and test output on disk and hands the AI a short summary that keeps real stack frames, assertion diffs and compiler errors. It runs where the host lets hooks rewrite output: Claude Code and Codex (see the [matrix](#tool-support-matrix)).
 - **Shows a graph.** Browse, search and edit your memory in a local web UI.
 
-No account, no cloud, no extra npm dependencies. Everything stays on your computer.
+A one-time Google sign-in, no cloud storage, no extra npm dependencies. Your notes stay on your computer.
 
 ---
 
