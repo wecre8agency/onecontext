@@ -159,6 +159,9 @@ export function saveToTopic(vaultDir, meta, note) {
     domains: [...new Set([...(p?.domains || []), ...(note.domains || [])])],
     tags: [...new Set([...(p?.tags || []), ...(note.tags || [])])],
     evidence: [...new Set([...(p?.evidence || []), ...(note.evidence || [])])].slice(-20),
+    // A review date or the local-only flag on any fact applies to the page holding it.
+    ...(note.review_by ? { review_by: note.review_by } : {}),
+    ...(note.private ? { private: 'local' } : {}),
   });
 
   // A distinct, substantial subject under a fitting topic becomes a subtopic page.

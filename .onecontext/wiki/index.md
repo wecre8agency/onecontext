@@ -5,6 +5,7 @@
   - [[module-src-cli|Module: src/cli]] · knowledge · verified
     - [[workflow-wecre8-product-context-disconnect|Wecre8 product context disconnect]] · playbook · draft
   - [[module-src-core|Module: src/core]] · knowledge · verified
+    - [[workflow-context-pop-up-auto-minimize-on-open-graph|Context pop-up auto-minimize on open graph]] · playbook · draft
   - [[module-src-daemon|Module: src/daemon]] · knowledge · verified
   - [[module-src-hooks|Module: src/hooks]] · knowledge · verified
   - [[module-web|Module: web]] · knowledge · verified

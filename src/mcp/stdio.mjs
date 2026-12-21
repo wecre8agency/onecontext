@@ -14,6 +14,7 @@ import { saveToTopic, findTopic, topicPages, linkPages, suggestRelated } from '.
 import { recall, neighbours } from '../core/recall.mjs';
 import { runLint } from '../core/compiler.mjs';
 import { slugify } from '../core/markdown.mjs';
+import { cleanTitle, findNearDuplicate, reviewDate } from '../core/note-quality.mjs';
 import { redactText } from '../core/redactor.mjs';
 import { buildBrief } from '../core/brain.mjs';
 import { discoverSkills, autoAttachSkill } from '../core/skills-registry.mjs';
@@ -73,6 +74,12 @@ function similar(a, b) {
   let n = 0; for (const x of A) if (B.has(x)) n++;
   return n / (A.size + B.size - n);
 }
+/** A near-duplicate found before saving, as a hint with the exact follow-up (never an automatic merge). */
+function dupHint(dup, saved) {
+  if (!dup || (saved && dup.page.id === saved.id)) return {};
+  return { possibleDuplicate: { id: dup.page.id, title: dup.page.title, alike: dup.score,
+    hint: `Looks like the same fact as "${dup.page.title}". If so, call onecontext_teach again with into: "${dup.page.slug}" to update that note, so memory keeps one copy.` } };
+}
 const text = (s) => ({ content: [{ type: 'text', text: s }] });
 const json = (o) => text(JSON.stringify(o, null, 2));
 const fail = (s) => ({ ...text(s), isError: true });
@@ -102,7 +109,7 @@ const TOOLS = [
   },
   {
     name: 'onecontext_teach',
-    description: 'Save a verified playbook or knowledge locally after the user teaches a repeatable flow, fact, rule or preference (rules shown in a screenshot or file count too: transcribe them, one per step). Knowledge (type knowledge) is filed INTO the topic page it belongs to, at the deepest fitting subtopic and section (e.g. Architecture › Backend › API), or added as a subtopic under it; a new top-level topic only when nothing fits. The result shows where it went. Keep it short (a title, up to ~12 steps, a few gotchas); never paste logs, diffs or transcripts. A save with the same or a similar title merges into the existing page, and a save with nothing new is skipped. Use scope project for notes only about this repo; the user’s own rules and preferences stay personal (default). The result may list maybeRelated notes: optional, link one with onecontext_link only if it truly relates. Secrets, tokens and OTPs are redacted before anything touches disk.',
+    description: 'Save a verified playbook or knowledge locally after the user teaches a repeatable flow, fact, rule or preference (rules shown in a screenshot or file count too: transcribe them, one per step). Knowledge (type knowledge) is filed INTO the topic page it belongs to, at the deepest fitting subtopic and section (e.g. Architecture › Backend › API), or added as a subtopic under it; a new top-level topic only when nothing fits. The result shows where it went. Keep it short (a title, up to ~12 steps, a few gotchas); never paste logs, diffs or transcripts. A save with the same or a similar title merges into the existing page, and a save with nothing new is skipped. Use scope project for notes only about this repo; the user’s own rules and preferences stay personal (default). The result may list maybeRelated notes: optional, link one with onecontext_link only if it truly relates. Give a short clean title (a few words naming the note, not the user\'s sentence); a raw spoken title is cleaned and its words kept in the note. If the result reports possibleDuplicate, ask whether to update that note and call again with into. When the user corrects an existing note, use into to rewrite it instead of saving a second note. Use reviewBy for facts that go stale, private for personal data. Secrets, tokens and OTPs are redacted before anything touches disk.',
     inputSchema: {
       type: 'object', required: ['title'], additionalProperties: false,
       properties: {
@@ -112,6 +119,10 @@ const TOOLS = [
         tags: { type: 'array', items: { type: 'string' } }, gotchas: { type: 'array', items: { type: 'string' } },
         links: { type: 'array', description: 'Relate the saved page to existing pages, e.g. a decision saved with [{"to":"Architecture","relation":"decides"}]. Same as calling onecontext_link afterwards.',
           items: { type: 'object', required: ['to'], additionalProperties: false, properties: { to: { type: 'string' }, relation: { type: 'string' } } } },
+        into: { type: 'string', description: 'Update this existing page (id, slug or title) instead of saving a new one: use it when the result reported a possibleDuplicate, or when the user corrects an existing note.' },
+        reviewBy: { type: 'string', description: 'YYYY-MM-DD. For facts that go stale (a status, "awaiting X", a price): after this date lint flags the note and recall marks it as possibly out of date.' },
+        private: { type: 'boolean', description: 'true keeps the note on this machine only: never synced to the cloud, a team vault or a remote mirror. Use for personal data (addresses, bank, ID pointers).' },
+        keepTitle: { type: 'boolean', description: 'Keep the title exactly as given. By default a title that reads like raw speech gets a short clean name and the original words stay in the note.' },
       },
     },
   },
@@ -230,7 +241,7 @@ function toolRead(a) {
 function toolTeach(a) {
   const rawTitle = redactText(String(a.title || '')).text.trim();
   if (!rawTitle) return fail('title is required');
-  const type = a.type === 'knowledge' ? 'knowledge' : 'playbook';
+  let type = a.type === 'knowledge' ? 'knowledge' : 'playbook';
   const scope = a.scope === 'project' ? 'project' : 'personal';
   const dir = resolveProjectDir();
   let vaultDir, meta;
@@ -248,24 +259,41 @@ function toolTeach(a) {
   const cap = (arr, n, len) => arr.slice(0, n).map((x) => x.length > len ? x.slice(0, len - 1) + '…' : x);
   const steps = cap(stepList(a.steps), LIMITS.steps, LIMITS.line), gotchas = cap(stepList(a.gotchas), LIMITS.gotchas, LIMITS.line);
   const triggers = cap(list(a.triggers), LIMITS.triggers, 80);
-  const title = rawTitle.slice(0, 90);
+  const cleaned = a.keepTitle ? { title: rawTitle, changed: false } : cleanTitle(rawTitle);
+  let title = cleaned.title.slice(0, 90);
   let body = a.body && String(a.body).trim() ? redactText(String(a.body).trim()).text : '';
+  if (cleaned.changed) body = ['In your words: ' + rawTitle, body].filter(Boolean).join('\n\n');
+  const reviewBy = a.reviewBy ? reviewDate(a.reviewBy) : '';
+  if (a.reviewBy && !reviewBy) return fail('reviewBy must be a date like 2027-01-31');
+  const flags = { ...(reviewBy ? { review_by: reviewBy } : {}), ...(a.private ? { private: 'local' } : {}) };
+  const titleNote = cleaned.changed ? { title, titleNote: 'Title cleaned from the raw words (kept in the note). Pass keepTitle: true to keep them as the title.' } : {};
+  // into: update a named existing page (a duplicate or a corrected note) instead of a new one.
+  let intoPage = null;
+  if (a.into) {
+    const ref = String(a.into).trim(), all = listVaultPages(vaultDir, meta);
+    intoPage = all.find((p) => p.id === ref || p.slug === slugify(ref) || p.title.toLowerCase() === ref.toLowerCase());
+    if (!intoPage) return fail(`into: no page "${ref}" in the ${scope} vault`);
+    title = intoPage.title; type = intoPage.type;
+  }
   if (body.length > LIMITS.body) body = body.slice(0, LIMITS.body - 1) + '…';
   if (type === 'knowledge') {
     // Knowledge goes INTO the topic it belongs to (deepest fitting subtopic, best section),
     // or becomes a subtopic under it; a new top-level page only when nothing fits.
     const facts = [...(body ? body.split(/\n+/).map((l) => l.trim()).filter(Boolean).slice(0, 12) : []), ...steps, ...gotchas.map((g) => 'Gotcha: ' + g)];
+    const dupK = intoPage ? null : findNearDuplicate(listVaultPages(vaultDir, meta).filter((p) => p.type === 'knowledge' && !isRecallNoise(p)), { title, text: facts.join(' ') });
     const r = saveToTopic(vaultDir, meta, {
       title, lines: facts.length ? facts : [title], status: 'verified', triggers, tags: list(a.tags),
-      domains: list(a.domains).map((d) => d.toLowerCase()), minLinesForSubtopic: 1,
+      domains: list(a.domains).map((d) => d.toLowerCase()), minLinesForSubtopic: 1, ...flags,
     });
+    Object.assign(titleNote, dupHint(dupK, r.page));
     if (r.page) withDb((db) => syncVaultToDb(db, vaultDir, meta));
     const linked = applyLinks(r.page?.id, a.links, dir);
     if (r.action === 'unchanged') return json({ saved: r.page.id, file: r.page.filePath, path: r.path, unchanged: !linked?.some((l) => l.changed), linked, note: 'Already in memory; nothing new to save.' });
-    return json({ saved: r.page?.id, file: r.page?.filePath, action: r.action, path: r.path, linked, ...maybeRelated(r.page?.id, dir) });
+    return json({ saved: r.page?.id, file: r.page?.filePath, action: r.action, path: r.path, linked, ...titleNote, ...maybeRelated(r.page?.id, dir) });
   }
   const pages = listVaultPages(vaultDir, meta).filter((p) => p.type === type && !isRecallNoise(p));
-  const existing = pages.find((p) => p.slug === slugify(title)) || pages.find((p) => similar(p.title, title) >= 0.6);
+  const existing = intoPage || pages.find((p) => p.slug === slugify(title)) || pages.find((p) => similar(p.title, title) >= 0.6);
+  if (!existing) Object.assign(titleNote, dupHint(findNearDuplicate(pages, { title, text: [body, ...steps].join(' ') }), null));
   const norm = (t) => String(t).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const merge = (old, add) => { const seen = new Set(old.map(norm)); return [...old, ...add.filter((x) => !seen.has(norm(x)) && seen.add(norm(x)))]; };
   let intro = body, allSteps = steps, allGotchas = gotchas, allTriggers = triggers;
@@ -294,11 +322,11 @@ function toolTeach(a) {
     type, title: pageTitle, slug: existing?.slug || slugify(title), body: lines.join('\n'), status: 'verified',
     ...(topic ? { parent: topic.slug } : {}),
     triggers: allTriggers, domains: [...new Set([...(existing?.domains || []), ...list(a.domains).map((d) => d.toLowerCase())])],
-    tags: [...new Set([...(existing?.tags || []), ...list(a.tags)])], ...meta,
+    tags: [...new Set([...(existing?.tags || []), ...list(a.tags)])], ...meta, ...flags,
   });
   withDb((db) => syncVaultToDb(db, vaultDir, meta));
   const linked = applyLinks(page.id, a.links, dir);
-  return json({ saved: page.id, file: page.filePath, status: page.status, merged: !!existing || undefined, linked, ...maybeRelated(page.id, dir) });
+  return json({ saved: page.id, file: page.filePath, status: page.status, merged: !!existing || undefined, linked, ...titleNote, ...maybeRelated(page.id, dir) });
 }
 
 /**

@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-18T13:56:09.946Z"
+updated_at: "2026-12-18T14:05:49.582Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,9 +35,9 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `490af968aa`
+- **Branch:** `main` at `f49e28030a`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
-- **Package:** `@wecre8agency/onecontext` v0.4.38 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
+- **Package:** `@wecre8agency/onecontext` v0.4.39 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
 - **Scripts:** `npm run test` (node --test test/*.test.mjs), `npm run daemon` (node ./bin/onecontext.mjs daemon start), `npm run postinstall` (node bin/postinstall.mjs)
 - **Dependencies:** none (zero-dependency)
@@ -82,6 +82,8 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- f49e280 2026-12-18 Update project memory snapshot
+- 56ca694 2026-12-18 Release 0.4.39: opening the full graph also folds the bar to its edge tab
 - 490af96 2026-12-18 Update project memory snapshot
 - c3a6e5b 2026-12-18 Update project memory snapshot
 - f257bf2 2026-12-18 Release 0.4.38: docked 1C tab expands the bar flush against the edge
@@ -92,7 +94,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - 7714604 2026-12-18 Release 0.4.36: universal 19-tool one-command connect, Smart Auto-Learn, Gemini CLI hooks, GUI node path & Connected Tools UI
 - aac88e3 2026-12-18 Update project memory snapshot
 - 8319029 2026-12-18 Release 0.4.35: hover values on the 14-day chart
-- 69b7595 2026-12-18 Keep the chart hover value when the popup refreshes
-- 64ebea4 2026-12-18 Show saved/added values when hovering the 14-day chart
 
-<!-- onecontext:repo-head 490af968aadb30414b96ed74ab9767deee214643 -->
+<!-- onecontext:repo-head f49e28030adba61f4d884d39cdd24931d00bf956 -->

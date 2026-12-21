@@ -375,7 +375,7 @@ export function scanVaults(cwd, { types = ['playbooks', 'knowledge'] } = {}) {
             scope: fm.scope || v.scope, status: fm.status || 'draft',
             triggers: arr(fm.triggers), domains: arr(fm.domains).map((d) => d.toLowerCase()),
             tools: arr(fm.tools), tags: arr(fm.tags), anchors: arr(fm.anchors),
-            verifiedAt: fm.last_verified_at || fm.updated_at || null, parent: fm.parent || '',
+            verifiedAt: fm.last_verified_at || fm.updated_at || null, parent: fm.parent || '', review_by: fm.review_by || '',
             body, filePath, vaultDir: v.dir, ...(v.scope === 'parent' ? { inherited: true } : {}),
           });
         } catch { /* skip bad file */ }
@@ -417,6 +417,18 @@ export function scorePages(pages, { text = '', domains = [], tool = '' }) {
     if (p.inherited) score -= 0.5;             // on a tie, this project's own note goes first
     if (score > 0) out.push({ ...p, score, why });
   }
+  // Notes that are often recalled but never followed drift down; notes that get used hold their place.
+  try {
+    const f = path.join(process.env.ONECONTEXT_HOME || path.join(os.homedir(), '.onecontext'), 'note-usage.json');
+    const notes = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')).notes || {} : {};
+    for (const h of out) {
+      const u = notes[h.id];
+      if (!u) continue;
+      h.used = Number(u.used) || 0;
+      const r = Number(u.recalled) || 0, rate = r ? h.used / r : 0;
+      if (r >= 6) h.score *= rate >= 1 / 6 ? Math.min(1.15, 1 + rate * 0.15) : Math.max(0.6, 1 - (1 / 6 - rate) * 2.4);
+    }
+  } catch { /* ranking unchanged */ }
   out.sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
   return out;
 }
@@ -567,11 +579,15 @@ export function formatHits(hits, { header, maxChars, withSteps = true, stepMax =
   if (!hits.length) return clip(`OneContext: ${reminders.map((p) => `"${p.title}"`).join(', ')} (recalled earlier in this session) applies again.`, maxChars);
   const lines = [header];
   for (const p of hits) {
-    const flag = p.status && p.status !== 'verified' ? ` [${p.status}: may be outdated]` : p.status === 'verified' ? ' [verified]' : '';
+    const usedNote = p.used >= 3 ? ` (used ${p.used} times)` : '';
+    const review = String(p.frontmatter?.review_by || p.review_by || '');
+    const overdue = /^\d{4}-\d{2}-\d{2}$/.test(review) && review < new Date().toISOString().slice(0, 10);
+    const flag = overdue ? ` [review date ${review} passed: may be outdated, confirm before relying on it]`
+      : p.status && p.status !== 'verified' ? ` [${p.status}: may be outdated]` : p.status === 'verified' ? ' [verified]' : '';
     const kind = p.type === 'playbook' ? 'Playbook' : 'Note';
     // Index-only lines (over budget) carry just enough to open the file.
     const meta = !withSteps ? '' : [p.domains?.length ? `domains: ${p.domains.slice(0, 3).join(', ')}` : '', p.triggers?.length ? `triggers: ${p.triggers.slice(0, 3).join(' | ')}` : ''].filter(Boolean).join('; ');
-    lines.push(`- ${kind} "${p.title}"${flag}${meta ? ` (${meta})` : ''}`);
+    lines.push(`- ${kind} "${p.title}"${flag}${usedNote}${meta ? ` (${meta})` : ''}`);
     if (withSteps && p.path) lines.push(`    topic: ${p.path}`);
     if (withSteps) for (const s of stepsOf(p.body || '', stepMax)) lines.push(`    ${s}`);
     if (p.linked?.length) lines.push(`    connected: ${p.linked.join(' | ')}`);

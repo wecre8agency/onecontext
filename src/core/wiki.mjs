@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { reviewDate, isPrivate } from './note-quality.mjs';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { slugify, parseMarkdownPage, serializeMarkdownPage, extractWikilinks } from './markdown.mjs';
@@ -153,6 +154,11 @@ function persist(vaultDir, input, meta) {
   if (typeof origin === 'string' && origin) fields.origin = origin;
   const learnedHash = fm.learned_hash !== undefined ? fm.learned_hash : old?.frontmatter.learned_hash;
   if (fields.origin && typeof learnedHash === 'string' && learnedHash) fields.learned_hash = learnedHash;
+  // Review date: after it passes, lint flags the page and recall marks it as possibly stale.
+  const reviewBy = reviewDate(fm.review_by !== undefined ? fm.review_by : old?.frontmatter.review_by);
+  if (reviewBy) fields.review_by = reviewBy;
+  // Local-only: the page never leaves this machine (no cloud sync, team vault or remote mirror).
+  if (isPrivate({ private: fm.private !== undefined ? fm.private : old?.frontmatter.private })) fields.private = 'local';
   fields.anchorCommits = Object.fromEntries(fields.anchors.map(anchor => [anchor, fm.anchorCommits?.[anchor] ?? (status==='verified' && old?.status!=='verified' ? undefined : old?.frontmatter.anchorCommits?.[anchor]) ?? anchorVersion(path.dirname(vaultDir),anchor)]));
   fields.last_verified_at = fm.last_verified_at || (status === 'verified' && old?.status !== 'verified' ? now : old?.frontmatter.last_verified_at || null);
   fields.updated_at = now;

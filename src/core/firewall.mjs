@@ -5,7 +5,7 @@ import { redactObject, redactText } from './redactor.mjs';
 import { getPersonalVaultDir } from './paths.mjs';
 import { writeRawArtifact } from './wiki.mjs';
 import { slugify } from './markdown.mjs';
-import { runCommandFilter, rawBypass, queryTerms, foldRepeats, commandOf } from './command-filters.mjs';
+import { runCommandFilter, rawBypass, queryTerms, foldRepeats, commandOf, commandFilterFor } from './command-filters.mjs';
 
 // Tool families the firewall knows by name (case-insensitive). Claude Code calls its shell "Bash";
 // Codex hosts use shell / exec_command / shell_command; some MCP-style hosts use run_command.
@@ -608,6 +608,15 @@ function prettyRaw(text) {
 }
 /** Shell outputs that read an earlier raw log back (cat / sed -n on raw/runs/*) pass through up to this size. */
 const RAW_SHELL_MAX = 32 * 1024;
+export const SHORT_MAX_LINES = 60, SHORT_MAX_BYTES = 8 * 1024, LISTING_MAX_LINES = 150;
+const LISTINGS = new Set(['git-log', 'ls', 'find', 'tree', 'gh-table']);
+/** Listing-shaped commands: their output is the answer itself, so folding it just forces a re-read. */
+export function isListing(command) {
+  const c = String(command || '');
+  if (!c) return false;
+  if (/(?:^|\s)(?:--help|-h|help)(?:\s|$)/.test(c)) return true;
+  try { return LISTINGS.has(commandFilterFor(c)?.name); } catch { return false; }
+}
 /**
  * Per-command filter (git, ls/find/tree, test runners, tsc/eslint, gh) in the host's exact shape, footer as RAW_SLOT.
  * Runs before the generic compactor; null when no filter fits or it would not cut at least 20%.
@@ -668,6 +677,13 @@ export function filterToolOutput({toolName,toolInput,toolResponse,vaultDir=getPe
     : shellOutput ? toolResponse.output : blocks ? textBlocksOf(textBlocks) : typeof target === 'string' ? target : JSON.stringify(target ?? '');
   if (family === 'shell' && /[\\/]raw[\\/]runs[\\/]/.test(command) && before <= RAW_SHELL_MAX) return none(before);
   const noisy = family === 'shell' && before > 1024 && (text.match(/^(?:\[[^\]\n]+\]|\s*(?:DEBUG|TRACE|INFO|npm (?:http|verbose)))\s/gim) || []).length >= 16;
+  // Short output the agent asked for is left whole: folding it costs a raw-log re-read, which is more than the
+  // fold saves. Listing commands (git log, ls, find, tree, gh list) and --help stay whole up to LISTING_MAX_LINES.
+  if (family === 'shell' && !noisy && before <= SHORT_MAX_BYTES * 2) {
+    const lines = text.split('\n').length;
+    if (lines <= SHORT_MAX_LINES && before <= SHORT_MAX_BYTES) return none(before);
+    if (lines <= LISTING_MAX_LINES && isListing(command)) return none(before);
+  }
   const structuredOk = family !== 'search' && family !== 'web';
   if (before <= Math.min(thresholdBytes, STRUCTURED_THRESHOLD) && !noisy) return none(before);
   const quick = structuredOk && looksStructured(stdio ? toolResponse.stdout : text);

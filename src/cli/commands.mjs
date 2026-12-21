@@ -117,6 +117,9 @@ Usage: onecontext <command> [options]
   graph|ui|open [--no-browser]     Start daemon if needed and open the local Knowledge Graph UI
   install-plugin [--apply]         Claude-only: load the Claude Code plugin (like install --only claude, via plugin marketplace)
   teach --title T --steps "a; b"   Save a playbook/knowledge page (--steps - reads one step/rule per line from stdin)
+        [--into page] [--review-by YYYY-MM-DD] [--private] [--keep-title]
+                                   --into updates an existing page; --review-by flags it in lint once the date
+                                   passes; --private keeps it on this machine (no cloud/team/remote mirror)
         [--domains d1,d2] [--triggers t1,t2] [--tools x,y] [--tags a,b] [--gotchas "g1; g2"]
         [--links page-a,page-b] [--type playbook|knowledge] [--scope personal|project] [--status verified|draft]
         [--parent topic-slug]       Knowledge is routed into the topic it belongs to (updated in place,
@@ -127,7 +130,12 @@ Usage: onecontext <command> [options]
                                    (written to both pages; the other end gets the inverse: "decides")
   structure [--json]               Parent project > child projects > components, found and linked automatically
         [link <child> <parent> | unlink <child> | init [dir]]   Correct it by hand (folders or project names)
-  lint [--json]                    Stale anchors, drifted playbooks, orphans, unresolved links
+  import [--from claude,claude-md,cursor] [--apply] [--json]
+                                   One-way import of Claude Code memory, CLAUDE.md sections and Cursor rules
+                                   (preview first; duplicates and already-imported notes are skipped; personal
+                                   data is saved --private)
+  lint [--json]                    Stale anchors, drifted playbooks, orphans, unresolved links,
+                                   passed review dates, duplicates, titles to clean up
   prune [--days 14] [--noisy] [--apply]  Preview or archive old auto-captured drafts in personal and current project vaults
   status [--json]                  Daemon, vault counts, queue, telemetry and tool capabilities
   banner [--compact] [--plain]     Print the session banner (memory graph, latest notes, savings) in any terminal or CLI
@@ -541,6 +549,7 @@ function listExisting(vaultDir, rel, slug) {
 async function cmdTeach(args, io) {
   if (args.values.scope !== 'team') return cmdTeachLocal(args, io);
   const { out, err } = io;
+  if (args.values.private) { err('--private notes stay on this machine; they cannot go into a team vault (drop --scope team)'); return 2; }
   const v = args.values;
   const L = await core('core/license.mjs');
   await L.requireFeature('team_playbooks', { version: VERSION, fetchImpl: io.fetchImpl });
@@ -571,10 +580,20 @@ async function cmdTeach(args, io) {
 
 async function cmdTeachLocal(args, { out, err }, target = null) {
   const v = args.values;
-  const title = typeof v.title === 'string' ? v.title.trim() : args.positionals.join(' ').trim();
-  if (!title) { err('teach needs --title'); return 2; }
+  const rawTitle = typeof v.title === 'string' ? v.title.trim() : args.positionals.join(' ').trim();
+  if (!rawTitle) { err('teach needs --title'); return 2; }
   const steps = v.steps === '-' ? linesFromStdin() : stepsOf(v.steps);
-  const type = v.type === 'knowledge' ? 'knowledge' : 'playbook';
+  const Q = await core('core/note-quality.mjs');
+  // Spoken or pasted titles ("Hello hello. So the thing is ...") get a short clean name;
+  // the original words stay in the note as its first line. --keep-title opts out.
+  const cleaned = v['keep-title'] ? { title: rawTitle, changed: false } : Q.cleanTitle(rawTitle);
+  let title = cleaned.title;
+  if (cleaned.changed) { steps.unshift('In your words: ' + rawTitle); out(`title: "${title}" (cleaned from your words; --keep-title keeps them)`); }
+  const reviewBy = typeof v['review-by'] === 'string' ? Q.reviewDate(v['review-by']) : '';
+  if (typeof v['review-by'] === 'string' && !reviewBy) { err('--review-by needs a date like 2027-01-31'); return 2; }
+  if (target && v.private) { err('--private notes stay on this machine; a team note is shared by design. Save it personal or project instead.'); return 2; }
+  const flags = { ...(reviewBy ? { review_by: reviewBy } : {}), ...(v.private ? { private: 'local' } : {}) };
+  let type = v.type === 'knowledge' ? 'knowledge' : 'playbook';
   const scope = target ? 'team' : v.scope === 'project' ? 'project' : 'personal';
   const paths = await core('core/paths.mjs');
   const wiki = await core('core/wiki.mjs');
@@ -594,6 +613,23 @@ async function cmdTeachLocal(args, { out, err }, target = null) {
   }
   wiki.ensureVault(vaultDir, meta);
 
+  // --into <page>: this note updates an existing page (merge) instead of becoming a new one.
+  if (typeof v.into === 'string' && v.into.trim()) {
+    const hit = wiki.listVaultPages(vaultDir, meta).find((p) => p.slug === mdMod.slugify(v.into) || p.title.toLowerCase() === v.into.trim().toLowerCase());
+    if (!hit) { err(`--into: no page "${v.into}" in this vault`); return 2; }
+    title = hit.title; type = hit.type;
+    if (type === 'playbook') {
+      // Keep the page's steps; add only the new ones.
+      const sec = String(hit.body || '').split(/^#{1,6}\s+(?:Verified )?Steps\s*$/im)[1] || '';
+      const old = sec.split(/^#{1,6}\s/m)[0].split('\n').map((l) => l.replace(/^\s*(?:\d+[.)]|[-*])\s*/, '').trim()).filter((l) => l && l !== '(add steps)');
+      const seen = new Set(old.map((x) => x.toLowerCase()));
+      steps.splice(0, steps.length, ...old, ...steps.filter((x) => !seen.has(x.toLowerCase())));
+    }
+  } else {
+    // Same fact under another title? Say so, with the exact command to merge instead.
+    const dup = Q.findNearDuplicate(wiki.listVaultPages(vaultDir, meta).filter((p) => p.type === type), { title, text: steps.join(' ') });
+    if (dup && dup.page.slug !== mdMod.slugify(title)) out(`possible duplicate of "${dup.page.title}" (${Math.round(dup.score * 100)}% alike); to update it instead: --into ${dup.page.slug}`);
+  }
   const triggers = csv(v.triggers);
   const domains = csv(v.domains).map((d) => d.toLowerCase());
   const slug = mdMod.slugify(typeof v.slug === 'string' ? v.slug : title);
@@ -608,7 +644,7 @@ async function cmdTeachLocal(args, { out, err }, target = null) {
     // so the agent can relate it by that title afterwards.
     const r = topics.saveToTopic(vaultDir, meta, {
       title, lines: steps.length ? steps : stepsOf(v.gotchas), status: v.status || 'verified',
-      triggers, domains, tags: csv(v.tags), minLinesForSubtopic: 1,
+      triggers, domains, tags: csv(v.tags), minLinesForSubtopic: 1, ...flags,
     });
     if (r.action === 'skipped') { err('teach --type knowledge needs --steps "fact one; fact two"'); return 2; }
     out(`${r.action} ${r.page.id}${r.path ? '  (' + r.path + ')' : ''}`);
@@ -635,7 +671,7 @@ async function cmdTeachLocal(args, { out, err }, target = null) {
 
   const page = wiki.savePage(vaultDir, {
     type, title, slug, body: lines.join('\n'), status: v.status || 'verified',
-    triggers, domains, tools: csv(v.tools), tags: csv(v.tags), anchors: csv(v.anchors), ...meta,
+    triggers, domains, tools: csv(v.tools), tags: csv(v.tags), anchors: csv(v.anchors), ...meta, ...flags,
     ...(topic.page?.slug && topic.page.slug !== slug ? { parent: topic.page.slug } : {}),
   });
   out(`saved ${page.id}`);
@@ -750,6 +786,42 @@ async function cmdStructure(args, { out, err }) {
   return 0;
 }
 
+/** import [--from claude,claude-md,cursor] [--apply] [--json]: one-way import into the vaults (preview by default). */
+async function cmdImport(args, { out, err }) {
+  const v = args.values;
+  const paths = await core('core/paths.mjs');
+  const wiki = await core('core/wiki.mjs');
+  const imp = await core('core/importer.mjs');
+  const idx = await core('core/index-db.mjs');
+  const dir = projectDirFor(typeof v.dir === 'string' ? v.dir : undefined);
+  const personal = { vaultDir: personalDir(), meta: { scope: 'personal', projectId: null, projectName: 'Personal' } };
+  let project = null;
+  try {
+    const rec = paths.registerProject(dir);
+    project = { vaultDir: paths.getProjectVaultDir(dir), meta: { scope: 'project', projectId: rec.id, projectName: rec.name } };
+  } catch { /* not a project folder: everything goes personal */ }
+  for (const x of [personal, project]) if (x) wiki.ensureVault(x.vaultDir, x.meta);
+  const from = typeof v.from === 'string' && v.from.trim() ? v.from.trim() : 'all';
+  if (from !== 'all' && from.split(',').some((f) => !['claude', 'claude-md', 'cursor'].includes(f))) { err('--from takes claude, claude-md, cursor (comma-separated) or all'); return 2; }
+  const res = imp.runImport({ projectDir: dir, vaults: { personal, project }, from, apply: !!v.apply });
+  if (v.apply) {
+    const db = idx.openIndexDb();
+    try { idx.syncAllVaults(db, dir); } finally { db.close?.(); }
+  }
+  if (v.json) { out(JSON.stringify(res, null, 2)); return 0; }
+  if (!res.length) { out('Nothing to import: no Claude memory, CLAUDE.md sections or Cursor rules found for this folder.'); return 0; }
+  const count = (a) => res.filter((r) => r.action === a).length;
+  for (const r of res) {
+    const tag = r.action === 'new' ? 'new      ' : r.action === 'imported' ? 'imported ' : r.action === 'duplicate' ? 'duplicate' : 'skipped  ';
+    const extra = r.action === 'duplicate' ? `  ~ "${r.targetTitle}" (${Math.round(r.score * 100)}% alike)` : r.reason ? `  (${r.reason})` : '';
+    out(`${tag} [${r.scope}${r.private ? ', private' : ''}] ${r.title}  <- ${r.source}${extra}`);
+  }
+  out('');
+  if (v.apply) out(`imported ${count('imported')}, duplicates left alone ${count('duplicate')}, already imported ${count('skipped')}. Sources were not changed.`);
+  else out(`${count('new')} new, ${count('duplicate')} duplicates, ${count('skipped')} already imported. Preview only: run with --apply to save the new ones.`);
+  return 0;
+}
+
 async function cmdLint(args, { out }) {
   const idx = await core('core/index-db.mjs');
   const compiler = await core('core/compiler.mjs');
@@ -768,7 +840,10 @@ async function cmdLint(args, { out }) {
   show('drifted playbooks', report.driftedPlaybooks);
   show('orphans', report.orphans);
   show('unresolved links', report.unresolvedLinks);
-  const bad = ['stalePages', 'driftedPlaybooks', 'unresolvedLinks'].some((k) => report[k]?.length);
+  show('review date passed', report.reviewDue);
+  show('possible duplicates', report.duplicates);
+  show('titles to clean up', report.messyTitles);
+  const bad = ['stalePages', 'driftedPlaybooks', 'unresolvedLinks', 'reviewDue'].some((k) => report[k]?.length);
   return bad ? 1 : 0;
 }
 
@@ -1313,7 +1388,7 @@ async function cmdMcp() {
 // ------------------------------------------------------------------ entry
 const OPTIONS = {
   title: { type: 'string' }, steps: { type: 'string' }, domains: { type: 'string' }, triggers: { type: 'string' },
-  tools: { type: 'string' }, tags: { type: 'string' }, anchors: { type: 'string' }, gotchas: { type: 'string' }, links: { type: 'string' }, parent: { type: 'string' }, depth: { type: 'string' }, as: { type: 'string' },
+  tools: { type: 'string' }, tags: { type: 'string' }, anchors: { type: 'string' }, gotchas: { type: 'string' }, links: { type: 'string' }, parent: { type: 'string' }, 'review-by': { type: 'string' }, private: { type: 'boolean' }, from: { type: 'string' }, apply: { type: 'boolean' }, into: { type: 'string' }, 'keep-title': { type: 'boolean' }, depth: { type: 'string' }, as: { type: 'string' },
   type: { type: 'string' }, scope: { type: 'string' }, status: { type: 'string' }, slug: { type: 'string' }, dir: { type: 'string' },
   days: { type: 'string' }, noisy: { type: 'boolean' }, range: { type: 'string' }, domain: { type: 'string' }, limit: { type: 'string' }, to: { type: 'string' }, port: { type: 'string' },
   user: { type: 'boolean' }, json: { type: 'boolean' }, apply: { type: 'boolean' }, 'dry-run': { type: 'boolean' },
@@ -1345,7 +1420,7 @@ export async function main(argv = process.argv.slice(2), ioOverride) {
     on: (_, io) => cmdToggle(true, io), off: (_, io) => cmdToggle(false, io), toggle: (_, io) => cmdToggle(undefined, io),
     share: (args, io) => cmdOpen(args, io, true), menubar: cmdMenuBar,
     'install-plugin': cmdInstallPlugin, teach: cmdTeach,
-    update: cmdUpdate, upgrade: cmdUpdate, search: cmdSearch, link: cmdLink, relate: cmdLink, structure: cmdStructure, lint: cmdLint, prune: cmdPrune, status: cmdStatus, banner: cmdBanner, savings: cmdSavings, tokens: cmdSavings, usage: cmdUsage, proxy: cmdProxy, 'export-skills': cmdExportSkills,
+    update: cmdUpdate, upgrade: cmdUpdate, search: cmdSearch, link: cmdLink, relate: cmdLink, structure: cmdStructure, import: cmdImport, lint: cmdLint, prune: cmdPrune, status: cmdStatus, banner: cmdBanner, savings: cmdSavings, tokens: cmdSavings, usage: cmdUsage, proxy: cmdProxy, 'export-skills': cmdExportSkills,
     brief: cmdBrief, skill: cmdSkill, skills: cmdSkill, brain: cmdBrain,
     db: cmdDb, database: cmdDb, 'set-database': cmdSetDatabase,
     plan: paid.cmdPlan, billing: paid.cmdPlan, license: paid.cmdPlan, cloud: paid.cmdCloud, sync: (a, io) => paid.cmdCloud({ ...a, positionals: ['sync', ...a.positionals] }, io), team: paid.cmdTeam, support: paid.cmdSupport,

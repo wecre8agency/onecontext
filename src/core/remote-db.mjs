@@ -9,6 +9,7 @@ import { execFileSync } from 'node:child_process';
 import { connect, parseDatabaseUrl, redactDatabaseUrl } from './pg.mjs';
 import { atomicWrite, getOneContextHome, getPersonalVaultDir, getProjectVaultDir, listProjects, withLock } from './paths.mjs';
 import { isConflictCopy, ensureVault, readPageByPath, rebuildCatalog, vaultPath } from './wiki.mjs';
+import { isPrivateMarkdown } from './note-quality.mjs';
 
 export const SCHEMA_VERSION = 1;
 const MAX_FILE_BYTES = 2 * 1024 * 1024; // raw evidence larger than this stays local-only
@@ -127,7 +128,7 @@ function walk(dir, base, out = []) {
   return out;
 }
 /** Files mirrored to Postgres: wiki pages (index/log are regenerated locally) and raw evidence. */
-function localFiles(vaultDir) {
+function localFiles(vaultDir, privateRels = null) {
   const rels = [...walk(path.join(vaultDir, 'wiki/knowledge'), vaultDir), ...walk(path.join(vaultDir, 'wiki/playbooks'), vaultDir), ...walk(path.join(vaultDir, 'raw'), vaultDir)];
   const files = new Map();
   for (const rel of rels) {
@@ -136,6 +137,7 @@ function localFiles(vaultDir) {
     const st = fs.statSync(abs);
     if (st.size > MAX_FILE_BYTES) continue;
     const content = fs.readFileSync(abs, 'utf8');
+    if (rel.startsWith('wiki/') && isPrivateMarkdown(content)) { privateRels?.add(rel); continue; } // private: local never leaves the machine
     files.set(rel, { rel, abs, content, hash: hashOf(content) });
   }
   return files;
@@ -170,7 +172,8 @@ async function syncVault(client, vault, state, { push = true, pull = true } = {}
   const result = { vault: vault.key, pushed: 0, pulled: 0, deletedRemote: 0, deletedLocal: 0, conflicts: 0 };
   ensureVault(vault.vaultDir, vault);
   await ensureVaultRow(client, vault);
-  let local = localFiles(vault.vaultDir);
+  const privateRels = new Set();
+  let local = localFiles(vault.vaultDir, privateRels);
   let touchedLocal = false;
 
   if (pull) {
@@ -181,7 +184,7 @@ async function syncVault(client, vault, state, { push = true, pull = true } = {}
     withLock(vaultPath(vault.vaultDir, '.onecontext-lock'), () => {
       for (const r of rows) {
         vs.cursor = r.updated_at;
-        if (!validRel(r.rel_path)) continue;
+        if (!validRel(r.rel_path) || privateRels.has(r.rel_path)) continue; // a local-only page is never touched by the mirror
         const known = vs.files[r.rel_path], cur = local.get(r.rel_path);
         const editedLocally = cur && (!known || known.hash !== cur.hash);
         if (r.deleted) {
@@ -219,8 +222,13 @@ async function syncVault(client, vault, state, { push = true, pull = true } = {}
       vs.files[file.rel] = { hash: file.hash };
       result.pushed++;
     }
+    // A page marked private after it was mirrored: wipe its remote content, not just flag it deleted.
+    for (const rel of privateRels) {
+      await client.query(`UPDATE onecontext_pages SET deleted = true, content = '', body = NULL, frontmatter = '{}'::jsonb, triggers = '[]'::jsonb, domains = '[]'::jsonb, tags = '[]'::jsonb, tools = '[]'::jsonb, updated_at = clock_timestamp(), updated_by = $3 WHERE vault_key = $1 AND rel_path = $2 AND (NOT deleted OR content <> '')`, [vault.key, rel, machine()]);
+      if (vs.files[rel]) { delete vs.files[rel]; result.deletedRemote++; }
+    }
     for (const rel of Object.keys(vs.files)) {
-      if (local.has(rel)) continue;
+      if (local.has(rel) || privateRels.has(rel)) continue;
       await client.query(`UPDATE onecontext_pages SET deleted = true, updated_at = clock_timestamp(), updated_by = $3 WHERE vault_key = $1 AND rel_path = $2 AND NOT deleted`, [vault.key, rel, machine()]);
       delete vs.files[rel];
       result.deletedRemote++;

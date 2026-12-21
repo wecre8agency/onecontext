@@ -331,6 +331,8 @@ export function getSavings(db, { since = null, projectId = null } = {}) {
     proxy: { calls: Number(p.n) || 0, tokensSaved: savedByProxy, tokensBefore: toTokens(p.bin), tokensAfter: toTokens(p.bout) },
     activeSince: activeSince || null,
     top, daily,
+    // Folds the agent undid by reading the raw log: a high rate means the firewall cuts too much.
+    rereads: { count: Number(stats.rereads) || 0, rate: f.n ? Math.round(((Number(stats.rereads) || 0) / Number(f.n)) * 1000) / 10 : 0 },
   };
 }
 /**
@@ -365,7 +367,9 @@ function sqliteSavings(db,projectId,since) {
   const dargs = projectId ? [dayStart, projectId] : [dayStart];
   const daysSaved = new Map(db.prepare(dayWhere('firewall')).all(...dargs).map((r) => [r.day, Number(r.v) || 0]));
   const daysAdded = new Map(db.prepare(dayWhere('context_injected')).all(...dargs).map((r) => [r.day, toTokens(r.v)]));
-  return {f, i, p, firstInjected, activeSince, top, daysSaved, daysAdded};
+  const [rw, ra] = where('fold_reread');
+  const rereads = Number(db.prepare('SELECT count(*) AS n FROM telemetry_events' + rw).get(...ra).n) || 0;
+  return {f, i, p, firstInjected, activeSince, top, daysSaved, daysAdded, rereads};
 }
 /** One row per day (UTC) of firewall savings and injected context, for the long-term history (Pro). */
 export function getDailySavings(db) {
@@ -397,6 +401,7 @@ export function formatSavings(s, label = 'all time') {
     `Measured from real byte counts; tokens ≈ bytes ÷ ${s.bytesPerToken}.`,
   ];
   const ci = s.contextImpact;
+  if (s.rereads?.count > 0) lines.push(`Raw logs re-read after a fold: ${s.rereads.count} (${s.rereads.rate}% of trimmed outputs)${s.rereads.rate >= 15 ? ': high, the firewall may be cutting too much' : ''}.`);
   if (ci?.contextReadsAvoided > 0) lines.push(`Context re-reads avoided: ${k(ci.contextReadsAvoided)} tokens (${ci.matchedEvents} of ${ci.totalEvents} trimmed outputs matched to session logs, avg ${ci.avgRemainingTurns} later model calls each).`);
   return lines.join('\n');
 }

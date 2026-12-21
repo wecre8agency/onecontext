@@ -154,6 +154,7 @@ await runHook('user-prompt-submit', async (input, ctx) => {
   const topic = !state.topic && !isTeaching ? topicFrom(prompt) : '';
   let alert = null;
   try { alert = budgetAlert(state, promptTurns, input.transcript_path); } catch { alert = null; }
+  if (fresh.length) { try { (await loadCore('core/note-usage.mjs'))?.markRecalled(fresh.map((h) => h.id)); } catch { /* counts only */ } }
   if (input.session_id || fresh.length || brief || topic) {
     writeState(input.session_id, {
       ...state,
@@ -165,6 +166,7 @@ await runHook('user-prompt-submit', async (input, ctx) => {
         injectedAt: Object.fromEntries(Object.entries({ ...injectedAt, ...Object.fromEntries(fresh.map((h) => [h.id, promptTurns])) }).slice(-40)),
         recallChars: spent + additionalContext.length,
         active: { ...(state.active || {}), ...Object.fromEntries(fresh.map((h) => [h.id, h.title])) },
+        pendingUse: [...(state.pendingUse || []).filter((x) => !fresh.some((h) => h.id === x.id)), ...fresh.map((h) => ({ id: h.id, filePath: h.filePath, slug: h.slug, domains: h.domains, tools: h.tools, anchors: h.anchors }))].slice(-12),
       } : {}),
       ...(brief ? { lastIntent: brief.intent, briefedRepoHash: brief.repoHash } : {}),
     });
@@ -173,7 +175,17 @@ await runHook('user-prompt-submit', async (input, ctx) => {
   // ---- teaching: a one-line rule is saved async (redacted inside enqueue; never blocks the answer).
   // Rules the hook cannot read or structure are handed to the agent, which sees them.
   let teachNote = '';
-  if (isTeaching && mode === 'auto') {
+  // ---- correction: "no, not like that" about a note recalled here updates THAT note, not a new one.
+  let correction = null;
+  if (said && !machineOnly) {
+    try {
+      const q = await loadCore('core/note-quality.mjs');
+      if (q?.looksLikeCorrection?.(said)) correction = q.correctionTarget({ hits, active: state.active || {}, injectedAt, promptTurns });
+    } catch { correction = null; }
+  }
+  if (correction) {
+    teachNote = `OneContext: this sounds like a correction to the note "${correction.title}"${correction.filePath ? ` (${correction.filePath})` : ''}. If the note is what led you wrong, rewrite it so the wrong step is replaced, not kept beside the fix: onecontext_teach with into "${correction.slug}" and the corrected steps (CLI: onecontext teach --into ${correction.slug} ...). Do not save a separate note.`;
+  } else if (isTeaching && mode === 'auto') {
     const red = await redact(clip(prompt, 4000));
     const projectDir = findProjectDir(cwd);
     const queued = await enqueue({

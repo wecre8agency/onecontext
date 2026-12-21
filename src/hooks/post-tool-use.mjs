@@ -52,6 +52,28 @@ await runHook('post-tool-use', async (input) => {
     } catch { /* never block the tool result */ }
   }
 
+  // ---- note usage: credit recalled notes this call acted on (each note once per recall)
+  try {
+    const st = readState(input.session_id);
+    if (st.pendingUse?.length) {
+      const nu = await loadCore('core/note-usage.mjs');
+      const used = nu?.notesUsedBy({ tool, input: input.tool_input || {} }, st.pendingUse) || [];
+      if (used.length) {
+        nu.markUsed(used);
+        writeState(input.session_id, { ...readState(input.session_id), pendingUse: st.pendingUse.filter((x) => !used.includes(x.id)) });
+      }
+    }
+  } catch { /* counts only */ }
+
+  // ---- fold re-read meter: the agent opened a raw log the firewall saved, i.e. the fold cost it a re-read.
+  try {
+    const ti = input.tool_input || {};
+    const target = String(ti.file_path || ti.path || ti.command || '');
+    if (/[\\/]\.onecontext[\\/]raw[\\/]runs[\\/][^\s'"]+\.log/.test(target)) {
+      await enqueue({ type: 'fold_reread', sessionId: input.session_id, tool, projectDir: null, detail: { tool } }, { timeoutMs: 200 });
+    }
+  } catch { /* meter only */ }
+
   // ---- trace / recovery
   const state = readState(input.session_id);
   let inputText = '';

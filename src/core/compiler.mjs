@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { cleanTitle, isMessyTitle, findNearDuplicate, reviewOverdue } from './note-quality.mjs';
 import {createHash, randomUUID} from 'node:crypto';
 import {redactObject,redactText} from './redactor.mjs';
 import {slugify} from './markdown.mjs';
@@ -157,7 +158,7 @@ function compile(db,e,kind,redactedCount,events) {
     const rule = e.prompt || e.promptText || e.text || e.rule || e.signal?.extractedRule || '';
     if (rule.trim() && !looksPasted(rule)) {
       const signal = detectTeachingSignal(rule);
-      const title = e.title || e.signal?.suggestedTitle || signal.suggestedTitle || rule.slice(0,90);
+      const title = e.title || cleanTitle(e.signal?.suggestedTitle || signal.suggestedTitle || rule.slice(0,90)).title || rule.slice(0,90);
       const slug = slugify(e.slug || title);
       const type = e.pageType === 'knowledge' ? 'knowledge' : 'playbook';
       const previous = listVaultPages(vault.vaultDir,vault).find(p=>p.slug===slug && p.type===type);
@@ -295,10 +296,14 @@ export function runLint(db,{projectDir}={}) {
   const root=projectRoot(projectDir), id=getProjectId(root);
   syncAllVaults(db,root);
   const rows=noteRows(db).filter(r=>r.scope==='personal' || r.project_id===id);
-  const stalePages=[],driftedPlaybooks=[],orphans=[],unresolvedLinks=[];
-  const changed=new Map();
+  const stalePages=[],driftedPlaybooks=[],orphans=[],unresolvedLinks=[],reviewDue=[],messyTitles=[],duplicates=[];
+  const changed=new Map(), byVault=new Map();
   for (const row of rows) {
     const p=readPageByPath(row.file_path,{vaultDir:row.vault_dir});
+    if (!byVault.has(p.vaultDir)) byVault.set(p.vaultDir,[]);
+    if (p.frontmatter.origin!=='starter' && !/^(?:project-snapshot|project-map|index)$/.test(p.slug)) byVault.get(p.vaultDir).push(p);
+    if (reviewOverdue(p)) reviewDue.push({id:p.id,title:p.title,reason:'review date '+p.frontmatter.review_by+' passed'});
+    if (isMessyTitle(p.title)) { const c=cleanTitle(p.title); if (c.changed) messyTitles.push({id:p.id,title:p.title,reason:'suggest: '+c.title}); }
     if (p.type==='playbook' && p.status==='drifted') driftedPlaybooks.push(p.id);
     if (p.type!=='knowledge' || !p.anchors?.length) continue;
     const stale=p.anchors.some(a=>{
@@ -327,5 +332,14 @@ export function runLint(db,{projectDir}={}) {
     else if (e.source!==e.target && nodes.get(e.target)?.type!=='index') {linked.add(e.source);linked.add(e.target);}
   }
   for (const id of relevant) if (!linked.has(id)) orphans.push(id);
-  return {stalePages,driftedPlaybooks,orphans,unresolvedLinks,checkedCount:rows.length};
+  // Same fact saved twice under different titles (each pair once).
+  const paired=new Set();
+  for (const pages of byVault.values()) for (const p of pages) {
+    const d=findNearDuplicate(pages.filter(x=>x.type===p.type),{title:p.title,text:p.body,slug:p.slug});
+    if (!d) continue;
+    const key=[p.id,d.page.id].sort().join('|');
+    if (paired.has(key)) continue; paired.add(key);
+    duplicates.push({id:p.id,title:p.title+'  ~  '+d.page.title,reason:Math.round(d.score*100)+'% alike; merge with: onecontext teach --into '+d.page.slug+' ...'});
+  }
+  return {stalePages,driftedPlaybooks,orphans,unresolvedLinks,reviewDue,messyTitles,duplicates,checkedCount:rows.length};
 }

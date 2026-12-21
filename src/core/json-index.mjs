@@ -65,7 +65,7 @@ export function jsonDaily(events) {
 export function jsonSavings(events, projectId, since) {
   const f = { n:0, bin:0, bout:0, saved:0 }, i = { n:0, bytes:0 }, p = { n:0, bin:0, bout:0, saved:0 };
   const top = [], scoped = [];
-  let firstInjected = null, activeSince = null;
+  let firstInjected = null, activeSince = null, rereads = 0;
   for (const e of events) {
     if (e.event_type === 'context_injected' && (!firstInjected || e.ts < firstInjected)) firstInjected = e.ts;
     if (['firewall','context_injected','proxy_compress'].includes(e.event_type) && (!activeSince || e.ts < activeSince)) activeSince = e.ts;
@@ -76,11 +76,12 @@ export function jsonSavings(events, projectId, since) {
       f.n++; f.bin += e.bytes_in; f.bout += e.bytes_out; f.saved += e.est_tokens_saved;
       top.push(e);
     } else if (e.event_type === 'context_injected') { i.n++; i.bytes += e.bytes_out; }
+    else if (e.event_type === 'fold_reread') rereads++;
     else if (e.event_type === 'proxy_compress') { p.n++; p.bin += e.bytes_in; p.bout += e.bytes_out; p.saved += e.est_tokens_saved; }
   }
   const days = jsonDaily(scoped);
   return { f, i, p, firstInjected, activeSince, top:top.sort((a,b) => b.est_tokens_saved-a.est_tokens_saved).slice(0,5),
-    daysSaved:new Map(days.map(d=>[d.day,d.saved])), daysAdded:new Map(days.map(d=>[d.day,Math.round(d.added_bytes/4)])) };
+    daysSaved:new Map(days.map(d=>[d.day,d.saved])), daysAdded:new Map(days.map(d=>[d.day,Math.round(d.added_bytes/4)])), rereads };
 }
 
 /** Firewall events as {ts, estTokensSaved, sessionId, tool}, oldest first. */

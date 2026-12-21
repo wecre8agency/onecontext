@@ -8,6 +8,7 @@ import { listVaults as listLocalVaults } from './remote-db.mjs';
 import { api, requireFeature, verify } from './license.mjs';
 import { identityFrom, keyCheck, newSyncKey, parseRecoveryCode, personalVaultKey, personalVaultName, recoveryCode, unwrapKey, vaultCipher, wrapKey } from './cloud-crypto.mjs';
 import { describeFindings, strictScan } from './guardrails.mjs';
+import { isPrivateMarkdown } from './note-quality.mjs';
 
 const configFile = () => path.join(getOneContextHome(), 'cloud.json');
 const stateFile = () => path.join(getOneContextHome(), 'cloud-sync-state.json');
@@ -99,6 +100,9 @@ function localFiles(vaultDir, cipher, pending) {
     const abs = vaultPath(vaultDir, rel);
     if (fs.statSync(abs).size > MAX_PAGE_BYTES) continue;
     const content = fs.readFileSync(abs, 'utf8');
+    // private: local pages never leave this machine. Leaving them out of the local set also
+    // sends a delete for a page that was synced before it was marked private.
+    if (isPrivateMarkdown(content)) continue;
     files.set(rel, { rel, abs, content, hash: cipher.hash(content) });
   }
   return files;
@@ -151,6 +155,8 @@ async function syncOne({ vaultId, vaultDir, meta, cipher, canWrite, strict, stat
           let cur = local.get(rel);
           if (fs.existsSync(abs)) {
             const current = fs.readFileSync(abs,'utf8');
+            // A local-only page is never overwritten or deleted by a remote copy.
+            if (isPrivateMarkdown(current)) continue;
             cur = {rel,abs,content:current,hash:cipher.hash(current)};
             local.set(rel,cur);
           } else { local.delete(rel); cur = null; }

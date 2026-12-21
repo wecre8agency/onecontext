@@ -263,3 +263,7 @@
 ## [2026-12-18 13:54] update | Project snapshot | repo snapshot @ c3a6e5b7cc
 
 ## [2026-12-18 13:56] update | Project snapshot | repo snapshot @ 490af968aa
+
+## [2026-12-18 14:05] update | Project snapshot | repo snapshot @ f49e28030a
+
+## [2026-12-18 14:10] create | Context pop-up auto-minimize on open graph
