@@ -357,7 +357,7 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
     private var seenOnline = false // auto-start only until the daemon has answered once (respects a later `daemon stop`)
 
     // Floating HUD pill
-    private static let pillSize = NSSize(width: 342, height: 34)
+    private static let pillSize = NSSize(width: 312, height: 34)
     private static let collapsedSize = NSSize(width: 34, height: 34)
     // The popup opens compact on the Data view (Graph and Share are one tab away); edge-resizable, a resize is kept for the session.
     private static let defaultPopupSize = NSSize(width: 660, height: 480)
@@ -372,7 +372,6 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
     private let toggleButton = LedgerButton(frame: .zero)
     private let refreshButton = LedgerButton(frame: .zero)
     private let collapseButton = LedgerButton(frame: .zero)
-    private let closeButton = LedgerButton(frame: .zero)
     private var hotKeyRef: EventHotKeyRef?
     private var hotKeyHandler: EventHandlerRef?
     private static weak var shared: OneContextBar?
@@ -527,9 +526,8 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
         toggleButton.frame = NSRect(x: 201, y: 1, width: 47, height: h - 2)
         refreshButton.frame = NSRect(x: 249, y: 1, width: 31, height: h - 2)
         collapseButton.frame = NSRect(x: 281, y: 1, width: 30, height: h - 2)
-        closeButton.frame = NSRect(x: 312, y: 1, width: 29, height: h - 2)
         var divs: [NSView] = []
-        for divider in [200, 248, 280, 311] as [CGFloat] {
+        for divider in [200, 248, 280] as [CGFloat] {
             let d = Divider(frame: NSRect(x: divider, y: 0, width: 1, height: h))
             surface.addSubview(d)
             divs.append(d)
@@ -539,14 +537,13 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
             (toggleButton, #selector(toggle), "Pause or resume OneContext"),
             (refreshButton, #selector(refresh), "Refresh vaults and savings"),
             (collapseButton, #selector(toggleCollapse), "Collapse to screen edge"),
-            (closeButton, #selector(toggleHud), "Close the bar (bring it back with ⌥⇧O or the menu bar icon)"),
         ] {
             button.target = self
             button.action = action
             button.toolTip = tip
             surface.addSubview(button)
         }
-        expandedViews = [grip, savingsButton, toggleButton, refreshButton, collapseButton, closeButton] + divs
+        expandedViews = [grip, savingsButton, toggleButton, refreshButton, collapseButton] + divs
 
         peekTab.frame = NSRect(origin: .zero, size: Self.collapsedSize)
         peekTab.onExpand = { [weak self] in self?.setCollapsed(false) }
@@ -851,8 +848,6 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
         let chevron = hudDockLeft ? "‹" : "›"
         collapseButton.label(Ledger.text([(chevron, Ledger.ash)], font: NSFont.systemFont(ofSize: 16, weight: .regular), kern: 0))
         collapseButton.setAccessibilityLabel("Collapse floating pill to screen edge")
-        closeButton.label(Ledger.text([("×", Ledger.ash)], font: NSFont.systemFont(ofSize: 16, weight: .regular), kern: 0))
-        closeButton.setAccessibilityLabel("Close the OneContext bar")
         peekTab.active = on
         peekTab.dockLeft = hudDockLeft
         pill?.contentView?.toolTip = summary.title

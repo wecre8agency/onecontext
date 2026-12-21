@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-21T06:56:02.238Z"
+updated_at: "2026-12-21T07:05:07.108Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,9 +35,9 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `e1756eac67`
+- **Branch:** `main` at `e91feca9b0`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
-- **Package:** `@wecre8agency/onecontext` v0.4.44 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
+- **Package:** `@wecre8agency/onecontext` v0.4.45 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
 - **Scripts:** `npm run test` (node --test test/*.test.mjs), `npm run daemon` (node ./bin/onecontext.mjs daemon start), `npm run postinstall` (node bin/postinstall.mjs)
 - **Dependencies:** none (zero-dependency)
@@ -82,6 +82,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- e91feca 2026-12-21 Release 0.4.45: cleaner note card in the popup
 - e1756ea 2026-12-21 Release 0.4.44: one-command memory fixes, shorter update, popup fixes
 - f29254b 2026-12-21 Release 0.4.43: friendlier CLI
 - c56f5de 2026-12-21 Release 0.4.42: proxy retries network blips; never evicts a Read a later stub points to
@@ -93,6 +94,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - df87217 2026-12-19 Upgrade 42-agent showcase grid with all 42 official monochrome SVG logos and Top-12 expand toggle
 - 1150380 2026-12-18 Release 0.4.40: universal one-command connect for 42 verified AI agents + website 42-agent showcase grid
 - f49e280 2026-12-18 Update project memory snapshot
-- 56ca694 2026-12-18 Release 0.4.39: opening the full graph also folds the bar to its edge tab
 
-<!-- onecontext:repo-head e1756eac6751444c77f401918c08658992481e39 -->
+<!-- onecontext:repo-head e91feca9b05baefe3ce8d6bae24896c194e2515c -->
