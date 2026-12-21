@@ -1572,12 +1572,12 @@ async function autoLearn(ctx, projectDir) {
 }
 export async function cmdInstall(args, io, ctx) {
   const { out, err } = io;
-  const dry = !!args.values['dry-run'];
+  const dry = !!args.values['dry-run'], quiet = !!args.values.quiet;
   const only = selected(args, io);
   if (only === null && args.values.only) return 2;
   const projectDir = ctx.projectDirFor(typeof args.values.project === 'string' ? args.values.project : undefined);
   setProjectDir(projectDir);
-  out(`OneContext install${dry ? ' (dry run, nothing is written)' : ''}`);
+  if (!quiet) out(`OneContext install${dry ? ' (dry run, nothing is written)' : ''}`);
 
   // 0. ensure global CLI so `onecontext graph` works on PATH and harness configs never point into temp _npx cache
   const cliInfo = ensureGlobalCli(ctx, { dry, out });
@@ -1587,12 +1587,12 @@ export async function cmdInstall(args, io, ctx) {
   if (dry) out(`  vaults   : would init ${ctx.personalDir()} and ${path.join(projectDir, '.onecontext')}; would index brain micro-skills`);
   else {
     const r = await ctx.initVaults(projectDir, { project: path.resolve(projectDir) !== os.homedir() });
-    out(`  vaults   : personal ${r.personal}`);
-    if (r.projectVault) out(`             project  ${r.projectVault}  (${r.indexed} pages indexed)`);
+    if (!quiet) out(`  vaults   : personal ${r.personal}`);
+    if (r.projectVault && !quiet) out(`             project  ${r.projectVault}  (${r.indexed} pages indexed)`);
     try {
       const reg = await ctx.core('core/skills-registry.mjs');
       const idx = reg.rebuildIndex();
-      out(`  brain    : ${idx.skills.length} micro-skills indexed (${path.join(reg.skillsHome(), 'index.json')})`);
+      if (!quiet) out(`  brain    : ${idx.skills.length} micro-skills indexed (${path.join(reg.skillsHome(), 'index.json')})`);
     } catch (e) { out(`  brain    : skill index not built (${e.message})`); }
   }
 
@@ -1638,11 +1638,14 @@ export async function cmdInstall(args, io, ctx) {
       const r = await INSTALL[t](ctx, { dry, projectDir });
       if (r.manifest) manifest[t] = mergeManifest(manifest[t], r.manifest);
       results.push(r);
-      out(`  ${t.padEnd(8)} : ${dry ? 'plan' : (r.status || 'wired')} (${TARGET_META[t].capabilities.join(', ')})`);
-      r.notes.forEach((n) => out(`             - ${n}`));
+      if (!quiet) {
+        out(`  ${t.padEnd(8)} : ${dry ? 'plan' : (r.status || 'wired')} (${TARGET_META[t].capabilities.join(', ')})`);
+        r.notes.forEach((n) => out(`             - ${n}`));
+      }
     } catch (e) { failed++; err(`  ${t.padEnd(8)} : FAILED ${e.message}`); }
   }
-  if (missing.length) out(`  not detected : ${missing.join(', ')}`);
+  if (quiet) { if (results.length) out(`  agents   : ${results.map((r) => r.target).join(', ')} re-wired`); }
+  else if (missing.length) out(`  not detected : ${missing.join(', ')}`);
   if (!dry && Object.keys(manifest).length) { fs.mkdirSync(ctx.home(), { recursive: true }); writeAtomic(manifestFile(ctx), JSON.stringify(manifest, null, 2) + '\n'); }
 
   // 4. compression proxy for Claude Code (max mode, cache-safe). Never over a custom third-party base URL,
@@ -1663,8 +1666,9 @@ export async function cmdInstall(args, io, ctx) {
       if (r) out(`  learn    : learned ${r} note${r === 1 ? '' : 's'} from this repo (0 LLM tokens)`);
     } catch { /* never fails install */ }
   }
-  out(results.length ? '\nDone. Restart your LLM tools once; they now recall your local context automatically.' : failed ? '\nNo harness was wired (see the errors above). Existing config was left untouched.' : `\nNo harness detected. Use --only ${TARGETS.join(',')} to force one.`);
   const next = dry ? [] : results.map((r) => r.next).filter(Boolean);
+  if (quiet) return failed ? 1 : 0; // update prints its own one-line finish
+  out(results.length ? '\nDone. Restart your LLM tools once; they now recall your local context automatically.' : failed ? '\nNo harness was wired (see the errors above). Existing config was left untouched.' : `\nNo harness detected. Use --only ${TARGETS.join(',')} to force one.`);
   if (next.length) { out('One-time approvals:'); next.forEach((n) => out(`  - ${n}`)); }
   if (cliInfo.onPath) {
     out('Open graph : onecontext graph');

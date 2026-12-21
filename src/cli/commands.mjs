@@ -15,7 +15,7 @@ import { makePlanCommands } from './plan-commands.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(HERE, '..', '..');
 const DEFAULT_PORT = 41973;
-const VERSION = '0.4.43';
+const VERSION = '0.4.44';
 
 const home = () => path.resolve(process.env.ONECONTEXT_HOME || path.join(os.homedir(), '.onecontext'));
 const personalDir = () => path.join(home(), 'personal');
@@ -135,7 +135,8 @@ Usage: onecontext <command> [options]
                                    One-way import of Claude Code memory, CLAUDE.md sections and Cursor rules
                                    (preview first; duplicates and already-imported notes are skipped; personal
                                    data is saved --private)
-  lint [--json]                    Stale anchors, drifted playbooks, orphans, unresolved links,
+  merge <note> <into> [--dry-run]  Fold a duplicate note into another (new lines added, links updated, old note removed)
+  lint [--json] [--fix]            --fix cleans messy titles and lists what needs your call. Checks: stale anchors, drifted playbooks, orphans, unresolved links,
                                    passed review dates, duplicates, titles to clean up
   prune [--days 14] [--noisy] [--apply]  Preview or archive old auto-captured drafts in personal and current project vaults
   doctor [--fix] [--json]          Check daemon, proxy, hooks, version and memory; print the fix for each problem
@@ -824,13 +825,45 @@ async function cmdImport(args, { out, err }) {
   return 0;
 }
 
+async function cmdMerge(args, { out, err }) {
+  const [from, into] = args.positionals;
+  if (!from || !into) { err('usage: onecontext merge "<note to fold in>" "<note to keep>" [--dry-run]'); return 2; }
+  const idx = await core('core/index-db.mjs');
+  const lf = await core('core/lint-fix.mjs');
+  const db = idx.openIndexDb();
+  idx.syncAllVaults(db, projectDirFor());
+  const r = lf.mergePages(db, from, into, { dryRun: !!args.values['dry-run'] });
+  db.close?.();
+  if (r.error) { err('merge: ' + r.error); return 2; }
+  out(args.values['dry-run'] ? `would merge "${r.from}" into "${r.into}" (${r.added} new lines)` : `merged "${r.from}" into "${r.into}" (${r.added} new lines added; links updated; "${r.from}" removed)`);
+  return 0;
+}
+
 async function cmdLint(args, { out }) {
   const idx = await core('core/index-db.mjs');
   const compiler = await core('core/compiler.mjs');
   const db = idx.openIndexDb();
   const dir = projectDirFor();
   idx.syncAllVaults(db, dir);
-  const report = await compiler.runLint(db, { projectDir: dir });
+  let report = await compiler.runLint(db, { projectDir: dir });
+  if (args.values.fix) {
+    const lf = await core('core/lint-fix.mjs');
+    const fixed = lf.fixTitles(db, report.messyTitles);
+    for (const f of fixed) out(`fixed title: "${f.from}" -> "${f.to}"`);
+    if (!fixed.length) out('nothing to fix automatically');
+    idx.syncAllVaults(db, dir);
+    report = await compiler.runLint(db, { projectDir: dir });
+    const left = [];
+    for (const d of report.duplicates || []) {
+      const [x, y] = String(d.title).split('  ~  ');
+      left.push(`duplicate: onecontext merge "${x}" "${y}"   (keeps the second, adds the first one's new lines)`);
+    }
+    for (const r of report.reviewDue || []) left.push(`review date passed: "${r.title}" - still true? onecontext teach --into "${r.title}" --review-by YYYY-MM-DD`);
+    for (const id of report.driftedPlaybooks || []) left.push(`drifted playbook: ${id} - its code changed; run onecontext learn --yes (auto notes) or re-verify it`);
+    if (left.length) { out(''); out('Needs your call:'); for (const l of left) out('  ' + l); }
+    db.close?.();
+    return 0;
+  }
   db.close?.();
   if (args.values.json) { out(JSON.stringify(report, null, 2)); return 0; }
   const show = (label, list) => {
@@ -1198,7 +1231,7 @@ async function cmdUpdate(args, { out, err }) {
   const bin = process.argv[1] && fs.existsSync(process.argv[1]) ? process.argv[1] : null;
   const again = (argv) => (bin ? spawnSync(process.execPath, [bin, ...argv], { cwd: os.homedir(), stdio: 'inherit' }) : spawnSync('onecontext', argv, { cwd: os.homedir(), stdio: 'inherit', shell: process.platform === 'win32' }));
   again(['daemon', 'stop']);
-  const wired = again(['install']);
+  const wired = again(['install', '--quiet']);
   if (wired.status !== 0) { err('updated, but re-wiring failed: run `onecontext install`'); return 1; }
   const notes = await releaseNotes(latest);
   if (notes.length) { out(`\nWhat's new in ${latest}:`); for (const n of notes) out('  - ' + n); out(''); }
@@ -1393,6 +1426,15 @@ async function cmdMcp() {
 const COMMAND_NAMES = ['install', 'uninstall', 'update', 'status', 'doctor', 'teach', 'search', 'import', 'lint', 'learn', 'link', 'graph',
   'savings', 'usage', 'proxy', 'share', 'daemon', 'menubar', 'plan', 'cloud', 'team', 'skill', 'brief', 'banner', 'prune', 'structure', 'db', 'mcp', 'init', 'on', 'off'];
 
+/** "- **Home screen:** plain `x` shows a, b. More." -> "Home screen: plain x shows a, b" (label + first sentence, <=110 chars). */
+export function noteLine(l) {
+  const t = String(l).replace(/^\s*[-*]\s+/, '').replace(/\*\*/g, '').replace(/`/g, '').trim();
+  const m = /^([^:]{1,40}:)\s*(.*)$/.exec(t);
+  const [label, rest] = m ? [m[1] + ' ', m[2]] : ['', t];
+  const first = rest.split(/(?<=[.;])\s/)[0].replace(/[.;]$/, '');
+  const out = label + first;
+  return out.length > 110 ? out.slice(0, 107).replace(/\s+\S*$/, '') + '...' : out;
+}
 /** The 2-4 headline bullets of a GitHub release ("- **Title:** ..." lines), plain. Never throws; [] offline. */
 async function releaseNotes(version) {
   try {
@@ -1402,7 +1444,7 @@ async function releaseNotes(version) {
     if (!r.ok) return [];
     const body = String((await r.json()).body || '');
     return body.split('\n').filter((l) => /^\s*[-*]\s+/.test(l)).slice(0, 4)
-      .map((l) => l.replace(/^\s*[-*]\s+/, '').replace(/\*\*/g, '').replace(/`/g, '').split(/(?<=[.:])\s/)[0].slice(0, 110));
+      .map(noteLine);
   } catch { return []; }
 }
 
@@ -1479,11 +1521,15 @@ async function cmdDoctor(args, { out }) {
     const idx = await core('core/index-db.mjs'), compiler = await core('core/compiler.mjs');
     const db = idx.openIndexDb(); const dir = projectDirFor(); idx.syncAllVaults(db, dir);
     const r = await compiler.runLint(db, { projectDir: dir }); db.close?.();
-    const issues = ['duplicates', 'messyTitles', 'reviewOverdue', 'driftedPlaybooks', 'unresolvedLinks'].reduce((a, k2) => a + (r[k2]?.length || 0), 0);
-    add('Memory quality', issues ? 'warn' : 'ok', issues ? `${issues} notes need attention` : 'clean', 'onecontext lint');
+    const n2 = (k2) => r[k2]?.length || 0;
+    const parts = [[n2('messyTitles'), 'messy titles'], [n2('duplicates'), 'possible duplicates'], [n2('reviewDue'), 'past review date'], [n2('driftedPlaybooks'), 'drifted'], [n2('unresolvedLinks'), 'broken links']].filter(([c]) => c);
+    const issues = parts.reduce((a, [c]) => a + c, 0);
+    add('Memory quality', issues ? 'warn' : 'ok', issues ? parts.map(([c, l]) => `${c} ${l}`).join(', ') : 'clean',
+      issues ? (n2('messyTitles') ? 'onecontext lint --fix   (cleans titles, shows the rest)' : 'onecontext lint --fix   (shows what needs your call)') : null,
+      n2('messyTitles') ? async () => { const lf = await core('core/lint-fix.mjs'); const d2 = idx.openIndexDb(); idx.syncAllVaults(d2, dir); const rr = await compiler.runLint(d2, { projectDir: dir }); const f = lf.fixTitles(d2, rr.messyTitles); d2.close?.(); return f.length > 0; } : null);
   } catch (e) { add('Memory', 'fail', String(e.message || e).slice(0, 80), 'onecontext init'); }
 
-  if (args.values.fix) for (const c of checks) if (c.state !== 'ok' && c.repair) { try { c.fixed = !!c.repair(); } catch { c.fixed = false; } }
+  if (args.values.fix) for (const c of checks) if (c.state !== 'ok' && c.repair) { try { c.fixed = !!(await c.repair()); } catch { c.fixed = false; } }
   if (args.values.json) { out(JSON.stringify({ ok: !checks.some((c) => c.state === 'fail'), checks: checks.map(({ repair, ...c }) => c) }, null, 2)); return checks.some((c) => c.state === 'fail' && !c.fixed) ? 1 : 0; }
   out(UI.renderDoctor(checks, { color: UI.useColor(process.stdout) }));
   if (!args.values.fix && checks.some((c) => c.state !== 'ok' && c.repair)) out('\nRun onecontext doctor --fix to repair what can be fixed automatically.');
@@ -1542,7 +1588,7 @@ export async function main(argv = process.argv.slice(2), ioOverride) {
     on: (_, io) => cmdToggle(true, io), off: (_, io) => cmdToggle(false, io), toggle: (_, io) => cmdToggle(undefined, io),
     share: (args, io) => cmdOpen(args, io, true), menubar: cmdMenuBar,
     'install-plugin': cmdInstallPlugin, teach: cmdTeach,
-    update: cmdUpdate, upgrade: cmdUpdate, search: cmdSearch, link: cmdLink, relate: cmdLink, structure: cmdStructure, import: cmdImport, lint: cmdLint, prune: cmdPrune, status: cmdStatus, banner: cmdBanner, savings: cmdSavings, tokens: cmdSavings, usage: cmdUsage, proxy: cmdProxy, 'export-skills': cmdExportSkills,
+    update: cmdUpdate, upgrade: cmdUpdate, search: cmdSearch, link: cmdLink, relate: cmdLink, structure: cmdStructure, import: cmdImport, lint: cmdLint, merge: cmdMerge, prune: cmdPrune, status: cmdStatus, banner: cmdBanner, savings: cmdSavings, tokens: cmdSavings, usage: cmdUsage, proxy: cmdProxy, 'export-skills': cmdExportSkills,
     brief: cmdBrief, doctor: cmdDoctor, skill: cmdSkill, skills: cmdSkill, brain: cmdBrain,
     db: cmdDb, database: cmdDb, 'set-database': cmdSetDatabase,
     plan: paid.cmdPlan, billing: paid.cmdPlan, license: paid.cmdPlan, cloud: paid.cmdCloud, sync: (a, io) => paid.cmdCloud({ ...a, positionals: ['sync', ...a.positionals] }, io), team: paid.cmdTeam, support: paid.cmdSupport,

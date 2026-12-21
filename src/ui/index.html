@@ -540,6 +540,19 @@ textarea#editor:focus{border-color:var(--accent)}
 #graphPane.sheet .gs{left:12px;width:auto;max-height:calc(100% - 128px)}
 #graphPane.sheet.gs-on #legend{display:none}
 #graphPane.sheet.insp-on .gs{opacity:0;pointer-events:none}
+/* popup / narrow pane: a compact card instead of a half-screen sheet. Title and Open on one line,
+   project under it, the note's content right below, so the graph keeps most of the space. */
+#graphPane.sheet #insp{height:40%;max-height:340px;border-radius:12px 12px 0 0}
+#graphPane.sheet #insp .ih{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;row-gap:3px;align-items:center;padding:10px 14px}
+#graphPane.sheet #insp .ih-row{grid-column:2;grid-row:1;gap:6px}
+#graphPane.sheet #insp .ih-row::before{display:none}
+#graphPane.sheet #insp .ih-row .tbadge{display:none}
+#graphPane.sheet #insp h2{grid-column:1;grid-row:1;margin:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#graphPane.sheet #insp .iproj{grid-column:1;grid-row:2;font-size:11px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#graphPane.sheet #insp .iacts{grid-column:2;grid-row:2;margin:0;justify-content:flex-end}
+#graphPane.sheet #insp .iacts .btn{padding:3px 9px;font-size:11.5px}
+#graphPane.sheet #insp .ib{padding:2px 14px 16px}
+#graphPane.sheet #insp .imeta{display:none}
 #graphPane.tl-on #legend{opacity:0;transition:opacity .18s ease}
 /* Obsidian dark details: purple call to action, underlined internal links, accent quote bar, headings without rules. */
 :root:not([data-theme="light"]) .nbtn.primary,:root:not([data-theme="light"]) .nbtn.primary:hover{background:var(--accent);color:#fff;opacity:1}
@@ -742,6 +755,8 @@ kbd{border-color:var(--line);background:transparent;color:var(--faint);font-size
 .ghostnote{border-color:var(--line2);background:transparent}
 /* document pane */
 #mdBar{background:color-mix(in srgb,var(--bg) 94%,transparent)}
+#mdBack{flex:none}
+body.v-graph #mdBack{display:none}
 .seg{background:transparent;border:1px solid var(--line);padding:0}
 .seg button{font:500 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;height:24px}
 .seg button[aria-pressed="true"]{background:var(--hover);box-shadow:inset 0 -1px 0 var(--calm)}
@@ -1240,6 +1255,7 @@ html.hud-mode .sh-foot>span:last-child{min-width:0;overflow:hidden;text-overflow
   <div id="gutter" role="separator" aria-orientation="vertical" aria-label="Resize panes"></div>
   <section id="mdPane" aria-label="Page preview">
     <div id="mdBar">
+      <button type="button" id="mdBack" class="btn sm" title="Close the note and go back to the graph (Esc)" aria-label="Back to graph">← Graph</button>
       <div class="seg" role="group" aria-label="Preview or edit">
         <button id="mPrev" aria-pressed="true">Preview</button>
         <button id="mEdit" aria-pressed="false">Edit MD</button>
@@ -2710,6 +2726,7 @@ function createFromGhost(node) {
   openTeach({ title: node.title || node.slug, type: 'knowledge', scope: node.scope, projectId: node.projectId });
 }
 
+document.addEventListener('click', (ev) => { if (ev.target.closest && ev.target.closest('#mdBack')) setMode('graph'); });
 function setMode(m) {
   S.mode = m; if (!HUD) store.set('mode', m);
   if (HUD_GRAPH && typeof HudBar !== 'undefined') HudBar.paint();
@@ -2762,7 +2779,7 @@ function syncInspector() {
   pane.classList.toggle('sheet', sheet);
   pane.classList.toggle('insp-on', on);
   const el = $('#insp');
-  Graph.setInset(on ? (sheet ? { right: 0, bottom: Math.round(pane.clientHeight * .58) } : { right: el.offsetWidth, bottom: 0 }) : { right: 0, bottom: 0 });
+  Graph.setInset(on ? (sheet ? { right: 0, bottom: Math.min(340, Math.round(pane.clientHeight * .40)) } : { right: el.offsetWidth, bottom: 0 }) : { right: 0, bottom: 0 });
   if (on) renderInspector();
 }
 function renderInspector() {
@@ -4638,6 +4655,7 @@ document.addEventListener('keydown', (e) => {
     else if (Timelapse.on) Timelapse.stop();
     else if (HUD_GRAPH) { if (HudTabs.tab === 'graph' && S.mode !== 'graph') setMode('graph'); else if (HudTabs.tab === 'graph' && S.sel) deselect(); else if (HudTabs.tab === 'graph') HudTabs.set('data'); else Native.post({ type: 'close' }); }
     else if (S.edit && !S.dirty) { S.edit = false; renderDoc(); }
+    else if (S.mode !== 'graph' && !S.dirty) setMode('graph');
     else if (S.mode === 'graph' && S.sel) deselect();
     return;
   }
