@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-21T07:14:57.482Z"
+updated_at: "2026-12-21T07:26:07.105Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,9 +35,9 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `d36ab90fa5`
+- **Branch:** `main` at `e43eaafe8f`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
-- **Package:** `@wecre8agency/onecontext` v0.4.47 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
+- **Package:** `@wecre8agency/onecontext` v0.4.48 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
 - **Scripts:** `npm run test` (node --test test/*.test.mjs), `npm run daemon` (node ./bin/onecontext.mjs daemon start), `npm run postinstall` (node bin/postinstall.mjs)
 - **Dependencies:** none (zero-dependency)
@@ -82,6 +82,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- e43eaaf 2026-12-21 Release 0.4.48: share card right panel shows where the savings came from
 - d36ab90 2026-12-21 Release 0.4.47: notes open in a right-side panel in the popup
 - abc0d97 2026-12-21 Release 0.4.46: remove the close button from the floating bar
 - e91feca 2026-12-21 Release 0.4.45: cleaner note card in the popup
@@ -93,6 +94,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - 7ab930b 2026-12-21 Update project memory snapshot
 - 602717f 2026-12-21 Memory quality, privacy and firewall upgrades
 - 4e87d3b 2026-12-19 Remove legend and footnote paragraph below 42-agent grid on landing page
-- df87217 2026-12-19 Upgrade 42-agent showcase grid with all 42 official monochrome SVG logos and Top-12 expand toggle
 
-<!-- onecontext:repo-head d36ab90fa5a52664bf5ef74a22cd1eb18fd02a2f -->
+<!-- onecontext:repo-head e43eaafe8fe2454655f565c794ef484d273a9c6b -->

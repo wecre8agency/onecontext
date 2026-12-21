@@ -532,6 +532,12 @@ textarea#editor:focus{border-color:var(--accent)}
   body.v-split #mdPane{flex:1 1 54%;border-top:1px solid var(--line)}
   #legend{display:none}
 }
+/* Popup (and other windows 460-820px wide): the full note opens on the right, graph stays left. */
+@media (min-width:460px) and (max-width:820px){
+  #main{flex-direction:row}
+  body.v-split #graphPane{flex:0 0 42%}
+  body.v-split #mdPane{flex:1 1 58%;border-top:0;border-left:1px solid var(--line)}
+}
 /* narrow graph pane: the inspector becomes a bottom sheet */
 #graphPane.sheet{--insp-w:0px}
 #graphPane.narrow{--insp-w:min(300px,48%)}

@@ -175,7 +175,7 @@ test('the share modal puts real usage, per-agent totals and vault counts on the 
     ['Antigravity', 450500000, ''], ['Claude Code', 107500000, 'f'], ['Codex', 25900000, 'f'],
   ], 'top real agents by tokens; paths, zero rows and free-typed platforms never leave the app');
   const led = api.shLedger(m);
-  assert.equal(led.used, '584M'); assert.equal(led.usedSub, 'across 3 agents'); assert.equal(led.saved, '237k');
+  assert.equal(led.used, '584M'); assert.equal(led.usedSub, 'across 3 agents'); assert.equal(led.saved, '92.4%'); assert.equal(led.savedLabel, 'CUT');
   assert.deepEqual(led.rows.map(r => r.val), ['451M', '108M', '25.9M']);
 
   api.ShareCard.post();
@@ -243,7 +243,7 @@ test('PNG handler draws the USAGE & SAVINGS panel in both themes and never any t
   assert.ok(!a.equals(c) && !a.equals(d), 'usage, counts-only and light theme render differently');
   assert.ok(a.length > 1000 && a.subarray(1, 4).toString() === 'PNG');
   const svg = cardSvg(parseCardParams(full));
-  for (const s of ['USAGE &amp; SAVINGS', 'SAVED', 'USED', '584M', 'across 3 agents', 'Antigravity', '451M', 'Claude Code', '108M', 'Codex', '25.9M',
+  for (const s of ['USAGE &amp; SAVINGS', 'CUT', 'USED', '584M', 'across 3 agents', 'Antigravity', '451M', 'Claude Code', '108M', 'Codex', '25.9M',
     'MEMORY VAULT', '205 notes · 251 links · 108 recalls', 'With OneContext', 'Without OneContext']) assert.ok(svg.includes(s), s);
   assert.doesNotMatch(svg, /MEMORY GRAPH/);
   const legacy = cardSvg(parseCardParams(example));
