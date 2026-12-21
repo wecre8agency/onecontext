@@ -448,7 +448,7 @@ test('connect and setup are aliases of install; help lists every tool and the ne
       assert.equal(r.status, 0, r.stderr);
       assert.match(r.stdout, /amp\s+: wired/);
     }
-    const help = cli(['help'], e.env).stdout;
+    const help = cli(['help', '--all'], e.env).stdout;
     for (const s of ['--no-proxy', '--no-learn', 'connect, setup', 'claude-desktop', 'windsurf', 'goose', 'amp', 'hermes']) assert.ok(help.includes(s), s);
   } finally { e.cleanup(); }
 });

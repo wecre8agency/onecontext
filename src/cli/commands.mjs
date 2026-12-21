@@ -7,6 +7,7 @@ import path from 'node:path';
 import http from 'node:http';
 import { spawn, spawnSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
+import * as UI from './ui.mjs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { cmdInstall as runInstall, cmdUninstall as runUninstall } from './installer.mjs';
 import { makePlanCommands } from './plan-commands.mjs';
@@ -14,7 +15,7 @@ import { makePlanCommands } from './plan-commands.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(HERE, '..', '..');
 const DEFAULT_PORT = 41973;
-const VERSION = '0.4.42';
+const VERSION = '0.4.43';
 
 const home = () => path.resolve(process.env.ONECONTEXT_HOME || path.join(os.homedir(), '.onecontext'));
 const personalDir = () => path.join(home(), 'personal');
@@ -137,6 +138,7 @@ Usage: onecontext <command> [options]
   lint [--json]                    Stale anchors, drifted playbooks, orphans, unresolved links,
                                    passed review dates, duplicates, titles to clean up
   prune [--days 14] [--noisy] [--apply]  Preview or archive old auto-captured drafts in personal and current project vaults
+  doctor [--fix] [--json]          Check daemon, proxy, hooks, version and memory; print the fix for each problem
   status [--json]                  Daemon, vault counts, queue, telemetry and tool capabilities
   banner [--compact] [--plain]     Print the session banner (memory graph, latest notes, savings) in any terminal or CLI
   savings [--range today|7d|30d|all] [--json]
@@ -1184,7 +1186,7 @@ async function cmdUpdate(args, { out, err }) {
     out(`installed ${VERSION} is newer than npm's latest (${latest}); npm may still be processing a release. Nothing to do.`);
     return 0;
   }
-  if (latest === VERSION && !args.values.force) { out(`already up to date (${VERSION}).`); return 0; }
+  if (latest === VERSION && !args.values.force) { out(`already up to date (${VERSION}). See what's new: onecontext update --notes`); if (args.values.notes) for (const n of await releaseNotes(VERSION)) out('  - ' + n); return 0; }
   if (args.values['dry-run']) { out(`would update ${VERSION} -> ${latest}`); return 0; }
   out(`updating ${VERSION} -> ${latest} ...`);
   const inst = run(['install', '-g', `${pkg}@${latest}`], { stdio: 'inherit', env: { ...process.env, ONECONTEXT_SKIP_POSTINSTALL: '1' } });
@@ -1198,6 +1200,8 @@ async function cmdUpdate(args, { out, err }) {
   again(['daemon', 'stop']);
   const wired = again(['install']);
   if (wired.status !== 0) { err('updated, but re-wiring failed: run `onecontext install`'); return 1; }
+  const notes = await releaseNotes(latest);
+  if (notes.length) { out(`\nWhat's new in ${latest}:`); for (const n of notes) out('  - ' + n); out(''); }
   out(`onecontext updated to ${latest}. Restart open agent sessions (Claude Code, Codex, Cursor...) to load the new tools.`);
   return 0;
 }
@@ -1385,6 +1389,107 @@ async function cmdMcp() {
   return runStdio();
 }
 
+// ------------------------------------------------------------------ home screen, doctor, release notes
+const COMMAND_NAMES = ['install', 'uninstall', 'update', 'status', 'doctor', 'teach', 'search', 'import', 'lint', 'learn', 'link', 'graph',
+  'savings', 'usage', 'proxy', 'share', 'daemon', 'menubar', 'plan', 'cloud', 'team', 'skill', 'brief', 'banner', 'prune', 'structure', 'db', 'mcp', 'init', 'on', 'off'];
+
+/** The 2-4 headline bullets of a GitHub release ("- **Title:** ..." lines), plain. Never throws; [] offline. */
+async function releaseNotes(version) {
+  try {
+    const ac = new AbortController(); const t = setTimeout(() => ac.abort(), 3000);
+    const r = await fetch(`https://api.github.com/repos/wecre8agency/onecontext/releases/tags/v${version}`, { signal: ac.signal, headers: { accept: 'application/vnd.github+json' } });
+    clearTimeout(t);
+    if (!r.ok) return [];
+    const body = String((await r.json()).body || '');
+    return body.split('\n').filter((l) => /^\s*[-*]\s+/.test(l)).slice(0, 4)
+      .map((l) => l.replace(/^\s*[-*]\s+/, '').replace(/\*\*/g, '').replace(/`/g, '').split(/(?<=[.:])\s/)[0].slice(0, 110));
+  } catch { return []; }
+}
+
+function claudeProxyRouted() {
+  try { return PROXY_URL_RE.test(readJsonFile(claudeSettingsFile())?.env?.ANTHROPIC_BASE_URL || ''); } catch { return false; }
+}
+
+async function homeState() {
+  const s = { version: VERSION, daemon: false, proxy: claudeProxyRouted(), proxyPossible: fs.existsSync(claudeSettingsFile()), notes: 0, projectNotes: null, savedToday: null, savedAll: null, paused: false };
+  try { s.daemon = !!(await daemonHealth()); } catch { /* stopped */ }
+  try {
+    const paths = await core('core/paths.mjs'), wiki = await core('core/wiki.mjs');
+    s.paused = paths.getToggleState?.().enabled === false;
+    const personal = fs.existsSync(personalDir()) ? wiki.listVaultPages(personalDir(), { scope: 'personal' }).length : 0;
+    const pdir = paths.getProjectVaultDir(projectDirFor());
+    const project = fs.existsSync(pdir) ? wiki.listVaultPages(pdir, { scope: 'project' }).length : null;
+    s.notes = personal + (project || 0); s.projectNotes = project;
+  } catch { /* fresh machine */ }
+  try {
+    const idx = await core('core/index-db.mjs'); const db = idx.openIndexDb();
+    s.savedToday = Number(idx.getSavings(db, { since: idx.rangeSince('today') })?.net) || 0;
+    s.savedAll = Number(idx.getSavings(db, {})?.net) || 0;
+    db.close?.();
+  } catch { s.savedToday = null; }
+  s.next = UI.nextStep(s);
+  return s;
+}
+
+async function cmdDoctor(args, { out }) {
+  const checks = [];
+  const add = (name, state, detail, fix, repair) => checks.push({ name, state, detail, fix, repair });
+  const [maj] = process.versions.node.split('.').map(Number);
+  add('Node.js', maj >= 20 ? 'ok' : 'fail', `v${process.versions.node}`, 'Install Node.js 20 or newer');
+
+  let latest = null;
+  try {
+    const ac = new AbortController(); const t = setTimeout(() => ac.abort(), 3000);
+    const r = await fetch('https://registry.npmjs.org/@wecre8agency%2fonecontext/latest', { signal: ac.signal }); clearTimeout(t);
+    if (r.ok) latest = (await r.json()).version;
+  } catch { /* offline */ }
+  const older = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i]; return false; };
+  add('Version', latest && older(VERSION, latest) ? 'warn' : 'ok', latest ? (older(VERSION, latest) ? `${VERSION} (latest is ${latest})` : `${VERSION} (latest)`) : `${VERSION} (npm not reachable)`, 'onecontext update');
+
+  const health = await daemonHealth().catch(() => null);
+  add('Daemon', health ? (health.version && health.version !== VERSION ? 'warn' : 'ok') : 'fail',
+    health ? (health.version && health.version !== VERSION ? `running old ${health.version}` : `running on port ${health.port}`) : 'stopped',
+    health ? 'onecontext daemon stop && onecontext daemon start' : 'onecontext daemon start',
+    () => spawnSync(process.execPath, [process.argv[1], 'daemon', 'start'], { stdio: 'ignore' }).status === 0);
+
+  const sf = claudeSettingsFile();
+  if (fs.existsSync(sf)) {
+    let settings = {}; try { settings = readJsonFile(sf) || {}; } catch { /* unreadable */ }
+    const cmds = Object.values(settings.hooks || {}).flatMap((ms) => (ms || []).flatMap((m) => (m.hooks || []).map((h) => String(h.command || ''))));
+    const ours = cmds.filter((c) => /onecontext/.test(c) && /hooks[\\/][\w-]+\.mjs/.test(c));
+    const missing = ours.map((c) => (c.match(/"([^"]+\.mjs)"/) || [])[1]).filter((f) => f && !fs.existsSync(f));
+    const nodeBins = ours.map((c) => (c.match(/(?:^|\s)(\/[^\s"]*\/node)\s/) || [])[1]).filter(Boolean).filter((b) => !fs.existsSync(b));
+    const repair = () => spawnSync(process.execPath, [process.argv[1], 'install', '--only', 'claude', '--no-daemon', '--no-menubar', '--no-learn'], { stdio: 'ignore' }).status === 0;
+    if (!ours.length) add('Claude Code hooks', 'fail', 'not installed', 'onecontext install --only claude', repair);
+    else if (missing.length || nodeBins.length) add('Claude Code hooks', 'fail', `${missing.length + nodeBins.length} hook path(s) point to files that no longer exist`, 'onecontext install --only claude', repair);
+    else add('Claude Code hooks', 'ok', `${ours.length} hooks wired`);
+    const url = settings.env?.ANTHROPIC_BASE_URL || '';
+    if (PROXY_URL_RE.test(url)) add('Proxy', health ? 'ok' : 'fail', health ? 'Claude Code routed through it' : 'Claude Code points at the proxy but the daemon is down: every request fails', 'onecontext daemon start');
+    else add('Proxy', 'warn', url ? `custom base URL ${url} (left alone)` : 'off: Claude Code is not using the compression proxy', url ? null : 'onecontext proxy enable');
+  } else add('Claude Code', 'warn', 'not found on this machine', null);
+
+  try {
+    const paths = await core('core/paths.mjs');
+    if (paths.getToggleState?.().enabled === false) add('Hooks', 'warn', 'paused', 'onecontext on');
+  } catch { /* fine */ }
+  try {
+    const wiki = await core('core/wiki.mjs');
+    const n = fs.existsSync(personalDir()) ? wiki.listVaultPages(personalDir(), { scope: 'personal' }).length : 0;
+    add('Memory', n ? 'ok' : 'warn', n ? `${n} personal notes` : 'empty', n ? null : 'onecontext import');
+    const idx = await core('core/index-db.mjs'), compiler = await core('core/compiler.mjs');
+    const db = idx.openIndexDb(); const dir = projectDirFor(); idx.syncAllVaults(db, dir);
+    const r = await compiler.runLint(db, { projectDir: dir }); db.close?.();
+    const issues = ['duplicates', 'messyTitles', 'reviewOverdue', 'driftedPlaybooks', 'unresolvedLinks'].reduce((a, k2) => a + (r[k2]?.length || 0), 0);
+    add('Memory quality', issues ? 'warn' : 'ok', issues ? `${issues} notes need attention` : 'clean', 'onecontext lint');
+  } catch (e) { add('Memory', 'fail', String(e.message || e).slice(0, 80), 'onecontext init'); }
+
+  if (args.values.fix) for (const c of checks) if (c.state !== 'ok' && c.repair) { try { c.fixed = !!c.repair(); } catch { c.fixed = false; } }
+  if (args.values.json) { out(JSON.stringify({ ok: !checks.some((c) => c.state === 'fail'), checks: checks.map(({ repair, ...c }) => c) }, null, 2)); return checks.some((c) => c.state === 'fail' && !c.fixed) ? 1 : 0; }
+  out(UI.renderDoctor(checks, { color: UI.useColor(process.stdout) }));
+  if (!args.values.fix && checks.some((c) => c.state !== 'ok' && c.repair)) out('\nRun onecontext doctor --fix to repair what can be fixed automatically.');
+  return checks.some((c) => c.state === 'fail' && !c.fixed) ? 1 : 0;
+}
+
 // ------------------------------------------------------------------ entry
 const OPTIONS = {
   title: { type: 'string' }, steps: { type: 'string' }, domains: { type: 'string' }, triggers: { type: 'string' },
@@ -1395,7 +1500,7 @@ const OPTIONS = {
   only: { type: 'string' }, project: { type: 'string' }, 'no-daemon': { type: 'boolean' }, ref: { type: 'string' }, skill: { type: 'string' },
   'no-seed': { type: 'boolean' }, quiet: { type: 'boolean' }, attach: { type: 'boolean' }, offline: { type: 'boolean' }, 'no-browser': { type: 'boolean' },
   force: { type: 'boolean' }, update: { type: 'boolean' }, upgrade: { type: 'boolean' }, version: { type: 'boolean', short: 'v' },
-  help: { type: 'boolean', short: 'h' },
+  notes: { type: 'boolean' }, help: { type: 'boolean', short: 'h' }, all: { type: 'boolean' }, fix: { type: 'boolean' },
   seats: { type: 'string' }, email: { type: 'string' }, key: { type: 'string' }, role: { type: 'string' }, vaults: { type: 'string' },
   vault: { type: 'string' }, strict: { type: 'string' }, history: { type: 'boolean' }, months: { type: 'string' }, subject: { type: 'string' },
   'no-wait': { type: 'boolean' }, 'build-only': { type: 'boolean' }, 'no-menubar': { type: 'boolean' }, 'no-proxy': { type: 'boolean' }, 'no-learn': { type: 'boolean' }, claude: { type: 'boolean' }, compact: { type: 'boolean' }, plain: { type: 'boolean' },
@@ -1413,7 +1518,24 @@ export async function main(argv = process.argv.slice(2), ioOverride) {
   const [cmd, ...rest] = args.positionals;
   args = { ...args, positionals: rest };
   if (cmd === 'version' || (!cmd && args.values.version)) { io.out(VERSION); return 0; }
-  if (!cmd || cmd === 'help' || args.values.help) { io.out(HELP); return 0; }
+  const color = !ioOverride && UI.useColor(process.stdout);
+  if (cmd === 'help' || (!cmd && args.values.help)) {
+    const topic = rest[0];
+    if (args.values.all || topic === 'all' || topic === 'advanced' || topic === 'plans') { io.out(HELP); return 0; }
+    if (topic) {
+      const page = UI.renderCommandHelp({ name: topic, fullHelp: HELP, version: VERSION, color });
+      if (page) { io.out(page); return 0; }
+      io.err(`no help for "${topic}"${UI.suggestCommand(topic, COMMAND_NAMES) ? `: did you mean ${UI.suggestCommand(topic, COMMAND_NAMES)}?` : ''}`);
+      return 2;
+    }
+    io.out(UI.renderHelp({ version: VERSION, color }));
+    return 0;
+  }
+  if (!cmd) { io.out(UI.renderHome(await homeState(), { color })); return 0; }
+  if (args.values.help) {
+    const page = UI.renderCommandHelp({ name: cmd, fullHelp: HELP, version: VERSION, color });
+    if (page) { io.out(page); return 0; }
+  }
   const table = {
     init: cmdInit, learn: cmdLearn, install: cmdInstall, connect: cmdInstall, setup: cmdInstall, uninstall: cmdUninstall, mcp: cmdMcp, daemon: cmdDaemon,
     open: cmdOpen, graph: cmdOpen, ui: cmdOpen,
@@ -1421,12 +1543,16 @@ export async function main(argv = process.argv.slice(2), ioOverride) {
     share: (args, io) => cmdOpen(args, io, true), menubar: cmdMenuBar,
     'install-plugin': cmdInstallPlugin, teach: cmdTeach,
     update: cmdUpdate, upgrade: cmdUpdate, search: cmdSearch, link: cmdLink, relate: cmdLink, structure: cmdStructure, import: cmdImport, lint: cmdLint, prune: cmdPrune, status: cmdStatus, banner: cmdBanner, savings: cmdSavings, tokens: cmdSavings, usage: cmdUsage, proxy: cmdProxy, 'export-skills': cmdExportSkills,
-    brief: cmdBrief, skill: cmdSkill, skills: cmdSkill, brain: cmdBrain,
+    brief: cmdBrief, doctor: cmdDoctor, skill: cmdSkill, skills: cmdSkill, brain: cmdBrain,
     db: cmdDb, database: cmdDb, 'set-database': cmdSetDatabase,
     plan: paid.cmdPlan, billing: paid.cmdPlan, license: paid.cmdPlan, cloud: paid.cmdCloud, sync: (a, io) => paid.cmdCloud({ ...a, positionals: ['sync', ...a.positionals] }, io), team: paid.cmdTeam, support: paid.cmdSupport,
   };
   const fn = table[cmd];
-  if (!fn) { io.err(`unknown command: ${cmd}\n`); io.out(HELP); return 2; }
+  if (!fn) {
+    const guess = UI.suggestCommand(cmd, Object.keys(table));
+    io.err(`unknown command: ${cmd}${guess ? `\n\ndid you mean:  onecontext ${guess}` : ''}\n\nsee all commands: onecontext help`);
+    return 2;
+  }
   try { return (await fn(args, io)) ?? 0; } catch (e) {
     io.err(`onecontext ${cmd}: ${e?.message || e}`);
     if (process.env.ONECONTEXT_DEBUG) io.err(String(e?.stack || ''));

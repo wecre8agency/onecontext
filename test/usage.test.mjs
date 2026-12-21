@@ -298,7 +298,7 @@ test('daemon: /api/usage, chrome-extension CORS allowed, web origins refused, he
     assert.deepEqual(await removed.json(), { ok: true, removed: true });
     const refresh = await (await call('POST', '/api/refresh', { body: {} })).json();
     assert.equal(refresh.ok, true);
-    assert.deepEqual(await (await call('GET', '/api/health')).json(), { ok: true, localOnly: true, host: '127.0.0.1', port: daemon.port, pid: process.pid, version: '0.4.42' });
+    assert.deepEqual(await (await call('GET', '/api/health')).json(), { ok: true, localOnly: true, host: '127.0.0.1', port: daemon.port, pid: process.pid, version: '0.4.43' });
   } finally {
     await daemon?.close();
     process.env = old;
@@ -323,5 +323,5 @@ test('CLI: onecontext usage --json and the text summary', (t) => {
   assert.match(txt.stdout, /Claude Code/);
   assert.match(txt.stdout, /gemini-4-neon-xhigh/);
   assert.doesNotMatch(txt.stdout, /[–—]/);
-  assert.match(cli('help').stdout, /usage \[--range today\|7d\|30d\|all\]/);
+  assert.match(cli('help', '--all').stdout, /usage \[--range today\|7d\|30d\|all\]/);
 });

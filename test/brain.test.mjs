@@ -304,7 +304,7 @@ test('MCP stdio: onecontext_brief returns exactly what buildBrief returns (text 
   });
   try {
     const init = await call('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '0' } });
-    assert.equal(init.result.serverInfo.version, '0.4.42');
+    assert.equal(init.result.serverInfo.version, '0.4.43');
     assert.match(init.result.instructions, /onecontext_brief/);
     const tool = (await call('tools/list')).result.tools.find((t) => t.name === 'onecontext_brief');
     assert.equal(tool.annotations.readOnlyHint, true);
@@ -573,7 +573,7 @@ test('CLI: skill find (offline, --attach) and skill auto', async () => {
   assert.match(human.stdout, /anthropic-webapp-testing\s+anthropics\/skills\/skills\/webapp-testing\s+\[curated\]/);
   assert.match(human.stdout, /attach with: onecontext skill auto anthropic-webapp-testing/);
   assert.equal(cli(['skill', 'find']).status, 2);
-  assert.match(cli(['help']).stdout, /skill auto/);
+  assert.match(cli(['help', '--all']).stdout, /skill auto/);
 
   const { main } = await import('../src/cli/commands.mjs');
   const { fetchImpl } = mockHub(HUB);
@@ -678,7 +678,7 @@ test('daemon: GET /api/brain/discover and POST /api/brain/attach (loopback, JSON
   const post = (body, headers = { 'content-type': 'application/json' }) => fetch(daemon.url + '/api/brain/attach', { method: 'POST', headers, body: JSON.stringify(body) });
   try {
     const health = await (await fetch(daemon.url + '/api/health')).json();
-    assert.equal(health.version, '0.4.42');
+    assert.equal(health.version, '0.4.43');
     const d = await fetch(daemon.url + '/api/brain/discover?q=react');
     assert.equal(d.status, 200);
     const dj = await d.json();

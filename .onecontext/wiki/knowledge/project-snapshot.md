@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-21T06:23:01.734Z"
+updated_at: "2026-12-21T06:29:00.551Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,9 +35,9 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `09099ef8c8`
+- **Branch:** `main` at `c56f5de2a9`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
-- **Package:** `@wecre8agency/onecontext` v0.4.41 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
+- **Package:** `@wecre8agency/onecontext` v0.4.42 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
 - **Scripts:** `npm run test` (node --test test/*.test.mjs), `npm run daemon` (node ./bin/onecontext.mjs daemon start), `npm run postinstall` (node bin/postinstall.mjs)
 - **Dependencies:** none (zero-dependency)
@@ -76,12 +76,13 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - `plugin/` — README.md, hooks/, skills/
 - `scripts/` — billing-sandbox.mjs
 - `src/` — cli/, core/, daemon/, hooks/, mcp/, ui/
-- `test/` — all-42-agents.test.mjs, antigravity.test.mjs, auto-learn.test.mjs, billing.test.mjs, brain.test.mjs, command-filters.test.mjs, command-fixtures.mjs, core.test.mjs, dodo-live.test.mjs, e2e-hooks-and-ui.test.mjs, … (32 entries)
+- `test/` — all-42-agents.test.mjs, antigravity.test.mjs, auto-learn.test.mjs, billing.test.mjs, brain.test.mjs, command-filters.test.mjs, command-fixtures.mjs, core.test.mjs, dodo-live.test.mjs, e2e-hooks-and-ui.test.mjs, … (33 entries)
 - `web/` — api/, assets/, billing/, docs/, evolution-dark.png, evolution.png, favicon.svg, hero-quiet.jpg, index.html, launch/, … (17 entries)
 - Root files: `BENCHMARKS.md`, `CONTRACT.md`, `LICENSE`, `README.md`, `package.json`
 
 ## Recent commits
 
+- c56f5de 2026-12-21 Release 0.4.42: proxy retries network blips; never evicts a Read a later stub points to
 - 09099ef 2026-12-21 Update project memory snapshot
 - c6657e1 2026-12-21 Release 0.4.41: clean titles, duplicate warnings, corrections, review dates, private notes, import, note usage, firewall keeps short output whole
 - 7ab930b 2026-12-21 Update project memory snapshot
@@ -93,6 +94,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - 56ca694 2026-12-18 Release 0.4.39: opening the full graph also folds the bar to its edge tab
 - 490af96 2026-12-18 Update project memory snapshot
 - c3a6e5b 2026-12-18 Update project memory snapshot
-- f257bf2 2026-12-18 Release 0.4.38: docked 1C tab expands the bar flush against the edge
 
-<!-- onecontext:repo-head 09099ef8c8a81a5e275e017dfdb0e395a45d6a50 -->
+<!-- onecontext:repo-head c56f5de2a91ac7561be90cd48f21a6e5479c44ee -->
