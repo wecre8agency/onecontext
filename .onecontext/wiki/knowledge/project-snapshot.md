@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-21T05:11:14.828Z"
+updated_at: "2026-12-21T06:23:01.734Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,7 +35,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `c6657e1321`
+- **Branch:** `main` at `09099ef8c8`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
 - **Package:** `@wecre8agency/onecontext` v0.4.41 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
@@ -82,6 +82,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- 09099ef 2026-12-21 Update project memory snapshot
 - c6657e1 2026-12-21 Release 0.4.41: clean titles, duplicate warnings, corrections, review dates, private notes, import, note usage, firewall keeps short output whole
 - 7ab930b 2026-12-21 Update project memory snapshot
 - 602717f 2026-12-21 Memory quality, privacy and firewall upgrades
@@ -93,6 +94,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - 490af96 2026-12-18 Update project memory snapshot
 - c3a6e5b 2026-12-18 Update project memory snapshot
 - f257bf2 2026-12-18 Release 0.4.38: docked 1C tab expands the bar flush against the edge
-- 96a7304 2026-12-18 Update project memory snapshot
 
-<!-- onecontext:repo-head c6657e1321d5e8d1a24813370e8584e3f9122c0a -->
+<!-- onecontext:repo-head 09099ef8c8a81a5e275e017dfdb0e395a45d6a50 -->

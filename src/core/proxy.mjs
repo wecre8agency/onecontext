@@ -373,7 +373,7 @@ function visitAssistant(item, format, profile, apply, onFold) {
 }
 
 /** Visit every evictable unit of one item. Each visitor returns a replacement (or undefined to keep). */
-function visitItem(item, format, onImage, onText, minBytes = TOOL_OUTPUT_MIN_BYTES) {
+function visitItem(item, format, onImage, onText, minBytes = TOOL_OUTPUT_MIN_BYTES, protect = null) {
   if (!isObj(item)) return;
   const bigText = (t) => typeof t === 'string' && bytes(t) >= minBytes;
   if (format === 'anthropic') {
@@ -382,6 +382,7 @@ function visitItem(item, format, onImage, onText, minBytes = TOOL_OUTPUT_MIN_BYT
       if (!isObj(b)) return;
       if (b.type === 'image' && b.source?.type === 'base64') { const r = onImage(b); if (r) item.content[i] = r; return; }
       if (b.type !== 'tool_result') return;
+      if (protect?.has(b.tool_use_id)) return;
       if (typeof b.content === 'string') { if (bigText(b.content)) { const r = onText(b.content); if (r !== undefined) b.content = r; } return; }
       if (!Array.isArray(b.content)) return;
       b.content.forEach((c, j) => {
@@ -394,6 +395,7 @@ function visitItem(item, format, onImage, onText, minBytes = TOOL_OUTPUT_MIN_BYT
   }
   if (format === 'chat') {
     if (item.role === 'tool') {
+      if (protect?.has(item.tool_call_id)) return;
       if (bigText(item.content)) { const r = onText(item.content); if (r !== undefined) item.content = r; }
       else if (Array.isArray(item.content)) item.content.forEach((c) => { if (isObj(c) && c.type === 'text' && bigText(c.text)) { const r = onText(c.text); if (r !== undefined) c.text = r; } });
       return;
@@ -405,6 +407,7 @@ function visitItem(item, format, onImage, onText, minBytes = TOOL_OUTPUT_MIN_BYT
   }
   // Responses API
   if (item.type === 'function_call_output' || item.type === 'custom_tool_call_output' || item.type === 'local_shell_call_output') {
+    if (protect?.has(item.call_id)) return;
     if (bigText(item.output)) { const r = onText(item.output); if (r !== undefined) item.output = r; }
     else if (Array.isArray(item.output)) item.output.forEach((c, i) => {
       if (!isObj(c)) return;
@@ -426,12 +429,12 @@ function measureItem(item, format, profile) {
   m.tokens = m.images * IMAGE_TOKENS + Math.round((m.textBytes + m.toolInputBytes + m.assistantBytes) / 4);
   return m;
 }
-function evictItem(item, format, profile, st) {
+function evictItem(item, format, profile, st, protect = null) {
   visitItem(item, format, () => { st.images++; return { type: 'text', text: IMAGE_PLACEHOLDER }; }, (t) => {
     const next = compactToolText(t);
     st.textBytes += bytes(t) - bytes(next);
     return next;
-  }, profile.toolResultMinBytes);
+  }, profile.toolResultMinBytes, protect);
   visitAssistant(item, format, profile, true, (kind, saved, folds) => {
     if (kind === 'tool') { st.toolInputBytes += saved; st.toolInputs += folds; } else { st.assistantBytes += saved; st.assistantBlocks += folds; }
   });
@@ -463,6 +466,35 @@ export function conversationKey(body, format) {
   else system = flat(items.find((m) => isObj(m) && (m.role === 'system' || m.role === 'developer'))?.content);
   const first = items.find((m) => isObj(m) && m.role === 'user');
   return crypto.createHash('sha256').update(format + '\0' + system.slice(0, 256) + '\0' + flat(first?.content).slice(0, 256)).digest('hex');
+}
+
+// Read dedupe/diff stubs (from the output firewall) say "the full text is in your earlier Read above".
+const STUB_RE = /OneContext Read (?:dedupe|diff): (.+?) (?:is unchanged|changed) since/g;
+/** Tool-call ids of the earlier full Reads that later stubs point back to: evicting them would leave the model with neither copy. */
+export function stubTargets(items, format, from, to) {
+  const names = new Set();
+  for (let i = from; i < items.length; i++) {
+    const t = JSON.stringify(items[i] ?? null);
+    if (!t.includes('OneContext Read ')) continue;
+    for (const m of t.matchAll(STUB_RE)) names.add(m[1]);
+  }
+  const ids = new Set();
+  if (!names.size) return ids;
+  const latest = new Map();
+  for (let i = 0; i <= to && i < items.length; i++) {
+    const it = items[i];
+    if (!isObj(it)) continue;
+    const calls = format === 'anthropic' ? (it.role === 'assistant' && Array.isArray(it.content) ? it.content.filter((b) => isObj(b) && b.type === 'tool_use').map((b) => [b.id, b.input]) : [])
+      : format === 'chat' ? (Array.isArray(it.tool_calls) ? it.tool_calls.map((c) => { try { return [c.id, JSON.parse(c.function?.arguments || '{}')]; } catch { return [c.id, {}]; } }) : [])
+      : it.type === 'function_call' ? (() => { try { return [[it.call_id, JSON.parse(it.arguments || '{}')]]; } catch { return []; } })() : [];
+    for (const [id, input] of calls) {
+      const fp = isObj(input) ? String(input.file_path || input.path || '') : '';
+      const base = fp.split(/[\\/]/).pop();
+      if (base && names.has(base)) latest.set(base, id);
+    }
+  }
+  for (const id of latest.values()) if (id) ids.add(id);
+  return ids;
 }
 
 const itemHash = (item) => crypto.createHash('sha256').update(JSON.stringify(item ?? null)).digest('hex');
@@ -508,10 +540,12 @@ export function evictStale(body, format, store, opts = {}) {
   const lastOld = items.length - profile.keepTail - 1;
   // A rewound, edited or colliding conversation no longer matches its epoch anchor: start over.
   if (state.evictedUpToIndex >= 0 && (state.evictedUpToIndex > lastOld || itemHash(items[state.evictedUpToIndex]) !== state.anchor)) {
-    state.evictedUpToIndex = -1; state.anchor = null;
+    state.evictedUpToIndex = -1; state.anchor = null; state.protectedIds = [];
   }
   const locked = state.evictedUpToIndex;
-  for (let i = 0; i <= locked; i++) evictItem(items[i], format, profile, st);
+  // Reads kept whole at an earlier epoch stay whole on replay, so the cached prefix never changes.
+  const kept = new Set(Array.isArray(state.protectedIds) ? state.protectedIds : []);
+  for (let i = 0; i <= locked; i++) evictItem(items[i], format, profile, st, kept);
   if (lastOld > locked) {
     let images = 0, tokens = 0;
     for (let i = locked + 1; i <= lastOld; i++) { const m = measureItem(items[i], format, profile); images += m.images; tokens += m.tokens; }
@@ -526,7 +560,10 @@ export function evictStale(body, format, store, opts = {}) {
     }
     if (advance) {
       state.anchor = itemHash(items[lastOld]); state.evictedUpToIndex = lastOld; st.epochAdvanced = true;
-      for (let i = locked + 1; i <= lastOld; i++) evictItem(items[i], format, profile, st);
+      for (const id of stubTargets(items, format, lastOld + 1, lastOld)) kept.add(id);
+      state.protectedIds = [...kept].slice(-200);
+      st.protectedReads = kept.size;
+      for (let i = locked + 1; i <= lastOld; i++) evictItem(items[i], format, profile, st, kept);
     }
   }
   store.set(key, state);
@@ -679,37 +716,54 @@ export function createProxy({ isEnabled = () => true, record = () => {}, env = p
 
   function forward(method, req, res, target, headers, body, provider, pipeRest = false) {
     const lib = target.protocol === 'https:' ? https : http;
-    let upReq;
-    try {
-      upReq = lib.request(target, { method, headers, agent: false }, (upRes) => {
-        const out = {};
-        for (const [k, v] of Object.entries(upRes.headers)) if (!RES_HOP.has(k.toLowerCase())) out[k] = v;
-        res.writeHead(upRes.statusCode || 502, out);
-        if (typeof res.flushHeaders === 'function') res.flushHeaders();
-        upRes.pipe(res);
-        upRes.on('error', () => res.destroy());
+    // A buffered request can be sent again: a network blip (DNS, reset, refused, timeout) before any
+    // response byte arrives is retried with backoff instead of failing the agent's whole session.
+    const replayable = !(req && (pipeRest || !body));
+    let closed = false, upReq = null;
+    res.on('close', () => { closed = true; if (!res.writableFinished) upReq?.destroy(); });
+    const attempt = (n) => {
+      let got = false;
+      try {
+        upReq = lib.request(target, { method, headers, agent: false }, (upRes) => {
+          got = true;
+          const out = {};
+          for (const [k, v] of Object.entries(upRes.headers)) if (!RES_HOP.has(k.toLowerCase())) out[k] = v;
+          res.writeHead(upRes.statusCode || 502, out);
+          if (typeof res.flushHeaders === 'function') res.flushHeaders();
+          upRes.pipe(res);
+          upRes.on('error', () => res.destroy());
+        });
+      } catch {
+        stats.upstreamErrors++;
+        sendError(res, 502, provider, 'OneContext proxy: could not reach upstream');
+        return;
+      }
+      upReq.setNoDelay?.(true);
+      upReq.on('error', (e) => {
+        if (!got && !res.headersSent && !closed && replayable && n < UPSTREAM_RETRIES && RETRYABLE.has(e.code)) {
+          stats.upstreamRetries = (stats.upstreamRetries || 0) + 1;
+          setTimeout(() => { if (!closed) attempt(n + 1); }, retryDelayMs(n));
+          return;
+        }
+        stats.upstreamErrors++;
+        if (!res.headersSent) sendError(res, 502, provider, 'OneContext proxy: upstream unreachable (' + String(e.code || 'error') + ')' + (n ? ' after ' + (n + 1) + ' tries' : ''));
+        else res.destroy();
       });
-    } catch {
-      stats.upstreamErrors++;
-      sendError(res, 502, provider, 'OneContext proxy: could not reach upstream');
-      return;
-    }
-    upReq.setNoDelay?.(true);
-    upReq.on('error', (e) => {
-      stats.upstreamErrors++;
-      if (!res.headersSent) sendError(res, 502, provider, 'OneContext proxy: upstream unreachable (' + String(e.code || 'error') + ')');
-      else res.destroy();
-    });
-    // A client that disconnects mid-stream cancels the upstream call (res 'close' fires on abort or finish).
-    res.on('close', () => { if (!res.writableFinished) upReq.destroy(); });
-    if (req && pipeRest) { if (body?.length) upReq.write(body); req.pipe(upReq); req.resume(); }
-    else if (req && !body) req.pipe(upReq);
-    else upReq.end(body || undefined);
+      if (req && pipeRest) { if (body?.length) upReq.write(body); req.pipe(upReq); req.resume(); }
+      else if (req && !body) req.pipe(upReq);
+      else upReq.end(body || undefined);
+    };
+    attempt(0);
   }
 
   return { handle, status, store };
 }
 
+// Network errors worth retrying: the request never reached the API, so sending it again is safe.
+const RETRYABLE = new Set(['ENOTFOUND', 'EAI_AGAIN', 'ECONNRESET', 'ECONNREFUSED', 'ETIMEDOUT', 'EPIPE', 'ENETUNREACH', 'EHOSTUNREACH', 'ENETDOWN', 'UND_ERR_SOCKET']);
+export const UPSTREAM_RETRIES = Number(process.env.ONECONTEXT_PROXY_RETRIES ?? 5);
+/** 0.5s, 1s, 2s, 4s, 8s (about 15s in all), with a little jitter. */
+export function retryDelayMs(n) { return Math.round(500 * 2 ** n * (0.85 + Math.random() * 0.3)); }
 function safeBase(u) { try { const x = new URL(u); return x.origin + x.pathname.replace(/\/+$/, ''); } catch { return null; } }
 function sendError(res, code, provider, message) {
   if (res.headersSent) { res.destroy(); return; }
