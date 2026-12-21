@@ -157,13 +157,15 @@ export function randomId(prefix, len = 20) {
 export const newLicenseKey = (mode) => randomId(mode === 'live' ? 'oc_live' : 'oc_test', 32);
 
 const schemaReady = new Map();
+/** Extra tables (login, telemetry) registered by other modules; created with the main schema. */
+export const EXTRA_SCHEMA = [];
 /** Run fn with a connected client; the schema is created once per URL per process. */
 export async function withDb(url, fn) {
   if (!url) throw Object.assign(new Error('DATABASE_URL is not configured'), { status: 503 });
   const client = await connect(url);
   try {
     if (!schemaReady.has(url)) {
-      const p = client.exec(SCHEMA_SQL);
+      const p = client.exec(SCHEMA_SQL + EXTRA_SCHEMA.join('\n'));
       schemaReady.set(url, p);
       try { await p; } catch (e) { schemaReady.delete(url); throw e; }
     } else await schemaReady.get(url);

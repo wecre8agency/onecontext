@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Log in: OneContext</title>
+<meta name="robots" content="noindex" />
+<link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root { --bg:#0a0a0b; --surface:#101012; --ink:#ececef; --ink-soft:#b6b8bf; --muted:#82858e; --line:rgba(255,255,255,.09); --line-strong:rgba(255,255,255,.18); --calm:#7ea895; --warn:#d8a35d;
+    --font-sans:"Geist",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; --font-mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,monospace; }
+  *,*::before,*::after { box-sizing:border-box; }
+  html { color-scheme:dark; background:var(--bg); }
+  body { margin:0; min-height:100vh; display:grid; place-items:center; background:var(--bg); color:var(--ink); font-family:var(--font-sans); -webkit-font-smoothing:antialiased; line-height:1.55; padding:24px; }
+  main { width:100%; max-width:440px; border:1px solid var(--line-strong); background:var(--surface); padding:34px 30px; }
+  .brand { display:inline-flex; align-items:center; gap:10px; font-size:15px; font-weight:500; color:var(--ink); text-decoration:none; }
+  .brand svg { width:22px; height:22px; }
+  h1 { margin:26px 0 8px; font-size:24px; font-weight:400; letter-spacing:-.02em; }
+  p { margin:0 0 14px; color:var(--ink-soft); font-size:14.5px; }
+  .muted { color:var(--muted); font-size:13px; }
+  .code { font-family:var(--font-mono); font-size:26px; letter-spacing:.12em; text-align:center; padding:16px; border:1px dashed var(--line-strong); margin:6px 0 20px; }
+  .g { display:flex; align-items:center; justify-content:center; gap:10px; width:100%; padding:12px 16px; background:#fff; color:#1f1f1f; border:0; font:500 14.5px var(--font-sans); text-decoration:none; cursor:pointer; }
+  .g:hover { background:#f1f1f1; }
+  .g svg { width:18px; height:18px; }
+  .err { color:var(--warn); font-size:13.5px; margin:0 0 14px; }
+  .ok { color:var(--calm); font-family:var(--font-mono); font-size:13px; }
+  code { font-family:var(--font-mono); font-size:12.5px; background:#0a0a0b; border:1px solid var(--line); padding:2px 6px; }
+</style>
+</head>
+<body>
+<main>
+  <a class="brand" href="../"><svg viewBox="0 0 100 100" fill="none" aria-hidden="true"><path d="M 82 10 L 64 10 C 47 10, 38 15, 36 24 C 34 29, 28 31, 19 31 Q 16 31 16 34 L 16 42.5 Q 16 45.5 19 45.5 L 36 45.5 L 36 74 L 19 74 Q 16 74 16 77 L 16 87 Q 16 90 19 90 L 82 90 Q 85 90 85 87 L 85 77 Q 85 74 82 74 L 65 74 C 57 74, 53 69, 53 60 L 53 40 C 53 31, 57 26, 65 26 L 82 26 Q 85 26 85 23 L 85 13 Q 85 10 82 10 Z" fill="#FFFFFF"/></svg><span>OneContext</span></a>
+  <h1>Log in to OneContext</h1>
+  <p id="lead">Check that this code matches the one in your terminal, then continue with Google.</p>
+  <div class="code" id="code">····-····</div>
+  <p class="err" id="err" hidden></p>
+  <a class="g" id="go" href="#" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.8 6C12.3 13.6 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.4 28.8c-.5-1.5-.8-3.1-.8-4.8s.3-3.3.8-4.8l-7.8-6C1 16.4 0 20.1 0 24s1 7.6 2.6 10.8l7.8-6z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.4 0-11.7-4.1-13.6-9.8l-7.8 6C6.6 42.6 14.6 48 24 48z"/></svg><span>Continue with Google</span></a>
+  <p class="muted" style="margin-top:18px">Your notes, prompts and code never leave your machine. Logging in links this computer to your account so sync, plans and your dashboard work.</p>
+<script>
+(async () => {
+  const q = new URLSearchParams(location.search), code = (q.get('code') || '').toUpperCase();
+  const msgs = { code: 'That code does not look right.', state: 'The sign-in link expired. Run onecontext login again.', cancelled: 'Google sign-in was cancelled. Try again below.', google: 'Google sign-in failed. Try again below.', expired: 'This login expired. Run onecontext login again in your terminal.', unknown: 'Unknown code. Run onecontext login in your terminal to get a new one.', used: 'This code was already used. Run onecontext login again.' };
+  const err = (k) => { const e = document.getElementById('err'); e.textContent = msgs[k] || k; e.hidden = false; };
+  if (q.get('error')) err(q.get('error'));
+  if (!code) { document.getElementById('lead').textContent = 'Run onecontext login in your terminal; it opens this page with your code.'; return; }
+  document.getElementById('code').textContent = code;
+  try {
+    const r = await (await fetch('/api/v1/auth/device/check?code=' + encodeURIComponent(code))).json();
+    if (!r.valid) return err(r.reason);
+    if (!r.google) return err('Google sign-in is not set up on this server yet.');
+    const go = document.getElementById('go'); go.href = '/api/v1/auth/google/start?code=' + encodeURIComponent(code); go.hidden = false;
+  } catch { err('Could not reach OneContext. Check your connection and reload.'); }
+})();
+</script>
+</main>
+</body>
+</html>

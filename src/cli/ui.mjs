@@ -19,6 +19,8 @@ export const tidyPath = (p, home = process.env.HOME || '') => (home && String(p 
 export const GROUPS = [
   ['Get started', [
     ['install', 'Set up OneContext and connect every AI tool on this machine'],
+    ['login', 'Log in with Google (once)'],
+    ['logout', 'Log out of this machine'],
     ['doctor', 'Check that everything works, with the fix for anything that does not'],
     ['update', 'Update to the latest version'],
     ['status', 'Daemon, memory and integration details'],

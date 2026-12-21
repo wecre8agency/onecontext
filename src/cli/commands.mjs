@@ -91,6 +91,9 @@ const HELP = `onecontext ${VERSION} - local context, playbooks and token firewal
 
 Usage: onecontext <command> [options]
 
+  login [--no-browser] [--force]   Log in with Google in your browser (required once in the terminal; agents never wait on it)
+  logout | whoami [--json]         Log out of this machine / show who is logged in
+  telemetry [on|off]               Show exactly what the anonymous daily usage ping sends; turn it off
   update [--dry-run] [--force]      Update to the latest version from npm, re-wire your AI tools, restart the daemon
                                    (also: onecontext --update, onecontext upgrade)
   version                          Print the installed version (also: -v, --version)
@@ -1553,6 +1556,95 @@ const OPTIONS = {
   mode: { type: 'string' }, yes: { type: 'boolean', short: 'y' }, auto: { type: 'string' },
 };
 
+// ---------------------------------------------------------------- account
+const NO_LOGIN_CMDS = new Set(['login', 'logout', 'whoami', 'telemetry', 'version', 'help', 'mcp', 'daemon', 'uninstall', 'update', 'upgrade', 'doctor', 'banner', 'brief', 'status', 'on', 'off', 'toggle']);
+
+async function cmdLogin(args, { out, err, fetchImpl }) {
+  const A = await core('core/account.mjs');
+  const cur = A.readAccount();
+  if (cur && !args.values.force) { out(`Already logged in${cur.email ? ` as ${cur.email}` : ''}. Use onecontext logout to switch accounts.`); return 0; }
+  try {
+    const acct = await A.deviceLogin({
+      fetchImpl,
+      onPrompt: ({ code, url }) => {
+        out('Log in to OneContext');
+        out('');
+        out(`  Your code:  ${code}`);
+        out(`  Open:       ${url}`);
+        out('');
+        const opened = !args.values['no-browser'] && openBrowser(url);
+        out(opened ? 'Opened your browser. Check the code matches, then continue with Google.' : 'Open the link above in your browser, check the code, then continue with Google.');
+        out('Waiting for you to finish in the browser...');
+      },
+    });
+    out('');
+    out(`Logged in${acct.email ? ` as ${acct.email}` : ''}.`);
+    return 0;
+  } catch (e) { err(String(e?.message || e)); return 1; }
+}
+
+async function cmdLogout(args, { out, fetchImpl }) {
+  const A = await core('core/account.mjs');
+  const r = await A.logout({ fetchImpl });
+  if (!r.wasLoggedIn) { out('Not logged in.'); return 0; }
+  out(`Logged out${r.email ? ` of ${r.email}` : ''}.${r.revoked ? '' : ' (Offline: the token is removed from this machine and expires on the server.)'}`);
+  return 0;
+}
+
+async function cmdWhoami(args, { out, fetchImpl }) {
+  const A = await core('core/account.mjs');
+  const r = await A.whoami({ fetchImpl });
+  if (args.values.json) { out(JSON.stringify({ loggedIn: r.ok || r.reason === 'offline', email: r.user?.email || r.local?.email || null, reason: r.ok ? null : r.reason })); return r.ok ? 0 : 1; }
+  if (r.ok) { out(`Logged in as ${r.user.email}${r.user.name ? ` (${r.user.name})` : ''}`); return 0; }
+  if (r.reason === 'logged-out') { out('Not logged in. Run: onecontext login'); return 1; }
+  if (r.reason === 'expired') { out('Your login expired. Run: onecontext login'); return 1; }
+  out(`Logged in as ${r.local?.email || 'unknown'} (could not reach the server to confirm)`);
+  return 0;
+}
+
+async function cmdTelemetry(args, { out }) {
+  const A = await core('core/account.mjs');
+  const sub = args.positionals[0];
+  if (sub === 'off') { A.setTelemetry(false); out('Usage stats are off. Nothing is sent.'); return 0; }
+  if (sub === 'on') { A.setTelemetry(true); out('Usage stats are on: one anonymous ping per day.'); return 0; }
+  const st = A.telemetryState();
+  out(`Usage stats: ${st.enabled ? 'on' : 'off'}${st.envOff ? ' (turned off by ONECONTEXT_TELEMETRY=0 or DO_NOT_TRACK=1)' : ''}`);
+  out('');
+  out('Once a day OneContext sends only these counts (never notes, prompts, code, file names or paths):');
+  out(JSON.stringify(A.pingPayload({ version: VERSION, agents: ['claude'], savedTokens: 0, notes: 0 }), null, 2).split('\n').map((l) => '  ' + l).join('\n'));
+  out('');
+  out(st.enabled ? 'Turn off: onecontext telemetry off' : 'Turn on: onecontext telemetry on');
+  return 0;
+}
+
+/** Terminal-only first-run login. Agents, hooks, CI and pipes are never asked. */
+async function ensureLogin(cmd, io) {
+  if (NO_LOGIN_CMDS.has(cmd)) return true;
+  const A = await core('core/account.mjs');
+  if (!A.loginRequired()) return true;
+  io.out('OneContext needs a free account the first time (your notes and code stay on this machine).');
+  io.out('');
+  const rc = await cmdLogin({ values: {}, positionals: [] }, io);
+  if (rc !== 0) { io.err('\nNot logged in. Run onecontext login when ready (agents keep working meanwhile).'); return false; }
+  io.out('');
+  return true;
+}
+
+/** Daily anonymous counts, in the background of an interactive command; never delays or fails it. */
+async function telemetryTick(cmd) {
+  try {
+    const A = await core('core/account.mjs');
+    A.countCommand(cmd);
+    await A.maybePing(async () => {
+      let agents = [], saved = 0, notes = 0;
+      try { const m = readJsonFile(path.join((await core('core/paths.mjs')).getOneContextHome(), 'install-manifest.json')) || {}; agents = Object.keys(m.targets || m || {}).filter((k) => /^[a-z0-9-]+$/.test(k)); } catch { /* none */ }
+      try { const idx = await core('core/index-db.mjs'); const db = idx.openIndexDb(); saved = Number(idx.getSavings(db, {})?.net) || 0; db.close?.(); } catch { /* none */ }
+      try { const wiki = await core('core/wiki.mjs'); notes = fs.existsSync(personalDir()) ? wiki.listVaultPages(personalDir(), { scope: 'personal' }).length : 0; } catch { /* none */ }
+      return { version: VERSION, agents, savedTokens: saved, notes };
+    });
+  } catch { /* never matters */ }
+}
+
 export async function main(argv = process.argv.slice(2), ioOverride) {
   const io = makeIo(ioOverride);
   // Forgiving spellings people actually type: -update, --update, --upgrade, -upgrade, self-update.
@@ -1589,6 +1681,7 @@ export async function main(argv = process.argv.slice(2), ioOverride) {
     share: (args, io) => cmdOpen(args, io, true), menubar: cmdMenuBar,
     'install-plugin': cmdInstallPlugin, teach: cmdTeach,
     update: cmdUpdate, upgrade: cmdUpdate, search: cmdSearch, link: cmdLink, relate: cmdLink, structure: cmdStructure, import: cmdImport, lint: cmdLint, merge: cmdMerge, prune: cmdPrune, status: cmdStatus, banner: cmdBanner, savings: cmdSavings, tokens: cmdSavings, usage: cmdUsage, proxy: cmdProxy, 'export-skills': cmdExportSkills,
+    login: cmdLogin, logout: cmdLogout, whoami: cmdWhoami, telemetry: cmdTelemetry,
     brief: cmdBrief, doctor: cmdDoctor, skill: cmdSkill, skills: cmdSkill, brain: cmdBrain,
     db: cmdDb, database: cmdDb, 'set-database': cmdSetDatabase,
     plan: paid.cmdPlan, billing: paid.cmdPlan, license: paid.cmdPlan, cloud: paid.cmdCloud, sync: (a, io) => paid.cmdCloud({ ...a, positionals: ['sync', ...a.positionals] }, io), team: paid.cmdTeam, support: paid.cmdSupport,
@@ -1599,6 +1692,9 @@ export async function main(argv = process.argv.slice(2), ioOverride) {
     io.err(`unknown command: ${cmd}${guess ? `\n\ndid you mean:  onecontext ${guess}` : ''}\n\nsee all commands: onecontext help`);
     return 2;
   }
+  const interactive = !ioOverride && process.stdout.isTTY;
+  if (interactive && !(await ensureLogin(cmd, io))) return 1;
+  if (interactive) telemetryTick(cmd);
   try { return (await fn(args, io)) ?? 0; } catch (e) {
     io.err(`onecontext ${cmd}: ${e?.message || e}`);
     if (process.env.ONECONTEXT_DEBUG) io.err(String(e?.stack || ''));

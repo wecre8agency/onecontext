@@ -8,6 +8,7 @@ import { billingConfigured, createDodo, dodoMode, verifyWebhook } from './dodo.m
 import { audit, memberByKey, newLicenseKey, randomId, sha256hex, tx, withDb } from './store.mjs';
 import { sendMail, validEmail } from './mail.mjs';
 import { PACKS } from './packs.mjs';
+import { authRoutes } from './auth.mjs';
 
 const MAX_BODY = 4 * 1024 * 1024;           // Vercel's request limit is 4.5 MB
 const MAX_BLOB = 1536 * 1024;               // one encrypted page (base64)
@@ -689,6 +690,8 @@ export function createApp({ env = process.env, fetchImpl = globalThis.fetch, mai
     return rows[0].id;
   }
 
+  Object.assign(routes, authRoutes({ env, db, fetchImpl, now, site, secret, fail, rateLimit, clientIp }));
+
   return async function handler(req, res) {
     try {
       const url = new URL(req.url || '/', 'http://local');
@@ -703,7 +706,9 @@ export function createApp({ env = process.env, fetchImpl = globalThis.fetch, mai
       }
       const raw = req.method === 'GET' ? '' : await readRaw(req);
       const body = route === 'webhooks/dodo' ? {} : req.method === 'GET' ? {} : parseJson(raw);
-      return send(res, 200, await fn({ req, body, raw, query: url.searchParams }));
+      const out = await fn({ req, body, raw, query: url.searchParams });
+      if (out && typeof out.__redirect === 'string') { res.statusCode = 302; res.setHeader('location', out.__redirect); res.setHeader('cache-control', 'no-store'); return res.end(); }
+      return send(res, 200, out);
     } catch (e) {
       const status = e instanceof HttpError ? e.status : e?.status && e.status >= 400 && e.status < 600 ? (e.constructor?.name === 'DodoError' ? 502 : e.status) : 500;
       if (status >= 500) console.error('onecontext api:', e?.message || e);
