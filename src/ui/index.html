@@ -534,6 +534,12 @@ textarea#editor:focus{border-color:var(--accent)}
 }
 /* narrow graph pane: the inspector becomes a bottom sheet */
 #graphPane.sheet{--insp-w:0px}
+#graphPane.narrow{--insp-w:min(300px,48%)}
+#graphPane.narrow #insp .ih{padding:12px 14px}
+#graphPane.narrow #insp h2{font-size:14px}
+#graphPane.narrow #insp .ib{padding:4px 14px 16px}
+#graphPane.narrow #insp .imeta,#graphPane.narrow #insp .isec:has(> .imeta){display:none}
+#graphPane.narrow #insp .isec:has(> .imeta) + .isec{border-top:0;padding-top:8px}
 #graphPane.sheet #insp{top:auto;left:0;width:auto;height:58%;border-left:0;border-top:1px solid var(--line);border-radius:14px 14px 0 0;transform:translateY(102%)}
 #graphPane.sheet.insp-on #insp{transform:none}
 #graphPane.sheet.insp-on .dock,#graphPane.sheet.insp-on #legend,#graphPane.sheet.insp-on .tl{opacity:0;pointer-events:none}
@@ -2796,8 +2802,10 @@ function relRows(list, dir, empty) {
 function syncInspector() {
   const pane = $('#graphPane');
   const on = S.mode === 'graph' && !!S.sel;
-  const sheet = pane.clientWidth < 700;
+  // Notes open in a side panel on the right; only a very narrow pane falls back to the bottom sheet.
+  const sheet = pane.clientWidth < 460;
   pane.classList.toggle('sheet', sheet);
+  pane.classList.toggle('narrow', !sheet && pane.clientWidth < 760);
   pane.classList.toggle('insp-on', on);
   const el = $('#insp');
   Graph.setInset(on ? (sheet ? { right: 0, bottom: Math.min(340, Math.round(pane.clientHeight * .40)) } : { right: el.offsetWidth, bottom: 0 }) : { right: 0, bottom: 0 });
