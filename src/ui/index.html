@@ -552,7 +552,28 @@ textarea#editor:focus{border-color:var(--accent)}
 #graphPane.sheet #insp .iacts{grid-column:2;grid-row:2;margin:0;justify-content:flex-end}
 #graphPane.sheet #insp .iacts .btn{padding:3px 9px;font-size:11.5px}
 #graphPane.sheet #insp .ib{padding:2px 14px 16px}
-#graphPane.sheet #insp .imeta{display:none}
+#graphPane.sheet #insp .imeta,#graphPane.sheet #insp .isec:has(> .imeta){display:none}
+#graphPane.sheet #insp .isec:has(> .imeta) + .isec{border-top:0;padding-top:8px}
+/* compact card polish: close button pinned top-right, title row clear of it, calm section rhythm */
+#graphPane.sheet #insp{position:absolute}
+#graphPane.sheet #insp .ih{position:relative;padding:12px 48px 10px 16px;grid-template-columns:minmax(0,1fr) auto}
+#graphPane.sheet #insp .ih-row{position:absolute;top:8px;right:8px;grid-column:auto;grid-row:auto}
+#graphPane.sheet #insp .ih-row .tag.status,#graphPane.sheet #insp .ih-row .spacer{display:none}
+#graphPane.sheet #insp .ih-row .icon{width:28px;height:28px;border-radius:999px;border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 80%,transparent)}
+#graphPane.sheet #insp .ih-row .icon:hover{color:var(--fg);border-color:var(--line2)}
+#graphPane.sheet #insp h2{grid-column:1 / -1;grid-row:1}
+#graphPane.sheet #insp .iproj{grid-column:1;grid-row:2}
+#graphPane.sheet #insp .iacts{grid-column:2;grid-row:2}
+#graphPane.sheet #insp .isec{padding:10px 0 4px;border-top:1px solid var(--line)}
+#graphPane.sheet #insp .ib > .isec:first-of-type,#graphPane.sheet #insp .ib > *:first-child .isec:first-of-type{border-top:0;padding-top:8px}
+#graphPane.sheet #insp .isec h3{margin:0 0 6px;font:600 10.5px/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+#graphPane.sheet #insp .isec h3 b{font-weight:600;color:var(--fg);margin-left:4px}
+#graphPane.sheet #insp .rlist{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0}
+#graphPane.sheet #insp .rlist li{list-style:none;max-width:100%}
+#graphPane.sheet #insp .rrow{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:4px 10px 4px 6px;border:1px solid var(--line);border-radius:999px;font-size:12px}
+#graphPane.sheet #insp .rrow .rl{display:none}
+#graphPane.sheet #insp .rrow .rt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#graphPane.sheet #insp .inone{font-size:12px;color:var(--muted);padding:2px 0 6px}
 #graphPane.tl-on #legend{opacity:0;transition:opacity .18s ease}
 /* Obsidian dark details: purple call to action, underlined internal links, accent quote bar, headings without rules. */
 :root:not([data-theme="light"]) .nbtn.primary,:root:not([data-theme="light"]) .nbtn.primary:hover{background:var(--accent);color:#fff;opacity:1}
