@@ -88,7 +88,7 @@
     const d = await api('account');
     ui.h.textContent = d.user.name || 'Your account';
     ui.mail.textContent = d.user.email + ' · ' + d.user.id + ' · since ' + day(d.user.createdAt);
-    const see = el('a', 'oca-b', 'See plans'); see.href = base + '#pricing'; see.onclick = () => box.close();
+    const see = el('a', 'oca-b', 'See plans'); see.href = base + 'pricing/'; see.onclick = () => box.close();
     ui.plans.replaceChildren(...(d.plans.length ? d.plans.map((p) => {
       const end = p.periodEnd ? (p.cancelAtPeriodEnd ? 'Ends ' : 'Renews ') + day(p.periodEnd) : 'Since ' + day(p.since);
       const price = p.role === 'owner' && p.priceUsd ? ' · $' + p.priceUsd + ' / ' + p.unit : '';

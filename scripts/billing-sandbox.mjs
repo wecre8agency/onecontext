@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Local billing sandbox: a temporary PostgreSQL, the real /api/v1 handler, the website, and either the real
 // Dodo Payments TEST mode (when DODO_API_KEY etc. are set) or a built-in Dodo simulator with a checkout page.
-//   node scripts/billing-sandbox.mjs            → http://127.0.0.1:4173/#pricing
+//   node scripts/billing-sandbox.mjs            → http://127.0.0.1:4173/pricing/
 //   onecontext against it: ONECONTEXT_API_URL=http://127.0.0.1:4173/api/v1 onecontext plan buy pro
 // The simulator is also used by test/billing.test.mjs.
 import fs from 'node:fs';
@@ -158,7 +158,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const mails = [];
   const app = createApp({ env, mailTransport: real && process.env.WAITLIST_SMTP_USER ? undefined : async (m) => { mails.push(m); console.log(`[mail] to ${m.to}: ${m.subject}`); } });
   await listen(siteServer(app), port);
-  console.log(`OneContext billing sandbox (${real ? 'REAL Dodo test mode' : 'simulated Dodo'}): ${site}/#pricing`);
+  console.log(`OneContext billing sandbox (${real ? 'REAL Dodo test mode' : 'simulated Dodo'}): ${site}/pricing/`);
   console.log(`CLI: ONECONTEXT_API_URL=${site}/api/v1 onecontext plan buy pro`);
   const stop = () => { pg?.stop(); process.exit(0); };
   process.on('SIGINT', stop);

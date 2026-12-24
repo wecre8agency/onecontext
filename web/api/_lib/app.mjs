@@ -236,7 +236,7 @@ export function createApp({ env = process.env, fetchImpl = globalThis.fetch, mai
         const seatAddon = plan === 'team' ? env.DODO_TEAM_SEAT_ADDON : null;
         const session = await dodo().createCheckout({
           productId: productIdFor(plan, env), quantity: seatAddon ? 1 : seats, addonId: seatAddon, addonQuantity: seatAddon ? seats : undefined,
-          email, returnUrl: `${site}/billing/success/?plan=${plan}`, cancelUrl: `${site}/#pricing`,
+          email, returnUrl: `${site}/billing/success/?plan=${plan}`, cancelUrl: `${site}/pricing/`,
           metadata: { claim_hash: claimHash, plan, seats: String(seats), source: str(body.source, 40) || 'cli' },
         });
         const url = session?.checkout_url;
@@ -331,7 +331,7 @@ export function createApp({ env = process.env, fetchImpl = globalThis.fetch, mai
     'POST billing/portal': async ({ req }) => db(async (client) => {
       const ctx = await auth(client, req, { roles: ['owner', 'admin'] });
       if (!ctx.account.dodo_customer_id) fail(409, 'No billing customer on file for this account');
-      const r = await dodo().portal(ctx.account.dodo_customer_id, `${site}/#pricing`);
+      const r = await dodo().portal(ctx.account.dodo_customer_id, `${site}/pricing/`);
       return { ok: true, url: r?.link };
     }),
 
