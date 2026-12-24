@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-24T06:59:57.305Z"
+updated_at: "2026-12-24T07:01:57.521Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,7 +35,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `77f89bee92`
+- **Branch:** `main` at `8dcfbb00cd`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
 - **Package:** `@wecre8agency/onecontext` v0.4.51 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
@@ -82,6 +82,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- 8dcfbb0 2026-12-24 Privacy: cover plan signups
 - 77f89be 2026-12-24 Website: pricing on the landing page, account as a card, bill downloads
 - 8095305 2026-12-24 0.4.51: website login and account page; usage ping actually sends
 - b4d2178 2026-12-24 Release 0.4.50: log in with Google from the CLI
@@ -93,6 +94,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - d36ab90 2026-12-21 Release 0.4.47: notes open in a right-side panel in the popup
 - abc0d97 2026-12-21 Release 0.4.46: remove the close button from the floating bar
 - e91feca 2026-12-21 Release 0.4.45: cleaner note card in the popup
-- e1756ea 2026-12-21 Release 0.4.44: one-command memory fixes, shorter update, popup fixes
 
-<!-- onecontext:repo-head 77f89bee92e264f1eb09422efca2b3439a135ec5 -->
+<!-- onecontext:repo-head 8dcfbb00cdc45582116389638db1863a2d0de3ee -->
