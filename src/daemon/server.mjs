@@ -16,6 +16,7 @@ import {snapshotStale} from '../core/repo-snapshot.mjs';
 import {maybeAutoLearn} from '../core/learn.mjs';
 import {refreshStructure,structureFingerprint,structureEnabled} from '../core/structure.mjs';
 import {pruneRaw,archiveJunkPages} from '../core/wiki.mjs';
+import {pruneOriginals} from '../core/proxy-originals.mjs';
 
 function error(status,message) {return Object.assign(new Error(message),{status});}
 let connecting=null;
@@ -371,6 +372,7 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
   // Raw evidence retention, so the vault does not grow with every tool call ever made.
   const pruneVaults=()=>{
     if (closed) return;
+    pruneOriginals(getOneContextHome());
     let n=0;
     for (const dir of [getPersonalVaultDir(),...listProjects().map(p=>p?.rootPath && path.join(p.rootPath,'.onecontext'))]) {
       if (dir && fs.existsSync(path.join(dir,'wiki'))) try {n+=archiveJunkPages(dir).length;} catch {}

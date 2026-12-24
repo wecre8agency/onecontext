@@ -11,6 +11,8 @@
 // already expired (an idle gap past its TTL, so the next turn pays a full cache write anyway), otherwise only when
 // the saving is large next to the prefix it re-writes. Two profiles: balanced (default) and max, picked by
 // <home>/proxy.json ({"mode":"max"}), re-read by mtime on each request, or by ONECONTEXT_PROXY_MODE.
+// Every compacted text keeps a path to its redacted original (proxy-originals.mjs), and outputs still in use (files
+// being edited, failures not fixed yet) stay whole.
 // gzip, deflate and br request bodies are decompressed (size capped) to be inspected; when compressed they go upstream as
 // plain JSON with content-encoding removed. Anything unexpected (non-JSON, unknown encoding, corrupt or oversized body,
 // over 50 MB, any throw) forwards the original bytes and headers untouched.
@@ -21,6 +23,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import { createOriginalStore, ORIGINAL_REF } from './proxy-originals.mjs';
+import { usdSaved } from './pricing.mjs';
 
 export const PROXY_MAX_INSPECT_BYTES = 50 * 1024 * 1024;
 const DECODERS = {
@@ -48,7 +52,7 @@ const TTL_1H_FREE_MS = 3540000; // 59 min: requests that ask for the 1-hour cach
 const TTL_24H_FREE_MS = 84600000; // 23.5 h: OpenAI prompt_cache_retention "24h"
 export const PROFILES = Object.freeze({
   balanced: Object.freeze({ keepTail: 8, epochMinTokens: 12000, epochPrefixRatio: 0.18, minImages: 3, toolResultMinBytes: 4096, toolInputMinBytes: 2048, assistantMinBytes: 6000, ttlFreeMs: TTL_5M_FREE_MS }),
-  max: Object.freeze({ keepTail: 4, epochMinTokens: 6000, epochPrefixRatio: 0.14, minImages: 2, toolResultMinBytes: 1536, toolInputMinBytes: 1024, assistantMinBytes: 2400, ttlFreeMs: TTL_5M_FREE_MS }),
+  max: Object.freeze({ keepTail: 8, epochMinTokens: 6000, epochPrefixRatio: 0.14, minImages: 2, toolResultMinBytes: 1536, toolInputMinBytes: 1024, assistantMinBytes: 2400, ttlFreeMs: TTL_5M_FREE_MS }),
 });
 export const DEFAULT_MODE = 'balanced';
 export const PROXY_CONFIG_FILE = 'proxy.json';
@@ -189,13 +193,16 @@ export function compressTools(body, format, env = process.env) {
 const KEY_LINE = /(error|exception|traceback|fail(?:ed|ure)?|fatal|panic|denied|not found|warn(?:ing)?)\b|(?:^|[\s'"(])(?:\/[\w.@-]+){2,}|[A-Za-z]:\\[\w\\. -]+|\b[\w./-]+\.\w{1,6}:\d+/i;
 const k1 = (n) => (n / 1000).toFixed(1) + 'k';
 /** Pure 6-line summary of a large tool output: first 2 lines, up to 2 error/path lines, last 2 lines, marker. */
-export function compactToolText(text) {
+const wayBack = (ref) => (ref ? `; full redacted text: ${ref} (open it for any detail missing here)` : '');
+/** Where the original was saved: a path, undefined when nothing is saved (no store), null when saving failed (keep the text). */
+const saveOriginal = (profile, text) => (profile.save ? profile.save(text) : undefined);
+export function compactToolText(text, ref) {
   const lines = String(text).split('\n');
   const cap = (l) => (l.length > 200 ? l.slice(0, 197) + '...' : l);
   const head = lines.slice(0, 2), tail = lines.length > 4 ? lines.slice(-2) : lines.slice(2);
   const mid = lines.length > 4 ? lines.slice(2, -2).filter((l) => KEY_LINE.test(l)).slice(0, 2) : [];
   const body = [...head, ...mid, ...tail].map(cap).join('\n');
-  return body + `\n[OneContext proxy: earlier tool output compacted from ${k1(text.length)} to ${k1(body.length)} chars]`;
+  return body + `\n[OneContext proxy: earlier tool output compacted from ${k1(text.length)} to ${k1(body.length)} chars${wayBack(ref)}]`;
 }
 const isDataUrl = (u) => typeof u === 'string' && /^data:image\//i.test(u);
 const wellFormed = (s) => (typeof s.toWellFormed === 'function' ? s.toWellFormed() : s);
@@ -224,10 +231,10 @@ function targetName(input, text) {
   return redirect ? baseName(redirect[1]) : null;
 }
 /** Pure, deterministic stub for one folded string field. */
-export function foldStub(byteLen, field, name, shell) {
+export function foldStub(byteLen, field, name, shell, ref) {
   const tok = Math.round(byteLen / 4).toLocaleString('en-US');
-  return shell && !name ? `[OneContext proxy: folded ${byteLen}B ${field} (saved ~${tok} tok; the command already ran)]`
-    : `[OneContext proxy: folded ${byteLen}B ${field} for ${name || 'file'} (saved ~${tok} tok; file is on disk if needed)]`;
+  return shell && !name ? `[OneContext proxy: folded ${byteLen}B ${field} (saved ~${tok} tok; the command already ran${wayBack(ref)})]`
+    : `[OneContext proxy: folded ${byteLen}B ${field} for ${name || 'file'} (saved ~${tok} tok; file is on disk if needed${wayBack(ref)})]`;
 }
 /**
  * Fold the giant string fields of one tool input object (in place when apply). Short metadata, ids, names, paths
@@ -245,7 +252,9 @@ function foldInputObject(kind, input, profile, apply) {
       for (const [h, k] of strs) {
         const s = h[k], n = bytes(s);
         if (n < Math.max(HEREDOC_MIN_BYTES, profile.toolInputMinBytes) || !s.includes('<<')) continue;
-        const stub = foldStub(n, key, targetName(null, s), true);
+        const ref = apply ? saveOriginal(profile, s) : undefined;
+        if (ref === null) continue;
+        const stub = foldStub(n, key, targetName(null, s), true, ref);
         r.saved += n - bytes(stub); r.folds++;
         if (apply) h[k] = stub;
       }
@@ -254,7 +263,9 @@ function foldInputObject(kind, input, profile, apply) {
     if (typeof v !== 'string') return;
     const n = bytes(v);
     if (n < profile.toolInputMinBytes) return;
-    const stub = foldStub(n, key, name || targetName(null, v), false);
+    const ref = apply ? saveOriginal(profile, v) : undefined;
+    if (ref === null) return;
+    const stub = foldStub(n, key, name || targetName(null, v), false, ref);
     r.saved += n - bytes(stub); r.folds++;
     if (apply) holder[key] = stub;
   };
@@ -265,7 +276,9 @@ function foldInputObject(kind, input, profile, apply) {
         if (typeof e[k] !== 'string') continue;
         const n = bytes(e[k]);
         if (n < profile.toolInputMinBytes) continue;
-        const stub = foldStub(n, key + '[].' + k, name, false);
+        const ref = apply ? saveOriginal(profile, e[k]) : undefined;
+        if (ref === null) continue;
+        const stub = foldStub(n, key + '[].' + k, name, false, ref);
         r.saved += n - bytes(stub); r.folds++;
         if (apply) e[k] = stub;
       }
@@ -288,27 +301,30 @@ function foldRawInput(kind, text, profile) {
   if (kind !== 'file' || typeof text !== 'string') return null;
   const n = bytes(text);
   if (n < profile.toolInputMinBytes) return null;
-  const next = foldStub(n, 'input', targetName(null, text), false);
+  const ref = saveOriginal(profile, text);
+  if (ref === null) return null;
+  const next = foldStub(n, 'input', targetName(null, text), false, ref);
   return { next, saved: n - bytes(next), folds: 1 };
 }
 
 // ------------------------------------------------------------------ 2b. verbose old assistant replies
 const HEADING = /^\s{0,3}#{1,6}\s+\S/;
 /** Pure: first 360 chars, up to 6 heading/path/error lines, last 240 chars, marker. */
-export function compactAssistantText(text) {
+export function compactAssistantText(text, ref) {
   const s = String(text);
   if (s.length <= 700) return s;
   const head = s.slice(0, 360), tail = s.slice(-240);
   const mid = s.slice(360, -240).split('\n').filter((l) => l.trim() && (HEADING.test(l) || KEY_LINE.test(l))).slice(0, 6)
     .map((l) => (l.length > 200 ? l.slice(0, 197) + '...' : l));
   const body = wellFormed(head + '\n...\n' + (mid.length ? mid.join('\n') + '\n...\n' : '') + tail);
-  return body + `\n[OneContext proxy: earlier assistant reply compacted from ${s.length} to ${body.length} chars]`;
+  return body + `\n[OneContext proxy: earlier assistant reply compacted from ${s.length} to ${body.length} chars${wayBack(ref)}]`;
 }
 /** The compacted text when it saves at least 40%, else null. */
 function foldAssistantText(t, profile) {
   if (typeof t !== 'string' || bytes(t) < profile.assistantMinBytes) return null;
-  const next = compactAssistantText(t);
-  return next.length < t.length * 0.6 ? next : null;
+  if (compactAssistantText(t).length >= t.length * 0.6) return null;
+  const ref = saveOriginal(profile, t);
+  return ref === null ? null : compactAssistantText(t, ref);
 }
 
 /**
@@ -341,10 +357,8 @@ function visitAssistant(item, format, profile, apply, onFold) {
       else if (b.type === 'tool_use') {
         const kind = toolKind(b.name);
         if (!kind || !isObj(b.input)) continue;
-        const r = foldInputObject(kind, b.input, profile, false);
-        if (!r.folds) continue;
-        onFold('tool', r.saved, r.folds);
-        if (apply) foldInputObject(kind, b.input, profile, true);
+        const r = foldInputObject(kind, b.input, profile, apply);
+        if (r.folds) onFold('tool', r.saved, r.folds);
       }
     }
     return;
@@ -422,19 +436,24 @@ function visitItem(item, format, onImage, onText, minBytes = TOOL_OUTPUT_MIN_BYT
 }
 
 /** Read-only measurement of what eviction would save on one item, in tokens (images at IMAGE_TOKENS). */
-function measureItem(item, format, profile) {
+function measureItem(item, format, profile, protect = null) {
   const m = { images: 0, textBytes: 0, toolInputBytes: 0, assistantBytes: 0 };
-  visitItem(item, format, () => { m.images++; return undefined; }, (t) => { m.textBytes += bytes(t) - bytes(compactToolText(t)); return undefined; }, profile.toolResultMinBytes);
+  visitItem(item, format, () => { m.images++; return undefined; }, (t) => { m.textBytes += bytes(t) - bytes(compactToolText(t)); return undefined; }, profile.toolResultMinBytes, protect);
   visitAssistant(item, format, profile, false, (kind, saved) => { if (kind === 'tool') m.toolInputBytes += saved; else m.assistantBytes += saved; });
   m.tokens = m.images * IMAGE_TOKENS + Math.round((m.textBytes + m.toolInputBytes + m.assistantBytes) / 4);
   return m;
 }
-function evictItem(item, format, profile, st, protect = null) {
+function visitToolText(item, format, profile, st, protect = null) {
   visitItem(item, format, () => { st.images++; return { type: 'text', text: IMAGE_PLACEHOLDER }; }, (t) => {
-    const next = compactToolText(t);
-    st.textBytes += bytes(t) - bytes(next);
+    const ref = saveOriginal(profile, t);
+    if (ref === null) return undefined;
+    const next = compactToolText(t, ref);
+    st.textBytes += bytes(t) - bytes(next); st.texts++;
     return next;
   }, profile.toolResultMinBytes, protect);
+}
+function evictItem(item, format, profile, st, protect = null) {
+  visitToolText(item, format, profile, st, protect);
   visitAssistant(item, format, profile, true, (kind, saved, folds) => {
     if (kind === 'tool') { st.toolInputBytes += saved; st.toolInputs += folds; } else { st.assistantBytes += saved; st.assistantBlocks += folds; }
   });
@@ -497,6 +516,98 @@ export function stubTargets(items, format, from, to) {
   return ids;
 }
 
+// ------------------------------------------------------------------ 2c. outputs still in use
+export const IN_USE_LOOKBACK = 24; // an edit this recent (in messages) marks its file as being worked on
+export const IN_USE_MAX_BYTES = 120000;
+const MAX_OPEN_FAILURES = 2;
+const COMPACTED = '[OneContext proxy: earlier tool output compacted';
+const FAILED = /^\s*(?:<error>)?\s*Exit code [1-9]|\bexited with code [1-9]|^\s*(?:\S+\s+)?fail(?:ed|ures?)?:? [1-9]\d*\s*$|^Tests?:.*\b[1-9]\d* failed|^=+ .*\b[1-9]\d* failed|^npm ERR!|^Traceback \(most recent call last\)/im;
+/** Every tool call as {i, id, name, input} (input as text), in order. */
+function toolCalls(items, format) {
+  const out = [];
+  items.forEach((it, i) => {
+    if (!isObj(it)) return;
+    const add = (id, name, input) => { if (id) out.push({ i, id, name: String(name || ''), input: flat(input) }); };
+    if (format === 'anthropic') { if (it.role === 'assistant' && Array.isArray(it.content)) for (const b of it.content) if (isObj(b) && b.type === 'tool_use') add(b.id, b.name, b.input); }
+    else if (format === 'chat') { if (Array.isArray(it.tool_calls)) for (const c of it.tool_calls) if (isObj(c)) add(c.id, c.function?.name, c.function?.arguments); }
+    else if (it.type === 'function_call') add(it.call_id, it.name, it.arguments);
+    else if (it.type === 'custom_tool_call') add(it.call_id, it.name, it.input);
+    else if (it.type === 'local_shell_call') add(it.call_id, 'local_shell', it.action);
+  });
+  return out;
+}
+/** Tool results by call id: {text, error}. */
+function toolResults(items, format) {
+  const out = new Map();
+  const text = (v) => (typeof v === 'string' ? v : Array.isArray(v) ? v.map((c) => (isObj(c) && typeof c.text === 'string' ? c.text : '')).join('\n') : '');
+  for (const it of items) {
+    if (!isObj(it)) continue;
+    if (format === 'anthropic') { if (it.role === 'user' && Array.isArray(it.content)) for (const b of it.content) if (isObj(b) && b.type === 'tool_result') out.set(b.tool_use_id, { text: text(b.content), error: b.is_error === true }); }
+    else if (format === 'chat') { if (it.role === 'tool') out.set(it.tool_call_id, { text: text(it.content), error: false }); }
+    else if (/_call_output$/.test(String(it.type))) out.set(it.call_id, { text: text(it.output), error: false });
+  }
+  return out;
+}
+/** Files one edit call touches, as their last two path segments (so src/a.js and /repo/src/a.js agree). */
+function editedPaths(input) {
+  const found = [];
+  let obj = null; try { obj = JSON.parse(input); } catch { /* raw patch */ }
+  if (isObj(obj)) for (const k of PATH_FIELDS) if (typeof obj[k] === 'string' && obj[k]) found.push(obj[k]);
+  for (const m of input.matchAll(/\*\*\* (?:Add|Update) File: (.+?)(?:\\n|\n|$)/g)) found.push(m[1].trim());
+  return found.map((p) => p.split(/[\\/]+/).filter(Boolean).slice(-2).join('/')).filter(Boolean);
+}
+/**
+ * Ids of old outputs the agent still needs whole: the latest look at each file it is editing now, and the latest
+ * failures with no later success of the same call. Newest first, up to IN_USE_MAX_BYTES in all.
+ */
+export function inUseIds(items, format, lastOld, minBytes, calls = toolCalls(items, format), results = toolResults(items, format)) {
+  const ids = new Set();
+  let budget = IN_USE_MAX_BYTES;
+  const keep = (id) => {
+    if (ids.has(id)) return true;
+    const n = bytes(results.get(id)?.text ?? '');
+    if (n > budget) return false;
+    budget -= n; ids.add(id);
+    return true;
+  };
+  const edited = new Set();
+  for (const c of calls) if (c.i > items.length - IN_USE_LOOKBACK && toolKind(c.name) === 'file') for (const p of editedPaths(c.input)) edited.add(p);
+  const settled = new Set();
+  let failures = 0;
+  for (let k = calls.length - 1; k >= 0; k--) {
+    const c = calls[k], r = results.get(c.id);
+    if (!r) continue;
+    const sig = c.name + '\0' + c.input, big = c.i <= lastOld && bytes(r.text) >= minBytes && !r.text.includes(COMPACTED);
+    if (!settled.has(sig)) {
+      settled.add(sig);
+      if ((r.error || FAILED.test(r.text)) && failures < MAX_OPEN_FAILURES) { failures++; if (big) keep(c.id); }
+    }
+    if (toolKind(c.name) === 'file') continue;
+    for (const p of edited) if (c.input.includes(p)) { if (!big || keep(c.id)) edited.delete(p); }
+  }
+  return ids;
+}
+/** Calls that fetch again what the proxy compacted: links = saved originals opened, repeats = the same call made again. */
+function countRefetches(calls, results, from) {
+  const compacted = new Set();
+  const r = { links: 0, repeats: 0 };
+  for (const c of calls) {
+    const sig = c.name + '\0' + c.input;
+    if (c.i >= from) { if (ORIGINAL_REF.test(c.input)) r.links++; else if (compacted.has(sig)) r.repeats++; }
+    else if (results.get(c.id)?.text.includes(COMPACTED)) compacted.add(sig);
+  }
+  return r;
+}
+/** Tokens in items[from..], with images at IMAGE_TOKENS instead of their base64 length. */
+function weigh(items, format, from = 0) {
+  let n = 0;
+  for (let i = from; i < items.length; i++) {
+    n += bytes(JSON.stringify(items[i] ?? null)) / 4;
+    visitItem(items[i], format, (b) => { n += IMAGE_TOKENS - bytes(JSON.stringify(b)) / 4; return undefined; }, () => undefined, Infinity);
+  }
+  return Math.round(n);
+}
+
 const itemHash = (item) => crypto.createHash('sha256').update(JSON.stringify(item ?? null)).digest('hex');
 /** Small LRU of per-conversation eviction state. */
 export function createEpochStore(max = MAX_CONVERSATIONS) {
@@ -519,9 +630,11 @@ export function createEpochStore(max = MAX_CONVERSATIONS) {
  * Between moves the compacted prefix is byte-identical, so every turn reads it from the prompt cache.
  */
 export function evictStale(body, format, store, opts = {}) {
-  const profile = opts.profile || PROFILES[DEFAULT_MODE];
+  const base = opts.profile || PROFILES[DEFAULT_MODE];
+  const profile = opts.save ? { ...base, save: opts.save } : base;
   const now = typeof opts.now === 'function' ? opts.now() : Date.now();
   const st = { images: 0, textBytes: 0, toolInputBytes: 0, toolInputs: 0, assistantBytes: 0, assistantBlocks: 0,
+    texts: 0, newTexts: 0, rewriteTokens: 0, links: 0, repeats: 0,
     epochAdvanced: false, ttlSweep: false, prefixSweep: false, evictedUpToIndex: -1 };
   const items = itemsOf(body, format);
   if (!items) return st;
@@ -536,19 +649,28 @@ export function evictStale(body, format, store, opts = {}) {
     + JSON.stringify(format === 'responses' ? body.instructions ?? null : format === 'anthropic' ? body.system ?? null : null)).digest('hex');
   const prefixChanged = profile.sweepOnPrefixChange !== false && typeof state.sig === 'string' && state.sig !== sig;
   state.sig = sig;
+  // Items the last turn had not seen yet: only those can hold a new re-fetch. Unknown for a first or rewound turn.
+  const seen = Number.isInteger(state.seenLen) && state.seenLen <= items.length ? state.seenLen : items.length;
+  state.seenLen = items.length;
   if (items.length <= profile.keepTail) { store.set(key, state); return st; }
   const lastOld = items.length - profile.keepTail - 1;
   // A rewound, edited or colliding conversation no longer matches its epoch anchor: start over.
   if (state.evictedUpToIndex >= 0 && (state.evictedUpToIndex > lastOld || itemHash(items[state.evictedUpToIndex]) !== state.anchor)) {
-    state.evictedUpToIndex = -1; state.anchor = null; state.protectedIds = [];
+    state.evictedUpToIndex = -1; state.anchor = null; state.protectedIds = []; state.inUseIds = [];
   }
   const locked = state.evictedUpToIndex;
   // Reads kept whole at an earlier epoch stay whole on replay, so the cached prefix never changes.
   const kept = new Set(Array.isArray(state.protectedIds) ? state.protectedIds : []);
-  for (let i = 0; i <= locked; i++) evictItem(items[i], format, profile, st, kept);
+  const inUse = new Set(Array.isArray(state.inUseIds) ? state.inUseIds : []);
+  const whole = new Set([...kept, ...inUse]);
+  for (let i = 0; i <= locked; i++) evictItem(items[i], format, profile, st, whole);
+  const calls = toolCalls(items, format), results = toolResults(items, format);
+  if (locked >= 0 && seen < items.length) Object.assign(st, countRefetches(calls, results, seen));
   if (lastOld > locked) {
+    const needed = inUseIds(items, format, lastOld, profile.toolResultMinBytes, calls, results);
+    for (const id of needed) whole.add(id);
     let images = 0, tokens = 0;
-    for (let i = locked + 1; i <= lastOld; i++) { const m = measureItem(items[i], format, profile); images += m.images; tokens += m.tokens; }
+    for (let i = locked + 1; i <= lastOld; i++) { const m = measureItem(items[i], format, base, whole); images += m.images; tokens += m.tokens; }
     let advance = false;
     if (tokens >= TTL_SWEEP_MIN_TOKENS && idleMs >= cacheFreeAfterMs(body, format, profile)) { advance = true; st.ttlSweep = true; }
     else if (tokens >= TTL_SWEEP_MIN_TOKENS && prefixChanged) { advance = true; st.prefixSweep = true; }
@@ -562,8 +684,21 @@ export function evictStale(body, format, store, opts = {}) {
       state.anchor = itemHash(items[lastOld]); state.evictedUpToIndex = lastOld; st.epochAdvanced = true;
       for (const id of stubTargets(items, format, lastOld + 1, lastOld)) kept.add(id);
       state.protectedIds = [...kept].slice(-200);
-      st.protectedReads = kept.size;
-      for (let i = locked + 1; i <= lastOld; i++) evictItem(items[i], format, profile, st, kept);
+      const free = st.ttlSweep || st.prefixSweep, before = st.texts;
+      if (free) {
+        // The cache is being re-written anyway: let go of outputs that are no longer in use.
+        const done = new Set([...inUse].filter((id) => !needed.has(id) && !kept.has(id)));
+        if (done.size) for (let i = 0; i <= locked; i++) visitToolText(items[i], format, profile, st, { has: (id) => !done.has(id) });
+        for (const id of done) { inUse.delete(id); whole.delete(id); }
+      }
+      for (const id of needed) inUse.add(id);
+      for (const id of kept) whole.add(id);
+      state.inUseIds = [...inUse].slice(-200);
+      st.protectedReads = kept.size; st.inUse = inUse.size;
+      for (let i = locked + 1; i <= lastOld; i++) evictItem(items[i], format, profile, st, whole);
+      st.newTexts = st.texts - before;
+      // Mid-burst, everything from the first newly compacted message on leaves the cache and is written again.
+      if (!free) st.rewriteTokens = weigh(items, format, locked + 1);
     }
   }
   store.set(key, state);
@@ -582,7 +717,8 @@ export function transformBody(body, format, store, env = process.env, opts = {})
   if (!schema.schemaBytes && !ev.textBytes && !ev.images && !ev.toolInputBytes && !ev.assistantBytes) return null;
   return { schemaTokensSaved, toolTextTokensSaved, imagesEvicted: ev.images, toolInputTokensSaved, toolInputsFolded: ev.toolInputs,
     assistantTokensSaved, assistantBlocksFolded: ev.assistantBlocks, estTokensSaved, epochAdvanced: ev.epochAdvanced, ttlSweep: ev.ttlSweep,
-    prefixSweep: ev.prefixSweep, toolsCompressed: schema.tools };
+    prefixSweep: ev.prefixSweep, toolsCompressed: schema.tools, outputsCompacted: ev.newTexts, rewriteTokens: ev.rewriteTokens,
+    linkOpens: ev.links, repeatFetches: ev.repeats };
 }
 
 // ------------------------------------------------------------------ forwarding
@@ -592,10 +728,14 @@ export function transformBody(body, format, store, env = process.env, opts = {})
  */
 export function createProxy({ isEnabled = () => true, record = () => {}, env = process.env, home, now = () => Date.now(), getMode } = {}) {
   const store = createEpochStore();
+  // Only an explicit home gets originals written into it, so a bare createProxy() never touches the real one.
+  const originalsHome = home || env.ONECONTEXT_HOME;
+  const originals = originalsHome ? createOriginalStore({ home: path.resolve(originalsHome) }) : null;
   const modeOf = typeof getMode === 'function' ? getMode : createModeSource({ home, env });
   const stats = { requestsTotal: 0, requestsCompressed: 0, requestsPassthrough: 0, failOpen: 0, upstreamErrors: 0,
     tokensSavedSession: 0, schemaTokensSaved: 0, evictionTokensSaved: 0, imagesEvicted: 0, epochsAdvanced: 0,
     toolInputsFolded: 0, toolInputTokensSaved: 0, assistantBlocksFolded: 0, assistantTokensSaved: 0, ttlSweeps: 0, prefixSweeps: 0,
+    outputsCompacted: 0, linkOpens: 0, repeatFetches: 0,
     lastRequestAt: null, providersSeen: [], startedAt: new Date().toISOString() };
   // Passthrough diagnostics: counters and a small ring of safe metadata only (never headers, prompts or credentials).
   const passthroughReasons = { nonInspectRoute: 0, disabled: 0, overflow: 0, nonJson: 0, unsupportedEncoding: 0, noSavings: 0, failOpen: 0 };
@@ -676,11 +816,18 @@ export function createProxy({ isEnabled = () => true, record = () => {}, env = p
           const plain = enc === 'identity' ? raw : decode(raw, { maxOutputLength: PROXY_MAX_INSPECT_BYTES });
           const body = JSON.parse(plain.toString('utf8'));
           const mode = modeOf();
-          result = transformBody(body, format, store, env, { profile: PROFILES[mode], now });
+          result = transformBody(body, format, store, env, { profile: PROFILES[mode], now, save: originals?.save });
           if (!result) reason = 'noSavings';
           else {
             result.mode = mode;
+            result.model = typeof body.model === 'string' ? body.model.slice(0, 80) : null;
             out = Buffer.from(JSON.stringify(body), 'utf8');
+            const list = itemsOf(body, format) || [];
+            // Base64 is not billed by length: count each image left in the request at IMAGE_TOKENS.
+            result.sentTokens = Math.max(0, Math.round((out.length - bytes(JSON.stringify(list))) / 4) + weigh(list, format));
+            result.usdSaved = provider !== 'anthropic' ? null : usdSaved({ model: result.model, savedTokens: result.estTokensSaved,
+              sentTokens: result.sentTokens, rewriteTokens: result.rewriteTokens, cacheExpired: result.ttlSweep || result.prefixSweep,
+              longCache: cacheFreeAfterMs(body, format, PROFILES[mode]) >= TTL_1H_FREE_MS });
             bytesIn = plain.length;
             // The body is now plain UTF-8 JSON, so a request that arrived encoded must not claim an encoding upstream.
             for (const k of Object.keys(headers)) if (k.toLowerCase() === 'content-encoding') delete headers[k];
@@ -700,12 +847,15 @@ export function createProxy({ isEnabled = () => true, record = () => {}, env = p
       if (result.epochAdvanced) stats.epochsAdvanced++;
       if (result.ttlSweep) stats.ttlSweeps++;
       if (result.prefixSweep) stats.prefixSweeps++;
+      stats.outputsCompacted += result.outputsCompacted; stats.linkOpens += result.linkOpens; stats.repeatFetches += result.repeatFetches;
       note(provider, rest, null, enc, bytesIn, out.length, result.estTokensSaved);
       if (result.estTokensSaved >= RECORD_MIN_TOKENS) {
         try {
           record({ eventType: 'proxy_compress', bytesIn, bytesOut: out.length, estTokensSaved: result.estTokensSaved, cacheSafe: true,
             detail: { provider, format, mode: result.mode, schemaSaved: result.schemaTokensSaved, evictionSaved, imagesEvicted: result.imagesEvicted,
-              toolInputsFolded: result.toolInputsFolded, assistantBlocksFolded: result.assistantBlocksFolded, epochAdvanced: result.epochAdvanced, ttlSweep: result.ttlSweep, prefixSweep: result.prefixSweep } });
+              toolInputsFolded: result.toolInputsFolded, assistantBlocksFolded: result.assistantBlocksFolded, epochAdvanced: result.epochAdvanced, ttlSweep: result.ttlSweep, prefixSweep: result.prefixSweep,
+              model: result.model, usdSaved: result.usdSaved, sentTokens: result.sentTokens, rewriteTokens: result.rewriteTokens, outputsCompacted: result.outputsCompacted,
+              linkOpens: result.linkOpens, repeatFetches: result.repeatFetches } });
         } catch { /* metering never blocks a request */ }
       }
     } else { stats.requestsPassthrough++; note(provider, rest, reason || 'noSavings', enc, raw.length, raw.length, 0); }

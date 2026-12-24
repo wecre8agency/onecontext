@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createConnection } from 'node:net';
-import { savingsTotals } from '../core/savings-totals.mjs';
+import { savingsTotals, addProxy, proxySentTokens } from '../core/savings-totals.mjs';
 import { getOneContextHome, getToggleState } from '../core/toggle.mjs';
 
 // A single HTTP/1.0 request with close framing avoids loading the HTTP/TLS stack
@@ -39,16 +39,7 @@ function liveSavings(home) {
   });
 }
 
-function combineWithProxy(f, p, added) {
-  const base = savingsTotals(f, added);
-  const savedByProxy = Number(p?.saved) || 0, proxySent = savedByProxy ? Math.round((Number(p?.bout) || 0) / 4) : 0;
-  const without = base.withoutOneContext + proxySent + savedByProxy, withOc = base.withOneContext + proxySent;
-  return {
-    ...base,
-    net: base.net + savedByProxy,
-    percentSaved: savedByProxy ? (without ? Math.round(((without - withOc) / without) * 1000) / 10 : 0) : base.percentSaved,
-  };
-}
+const combineWithProxy = (f, p, added) => addProxy(savingsTotals(f, added), p);
 
 async function localSavings(home) {
   const sqlite = path.join(home, 'index.sqlite');
@@ -60,7 +51,8 @@ async function localSavings(home) {
       const db = new DatabaseSync(sqlite, { readOnly: true });
       try {
         const totals = db.prepare(`SELECT event_type, sum(bytes_in) AS bin, sum(bytes_out) AS bout,
-          sum(est_tokens_saved) AS saved FROM telemetry_events
+          sum(est_tokens_saved) AS saved,
+          sum(coalesce(json_extract(detail_json,'$.sentTokens'),bytes_out/4.0)) AS sent FROM telemetry_events
           WHERE event_type IN ('firewall','proxy_compress','context_injected') GROUP BY event_type`).all();
         return combineWithProxy(
           totals.find(row => row.event_type === 'firewall') || {},
@@ -71,15 +63,16 @@ async function localSavings(home) {
     } catch { /* fall through to a Node 20 index if available */ }
   }
   if (!fs.existsSync(json)) return null;
-  const firewall = { bin: 0, bout: 0, saved: 0 }, proxy = { bin: 0, bout: 0, saved: 0 }, added = { bytes: 0 };
+  const firewall = { bin: 0, bout: 0, saved: 0 }, proxy = { sent: 0, saved: 0 }, added = { bytes: 0 };
   for (const event of JSON.parse(fs.readFileSync(json, 'utf8')).events) {
     if (event.event_type === 'firewall') {
       firewall.bin += event.bytes_in;
       firewall.bout += event.bytes_out;
       firewall.saved += event.est_tokens_saved;
     } else if (event.event_type === 'proxy_compress') {
-      proxy.bin += event.bytes_in;
-      proxy.bout += event.bytes_out;
+      let detail = {};
+      try { detail = JSON.parse(event.detail_json || '{}'); } catch { /* old event */ }
+      proxy.sent += proxySentTokens(event.bytes_out, detail);
       proxy.saved += event.est_tokens_saved;
     } else if (event.event_type === 'context_injected') added.bytes += event.bytes_out;
   }

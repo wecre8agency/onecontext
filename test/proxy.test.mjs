@@ -552,15 +552,15 @@ test('max vs balanced: proxy.json + onecontext proxy mode / enable --mode switch
   assert.deepEqual(JSON.parse(fs.readFileSync(cfg, 'utf8')), { mode: 'max' });
   let st = await statusOf();
   assert.equal(st.mode, 'max');
-  assert.equal(st.profile.keepTail, 4);
+  assert.equal(st.profile.keepTail, 8);
   for (const k of ['toolInputsFolded', 'assistantBlocksFolded', 'ttlSweeps', 'imagesEvicted']) assert.equal(typeof st[k], 'number', k);
 
-  // In max mode a 3.5 KB old tool output 5 messages back is compacted; balanced leaves it.
+  // In max mode a 3.5 KB tool output older than the last 8 messages is compacted; balanced leaves it.
   const out2k = Array.from({ length: 50 }, (_, i) => `row ${i} ` + 'v'.repeat(64)).join('\n'); // ~3.5 KB: above max's 1.5 KB floor, below balanced's 4 KB
-  const msgs = (sys) => { const m = []; for (let i = 0; i < 10; i++) { m.push({ role: 'user', content: [{ type: 'tool_result', tool_use_id: 't' + i, content: out2k }] }); m.push({ role: 'assistant', content: [{ type: 'tool_use', id: 't' + (i + 1), name: 'Read', input: { file_path: '/a' } }] }); } m.push({ role: 'user', content: [{ type: 'tool_result', tool_use_id: 't10', content: 'ok' }] }); return { model: 'm', max_tokens: 5, system: sys, messages: m }; };
+  const msgs = (sys) => { const m = []; for (let i = 0; i < 14; i++) { m.push({ role: 'user', content: [{ type: 'tool_result', tool_use_id: 't' + i, content: out2k }] }); m.push({ role: 'assistant', content: [{ type: 'tool_use', id: 't' + (i + 1), name: 'Read', input: { file_path: '/a' } }] }); } m.push({ role: 'user', content: [{ type: 'tool_result', tool_use_id: 't14', content: 'ok' }] }); return { model: 'm', max_tokens: 5, system: sys, messages: m }; };
   await (await post('/proxy/anthropic/v1/messages', msgs('mode max ' + Date.now()), { 'x-api-key': 'k' })).json();
-  assert.match(lastBody().messages[14].content[0].content, /compacted/, 'max: old 3.5 KB output compacted');
-  assert.equal(lastBody().messages[18].content[0].content, out2k, 'max: last 4 messages untouched');
+  assert.match(lastBody().messages[20].content[0].content, /compacted/, 'max: old 3.5 KB output compacted');
+  assert.equal(lastBody().messages[22].content[0].content, out2k, 'max: last 8 messages untouched');
 
   lines.length = 0;
   assert.equal(await main(['proxy', 'enable', '--mode', 'balanced'], io), 0, lines.join('\n'));

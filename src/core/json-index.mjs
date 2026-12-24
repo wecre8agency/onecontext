@@ -1,5 +1,6 @@
 // Small-vault fallback. Serialize writers, reread under lock, and commit a whole
 // event (including page changes and telemetry) with one atomic rename.
+import { proxySentTokens } from './savings-totals.mjs';
 import fs from 'node:fs';
 import { atomicWrite, withFileLock } from './paths.mjs';
 
@@ -63,7 +64,7 @@ export function jsonDaily(events) {
 }
 
 export function jsonSavings(events, projectId, since) {
-  const f = { n:0, bin:0, bout:0, saved:0 }, i = { n:0, bytes:0 }, p = { n:0, bin:0, bout:0, saved:0 };
+  const f = { n:0, bin:0, bout:0, saved:0 }, i = { n:0, bytes:0 }, p = { n:0, saved:0, sent:0, usd:0, priced:0, compacted:0, links:0, repeats:0 };
   const top = [], scoped = [];
   let firstInjected = null, activeSince = null, rereads = 0;
   for (const e of events) {
@@ -77,7 +78,12 @@ export function jsonSavings(events, projectId, since) {
       top.push(e);
     } else if (e.event_type === 'context_injected') { i.n++; i.bytes += e.bytes_out; }
     else if (e.event_type === 'fold_reread') rereads++;
-    else if (e.event_type === 'proxy_compress') { p.n++; p.bin += e.bytes_in; p.bout += e.bytes_out; p.saved += e.est_tokens_saved; }
+    else if (e.event_type === 'proxy_compress') {
+      let d = {}; try { d = JSON.parse(e.detail_json || '{}'); } catch { /* old event */ }
+      p.n++; p.saved += e.est_tokens_saved; p.sent += proxySentTokens(e.bytes_out, d);
+      if (Number.isFinite(d.usdSaved)) { p.usd += d.usdSaved; p.priced++; }
+      p.compacted += Number(d.outputsCompacted) || 0; p.links += Number(d.linkOpens) || 0; p.repeats += Number(d.repeatFetches) || 0;
+    }
   }
   const days = jsonDaily(scoped);
   return { f, i, p, firstInjected, activeSince, top:top.sort((a,b) => b.est_tokens_saved-a.est_tokens_saved).slice(0,5),

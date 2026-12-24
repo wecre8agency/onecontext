@@ -1,4 +1,4 @@
-import { BYTES_PER_TOKEN, toTokens, savingsTotals } from './savings-totals.mjs';
+import { BYTES_PER_TOKEN, toTokens, savingsTotals, addProxy } from './savings-totals.mjs';
 import { draftPenalty, fuzzyMatcher, prefixMatch, searchableText } from './search.mjs';
 import { searchTerms } from './terms.mjs';
 import { sqliteDriver } from './sqlite.mjs';
@@ -319,16 +319,17 @@ export function getSavings(db, { since = null, projectId = null } = {}) {
   // Proxy savings are additive: with no proxy_compress events every firewall-era number is unchanged.
   // With them, both sides include the API calls the proxy handled: what it sent, plus what it saved.
   const base = savingsTotals(f, i, firstInjected);
-  const savedByFirewall = base.saved.tokens, savedByProxy = Number(p.saved) || 0, proxySent = savedByProxy ? toTokens(p.bout) : 0;
-  const without = base.withoutOneContext + proxySent + savedByProxy, withOc = base.withOneContext + proxySent;
+  const savedByFirewall = base.saved.tokens, savedByProxy = Number(p.saved) || 0, proxySent = Math.round(Number(p.sent) || 0);
+  const compacted = Number(p.compacted) || 0, links = Number(p.links) || 0, repeats = Number(p.repeats) || 0;
   return {
     since, projectId, bytesPerToken: BYTES_PER_TOKEN,
-    ...base,
-    net: base.net + savedByProxy,
-    withoutOneContext: without, withOneContext: withOc,
-    percentSaved: savedByProxy ? (without ? Math.round(((without - withOc) / without) * 1000) / 10 : 0) : base.percentSaved,
+    ...addProxy(base, p),
     savedByFirewall, savedByProxy, proxyEvents: Number(p.n) || 0,
-    proxy: { calls: Number(p.n) || 0, tokensSaved: savedByProxy, tokensBefore: toTokens(p.bin), tokensAfter: toTokens(p.bout) },
+    proxy: { calls: Number(p.n) || 0, tokensSaved: savedByProxy, tokensBefore: proxySent + savedByProxy, tokensAfter: proxySent },
+    // Value at API list prices, only for calls recorded with a known model. Not a bill: a subscription is a flat fee.
+    money: { usd: Math.round((Number(p.usd) || 0) * 100) / 100, pricedCalls: Number(p.priced) || 0, calls: Number(p.n) || 0 },
+    // Old outputs the agent had to fetch again after the proxy compacted them: the accuracy check on the savings.
+    refetches: { count: links + repeats, links, repeats, compacted, rate: compacted ? Math.round(((links + repeats) / compacted) * 1000) / 10 : 0 },
     activeSince: activeSince || null,
     top, daily,
     // Folds the agent undid by reading the raw log: a high rate means the firewall cuts too much.
@@ -358,7 +359,12 @@ function sqliteSavings(db,projectId,since) {
   const [fw, fa] = where('firewall'), [ij, ia] = where('context_injected'), [pw, pa] = where('proxy_compress');
   const f = db.prepare('SELECT count(*) AS n,coalesce(sum(bytes_in),0) AS bin,coalesce(sum(bytes_out),0) AS bout,coalesce(sum(est_tokens_saved),0) AS saved FROM telemetry_events' + fw).get(...fa);
   const i = db.prepare('SELECT count(*) AS n,coalesce(sum(bytes_out),0) AS bytes,min(ts) AS first FROM telemetry_events' + ij).get(...ia);
-  const p = db.prepare('SELECT count(*) AS n,coalesce(sum(bytes_in),0) AS bin,coalesce(sum(bytes_out),0) AS bout,coalesce(sum(est_tokens_saved),0) AS saved FROM telemetry_events' + pw).get(...pa);
+  const p = db.prepare(`SELECT count(*) AS n,coalesce(sum(est_tokens_saved),0) AS saved,
+    coalesce(sum(coalesce(json_extract(detail_json,'$.sentTokens'),bytes_out/4.0)),0) AS sent,
+    coalesce(sum(json_extract(detail_json,'$.usdSaved')),0) AS usd,count(json_extract(detail_json,'$.usdSaved')) AS priced,
+    coalesce(sum(json_extract(detail_json,'$.outputsCompacted')),0) AS compacted,
+    coalesce(sum(json_extract(detail_json,'$.linkOpens')),0) AS links,
+    coalesce(sum(json_extract(detail_json,'$.repeatFetches')),0) AS repeats FROM telemetry_events` + pw).get(...pa);
   const firstInjected = db.prepare("SELECT min(ts) AS t FROM telemetry_events WHERE event_type='context_injected'").get().t || null;
   const activeSince = db.prepare("SELECT min(ts) AS t FROM telemetry_events WHERE event_type IN ('firewall','context_injected','proxy_compress')").get().t || null;
   const top = db.prepare('SELECT ts,bytes_in,bytes_out,est_tokens_saved,detail_json FROM telemetry_events' + fw + ' ORDER BY est_tokens_saved DESC LIMIT 5').all(...fa);
@@ -395,13 +401,15 @@ export function formatSavings(s, label = 'all time') {
   const lines = [
     `OneContext token meter (${label}):`,
     `- Saved: ${k(s.saved.tokens)} tokens trimmed from ${s.saved.calls} large tool outputs (${k(s.saved.tokensBefore)} → ${k(s.saved.tokensAfter)}; full output kept locally).`,
-    ...(s.savedByProxy > 0 ? [`- Proxy compressed: ${k(s.savedByProxy)} tokens across ${s.proxyEvents} API calls (tool schemas + stale context, cache-safe).`] : []),
+    ...(s.savedByProxy > 0 ? [`- Proxy compressed: ${k(s.savedByProxy)} tokens across ${s.proxyEvents} API calls (tool schemas + stale context, counted on every call it was left out of).`] : []),
+    ...(s.money?.pricedCalls > 0 ? [`- Worth about ${s.money.usd < 0 ? '-' : ''}$${Math.abs(s.money.usd).toFixed(2)} at API list prices, after cache re-write costs (${s.money.pricedCalls} of ${s.money.calls} proxied calls could be priced).`] : []),
     `- Added: ${k(s.added.tokens)} tokens of recalled context in ${s.added.injections} injections${s.added.trackedSince ? ` (tracked since ${s.added.trackedSince.slice(0, 10)})` : ' (tracking starts now)'}.`,
     `- Net saved: ${k(s.net)} tokens. Without OneContext: ${k(s.withoutOneContext)} tokens; with OneContext: ${k(s.withOneContext)} (${s.percentSaved}% less).`,
     `Measured from real byte counts; tokens ≈ bytes ÷ ${s.bytesPerToken}.`,
   ];
   const ci = s.contextImpact;
   if (s.rereads?.count > 0) lines.push(`Raw logs re-read after a fold: ${s.rereads.count} (${s.rereads.rate}% of trimmed outputs)${s.rereads.rate >= 15 ? ': high, the firewall may be cutting too much' : ''}.`);
+  if (s.refetches?.compacted > 0) lines.push(`Fetched again after the proxy compacted it: ${s.refetches.count} of ${s.refetches.compacted} outputs (${s.refetches.rate}%)${s.refetches.rate >= 10 ? ': high, the proxy may be cutting too much' : ''}.`);
   if (ci?.contextReadsAvoided > 0) lines.push(`Context re-reads avoided: ${k(ci.contextReadsAvoided)} tokens (${ci.matchedEvents} of ${ci.totalEvents} trimmed outputs matched to session logs, avg ${ci.avgRemainingTurns} later model calls each).`);
   return lines.join('\n');
 }
