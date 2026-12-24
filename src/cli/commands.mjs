@@ -15,7 +15,7 @@ import { makePlanCommands } from './plan-commands.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(HERE, '..', '..');
 const DEFAULT_PORT = 41973;
-const VERSION = '0.4.50';
+const VERSION = '0.4.51';
 
 const home = () => path.resolve(process.env.ONECONTEXT_HOME || path.join(os.homedir(), '.onecontext'));
 const personalDir = () => path.join(home(), 'personal');
@@ -1623,6 +1623,7 @@ async function ensureLogin(cmd, io) {
   const A = await core('core/account.mjs');
   if (!A.loginRequired()) return true;
   io.out('OneContext needs a free account the first time (your notes and code stay on this machine).');
+  io.out('It also sends anonymous daily usage counts. See or turn off: onecontext telemetry');
   io.out('');
   const rc = await cmdLogin({ values: {}, positionals: [] }, io);
   if (rc !== 0) { io.err('\nNot logged in. Run onecontext login when ready (agents keep working meanwhile).'); return false; }
@@ -1630,7 +1631,7 @@ async function ensureLogin(cmd, io) {
   return true;
 }
 
-/** Daily anonymous counts, in the background of an interactive command; never delays or fails it. */
+/** Daily anonymous counts, sent after an interactive command (the bin exits the process right after main returns). */
 async function telemetryTick(cmd) {
   try {
     const A = await core('core/account.mjs');
@@ -1694,10 +1695,12 @@ export async function main(argv = process.argv.slice(2), ioOverride) {
   }
   const interactive = !ioOverride && process.stdout.isTTY;
   if (interactive && !(await ensureLogin(cmd, io))) return 1;
-  if (interactive) telemetryTick(cmd);
-  try { return (await fn(args, io)) ?? 0; } catch (e) {
+  let rc;
+  try { rc = (await fn(args, io)) ?? 0; } catch (e) {
     io.err(`onecontext ${cmd}: ${e?.message || e}`);
     if (process.env.ONECONTEXT_DEBUG) io.err(String(e?.stack || ''));
-    return 1;
+    rc = 1;
   }
+  if (interactive) await telemetryTick(cmd);
+  return rc;
 }

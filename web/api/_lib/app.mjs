@@ -690,7 +690,7 @@ export function createApp({ env = process.env, fetchImpl = globalThis.fetch, mai
     return rows[0].id;
   }
 
-  Object.assign(routes, authRoutes({ env, db, fetchImpl, now, site, secret, fail, rateLimit, clientIp }));
+  Object.assign(routes, authRoutes({ env, db, fetchImpl, now, site, secret, fail, rateLimit, clientIp, dodo }));
 
   return async function handler(req, res) {
     try {
@@ -707,6 +707,7 @@ export function createApp({ env = process.env, fetchImpl = globalThis.fetch, mai
       const raw = req.method === 'GET' ? '' : await readRaw(req);
       const body = route === 'webhooks/dodo' ? {} : req.method === 'GET' ? {} : parseJson(raw);
       const out = await fn({ req, body, raw, query: url.searchParams });
+      if (out?.__cookies) { res.setHeader('set-cookie', out.__cookies); delete out.__cookies; }
       if (out && typeof out.__redirect === 'string') { res.statusCode = 302; res.setHeader('location', out.__redirect); res.setHeader('cache-control', 'no-store'); return res.end(); }
       return send(res, 200, out);
     } catch (e) {

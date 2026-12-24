@@ -98,7 +98,7 @@ export async function whoami({ fetchImpl = globalThis.fetch } = {}) {
 export function telemetryState(env = process.env) {
   const t = readJson(telemetryFile()) || {};
   const envOff = env.ONECONTEXT_TELEMETRY === '0' || env.DO_NOT_TRACK === '1';
-  return { enabled: !envOff && t.enabled !== false, envOff, installId: t.installId || null, lastPingDay: t.lastPingDay || null, commands: t.commands || {} };
+  return { enabled: !envOff && t.enabled !== false, envOff, installId: t.installId || null, lastPingDay: t.lastPingDay || null, lastTryAt: Number(t.lastTryAt) || 0, commands: t.commands || {} };
 }
 function saveTelemetry(patch) {
   const cur = readJson(telemetryFile()) || {};
@@ -128,15 +128,20 @@ export function pingPayload({ version, agents = [], savedTokens = 0, notes = 0 }
     commands: st.commands,
   };
 }
-/** Once per day at most, fire-and-forget, never throws, never blocks more than 2.5s. */
-export async function maybePing(collect, { fetchImpl = globalThis.fetch, env = process.env, today = new Date().toISOString().slice(0, 10) } = {}) {
+/**
+ * Once per day at most, never throws, never takes more than 2.5s. A failed try (offline) waits an hour before
+ * the next one, so commands stay fast without a network. The login token
+ * is deliberately not sent: the counts are anonymous.
+ */
+export async function maybePing(collect, { fetchImpl = globalThis.fetch, env = process.env, now = Date.now(), today = new Date(now).toISOString().slice(0, 10) } = {}) {
   try {
     const st = telemetryState(env);
-    if (!st.enabled || st.lastPingDay === today || env.CI) return false;
+    if (!st.enabled || env.CI) return false;
+    if (st.lastPingDay === today || now - st.lastTryAt < 3600e3) return false;
+    saveTelemetry({ lastTryAt: now });
     const payload = pingPayload(await collect());
-    const a = readAccount();
-    const r = await call(fetchImpl, 'POST', 'telemetry/ping', { body: payload, token: a?.token, timeoutMs: 2500 });
+    const r = await call(fetchImpl, 'POST', 'telemetry/ping', { body: payload, timeoutMs: 2500 });
     if (r.status === 200) { saveTelemetry({ lastPingDay: today, commands: {} }); return true; }
-  } catch { /* offline: try again tomorrow */ }
+  } catch { /* offline: try again later */ }
   return false;
 }

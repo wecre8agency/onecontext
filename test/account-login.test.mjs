@@ -33,3 +33,27 @@ test('telemetry ping payload carries counts only, and respects opt-out', async (
     assert.ok(!r || r.sent === false);
   } finally { if (prev === undefined) delete process.env.ONECONTEXT_HOME; else process.env.ONECONTEXT_HOME = prev; }
 });
+
+test('daily ping: sent once a day, failed tries wait an hour, never carries the login', async () => {
+  const prev = process.env.ONECONTEXT_HOME;
+  process.env.ONECONTEXT_HOME = tmp('oc-ping-');
+  try {
+    const a = await import('../src/core/account.mjs');
+    let calls = 0, status = 200;
+    a.saveAccount({ token: 'oc_user_abc123', email: 'x@example.com' });
+    const fetchImpl = async (u, init) => { calls++; assert.ok(!init.headers.authorization && !init.body.includes('x@example.com')); if (!status) throw new Error('offline'); return new Response('{"ok":true}', { status }); };
+    const t0 = Date.parse('2026-12-24T08:00:00Z');
+    const ping = (now, extra = {}) => a.maybePing(async () => ({ version: '1' }), { fetchImpl, env: {}, now, ...extra });
+    status = 0;
+    assert.equal(await ping(t0), false);
+    status = 200;
+    assert.equal(await ping(t0 + 60e3), false, 'no retry within the hour');
+    assert.equal(calls, 1);
+    a.countCommand('status', {});
+    assert.equal(await ping(t0 + 3601e3), true);
+    assert.deepEqual(a.telemetryState({}).commands, {}, 'counts reset once delivered');
+    assert.equal(await ping(t0 + 3 * 3600e3), false, 'once a day');
+    assert.equal(await ping(t0 + 24 * 3600e3), true, 'next day');
+    assert.equal(calls, 3);
+  } finally { if (prev === undefined) delete process.env.ONECONTEXT_HOME; else process.env.ONECONTEXT_HOME = prev; }
+});

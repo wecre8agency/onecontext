@@ -59,6 +59,8 @@ export function createDodo({ env = process.env, fetchImpl = globalThis.fetch } =
       if (addonId) body.addons = [{ addon_id: addonId, quantity }];
       return call('POST', `/subscriptions/${encodeURIComponent(id)}/change-plan`, body);
     },
+    /** GET /payments?customer_id= → { items } (newest first) */
+    payments(customerId) { return call('GET', '/payments', undefined, { customer_id: customerId, page_size: 50 }); },
     /** POST /customers/{id}/customer-portal/session → { link } */
     portal(customerId, returnUrl) {
       return call('POST', `/customers/${encodeURIComponent(customerId)}/customer-portal/session`, undefined, { return_url: returnUrl });

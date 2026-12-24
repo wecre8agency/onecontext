@@ -102,6 +102,11 @@ export function fakeDodo({ secret, products, apiKey = 'dodo_test_fake' }) {
       await send('subscription.plan_changed', s);
       return reply(200, { invoice_id: 'inv_sim' });
     }
+    if (req.method === 'GET' && url.pathname === '/payments') {
+      const items = [...subs.values()].filter((s) => s.customer.customer_id === url.searchParams.get('customer_id'))
+        .map((s) => ({ payment_id: 'pay_' + s.subscription_id, total_amount: 900, currency: 'USD', status: 'succeeded', created_at: new Date().toISOString(), subscription_id: s.subscription_id, customer: s.customer }));
+      return reply(200, { items });
+    }
     m = /^\/customers\/([^/]+)\/customer-portal\/session$/.exec(url.pathname);
     if (m && req.method === 'POST') return reply(200, { link: `https://test.customer.dodopayments.com/${m[1]}` });
     reply(404, { message: 'not found' });

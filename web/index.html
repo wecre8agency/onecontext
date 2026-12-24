@@ -75,12 +75,13 @@
   .nav-actions { display: flex; align-items: center; gap: 18px; font-family: var(--font-mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
   .nav-actions a { transition: color .15s; }
   .nav-actions a:hover { color: var(--ink); }
+  .nav-actions a[data-login] { color: var(--ink); white-space: nowrap; }
   .nav-btn { height: 32px; padding: 0 12px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--ink); font-family: var(--font-mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; cursor: pointer; transition: border-color .15s, color .15s, background .15s, transform .12s var(--ease-out); min-width: 84px; }
   .nav-btn:hover { border-color: rgba(255, 255, 255, 0.34); }
   .nav-btn:active { transform: scale(0.97); }
   .nav-btn.done { border-color: var(--calm); color: var(--calm); background: var(--calm-soft); }
   @media (max-width: 900px) { .jump { display: none; } }
-  @media (max-width: 420px) { .nav-actions .npm { display: none; } .nav-actions { gap: 14px; } }
+  @media (max-width: 520px) { .nav-actions .npm { display: none; } .nav-actions { gap: 14px; } }
 
   /* ---------- shared type ---------- */
   .kicker { font-family: var(--font-mono); font-size: 12px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
@@ -698,18 +699,20 @@
     <div class="nav-actions">
       <a href="docs/">Docs</a>
       <a class="npm" href="https://www.npmjs.com/package/@wecre8agency/onecontext" target="_blank" rel="noopener">npm</a>
+      <a data-login href="login/">Log in</a>
       <button class="nav-btn" type="button" data-copy="install" aria-label="Copy install command"><span class="cs">Install</span></button>
     </div>
   </div>
 </header>
 
+<script>if (/(^|; )oc_in=1/.test(document.cookie)) document.querySelectorAll('[data-login]').forEach((a) => { a.textContent = 'Account'; a.href = a.href.replace(/login\/$/, 'account/'); });</script>
 <main>
   <!-- 01 hero -->
   <section class="hero" id="top">
     <div class="wrap">
       <div class="hero-grid">
         <div class="hero-copy">
-          <div class="kicker">Free &middot; MIT &middot; no account</div>
+          <div class="kicker">Free &middot; MIT &middot; notes stay local</div>
           <h1>Local memory for every&nbsp;AI coding&nbsp;tool.</h1>
           <p class="lede">One command connects all 42 AI tools on your machine to one local vault. Your agents stop re-reading the repo and pick up where the last session left off.</p>
           <p class="lede" style="margin-top:-6px;font-size:.92em;opacity:.85"><code>npm i -g @wecre8agency/onecontext</code> (or <code>npx @wecre8agency/onecontext connect</code>) detects and wires every installed AI tool, starts the vault and daemon, turns on the cache-safe compression proxy for Claude Code, and learns your repo with zero LLM tokens.</p>
@@ -1053,7 +1056,7 @@
       <div class="ledger">
         <div class="it"><span class="k">.onecontext/wiki/*.md</span><span class="v">Plain Markdown on your machine. Read it, edit it, commit it.</span></div>
         <div class="it"><span class="k">secret redaction</span><span class="v">API keys, tokens and OTPs stripped before disk write.<span class="red">sk-ant-api03-8fK2&hellip; &rarr; <b>[REDACTED:api-key]</b></span></span></div>
-        <div class="it"><span class="k">no account</span><span class="v">Zero cloud account. Nothing to sign up for.</span></div>
+        <div class="it"><span class="k">onecontext login</span><span class="v">One Google sign-in. Your notes and code are never uploaded by it.</span></div>
         <div class="it"><span class="k">127.0.0.1</span><span class="v">The daemon and graph bind to localhost only.</span></div>
         <div class="it"><span class="k">onecontext db set &lt;url&gt;</span><span class="v">Optional sync to your own Postgres: Neon, Supabase or RDS.</span></div>
       </div>

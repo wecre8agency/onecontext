@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-21T08:09:30.500Z"
+updated_at: "2026-12-24T06:35:30.950Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,9 +35,9 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `3c3b9018b3` (6 uncommitted changes when captured)
+- **Branch:** `main` at `b4d2178d12`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
-- **Package:** `@wecre8agency/onecontext` v0.4.49 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
+- **Package:** `@wecre8agency/onecontext` v0.4.50 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
 - **Scripts:** `npm run test` (node --test test/*.test.mjs), `npm run daemon` (node ./bin/onecontext.mjs daemon start), `npm run postinstall` (node bin/postinstall.mjs)
 - **Dependencies:** none (zero-dependency)
@@ -82,6 +82,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- b4d2178 2026-12-24 Release 0.4.50: log in with Google from the CLI
 - 3c3b901 2026-12-21 Privacy policy and terms pages; footer and docs reflect sign-in
 - dfac216 2026-12-21 CLI login with Google: onecontext login / logout / whoami / telemetry
 - 88acd85 2026-12-21 Update project memory snapshot
@@ -93,6 +94,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - e1756ea 2026-12-21 Release 0.4.44: one-command memory fixes, shorter update, popup fixes
 - f29254b 2026-12-21 Release 0.4.43: friendlier CLI
 - c56f5de 2026-12-21 Release 0.4.42: proxy retries network blips; never evicts a Read a later stub points to
-- 09099ef 2026-12-21 Update project memory snapshot
 
-<!-- onecontext:repo-head 3c3b9018b30b41ba87da743606eb05edc931e865 -->
+<!-- onecontext:repo-head b4d2178d12ff7cef4b5935917b9400a5d130c5ee -->

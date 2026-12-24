@@ -44,8 +44,9 @@
   <h2>Signing in with Google</h2>
   <p>When you run <code>onecontext login</code> and continue with Google, we receive your Google account email address, your name and a Google account ID. We use them only to identify your account, show who is signed in, and count how many people use OneContext. We do not ask for access to your Gmail, Drive, contacts or any other Google data, and we never post anything for you.</p>
   <p>The CLI keeps a sign-in token in <code>~/.onecontext/account.json</code> on your computer. <code>onecontext logout</code> deletes it and revokes it on our server.</p>
+  <p>If you log in on this website we set a sign-in cookie that lasts 30 days, and keep the browser and operating system name of each session so you can recognise it and sign it out on your <a href="../account/">account page</a>. We use no advertising or tracking cookies.</p>
   <h2>Anonymous usage counts</h2>
-  <p>Once a day the CLI sends a small usage report: a random install ID, the OneContext version, your operating system, Node.js version, which AI tools are connected, an estimate of tokens saved, the number of notes, and how many times each OneContext command was run. It never contains note contents, prompts, code, file paths or names.</p>
+  <p>Once a day the CLI sends a small usage report: a random install ID, the OneContext version, your operating system, Node.js version, which AI tools are connected, an estimate of tokens saved, the number of notes, and how many times each OneContext command was run. It is not linked to your account, and never contains note contents, prompts, code, file paths or names.</p>
   <p>Turn it off anytime with <code>onecontext telemetry off</code>, or set <code>ONECONTEXT_TELEMETRY=0</code> or <code>DO_NOT_TRACK=1</code>.</p>
   <h2>Payments</h2>
   <p>Paid plans are processed by Dodo Payments. We receive your email, plan and subscription status from them, never your full card details.</p>

@@ -547,6 +547,8 @@
     .t-matrix td:nth-child(4)::before { content: "Memory: "; color: var(--muted); }
   }
 
+  .nav-text-link[data-login] { color: var(--ink); white-space: nowrap; }
+  @media (max-width: 520px) { .nav-actions a:nth-child(2) { display: none; } }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
     *, *::before, *::after { transition-duration: 0.01ms !important; }
@@ -574,10 +576,12 @@
     <div class="nav-actions">
       <a class="nav-text-link active" href="./" aria-current="page">Docs</a>
       <a class="nav-text-link" href="https://www.npmjs.com/package/@wecre8agency/onecontext" target="_blank" rel="noopener">npm</a>
+      <a class="nav-text-link" data-login href="../login/">Log in</a>
       <button class="nav-btn" type="button" data-copy-install>Install</button>
     </div>
   </div>
 </header>
+<script>if (/(^|; )oc_in=1/.test(document.cookie)) document.querySelectorAll('[data-login]').forEach((a) => { a.textContent = 'Account'; a.href = a.href.replace(/login\/$/, 'account/'); });</script>
 
 <section class="docs-head">
   <div class="wrap">
