@@ -241,7 +241,7 @@ ORDER BY updated_at DESC;
 
 ## Pro and Team plans
 
-Everything above is free and stays free. **Pro** ($9/month) and **Team** ($20 per seat/month, minimum 2 seats) add managed sync and team features. Buy on the [pricing page](https://onecontext.wecre8agency.com/#pricing) or from the terminal; payments are handled by Dodo Payments.
+Everything above is free and stays free. **Pro** ($9/month) and **Team** ($20 per seat/month, minimum 2 seats) add managed sync and team features. Buy on the [pricing page](https://onecontext.wecre8agency.com/pricing/) or from the terminal; payments are handled by Dodo Payments.
 
 ```bash
 onecontext plan buy pro               # opens checkout, activates this machine once paid

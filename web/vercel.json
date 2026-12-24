@@ -6,8 +6,7 @@
     { "source": "/login", "destination": "/login/", "permanent": true },
     { "source": "/privacy", "destination": "/privacy/", "permanent": true },
     { "source": "/terms", "destination": "/terms/", "permanent": true },
-    { "source": "/pricing", "destination": "/#pricing", "permanent": false },
-    { "source": "/pricing/", "destination": "/#pricing", "permanent": false },
+    { "source": "/pricing", "destination": "/pricing/", "permanent": true },
     { "source": "/account", "destination": "/#account", "permanent": false },
     { "source": "/account/", "destination": "/#account", "permanent": false }
   ],
