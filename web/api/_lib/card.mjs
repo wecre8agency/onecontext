@@ -41,8 +41,8 @@ export function parseCardParams(query = {}) {
   if (notes > 0 && (starter || m === 0)) {
     lines = [`OneContext remembered ${things} for me`, starter ? 'across my AI tools.' : `and saved ${t} tokens.`];
   } else if (starter) lines = ['Armed and learning with OneContext.'];
-  else if (m === 1) lines = [`${t} tokens kept out of my AI context window.`, 'Taught once, remembered locally.'];
-  else if (m === 2 && p !== undefined) lines = [`${Math.round(p)}% less context clutter with OneContext.`, 'My agents actually remember now. Keep saving.'];
+  else if (m === 1) lines = [`My AI used ${t} fewer tokens with OneContext.`, 'Taught once, remembered locally.'];
+  else if (m === 2 && p !== undefined) lines = [`${Math.round(p)}% of my AI tokens saved with OneContext.`, 'My agents actually remember now. Keep saving.'];
 
   const params = { t, p, n, b, a, r, m, theme,
     notes: notes || undefined, links: notes ? links : undefined, recalls: recalls || undefined,
@@ -53,8 +53,7 @@ export function parseCardParams(query = {}) {
   }
   const range = ranges[r];
   const counts = memoryCounts(notes, links, recalls);
-  const alt = [title, range.toLowerCase(), used && `${used} tokens used`, counts && `memory vault of ${counts}`, !starter && p !== undefined && `${p}% less noise`,
-    !starter && `${n} log${n === 1 ? '' : 's'} trimmed`, '100% local'].filter(Boolean).join(', ');
+  const alt = [title, range.toLowerCase(), used && `${used} tokens used`, counts && `memory vault of ${counts}`, !starter && p !== undefined && `${p}% saved${b ? ` out of ${b} tokens` : ''}`, '100% local'].filter(Boolean).join(', ');
   return { ...params, notes, links, recalls, agents: agents || [], na, counts, range, starter, title, lines, message: lines.join(' '), alt, canonicalQs: qs.toString() };
 }
 
@@ -104,18 +103,17 @@ export function compactTokens(n) {
 
 /** The USAGE & SAVINGS panel's strings and rows, the same rules as the app's shLedger. */
 export function ledger(card) {
-  const nAg = card.agents.filter(a => a.kind !== 'c').length, na = Math.max(nAg, card.na || 0);
   const without = card.b && tokenCount(card.b) > 0 ? card.b : '';
   const out = {
-    saved: card.starter ? '0' : (Number(card.p) > 0 ? card.p + '%' : card.t), savedLabel: !card.starter && Number(card.p) > 0 ? 'CUT' : 'SAVED',
-    savedSub: card.starter ? 'armed and watching' : (Number(card.p) > 0 ? 'fewer tokens sent' : 'kept out of context'),
-    used: card.used || without || '0', usedLabel: card.used || !without ? 'USED' : 'WOULD USE',
-    usedSub: card.used ? (na > 0 ? `across ${plural(na, 'agent')}` : 'consumed in range') : without ? 'without OneContext' : 'no usage logged yet',
-    title: card.agents.some(a => a.kind === 'c') ? 'BY AGENT · CREDITS' : 'BY AGENT', counts: card.counts,
+    saved: card.starter ? '0' : (Number(card.p) > 0 ? card.p + '%' : card.t), savedLabel: 'SAVED',
+    savedSub: card.starter ? 'armed and watching' : 'fewer tokens used',
+    used: without || card.used || '0', usedLabel: without ? 'OUT OF' : 'USED',
+    usedSub: without || card.used ? 'tokens' : 'nothing used yet',
+    title: card.agents.some(a => a.kind === 'c') ? 'AI TOOLS I USED · CREDITS' : 'AI TOOLS I USED', counts: card.counts,
     rows: card.agents.map(a => ({ label: a.label, val: a.kind === 'c' ? `${compactTokens(a.v)} credits` : compactTokens(a.v), v: a.v, sage: a.kind === 'f', bar: a.kind !== 'c' })),
   };
   if (!out.rows.length && without) {
-    out.title = 'CONTEXT TOKENS';
+    out.title = 'TOKENS';
     out.rows = [{ label: 'Without OneContext', val: card.b, v: tokenCount(card.b), sage: false, bar: true },
       { label: 'With OneContext', val: card.a || '0', v: tokenCount(card.a), sage: true, bar: true }];
   }
@@ -123,6 +121,6 @@ export function ledger(card) {
   out.rows.sort((x, y) => (y.v || 0) - (x.v || 0));
   if (out.rows.length > 4) { const rest = out.rows.splice(3); out.more = rest.length; }
   const max = Math.max(1, ...out.rows.filter(r => r.bar).map(r => r.v));
-  for (const r of out.rows) { r.f = r.bar ? Math.min(1, r.v / max) : 0; r.share = r.bar && out.title !== 'CONTEXT TOKENS' ? Math.round((r.v / total) * 100) : null; }
+  for (const r of out.rows) { r.f = r.bar ? Math.min(1, r.v / max) : 0; if (r.bar && out.title !== 'TOKENS') { const s = Math.round((r.v / total) * 100); r.val = s < 1 ? '<1%' : s + '%'; } }
   return out;
 }

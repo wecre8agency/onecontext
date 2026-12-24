@@ -52,7 +52,7 @@ test('both handlers discard hostile, duplicate and out-of-range fields', () => {
   for (const p of ['-1', 'Infinity', '1e1', '100.1', '0x10', '', ['42']]) assert.equal(parseCardParams({ p }).p, undefined);
   for (const n of ['1000000', '12.5', '5x']) assert.equal(parseCardParams({ n }).n, 0);
   assert.equal(parseCardParams({ p: '92.00', n: '999999', t: '1.2M', m: '2' }).message,
-    '92% less context clutter with OneContext. My agents actually remember now. Keep saving.');
+    '92% of my AI tokens saved with OneContext. My agents actually remember now. Keep saving.');
   assert.equal(parseCardParams({ t: '12k', m: '2' }).message, parseCardParams({ t: '12k' }).message);
   assert.equal(parseCardParams({ t: '12+', p: '0', n: '000012', r: 'today' }).canonicalQs,
     't=12%2B&p=0&n=12&r=today&m=0&theme=dark');
@@ -77,7 +77,7 @@ test('share page uses one canonical, escaped query for X, Open Graph and the dis
     'og:type': 'website', 'og:site_name': 'OneContext', 'og:url': origin + '/s?' + qs, 'og:title': title,
     'og:description': description, 'og:image': image, 'og:image:type': 'image/png', 'og:image:width': '1200', 'og:image:height': '675',
   })) assert.equal(meta[key], value, key);
-  assert.match(meta['twitter:image:alt'], /176k.*7 days.*92\.4%.*38 logs/);
+  assert.match(meta['twitter:image:alt'], /176k.*7 days.*92\.4% saved out of 193k tokens/);
   assert.ok(body.includes(`<img src="${path}"`));
   assert.ok(body.includes('npm i -g @wecre8agency/onecontext &amp;&amp; onecontext install'));
   assert.ok(body.includes(`<a href="${origin}/">Explore OneContext</a>`));
@@ -174,8 +174,9 @@ test('the share modal puts real usage, per-agent totals and vault counts on the 
     ['Antigravity', 450500000, ''], ['Claude Code', 107500000, 'f'], ['Codex', 25900000, 'f'],
   ], 'top real agents by tokens; paths, zero rows and free-typed platforms never leave the app');
   const led = api.shLedger(m);
-  assert.equal(led.used, '584M'); assert.equal(led.usedSub, 'across 3 agents'); assert.equal(led.saved, '92.4%'); assert.equal(led.savedLabel, 'CUT');
-  assert.deepEqual(led.rows.map(r => r.val), ['451M', '108M', '25.9M']);
+  assert.equal(led.saved, '92.4%'); assert.equal(led.savedLabel, 'SAVED');
+  assert.equal(led.used, '260k', 'the % sits next to the total it is a share of'); assert.equal(led.usedLabel, 'OUT OF'); assert.equal(led.usedSub, 'tokens');
+  assert.deepEqual(led.rows.map(r => r.val), ['77%', '18%', '4%']);
 
   api.ShareCard.post();
   const text = intent.searchParams.get('text'), link = new URL(intent.searchParams.get('url'));
@@ -197,7 +198,7 @@ test('the share modal puts real usage, per-agent totals and vault counts on the 
   api.ShareCard.usage = null;
   const off = api.ShareCard.model(), offLed = api.shLedger(off);
   assert.equal(off.used, ''); assert.deepEqual(off.agents, []);
-  assert.equal(offLed.used, '260k'); assert.equal(offLed.usedLabel, 'WOULD USE'); assert.equal(offLed.title, 'CONTEXT TOKENS');
+  assert.equal(offLed.used, '260k'); assert.equal(offLed.usedLabel, 'OUT OF'); assert.equal(offLed.title, 'TOKENS');
   api.ShareCard.post();
   const offQ = Object.fromEntries(new URL(intent.searchParams.get('url')).searchParams);
   assert.equal(offQ.used, undefined); assert.equal(offQ.ag, undefined);
@@ -242,10 +243,10 @@ test('PNG handler draws the USAGE & SAVINGS panel in both themes and never any t
   assert.ok(!a.equals(c) && !a.equals(d), 'usage, counts-only and light theme render differently');
   assert.ok(a.length > 1000 && a.subarray(1, 4).toString() === 'PNG');
   const svg = cardSvg(parseCardParams(full));
-  for (const s of ['USAGE &amp; SAVINGS', 'CUT', 'USED', '584M', 'across 3 agents', 'Antigravity', '451M', 'Claude Code', '108M', 'Codex', '25.9M',
+  for (const s of ['USAGE &amp; SAVINGS', 'SAVED', '92.4%', 'OUT OF', '193k', 'AI TOOLS I USED', 'Antigravity', '77%', 'Claude Code', '18%', 'Codex', '4%', '92.4% saved', 'out of 193k tokens',
     'MEMORY VAULT', '205 notes · 251 links · 108 recalls', 'With OneContext', 'Without OneContext']) assert.ok(svg.includes(s), s);
-  assert.doesNotMatch(svg, /MEMORY GRAPH/);
+  assert.doesNotMatch(svg, /MEMORY GRAPH|less noise|logs? trimmed|WOULD USE/);
   const legacy = cardSvg(parseCardParams(example));
-  assert.ok(legacy.includes('WOULD USE') && legacy.includes('193k') && legacy.includes('CONTEXT TOKENS'), 'old links fall back to real without/with figures');
+  assert.ok(legacy.includes('OUT OF') && legacy.includes('193k') && legacy.includes('>TOKENS<'), 'old links fall back to real without/with figures');
   assert.doesNotMatch(cardSvg(parseCardParams({ ...full, ag: 'x<y:1', used: '<b>' })), /x<y|<b>/);
 });

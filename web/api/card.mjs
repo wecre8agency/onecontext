@@ -53,7 +53,6 @@ function usagePanel(card, c) {
     L.rows.forEach((r, i) => {
       const y = r2 + 40 + i * 40;
       art += sans(X + 20, y + 14, 15, c.ink, r.label, 500, -.1) + mono(X + W - 20, y + 14, 13, .4, c.ink, r.val, 'end');
-      if (r.share !== null && r.share !== undefined) art += mono(X + W - 28 - r.val.length * 13 * .6, y + 14, 12, .4, c.faint, r.share + '%', 'end');
       if (r.bar) art += `<rect x="${X + 20}" y="${y + 22}" width="${W - 40}" height="4" rx="2" fill="${c.line}" opacity="${c.opacity}"/>
         <rect x="${X + 20}" y="${y + 22}" width="${Math.max(4, Math.round((W - 40) * r.f * 100) / 100)}" height="4" rx="2" fill="${r.sage ? c.sage : c.secondary}"/>`;
     });
@@ -69,8 +68,8 @@ function usagePanel(card, c) {
 
 function pills(card, c) {
   const labels = card.starter ? ['Token Firewall armed', '100% local', 'Keep saving'] : [
-    card.p === undefined ? 'Token Firewall' : `${card.p}% less noise`,
-    `${card.n.toLocaleString('en-US')} log${card.n === 1 ? '' : 's'} trimmed`, '100% local',
+    card.p === undefined ? `${card.t} saved` : `${card.p}% saved`,
+    ...(tokenCount(card.b) > 0 ? [`out of ${card.b} tokens`] : []), '100% local',
   ];
   let x = 64;
   return labels.map((label, i) => {

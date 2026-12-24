@@ -3468,7 +3468,7 @@ const SH = {
 };
 const fmtC = (n) => {
   const a = Math.abs(Math.round(n)), trim = (s) => s.replace(/\.0+$/, '').replace(/(\.\d*?)0+$/, '$1');
-  return a >= 999500 ? trim((a / 1e6).toFixed(2)) + 'M' : a >= 1e4 ? Math.round(a / 1e3) + 'k' : a >= 1e3 ? trim((a / 1e3).toFixed(1)) + 'k' : String(a);
+  return a >= 999.5e6 ? trim((a / 1e9).toFixed(2)) + 'B' : a >= 999500 ? trim((a / 1e6).toFixed(2)) + 'M' : a >= 1e4 ? Math.round(a / 1e3) + 'k' : a >= 1e3 ? trim((a / 1e3).toFixed(1)) + 'k' : String(a);
 };
 const fmtPct = (p) => String(Math.round(p * 10) / 10);
 const shPlural = (n, w) => `${Number(n).toLocaleString('en-US')} ${w}${n === 1 ? '' : 's'}`;
@@ -3576,36 +3576,37 @@ const SH_LABEL = /^[A-Za-z0-9][A-Za-z0-9 .+-]{0,19}$/;
 const LP = { X: 744, Y: 136, W: 392, H: 396 };
 /** Strings and rows for the ledger panel. Aggregates only: agent names, totals and vault counts. */
 function shLedger(m) {
-  const agents = m.agents || [], nAg = agents.filter((a) => a.kind !== 'c').length, na = Math.max(nAg, m.na || 0);
+  const agents = m.agents || [];
   const out = {
     // The hero already shows tokens saved, so this cell shows the share of tokens cut.
-    saved: m.starter ? '0' : (m.pct > 0 ? fmtPct(m.pct) + '%' : fmtC(m.net)), savedLabel: !m.starter && m.pct > 0 ? 'CUT' : 'SAVED',
-    savedSub: m.starter ? 'armed and watching' : (m.pct > 0 ? 'fewer tokens sent' : 'kept out of context'),
-    used: m.used || (m.without > 0 ? fmtC(m.without) : '0'), usedLabel: m.used || !(m.without > 0) ? 'USED' : 'WOULD USE',
-    usedSub: m.used ? (na > 0 ? `across ${shPlural(na, 'agent')}` : 'consumed in range') : m.without > 0 ? 'without OneContext' : 'no usage logged yet',
-    title: 'BY AGENT', counts: shCounts(m),
+    saved: m.starter ? '0' : (m.pct > 0 ? fmtPct(m.pct) + '%' : fmtC(m.net)), savedLabel: 'SAVED',
+    savedSub: m.starter ? 'armed and watching' : 'fewer tokens used',
+    // The % is a share of this number, so the two always sit together (never the all-time usage total).
+    used: m.without > 0 ? fmtC(m.without) : m.used || '0', usedLabel: m.without > 0 ? 'OUT OF' : 'USED',
+    usedSub: m.without > 0 || m.used ? 'tokens' : 'nothing used yet',
+    title: 'AI TOOLS I USED', counts: shCounts(m),
     rows: agents.map((a) => ({ label: a.label, val: a.kind === 'c' ? `${shTk(a.v)} credits` : shTk(a.v), v: a.v, sage: a.kind === 'f', bar: a.kind !== 'c' })),
   };
-  if (agents.some((a) => a.kind === 'c')) out.title = 'BY AGENT · CREDITS';
+  if (agents.some((a) => a.kind === 'c')) out.title = 'AI TOOLS I USED · CREDITS';
   if (!out.rows.length && m.without > 0) {
-    out.title = 'CONTEXT TOKENS';
+    out.title = 'TOKENS';
     out.rows = [{ label: 'Without OneContext', val: fmtC(m.without), v: m.without, sage: false, bar: true }, { label: 'With OneContext', val: fmtC(m.with), v: m.with, sage: true, bar: true }];
   }
   // One agent leaves the panel half empty: show where the savings came from below it.
   if (!m.starter && out.rows.filter((r) => r.bar).length < 3) {
-    const src = [['Compressed by proxy', m.px], ['Trimmed tool output', m.fw], ['Re-reads avoided', m.reads]].filter(([, v]) => v > 0);
+    const src = [['Old chat shortened', m.px], ['Long outputs shortened', m.fw]].filter(([, v]) => v > 0);
     if (src.length) out.sources = src.map(([label, v]) => ({ label, val: fmtC(v), v, sage: true, bar: true }));
   }
   shTop(out);
   return out;
 }
-/** Top 4 rows by size, the rest folded into "+N more"; each bar row gets its share of the total. */
+/** Top 4 rows by size, the rest folded into "+N more"; each agent row shows its share of use as a plain %. */
 function shTop(out) {
   const bars = out.rows.filter((r) => r.bar), total = bars.reduce((a, r) => a + (Number(r.v) || 0), 0) || 1;
   out.rows.sort((x, y) => (y.v || 0) - (x.v || 0));
   if (out.rows.length > 4) { const rest = out.rows.splice(3); out.more = rest.length; }
   const max = Math.max(1, ...out.rows.filter((r) => r.bar).map((r) => r.v));
-  for (const r of out.rows) { r.f = r.bar ? Math.min(1, r.v / max) : 0; r.share = r.bar && out.title !== 'CONTEXT TOKENS' ? Math.round((r.v / total) * 100) : null; }
+  for (const r of out.rows) { r.f = r.bar ? Math.min(1, r.v / max) : 0; if (r.bar && out.title !== 'TOKENS') { const s = Math.round((r.v / total) * 100); r.val = s < 1 ? '<1%' : s + '%'; } }
 }
 /** Renders the card at time t (seconds). t >= SH.T is the settled frame that becomes the PNG. */
 function shDraw(ctx, m, t, k = 1) {
@@ -3638,8 +3639,8 @@ function shDraw(ctx, m, t, k = 1) {
     const w0 = shNum(ctx, fin, 0, 0, false), fs = w0 > cw - 40 ? Math.floor((36 * (cw - 40)) / w0) : 36;
     font(`500 ${fs}px ${SH.MONO}`, -0.5); ctx.fillStyle = col; shNum(ctx, pe >= 1 ? fin : live, x, r1 + 70);
   };
-  bigCell(led.saved, m.starter ? '0' : led.savedLabel === 'CUT' ? fmtPct(m.pct * pe) + '%' : fmtC(m.net * pe), L.X + 20, C.sage);
-  bigCell(led.used, m.used && m.usedN > 0 ? shTk(m.usedN * pe) : led.used, L.X + cw + 20, C.ink);
+  bigCell(led.saved, m.starter ? '0' : m.pct > 0 ? fmtPct(m.pct * pe) + '%' : fmtC(m.net * pe), L.X + 20, C.sage);
+  bigCell(led.used, m.without > 0 ? fmtC(m.without * pe) : led.used, L.X + cw + 20, C.ink);
   font(`500 12px ${SH.MONO}`, 0.4); ctx.fillStyle = C.ash;
   ctx.fillText(led.savedSub, L.X + 20, r1 + 94); ctx.fillText(led.usedSub, L.X + cw + 20, r1 + 94);
   font(`500 10px ${SH.MONO}`, 1.8); ctx.fillStyle = C.faint; ctx.fillText(led.title, L.X + 20, r2 + 26);
@@ -3650,7 +3651,6 @@ function shDraw(ctx, m, t, k = 1) {
       font(`500 15px ${SH.UI}`, -0.1); ctx.fillStyle = C.ink; ctx.fillText(r.label, L.X + 20, y + 14);
       ctx.textAlign = 'right';
       font(`500 13px ${SH.MONO}`, 0.4); ctx.fillStyle = C.ink; ctx.fillText(r.val, L.X + L.W - 20, y + 14);
-      if (r.share !== null && r.share !== undefined) { const vw = ctx.measureText(r.val).width; font(`500 12px ${SH.MONO}`, 0.4); ctx.fillStyle = C.faint; ctx.fillText(r.share + '%', L.X + L.W - 28 - vw, y + 14); }
       ctx.textAlign = 'left';
       if (r.bar) {
         const bw = L.W - 40, round = (x, w) => { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y + 22, w, 4, 2); else ctx.rect(x, y + 22, w, 4); ctx.fill(); };
@@ -3661,7 +3661,7 @@ function shDraw(ctx, m, t, k = 1) {
     if (led.more) { ctx.globalAlpha = pa; font(`500 12px ${SH.MONO}`, 0.4); ctx.fillStyle = C.faint; ctx.fillText(`+ ${led.more} more`, L.X + 20, r2 + 40 + led.rows.length * 40 + 12); }
     if (led.sources) {
       const top = r2 + 40 + led.rows.length * 40 + (led.more ? 28 : 8), max = Math.max(...led.sources.map((r) => r.v)) || 1;
-      ctx.globalAlpha = pa; font(`500 10px ${SH.MONO}`, 1.8); ctx.fillStyle = C.faint; ctx.fillText('WHERE IT CAME FROM', L.X + 20, top + 10);
+      ctx.globalAlpha = pa; font(`500 10px ${SH.MONO}`, 1.8); ctx.fillStyle = C.faint; ctx.fillText('HOW IT SAVED', L.X + 20, top + 10);
       led.sources.forEach((r, i) => {
         const y = top + 22 + i * 34, sw = eo(p(1 + i * 0.12, 1.8 + i * 0.12));
         if (y + 26 > r3 - 6) return;
@@ -3706,7 +3706,7 @@ function shDraw(ctx, m, t, k = 1) {
   ctx.fillText(label, 60 + fw + 24, 300);
 
   /* stat pills */
-  const pills = m.starter ? ['Token Firewall armed', '100% local', 'Keep saving'] : [`${fmtPct(m.pct)}% less noise`, `${m.calls.toLocaleString()} log${m.calls === 1 ? '' : 's'} trimmed`, '100% local'];
+  const pills = m.starter ? ['Token Firewall armed', '100% local', 'Keep saving'] : [`${fmtPct(m.pct)}% saved`, ...(m.without > 0 ? [`out of ${fmtC(m.without)} tokens`] : []), '100% local'];
   font(`500 15px ${SH.MONO}`, 0.4); ctx.lineWidth = 1;
   let px = 64;
   pills.forEach((s, i) => {
@@ -3765,8 +3765,8 @@ const ShareCard = {
       : (m.starter ? 'Armed and learning with OneContext.' : `Saved ${c} tokens using OneContext. Less log noise, more shipping. Keep saving.`);
     if (m.starter) return [lead, lead, lead];
     return [lead,
-      `${c} tokens kept out of my AI context window. Taught once, remembered locally.`,
-      `${Math.round(m.pct)}% less context clutter with OneContext. My agents actually remember now. Keep saving.`];
+      `My AI used ${c} fewer tokens with OneContext. Taught once, remembered locally.`,
+      `${Math.round(m.pct)}% of my AI tokens saved with OneContext. My agents actually remember now. Keep saving.`];
   },
   /** Real /api/usage for the card's range: total used, top agents by tokens, one known web platform's credits. */
   usageModel() {
@@ -4087,7 +4087,7 @@ const HudData = {
     const fw = Number(d?.savedByFirewall ?? d?.saved?.tokens) || 0, px = Number(d?.savedByProxy) || 0, reads = Number(ci.contextReadsAvoided) || 0, pct = Number(d?.percentSaved) || 0;
     $('#hdSavedN').textContent = d ? fmtC(net) : '0';
     $('#hdSavedS1').innerHTML = d ? `<b>${fmtC(fw)}</b> trimmed${px > 0 ? ` &middot; <b>${fmtC(px)}</b> proxy` : ''}` : 'Start the daemon to read savings';
-    $('#hdSavedS2').innerHTML = d ? `<b>${fmtPct(pct)}%</b> less noise${reads > 0 ? ` &middot; <b>${fmtC(reads)}</b> re-reads avoided` : ''}` : '';
+    $('#hdSavedS2').innerHTML = d ? `<b>${fmtPct(pct)}%</b> saved out of <b>${fmtC(Number(d.withoutOneContext) || 0)}</b>${reads > 0 ? ` &middot; <b>${fmtC(reads)}</b> re-reads avoided` : ''}` : '';
 
     /* USED: every token the agents consumed in range (real logs), else the honest without-OneContext figure */
     const t = u?.totals || {}, total = Math.max(0, Number(t.totalTokens) || 0);

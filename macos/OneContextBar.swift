@@ -9,15 +9,30 @@ private struct DaemonInfo: Decodable {
 private struct Savings: Decodable {
     let net: Int
     let percentSaved: Double
+    let withoutOneContext: Int?
 
-    var compact: String {
-        let n = Double(net)
-        guard abs(n) >= 1_000 else { return String(net) }
+    var compact: String { Self.short(net) }
+    /// "26.8% saved": the share of `total` that was not used.
+    var percent: String {
+        let p = (abs(percentSaved) * 10).rounded() / 10
+        let text = p == p.rounded() ? String(Int(p)) : String(p)
+        return text + (percentSaved < 0 ? "% more" : "% saved")
+    }
+    /// Tokens that would have been used without OneContext; nil before anything is measured.
+    var total: String? { (withoutOneContext ?? 0) > 0 ? Self.short(withoutOneContext ?? 0) : nil }
+
+    static func short(_ value: Int) -> String {
+        let n = Double(value)
+        guard abs(n) >= 1_000 else { return String(value) }
+        if abs(n) >= 999_500_000 {
+            let b = (n / 1e9 * 100).rounded() / 100
+            return (b == b.rounded() ? String(Int(b)) : String(b)) + "B"
+        }
         let unit = abs(n) >= 1_000_000 ? 1_000_000.0 : 1_000.0
         let rounded = (n / unit * 10).rounded() / 10
-        let value = abs(rounded) < 10 && rounded != rounded.rounded()
+        let digits = abs(rounded) < 10 && rounded != rounded.rounded()
             ? String(rounded) : String(Int(rounded.rounded()))
-        return value + (unit == 1_000 ? "k" : "M")
+        return digits + (unit == 1_000 ? "k" : "M")
     }
 }
 
@@ -348,7 +363,7 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
     private var refreshed = false
     private var online = false
     private var enabled = true
-    private var savings = Savings(net: 0, percentSaved: 0)
+    private var savings = Savings(net: 0, percentSaved: 0, withoutOneContext: nil)
     private var pagesSynced: Int?
     private var failure: String?
     private var lastPoll = Date.distantPast
@@ -357,7 +372,7 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
     private var seenOnline = false // auto-start only until the daemon has answered once (respects a later `daemon stop`)
 
     // Floating HUD pill
-    private static let pillSize = NSSize(width: 312, height: 34)
+    private static let pillSize = NSSize(width: 350, height: 34)
     private static let collapsedSize = NSSize(width: 34, height: 34)
     // The popup opens compact on the Data view (Graph and Share are one tab away); edge-resizable, a resize is kept for the session.
     private static let defaultPopupSize = NSSize(width: 660, height: 480)
@@ -522,12 +537,12 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
         let h = size.height
         let grip = GripMark(frame: NSRect(x: 0, y: 0, width: 46, height: h))
         surface.addSubview(grip)
-        savingsButton.frame = NSRect(x: 46, y: 1, width: 154, height: h - 2)
-        toggleButton.frame = NSRect(x: 201, y: 1, width: 47, height: h - 2)
-        refreshButton.frame = NSRect(x: 249, y: 1, width: 31, height: h - 2)
-        collapseButton.frame = NSRect(x: 281, y: 1, width: 30, height: h - 2)
+        savingsButton.frame = NSRect(x: 46, y: 1, width: 192, height: h - 2)
+        toggleButton.frame = NSRect(x: 239, y: 1, width: 47, height: h - 2)
+        refreshButton.frame = NSRect(x: 287, y: 1, width: 31, height: h - 2)
+        collapseButton.frame = NSRect(x: 319, y: 1, width: 30, height: h - 2)
         var divs: [NSView] = []
-        for divider in [200, 248, 280] as [CGFloat] {
+        for divider in [238, 286, 318] as [CGFloat] {
             let d = Divider(frame: NSRect(x: divider, y: 0, width: 1, height: h))
             surface.addSubview(d)
             divs.append(d)
@@ -796,11 +811,9 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
     // Keep the same menu items under the pointer while asynchronous polls finish.
     private func render() {
         let state = enabled ? "Active" : "Paused"
-        let percent = savings.percentSaved.rounded()
-        let reduction = String(format: "%.0f%% ", abs(percent)) + (percent < 0 ? "more" : "less")
-        let title = online ? (enabled ? "\(savings.compact) saved" : "OFF") : "offline"
+        let title = online ? (enabled ? savings.percent : "OFF") : "offline"
         item.button?.title = "1C · \(title)"
-        summary.title = online ? "\(savings.compact) tokens saved · \(reduction) · \(state)"
+        summary.title = online ? savings.percent + (savings.total.map { " out of \($0) tokens" } ?? "") + " · \(state)"
             : (starting ? "Starting daemon…" : "OneContext is offline")
         item.button?.toolTip = summary.title
         item.button?.setAccessibilityLabel("OneContext, " + summary.title)
@@ -823,12 +836,12 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
 
     private func renderPill() {
         let on = online && enabled
-        let readout: String = online ? "\(savings.compact) saved" : (starting ? "starting…" : "offline")
+        let readout: String = online ? savings.percent + (savings.total.map { " of \($0)" } ?? "") : (starting ? "starting…" : "offline")
         savingsButton.label(Ledger.text([
             (on ? "■ " : "□ ", on ? Ledger.sage : Ledger.ash),
             (readout, on ? Ledger.bone : Ledger.ash),
         ], font: Ledger.mono(12, .medium)))
-        savingsButton.setAccessibilityLabel(online ? "\(savings.compact) tokens saved. Show the share card" : readout)
+        savingsButton.setAccessibilityLabel(online ? savings.percent + (savings.total.map { " out of \($0) tokens" } ?? "") + ". Show the share card" : readout)
 
         let toggleText = online ? (enabled ? "ON" : "OFF") : (starting ? "…" : "START")
         let toggleTint = online ? (enabled ? Ledger.sage : Ledger.ash) : (starting ? Ledger.dim : Ledger.bone)
