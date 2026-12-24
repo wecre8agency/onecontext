@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-24T06:35:30.950Z"
+updated_at: "2026-12-24T06:49:57.635Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,9 +35,9 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `b4d2178d12`
+- **Branch:** `main` at `809530522b`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
-- **Package:** `@wecre8agency/onecontext` v0.4.50 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
+- **Package:** `@wecre8agency/onecontext` v0.4.51 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
 - **Scripts:** `npm run test` (node --test test/*.test.mjs), `npm run daemon` (node ./bin/onecontext.mjs daemon start), `npm run postinstall` (node bin/postinstall.mjs)
 - **Dependencies:** none (zero-dependency)
@@ -76,12 +76,13 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - `plugin/` — README.md, hooks/, skills/
 - `scripts/` — billing-sandbox.mjs
 - `src/` — cli/, core/, daemon/, hooks/, mcp/, ui/
-- `test/` — account-login.test.mjs, all-42-agents.test.mjs, antigravity.test.mjs, auto-learn.test.mjs, billing.test.mjs, brain.test.mjs, cli-ui.test.mjs, command-filters.test.mjs, command-fixtures.mjs, core.test.mjs, … (36 entries)
-- `web/` — api/, assets/, billing/, docs/, evolution-dark.png, evolution.png, favicon.svg, hero-quiet.jpg, index.html, launch/, … (20 entries)
+- `test/` — account-login.test.mjs, account-web.test.mjs, all-42-agents.test.mjs, antigravity.test.mjs, auto-learn.test.mjs, billing.test.mjs, brain.test.mjs, cli-ui.test.mjs, command-filters.test.mjs, command-fixtures.mjs, … (37 entries)
+- `web/` — account/, api/, assets/, billing/, docs/, evolution-dark.png, evolution.png, favicon.svg, hero-quiet.jpg, index.html, … (21 entries)
 - Root files: `BENCHMARKS.md`, `CONTRACT.md`, `LICENSE`, `README.md`, `package.json`
 
 ## Recent commits
 
+- 8095305 2026-12-24 0.4.51: website login and account page; usage ping actually sends
 - b4d2178 2026-12-24 Release 0.4.50: log in with Google from the CLI
 - 3c3b901 2026-12-21 Privacy policy and terms pages; footer and docs reflect sign-in
 - dfac216 2026-12-21 CLI login with Google: onecontext login / logout / whoami / telemetry
@@ -93,6 +94,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - e91feca 2026-12-21 Release 0.4.45: cleaner note card in the popup
 - e1756ea 2026-12-21 Release 0.4.44: one-command memory fixes, shorter update, popup fixes
 - f29254b 2026-12-21 Release 0.4.43: friendlier CLI
-- c56f5de 2026-12-21 Release 0.4.42: proxy retries network blips; never evicts a Read a later stub points to
 
-<!-- onecontext:repo-head b4d2178d12ff7cef4b5935917b9400a5d130c5ee -->
+<!-- onecontext:repo-head 809530522b51d38dbe4972610adccda5e393dcd9 -->

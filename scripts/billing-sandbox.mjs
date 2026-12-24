@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Local billing sandbox: a temporary PostgreSQL, the real /api/v1 handler, the website, and either the real
 // Dodo Payments TEST mode (when DODO_API_KEY etc. are set) or a built-in Dodo simulator with a checkout page.
-//   node scripts/billing-sandbox.mjs            → http://127.0.0.1:4173/pricing/
+//   node scripts/billing-sandbox.mjs            → http://127.0.0.1:4173/#pricing
 //   onecontext against it: ONECONTEXT_API_URL=http://127.0.0.1:4173/api/v1 onecontext plan buy pro
 // The simulator is also used by test/billing.test.mjs.
 import fs from 'node:fs';
@@ -107,6 +107,7 @@ export function fakeDodo({ secret, products, apiKey = 'dodo_test_fake' }) {
         .map((s) => ({ payment_id: 'pay_' + s.subscription_id, total_amount: 900, currency: 'USD', status: 'succeeded', created_at: new Date().toISOString(), subscription_id: s.subscription_id, customer: s.customer }));
       return reply(200, { items });
     }
+    if (req.method === 'GET' && url.pathname.startsWith('/invoices/payments/')) { res.writeHead(200, { 'content-type': 'application/pdf' }); return res.end('%PDF-1.4 ' + url.pathname.split('/').pop()); }
     m = /^\/customers\/([^/]+)\/customer-portal\/session$/.exec(url.pathname);
     if (m && req.method === 'POST') return reply(200, { link: `https://test.customer.dodopayments.com/${m[1]}` });
     reply(404, { message: 'not found' });
@@ -125,6 +126,8 @@ export function siteServer(handler) {
   return http.createServer((req, res) => {
     const url = new URL(req.url, 'http://x');
     if (url.pathname.startsWith('/api/v1/')) return handler(req, res);
+    const to = JSON.parse(fs.readFileSync(path.join(web, 'vercel.json'), 'utf8')).redirects.find((r) => r.source === url.pathname);
+    if (to) { res.writeHead(307, { location: to.destination }); return res.end(); }
     let file = path.join(web, decodeURIComponent(url.pathname));
     if (!file.startsWith(web)) { res.writeHead(403); return res.end(); }
     if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, 'index.html');
@@ -155,7 +158,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const mails = [];
   const app = createApp({ env, mailTransport: real && process.env.WAITLIST_SMTP_USER ? undefined : async (m) => { mails.push(m); console.log(`[mail] to ${m.to}: ${m.subject}`); } });
   await listen(siteServer(app), port);
-  console.log(`OneContext billing sandbox (${real ? 'REAL Dodo test mode' : 'simulated Dodo'}): ${site}/pricing/`);
+  console.log(`OneContext billing sandbox (${real ? 'REAL Dodo test mode' : 'simulated Dodo'}): ${site}/#pricing`);
   console.log(`CLI: ONECONTEXT_API_URL=${site}/api/v1 onecontext plan buy pro`);
   const stop = () => { pg?.stop(); process.exit(0); };
   process.on('SIGINT', stop);

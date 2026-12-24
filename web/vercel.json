@@ -1,13 +1,15 @@
 {
   "redirects": [
-    { "source": "/pricing", "destination": "/pricing/", "permanent": true },
     { "source": "/docs", "destination": "/docs/", "permanent": true },
     { "source": "/launch", "destination": "/launch/", "permanent": true },
     { "source": "/billing/success", "destination": "/billing/success/", "permanent": true },
     { "source": "/login", "destination": "/login/", "permanent": true },
-    { "source": "/account", "destination": "/account/", "permanent": true },
     { "source": "/privacy", "destination": "/privacy/", "permanent": true },
-    { "source": "/terms", "destination": "/terms/", "permanent": true }
+    { "source": "/terms", "destination": "/terms/", "permanent": true },
+    { "source": "/pricing", "destination": "/#pricing", "permanent": false },
+    { "source": "/pricing/", "destination": "/#pricing", "permanent": false },
+    { "source": "/account", "destination": "/#account", "permanent": false },
+    { "source": "/account/", "destination": "/#account", "permanent": false }
   ],
   "rewrites": [
     { "source": "/s", "destination": "/api/share" },
@@ -15,8 +17,15 @@
     { "source": "/api/v1/:path*", "destination": "/api/v1?__path=:path*" }
   ],
   "functions": {
-    "api/card.mjs": { "maxDuration": 15, "includeFiles": "api/_lib/fonts/**" },
-    "api/share.mjs": { "maxDuration": 10 },
-    "api/v1.mjs": { "maxDuration": 30 }
+    "api/card.mjs": {
+      "maxDuration": 15,
+      "includeFiles": "api/_lib/fonts/**"
+    },
+    "api/share.mjs": {
+      "maxDuration": 10
+    },
+    "api/v1.mjs": {
+      "maxDuration": 30
+    }
   }
 }

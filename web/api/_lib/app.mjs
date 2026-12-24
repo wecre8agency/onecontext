@@ -207,6 +207,16 @@ export function createApp({ env = process.env, fetchImpl = globalThis.fetch, mai
       plans: publicCatalog(),
     }),
 
+    /** Before payments are live: who wants to hear about a plan. */
+    'POST waitlist': async ({ body, req }) => {
+      if (body.company) return { ok: true }; // honeypot
+      rateLimit('waitlist:' + clientIp(req), 5, 10 * 60e3);
+      const email = str(body.email, 254).toLowerCase();
+      if (!validEmail(email) || !['pro', 'team'].includes(body.plan)) fail(400, 'Enter a valid email and plan.');
+      await db((c) => c.query('INSERT INTO oc_waitlist (email, plan) VALUES ($1, $2) ON CONFLICT DO NOTHING', [email, body.plan]));
+      return { ok: true };
+    },
+
     'POST checkout': async ({ body, req }) => {
       rateLimit('checkout:' + clientIp(req), 10, 10 * 60e3);
       if (!billingConfigured(env)) fail(503, 'Payments are not configured yet. Email hello@wecre8agency.com.');
@@ -226,7 +236,7 @@ export function createApp({ env = process.env, fetchImpl = globalThis.fetch, mai
         const seatAddon = plan === 'team' ? env.DODO_TEAM_SEAT_ADDON : null;
         const session = await dodo().createCheckout({
           productId: productIdFor(plan, env), quantity: seatAddon ? 1 : seats, addonId: seatAddon, addonQuantity: seatAddon ? seats : undefined,
-          email, returnUrl: `${site}/billing/success/?plan=${plan}`, cancelUrl: `${site}/pricing/`,
+          email, returnUrl: `${site}/billing/success/?plan=${plan}`, cancelUrl: `${site}/#pricing`,
           metadata: { claim_hash: claimHash, plan, seats: String(seats), source: str(body.source, 40) || 'cli' },
         });
         const url = session?.checkout_url;
@@ -321,7 +331,7 @@ export function createApp({ env = process.env, fetchImpl = globalThis.fetch, mai
     'POST billing/portal': async ({ req }) => db(async (client) => {
       const ctx = await auth(client, req, { roles: ['owner', 'admin'] });
       if (!ctx.account.dodo_customer_id) fail(409, 'No billing customer on file for this account');
-      const r = await dodo().portal(ctx.account.dodo_customer_id, `${site}/pricing/`);
+      const r = await dodo().portal(ctx.account.dodo_customer_id, `${site}/#pricing`);
       return { ok: true, url: r?.link };
     }),
 
@@ -709,6 +719,11 @@ export function createApp({ env = process.env, fetchImpl = globalThis.fetch, mai
       const out = await fn({ req, body, raw, query: url.searchParams });
       if (out?.__cookies) { res.setHeader('set-cookie', out.__cookies); delete out.__cookies; }
       if (out && typeof out.__redirect === 'string') { res.statusCode = 302; res.setHeader('location', out.__redirect); res.setHeader('cache-control', 'no-store'); return res.end(); }
+      if (out?.__pdf) {
+        res.statusCode = 200;
+        for (const [k, val] of Object.entries({ 'content-type': 'application/pdf', 'content-disposition': `attachment; filename="${out.name}"`, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' })) res.setHeader(k, val);
+        return res.end(out.__pdf);
+      }
       return send(res, 200, out);
     } catch (e) {
       const status = e instanceof HttpError ? e.status : e?.status && e.status >= 400 && e.status < 600 ? (e.constructor?.name === 'DodoError' ? 502 : e.status) : 500;

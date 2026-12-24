@@ -1,4 +1,4 @@
-// Plain SMTP-over-TLS sender (same transport as api/waitlist.js), zero dependencies.
+// Plain SMTP-over-TLS sender, zero dependencies.
 // Uses WAITLIST_SMTP_* (Hostinger hello@ mailbox). When unconfigured, sending is skipped, never fatal.
 import tls from 'node:tls';
 import { isIP } from 'node:net';
