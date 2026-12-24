@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-24T08:26:14.431Z"
+updated_at: "2026-12-24T08:32:31.524Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,9 +35,9 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `0a0c472379`
+- **Branch:** `main` at `c4456bc93c`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
-- **Package:** `@wecre8agency/onecontext` v0.4.54 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
+- **Package:** `@wecre8agency/onecontext` v0.4.55 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
 - **Scripts:** `npm run test` (node --test test/*.test.mjs), `npm run daemon` (node ./bin/onecontext.mjs daemon start), `npm run postinstall` (node bin/postinstall.mjs)
 - **Dependencies:** none (zero-dependency)
@@ -82,6 +82,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- c4456bc 2026-12-24 Release 0.4.55: trims survive restarts, 7-day bar, stricter re-fetch rate
 - 0a0c472 2026-12-24 14-day chart: recall gets its own scale below the line
 - 7bc9ef7 2026-12-24 Update project memory snapshot
 - 26a38b0 2026-12-24 Release 0.4.54: pop-up trackpad zoom, onecontext start, cleaner header
@@ -93,6 +94,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - 57a93f4 2026-12-24 Release 0.4.52: balanced, recoverable token saving; simple "% saved" bar and card
 - 1b583e5 2026-12-24 Merge remote-tracking branch 'origin/main' into token-saving-recoverable
 - f696d64 2026-12-24 Website: pricing is its own page again
-- 9340fba 2026-12-24 Bar and share card: simple "% saved, out of N tokens"
 
-<!-- onecontext:repo-head 0a0c472379ffa147c0f38c2f37fcc3c828959bac -->
+<!-- onecontext:repo-head c4456bc93c8027891f8d5b37ca4a3520a4263459 -->
