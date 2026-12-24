@@ -164,7 +164,7 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
         res.writeHead(200,{'content-type':mime[path.extname(file)] || 'application/octet-stream','x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-frame-options':'DENY','content-security-policy':csp,'cache-control':'no-store'});
         res.end(fs.readFileSync(file));return;
       }
-      if (method==='GET' && route==='/api/health') return json(200,{ok:true,localOnly:true,host:'127.0.0.1',port:ownPort,pid:process.pid,version:'0.4.52'});
+      if (method==='GET' && route==='/api/health') return json(200,{ok:true,localOnly:true,host:'127.0.0.1',port:ownPort,pid:process.pid,version:'0.4.53'});
       if (method==='GET' && route==='/api/learn/plan') {
         const {planLearn}=await import('../core/learn.mjs');
         return json(200,{ok:true,...planLearn(learnDir(q.projectDir))});

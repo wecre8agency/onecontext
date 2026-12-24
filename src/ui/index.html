@@ -866,7 +866,7 @@ html.hud-mode,html.hud-mode body{background:#0a0a0b;overflow:hidden}
 html.hud-share body>:not(#shareModal):not(#toast){display:none!important}
 #hudBar{display:none}
 html.hud-graph #top{display:none!important}
-html.hud-graph #hudBar{display:flex;align-items:center;gap:8px;height:38px;flex:none;padding:0 6px 0 12px;border-bottom:1px solid rgba(255,255,255,.12);background:#0a0a0b;color:#ececef;font:500 12px/1 var(--ui);position:relative;z-index:6;-webkit-user-select:none;user-select:none}
+html.hud-graph #hudBar{display:flex;align-items:center;gap:14px;height:44px;flex:none;padding:0 10px 0 16px;border-bottom:1px solid rgba(255,255,255,.12);background:#0a0a0b;color:#ececef;font:500 12px/1 var(--ui);position:relative;z-index:6;-webkit-user-select:none;user-select:none}
 #hudMark{display:flex;flex:none;color:#ececef}
 #hudVault{min-width:0;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#9a9da6;font:500 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase}
 .hb-btn{height:26px;flex:none;display:inline-flex;align-items:center;gap:7px;padding:0 10px;border:1px solid rgba(255,255,255,.16);border-radius:0;background:transparent;color:#ececef;font:500 12px/1 var(--ui);cursor:pointer;transition:border-color .15s,background-color .15s}
@@ -879,30 +879,34 @@ html.hud-graph #hudBar{display:flex;align-items:center;gap:8px;height:38px;flex:
 .hb-sp{flex:1;min-width:8px}
 .hb-btn[hidden]{display:none}
 /* popup tabs: Data (default) | Graph | Share, one live page */
-.hb-tabs{display:inline-flex;height:26px;flex:none;border:1px solid rgba(255,255,255,.16)}
-.hb-tabs button{border:0;border-left:1px solid rgba(255,255,255,.16);border-radius:0;background:transparent;color:#9a9da6;font:500 10.5px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;padding:0 11px;cursor:pointer;transition:color .15s,background-color .15s}
-.hb-tabs button:first-child{border-left:0}
-.hb-tabs button:hover{color:#ececef;background:rgba(255,255,255,.04)}
-.hb-tabs button[aria-selected="true"]{color:#0a0a0b;background:#ececef}
+.hb-tabs{display:inline-flex;align-self:stretch;gap:20px;flex:none}
+.hb-tabs button{border:0;border-radius:0;background:transparent;color:#9a9da6;font:500 13px/1 var(--ui);padding:0 2px;cursor:pointer;transition:color .15s,box-shadow .15s}
+.hb-tabs button:hover{color:#ececef}
+.hb-tabs button[aria-selected="true"]{color:#ececef;box-shadow:inset 0 -2px 0 #7ea895}
+/* the vault and the saved total belong to the graph; Data already shows the total in its first card */
+#hudBar:not([data-tab="graph"]) #hudVault,#hudBar:not([data-tab="graph"]) #hudSaved{display:none}
+#hudOpen{width:28px;padding:0;justify-content:center;border-color:transparent;color:#b9bbc2}
+#hudOpen:hover{color:#ececef;border-color:rgba(255,255,255,.16)}
+#hudOpen+#hudClose{margin-left:-10px}
+#hudBar[data-tab="graph"] #hudVault{margin-left:8px}
 .hb-tabs button:focus-visible{outline:1px solid #7ea895;outline-offset:1px}
 @media (max-width:600px){#hudVault{display:none}}
 #hudData{display:none}
-html.hud-graph #hudData:not([hidden]){position:fixed;top:38px;right:0;bottom:0;left:0;z-index:5;display:flex;flex-direction:column;gap:10px;padding:10px 14px 14px;overflow:auto;background:#0a0a0b;color:#ececef;font:12px/1.4 var(--ui)}
+html.hud-graph #hudData:not([hidden]){position:fixed;top:44px;right:0;bottom:0;left:0;z-index:5;display:flex;flex-direction:column;gap:10px;padding:10px 16px 14px;overflow:auto;background:#0a0a0b;color:#ececef;font:12px/1.4 var(--ui)}
 html.hud-graph #hudData:not([hidden]) ~ #main{visibility:hidden}
-html.hud-mode.hud-graph #shareModal{top:38px;bottom:0;height:auto}
+html.hud-mode.hud-graph #shareModal{top:44px;bottom:0;height:auto}
 html.hud-graph #scrim.sh{display:none}
 .hd-head{display:flex;align-items:center;gap:8px;flex:none;min-height:28px}
-.hd-seg{display:inline-flex;height:26px;border:1px solid rgba(255,255,255,.14)}
-.hd-seg button{border:0;border-left:1px solid rgba(255,255,255,.14);border-radius:0;background:transparent;color:#6e717b;font:500 10px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;padding:0 10px;cursor:pointer;transition:color .15s,background-color .15s}
-.hd-seg button:first-child{border-left:0}
+.hd-seg{display:inline-flex;height:26px;gap:2px;margin-left:-10px}
+.hd-seg button{border:0;border-radius:0;background:transparent;color:#9a9da6;font:500 12px/1 var(--ui);padding:0 10px;cursor:pointer;transition:color .15s,background-color .15s}
 .hd-seg button:hover{color:#ececef}
 .hd-seg button[aria-pressed="true"]{color:#ececef;background:rgba(255,255,255,.08)}
-.hd-asof{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#6e717b;font:500 10px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase}
-.hd-btn{height:26px;padding:0 10px;border:1px solid rgba(255,255,255,.14);border-radius:0;background:transparent;color:#b9bbc2;font:500 10px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transition:color .15s,border-color .15s}
-.hd-btn:hover{color:#ececef;border-color:rgba(255,255,255,.3)}
+.hd-asof{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#9a9da6;font:12px/1 var(--ui);font-variant-numeric:tabular-nums}
+.hd-btn{display:inline-flex;align-items:center;justify-content:center;width:28px;height:26px;padding:0;border:1px solid transparent;border-radius:0;background:transparent;color:#b9bbc2;cursor:pointer;transition:color .15s,border-color .15s}
+.hd-btn:hover{color:#ececef;border-color:rgba(255,255,255,.16)}
 .hd-btn[aria-busy="true"]{color:#6e717b;cursor:progress}
-#hudData .oc-sw{height:26px}
-.hd-seg button:focus-visible,.hd-btn:focus-visible,.hd-go:focus-visible{outline:1px solid #7ea895;outline-offset:1px}
+#hudData .oc-sw{height:26px;padding-right:0;border-color:transparent}
+.hd-seg button:focus-visible,.hd-btn:focus-visible{outline:1px solid #7ea895;outline-offset:1px}
 .hd-hero{display:grid;grid-template-columns:1fr 1fr;flex:none;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.02)}
 .hd-card{min-width:0;padding:12px 14px 12px}
 .hd-card+.hd-card{border-left:1px solid rgba(255,255,255,.12)}
@@ -938,14 +942,6 @@ html.hud-graph #scrim.sh{display:none}
 .hd-dl>div:last-child{border-bottom:0}
 .hd-dl dt{margin:0 0 5px;color:#6e717b;font:500 9.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase}
 .hd-dl dd{margin:0;color:#ececef;font:500 12px/1.3 var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hd-acts{display:grid;grid-template-columns:1fr 1fr;flex:none;border-top:1px solid rgba(255,255,255,.12)}
-.hd-go{display:flex;align-items:center;justify-content:space-between;gap:6px;height:34px;padding:0 12px;border:0;border-radius:0;background:transparent;color:#ececef;font:500 11.5px/1 var(--ui);cursor:pointer;transition:background-color .15s,color .15s}
-.hd-go+.hd-go{border-left:1px solid rgba(255,255,255,.12)}
-.hd-go span{color:#9a9da6;transition:transform .15s,color .15s}
-.hd-go:hover{background:rgba(255,255,255,.04)}
-.hd-go:hover span{transform:translateX(2px);color:#ececef}
-.hd-go-s{color:#7ea895}
-.hd-go-s span{color:#7ea895}
 .ct{--ct-ok:#7ea895;--ct-warn:#b89a6a;display:grid;gap:7px;min-width:0}
 .ct[hidden]{display:none}
 .ct-top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
@@ -972,11 +968,9 @@ html.hud-graph #scrim.sh{display:none}
 .hd-pane.ct-on .hd-dl{flex:none;padding-top:0}
 .hd-pane.ct-on .hd-dl>div{padding:5px 0}
 .hd-pane.ct-on .hd-dl dt{margin-bottom:3px}
-.hd-pane.ct-on .hd-acts{margin-top:auto}
 @media (max-height:430px){#hudData .ct-chips{display:none}#hudData.ct-on .hd-n{font-size:28px;margin:6px 0 5px}#hudData.ct-on .hd-card{padding:9px 14px 9px}#hudData.ct-on .hd-days{padding:6px 12px 7px}#hudData.ct-on .hd-days .mt-days{height:44px}#hudData .ct{grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;padding:5px 12px}#hudData .ct-top{display:contents}#hudData .ct-k{display:none}#hudData .ct-btn{grid-column:2;grid-row:1}#hudData .ct-st{grid-column:1;grid-row:1}.hd-pane.ct-on .hd-dl>div{padding:3px 0}.hd-pane.ct-on .hd-dl dt{margin-bottom:2px;font-size:9px}.hd-pane.ct-on .hd-dl dd{font-size:11.5px;line-height:1.2}}
 #mtTools{margin:0 0 14px;padding:10px 12px;border:1px solid var(--line)}
 @media (prefers-reduced-motion:reduce){.ct-btn{transition:none}}
-@media (prefers-reduced-motion:reduce){.hd-go span{transition:none}.hd-go:hover span{transform:none}}
 #hudClose{width:28px;padding:0;justify-content:center;border-color:transparent;font-size:18px;font-weight:400;color:#b9bbc2}
 #hudClose:hover{color:#ececef;border-color:rgba(255,255,255,.16)}
 html.hud-mode #shareModal{inset:0;transform:none;width:100%;max-width:none;height:100%;max-height:none;overflow:hidden;border:0;border-radius:0;box-shadow:none;background:#0a0a0b;transition:none}
@@ -1195,7 +1189,7 @@ html.hud-mode .sh-foot>span:last-child{min-width:0;overflow:hidden;text-overflow
   <span class="hb-sp"></span>
   <button type="button" id="hudBack" class="hb-btn" hidden>Back to graph</button>
   <button type="button" id="hudSaved" class="hb-btn" title="Share your savings card">Share card</button>
-  <button type="button" id="hudOpen" class="hb-btn" title="Open OneContext in your browser">Open full</button>
+  <button type="button" id="hudOpen" class="hb-btn" aria-label="Open full view in your browser" title="Open OneContext in your browser"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" aria-hidden="true"><path d="M8 6h10v10"/><path d="M18 6 6 18"/></svg></button>
   <button type="button" id="hudClose" class="hb-btn" aria-label="Close popup" title="Close (Esc)">&times;</button>
 </div>
 <section id="hudData" role="tabpanel" aria-labelledby="hudTabData" hidden>
@@ -1203,9 +1197,9 @@ html.hud-mode .sh-foot>span:last-child{min-width:0;overflow:hidden;text-overflow
     <div id="hdRange" class="hd-seg" role="group" aria-label="Range">
       <button type="button" data-hdr="today" aria-pressed="false">Today</button><button type="button" data-hdr="7d" aria-pressed="false">7D</button><button type="button" data-hdr="30d" aria-pressed="false">30D</button><button type="button" data-hdr="all" aria-pressed="false">All</button>
     </div>
-    <span id="hdAsOf" class="hd-asof" role="status" aria-live="polite"></span>
     <span class="hb-sp"></span>
-    <button type="button" id="hdRefresh" class="hd-btn" title="Read the latest numbers">Refresh</button>
+    <span id="hdAsOf" class="hd-asof" role="status" aria-live="polite"></span>
+    <button type="button" id="hdRefresh" class="hd-btn" aria-label="Refresh numbers" title="Read the latest numbers"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 3v5h-5"/></svg></button>
     <button id="hudToggleBtn" class="oc-sw" type="button" role="switch" aria-checked="true" aria-label="OneContext protection" title="OneContext is on. Click to pause token saving."><i aria-hidden="true"></i><span>ON</span></button>
   </div>
   <div class="hd-hero">
@@ -1236,10 +1230,6 @@ html.hud-mode .sh-foot>span:last-child{min-width:0;overflow:hidden;text-overflow
         <div><dt>Proxy</dt><dd id="hdProxy"></dd></div>
       </dl>
       <div id="hdTools" class="ct" hidden></div>
-      <div class="hd-acts">
-        <button type="button" id="hdGoGraph" class="hd-go">Explore graph<span aria-hidden="true">&rarr;</span></button>
-        <button type="button" id="hdGoShare" class="hd-go hd-go-s">Share card<span aria-hidden="true">&rarr;</span></button>
-      </div>
     </div>
   </div>
 </section>
@@ -3996,6 +3986,7 @@ const HudTabs = {
     const under = this.tab === 'share' ? this.prev : this.tab;
     $$('#hudTabs [data-hudtab]').forEach((b) => { const on = b.dataset.hudtab === this.tab; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
     $('#hudData').hidden = under !== 'data';
+    $('#hudBar').dataset.tab = this.tab;
     $('#hudBack').hidden = this.tab !== 'graph' || S.mode === 'graph';
   },
 };
@@ -4077,17 +4068,18 @@ const HudData = {
     if (!HUD_GRAPH || HudTabs.tab !== 'data') return;
     const R = Meter.range, num = (n) => Math.max(0, Math.round(Number(n) || 0)).toLocaleString('en-US');
     $$('#hdRange [data-hdr]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.hdr === R)));
-    const rb = $('#hdRefresh'); rb.setAttribute('aria-busy', String(this.busy)); rb.textContent = this.busy ? 'Reading' : 'Refresh';
+    const rb = $('#hdRefresh'); rb.setAttribute('aria-busy', String(this.busy));
     const d = Meter.data && (!Meter.data.range || Meter.data.range === R) ? Meter.data : null;
     const u = Usage.state === 'ok' && Usage.data && Usage.reqRange === R ? Usage.data : null;
-    $('#hdAsOf').textContent = this.busy ? '' : !d ? 'Daemon offline' : this.at ? 'Updated ' + new Date(this.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+    $('#hdAsOf').textContent = this.busy ? 'Updating' : !d ? 'Offline' : this.at ? 'Updated ' + new Date(this.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
 
     /* SAVED: net tokens kept out of context, split into firewall and proxy, plus the measured re-reads */
     const net = d ? Math.max(0, Math.round(Number(d.net) || 0)) : 0, ci = d?.contextImpact || {};
     const fw = Number(d?.savedByFirewall ?? d?.saved?.tokens) || 0, px = Number(d?.savedByProxy) || 0, reads = Number(ci.contextReadsAvoided) || 0, pct = Number(d?.percentSaved) || 0;
     $('#hdSavedN').textContent = d ? fmtC(net) : '0';
     $('#hdSavedS1').innerHTML = d ? `<b>${fmtC(fw)}</b> trimmed${px > 0 ? ` &middot; <b>${fmtC(px)}</b> proxy` : ''}` : 'Start the daemon to read savings';
-    $('#hdSavedS2').innerHTML = d ? `<b>${fmtPct(pct)}%</b> saved out of <b>${fmtC(Number(d.withoutOneContext) || 0)}</b>${reads > 0 ? ` &middot; <b>${fmtC(reads)}</b> re-reads avoided` : ''}` : '';
+    $('#hdSavedS2').innerHTML = d ? `<b>${fmtPct(pct)}%</b> saved out of <b>${fmtC(Number(d.withoutOneContext) || 0)}</b>` : '';
+    $('#hdSavedS2').title = reads > 0 ? `${fmtC(reads)} re-reads avoided` : '';
 
     /* USED: every token the agents consumed in range (real logs), else the honest without-OneContext figure */
     const t = u?.totals || {}, total = Math.max(0, Number(t.totalTokens) || 0);
@@ -4178,8 +4170,6 @@ if (HUD_GRAPH) {
   $('#hdRange').onclick = (e) => { const b = e.target.closest('[data-hdr]'); if (!b || b.dataset.hdr === Meter.range) return; Meter.range = b.dataset.hdr; store.set('meter.range', Meter.range); HudData.load(); };
   $('#hdRefresh').onclick = () => HudData.load();
   $('#hudToggleBtn').onclick = () => OC.set(!OC.enabled);
-  $('#hdGoGraph').onclick = () => HudTabs.set('graph');
-  $('#hdGoShare').onclick = () => HudTabs.set('share');
   HudTabs.set(HudTabs.TABS.includes(HUD_TAB) && HUD_TAB !== 'share' ? HUD_TAB : 'data');
 }
 $('#topRefreshBtn').onclick = () => Refresh.run();

@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-24T07:17:35.152Z"
+updated_at: "2026-12-24T07:27:35.790Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,7 +35,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `36a0121d4f`
+- **Branch:** `main` at `199a0d8759`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
 - **Package:** `@wecre8agency/onecontext` v0.4.52 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
@@ -82,6 +82,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- 199a0d8 2026-12-24 Mac bar: shorter label, "27% of 1.3B"; full wording on hover
 - 36a0121 2026-12-24 Update project memory snapshot
 - 57a93f4 2026-12-24 Release 0.4.52: balanced, recoverable token saving; simple "% saved" bar and card
 - 1b583e5 2026-12-24 Merge remote-tracking branch 'origin/main' into token-saving-recoverable
@@ -93,6 +94,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - 8dcfbb0 2026-12-24 Privacy: cover plan signups
 - f34c828 2026-12-24 Proxy: recoverable compaction, keep in-use outputs, honest savings meter
 - 77f89be 2026-12-24 Website: pricing on the landing page, account as a card, bill downloads
-- 8095305 2026-12-24 0.4.51: website login and account page; usage ping actually sends
 
-<!-- onecontext:repo-head 36a0121d4f6539c06581be0fb447a2dce6289c13 -->
+<!-- onecontext:repo-head 199a0d8759d64e9bf365cd2452e14267795bec79 -->
