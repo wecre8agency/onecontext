@@ -873,9 +873,6 @@ html.hud-graph #hudBar{display:flex;align-items:center;gap:14px;height:44px;flex
 .hb-btn:hover{border-color:rgba(255,255,255,.34);background:rgba(255,255,255,.04)}
 .hb-btn:active{background:rgba(255,255,255,.08)}
 .hb-btn:focus-visible{outline:1px solid #7ea895;outline-offset:1px}
-#hudSaved{border-color:rgba(126,168,149,.55);font:500 12px/1 var(--mono);font-variant-numeric:tabular-nums;letter-spacing:.02em}
-#hudSaved::before{content:"";width:6px;height:6px;flex:none;background:#7ea895}
-#hudSaved:hover{border-color:#7ea895}
 .hb-sp{flex:1;min-width:8px}
 .hb-btn[hidden]{display:none}
 /* popup tabs: Data (default) | Graph | Share, one live page */
@@ -883,8 +880,22 @@ html.hud-graph #hudBar{display:flex;align-items:center;gap:14px;height:44px;flex
 .hb-tabs button{border:0;border-radius:0;background:transparent;color:#9a9da6;font:500 13px/1 var(--ui);padding:0 2px;cursor:pointer;transition:color .15s,box-shadow .15s}
 .hb-tabs button:hover{color:#ececef}
 .hb-tabs button[aria-selected="true"]{color:#ececef;box-shadow:inset 0 -2px 0 #7ea895}
-/* the vault and the saved total belong to the graph; Data already shows the total in its first card */
-#hudBar:not([data-tab="graph"]) #hudVault,#hudBar:not([data-tab="graph"]) #hudSaved{display:none}
+/* the vault name belongs to the graph */
+#hudBar:not([data-tab="graph"]) #hudVault{display:none}
+/* Graph tab: the map first. No empty trail, plain count, three view buttons; the rest stays in Graph settings and shortcuts */
+html.hud-graph #crumbBar.empty,html.hud-graph #gCount .of,html.hud-graph #zreset,html.hud-graph #zlabels,html.hud-graph .dock hr{display:none}
+html.hud-graph #gCount{border-color:transparent;padding:0 10px;height:34px;font:12px/1 var(--ui);letter-spacing:0;color:#9a9da6}
+html.hud-graph #gsBtn,html.hud-graph .dock{border-color:transparent}
+/* Share tab: the tab already names it, so only range and card style stay above the card */
+html.hud-mode.hud-graph .sh-h{border-bottom:0;padding:10px 16px 0}
+html.hud-graph .sh-h h3,html.hud-graph .sh-foot{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+html.hud-mode #shRefreshBtn,html.hud-mode #shReplayBtn,html.hud-graph #shClose{display:none}
+html.hud-graph .sh-ctrls{flex:1;justify-content:space-between}
+html.hud-graph .sh-seg{border:0;gap:2px}
+html.hud-graph .sh-seg button{border:0;color:#9a9da6;font:500 12px/1 var(--ui);letter-spacing:0;text-transform:none;padding:0 10px}
+html.hud-graph .sh-seg button:hover{color:#ececef}
+html.hud-graph .sh-seg button[aria-pressed="true"]{color:#ececef;background:rgba(255,255,255,.08);box-shadow:none}
+html.hud-mode.hud-graph .sh-acts{grid-template-columns:repeat(3,minmax(0,1fr));margin:12px 16px 16px}
 #hudOpen{width:28px;padding:0;justify-content:center;border-color:transparent;color:#b9bbc2}
 #hudOpen:hover{color:#ececef;border-color:rgba(255,255,255,.16)}
 #hudOpen+#hudClose{margin-left:-10px}
@@ -954,21 +965,20 @@ html.hud-graph #scrim.sh{display:none}
 .ct-st.ok{color:var(--ct-ok)}.ct-st.bad{color:var(--ct-warn)}
 .ct-chips{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
 .ct-chip{display:inline-flex;align-items:center;gap:5px;height:18px;max-width:100%;padding:0 6px;border:1px solid var(--line);border-radius:0;color:var(--muted);font:500 10px/1 var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ct-chip i{flex:none;width:5px;height:5px;background:var(--ct-warn)}
-.ct-chip.w{border-color:var(--ct-ok);color:var(--text2)}
-.ct-chip.w i{background:var(--ct-ok)}
+.ct-chip svg{flex:none}
+.ct-chip.w{color:var(--text)}
+.ct-chip:not(.w):not(.more){border-style:dashed}
 .ct-chip.more{border-style:dashed}
 #hudData .ct{--line:rgba(255,255,255,.14);--faint:#6e717b;--muted:#9a9da6;--text2:#b9bbc2;--text:#ececef;flex:none;padding:9px 12px 10px;border-top:1px solid rgba(255,255,255,.12)}
-#hudData .ct-chips{flex-wrap:nowrap;overflow:hidden}
 #hudData .ct{gap:5px;padding:7px 12px 8px}
 #hudData .ct-btn{height:20px;padding:0 8px}
 #hudData .ct-st{line-height:12px}
-#hudData .ct-chip{height:16px}
+#hudData .ct-chip{height:20px}
 .hd-pane.ct-on{min-height:0}
 .hd-pane.ct-on .hd-dl{flex:none;padding-top:0}
 .hd-pane.ct-on .hd-dl>div{padding:5px 0}
 .hd-pane.ct-on .hd-dl dt{margin-bottom:3px}
-@media (max-height:430px){#hudData .ct-chips{display:none}#hudData.ct-on .hd-n{font-size:28px;margin:6px 0 5px}#hudData.ct-on .hd-card{padding:9px 14px 9px}#hudData.ct-on .hd-days{padding:6px 12px 7px}#hudData.ct-on .hd-days .mt-days{height:44px}#hudData .ct{grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;padding:5px 12px}#hudData .ct-top{display:contents}#hudData .ct-k{display:none}#hudData .ct-btn{grid-column:2;grid-row:1}#hudData .ct-st{grid-column:1;grid-row:1}.hd-pane.ct-on .hd-dl>div{padding:3px 0}.hd-pane.ct-on .hd-dl dt{margin-bottom:2px;font-size:9px}.hd-pane.ct-on .hd-dl dd{font-size:11.5px;line-height:1.2}}
+@media (max-height:430px){#hudData .ct-chips{grid-column:1/-1}#hudData .ct-chip{gap:0;font-size:0}#hudData .ct-chip.more{font-size:10px}#hudData.ct-on .hd-n{font-size:28px;margin:6px 0 5px}#hudData.ct-on .hd-card{padding:9px 14px 9px}#hudData.ct-on .hd-days{padding:6px 12px 7px}#hudData.ct-on .hd-days .mt-days{height:44px}#hudData .ct{grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;padding:5px 12px}#hudData .ct-top{display:contents}#hudData .ct-k{display:none}#hudData .ct-btn{grid-column:2;grid-row:1}#hudData .ct-st{grid-column:1;grid-row:1}.hd-pane.ct-on .hd-dl>div{padding:3px 0}.hd-pane.ct-on .hd-dl dt{margin-bottom:2px;font-size:9px}.hd-pane.ct-on .hd-dl dd{font-size:11.5px;line-height:1.2}}
 #mtTools{margin:0 0 14px;padding:10px 12px;border:1px solid var(--line)}
 @media (prefers-reduced-motion:reduce){.ct-btn{transition:none}}
 #hudClose{width:28px;padding:0;justify-content:center;border-color:transparent;font-size:18px;font-weight:400;color:#b9bbc2}
@@ -1188,7 +1198,6 @@ html.hud-mode .sh-foot>span:last-child{min-width:0;overflow:hidden;text-overflow
   <span id="hudVault">All vaults</span>
   <span class="hb-sp"></span>
   <button type="button" id="hudBack" class="hb-btn" hidden>Back to graph</button>
-  <button type="button" id="hudSaved" class="hb-btn" title="Share your savings card">Share card</button>
   <button type="button" id="hudOpen" class="hb-btn" aria-label="Open full view in your browser" title="Open OneContext in your browser"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" aria-hidden="true"><path d="M8 6h10v10"/><path d="M18 6 6 18"/></svg></button>
   <button type="button" id="hudClose" class="hb-btn" aria-label="Close popup" title="Close (Esc)">&times;</button>
 </div>
@@ -1238,7 +1247,7 @@ html.hud-mode .sh-foot>span:last-child{min-width:0;overflow:hidden;text-overflow
     <canvas id="cv" role="img" aria-label="Interactive knowledge graph. Click a node to inspect it, double-click to open the full note, drag to move it."></canvas>
     <div id="gChrome">
       <div class="gcol">
-        <div id="crumbBar" class="float" aria-label="Traversal trail">
+        <div id="crumbBar" class="float empty" aria-label="Traversal trail">
           <button id="back" class="nav" aria-label="Back" disabled>‹</button>
           <button id="fwd" class="nav" aria-label="Forward" disabled>›</button>
           <div id="crumbs"></div>
@@ -1336,8 +1345,8 @@ html.hud-mode .sh-foot>span:last-child{min-width:0;overflow:hidden;text-overflow
   </header>
   <div class="sh-stage"><canvas id="shareCardCanvas" width="1200" height="675" role="img" aria-label="OneContext token savings card, 1200 by 675"></canvas></div>
   <div class="sh-acts">
-    <button type="button" id="shCopyBtn" class="sh-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8"/><path d="M4 16V4h12"/></svg><span>Copy Card PNG</span></button>
-    <button type="button" id="shDlBtn" class="sh-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg><span>Download PNG</span></button>
+    <button type="button" id="shCopyBtn" class="sh-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8"/><path d="M4 16V4h12"/></svg><span>Copy image</span></button>
+    <button type="button" id="shDlBtn" class="sh-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg><span>Download</span></button>
     <button type="button" id="shPostBtn" class="sh-btn x"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg><span>Post on X</span></button>
   </div>
   <div class="sh-foot"><span id="shStatus" class="sh-st" role="status" aria-live="polite">Revealing your savings…</span></div>
@@ -1981,6 +1990,11 @@ const Graph = (() => {
     autoFit = false;
     animateCam({ k, x: (v.x0 + v.x1) / 2 - n.x * k, y: (v.y0 + v.y1) / 2 - n.y * k });
   }
+  /** A pinch arrives as ctrl+wheel. Swipes zoom about 2.7x per 200 px; one mouse-wheel notch is capped so it never jumps. */
+  function wheelZoom(ev) {
+    const px = ev.deltaY * (ev.deltaMode === 1 ? 16 : ev.deltaMode === 2 ? 100 : 1);
+    return Math.exp(-clamp(px, -50, 50) * (ev.ctrlKey ? .012 : .005));
+  }
   function zoomAt(factor, mx, my) {
     const v = view();
     if (mx === undefined) { mx = (v.x0 + v.x1) / 2; my = (v.y0 + v.y1) / 2; }
@@ -2126,8 +2140,8 @@ const Graph = (() => {
       const sr = Math.max(2.4, n.r * zr) * (n.born ? .45 + .55 * Math.min(1, n.vis) : 1);
       n.s = { x: n.x * k + cam.x, y: n.y * k + cam.y, r: sr };
     }
-    const arrowS = clamp(7.5 + 2.6 * k, 8, 11.5) * Math.sqrt(lw);
-    const showEdgeLabels = D.edgeLabels;
+    const arrowS = clamp(3.4 + 6.2 * k, 4.5, 11.5) * Math.sqrt(lw);
+    const showEdgeLabels = D.edgeLabels && k >= .7; // zoomed out they only cover the map
     const focusEdges = [], labels = [];
     // 0. clean uncluttered canvas (keep circular graph pure and legible on dark and light)
     if (colors.dustA > 0) drawDust(k);
@@ -2148,7 +2162,7 @@ const Graph = (() => {
       if (e.kind === 'evidence') ctx.setLineDash([4, 3]); else if (e.kind === 'domain' || e.kind === 'tag') ctx.setLineDash([2, 4]);
       strokeSeg(g, g.t0, e.directed && D.arrows ? g.tl : g.t1); ctx.setLineDash([]);
       if (e.directed && D.arrows) { ctx.fillStyle = colors.arrow; arrow(g, arrowS * .72); }
-      if (showEdgeLabels && g.len > 70 && e.vis > .5) labels.push(edgeLabel(e, null, 30, 100));
+      if (showEdgeLabels && g.len > 70 && e.vis > .5) labels.push(edgeLabel(e, null, 30, -20));
     }
     // 2. focus edges on top, highlighted in sage with relationship labels
     for (const [e, role] of focusEdges) {
@@ -2186,22 +2200,30 @@ const Graph = (() => {
       const important = isF || isSel || isNb;
       if (!important && f && n.vis < .2 && nodes.length > 90) continue; // small graphs keep soft taupe labels on every node (ProductOS)
       const fade = important ? 1 : ramp(n.kind === 'index' || n.deg >= 4 ? kFade * .55 : kFade) * Math.min(1, n.vis * 1.6);
-      if (fade < .03) continue;
+      const quiet = fade < .5; // below its zoom threshold: shown only where the name has clear space around it
+      if (quiet && (D.textFade < 0 ? fade < .03 : n.unresolved || n.kind === 'tag')) continue;
       const prio = isF ? 1e6 : isSel ? 9e5 : isNb ? 5e5 + n.deg : (n.kind === 'index' ? 1e4 : 0) + n.deg * 10 + (n.kind === 'playbook' ? 5 : 0);
       const L = nodeLabel(n, prio, isF || isSel, f);
-      L.fade = fade;
+      L.fade = quiet ? Math.min(1, n.vis * 1.6) : fade; L.quiet = quiet;
       labels.push(L);
     }
     labels.sort((p, q) => q.prio - p.prio);
     const placed = [];
-    const pad = 3;
-    const discs = nodes.filter((n) => n.vis > .5 && n.s.r > 4).map((n) => ({ x: n.s.x - n.s.r, y: n.s.y - n.s.r, w: n.s.r * 2, h: n.s.r * 2 }));
-    const hits = (L, list) => list.some((p) => L.x - pad < p.x + p.w && L.x + L.w + pad > p.x && L.y - pad < p.y + p.h && L.y + L.h + pad > p.y);
-    const free = (L) => !hits(L, placed) && !(L.edge && hits(L, discs));
+    const discs = nodes.filter((n) => n.vis > .5 && n.s.r > 2).map((n) => ({ x: n.s.x - n.s.r, y: n.s.y - n.s.r, w: n.s.r * 2, h: n.s.r * 2 }));
+    const hits = (L, list, pad = 3) => list.some((p) => L.x - pad < p.x + p.w && L.x + L.w + pad > p.x && L.y - pad < p.y + p.h && L.y + L.h + pad > p.y);
+    const free = (L) => !hits(L, placed, L.quiet ? 7 : 3) && !((L.edge || L.quiet) && hits(L, discs, L.quiet ? 1 : 3));
+    const quietNames = new Set();
     for (const L of labels) {
+      if (L.quiet && !L.hub) { if (quietNames.has(L.text)) continue; }
       let ok = false;
       for (const [cx, cy] of L.cands) { L.x = cx; L.y = cy; if (free(L)) { ok = true; break; } }
+      if (!ok && L.hub && L.quiet) { // a project name is worth covering a dot or two: take the least crowded side
+        const best = L.cands.map(([x, y]) => { L.x = x; L.y = y; return hits(L, placed) ? null : [discs.filter((d) => hits(L, [d], 0)).length, x, y]; })
+          .filter(Boolean).sort((p, q) => p[0] - q[0])[0];
+        if (best) { [, L.x, L.y] = best; ok = true; }
+      }
       if (!ok) { if (!L.force) continue; [L.x, L.y] = L.cands[0]; }
+      if (L.quiet) quietNames.add(L.text);
       if (L.x + L.w < 0 || L.x > W || L.y + L.h < 0 || L.y > H) continue;
       placed.push(L); L.paint();
       if (L.id) hitLabels.push(L);
@@ -2235,7 +2257,7 @@ const Graph = (() => {
     const size = strong ? 11.5 : hub ? 11.5 : 10.5, weight = strong || hub ? 500 : 400;
     const text = labelText(n, strong ? 40 : 24), font = `${weight} ${size}px ${LABEL_FONT}`;
     const w = textW(text, font) + 8, h = 16, s = n.s, off = s.r + (strong ? 8 : 6);
-    const L = { id: n.id, x: 0, y: 0, w, h, prio, force: strong, fade: 1, cands: [[s.x - w / 2, s.y + off], [s.x - w / 2, s.y - off - h]] };
+    const L = { id: n.id, x: 0, y: 0, w, h, prio, force: strong, fade: 1, cands: [[s.x - w / 2, s.y + off], [s.x - w / 2, s.y - off - h], [s.x + off, s.y - h / 2], [s.x - off - w, s.y - h / 2]], text, hub };
     L.paint = () => {
       ctx.globalAlpha = strong ? 1 : Math.max(n.vis, .6) * L.fade;
       // square mask of the stage colour: lines pass behind the label, never through it
@@ -2436,7 +2458,7 @@ const Graph = (() => {
   cv.addEventListener('pointercancel', end);
   cv.addEventListener('pointerleave', () => { if (!drag) setHover(null); });
   cv.addEventListener('dblclick', (ev) => { const n = hit(...local(ev)); if (n) { ev.preventDefault(); cb.open(n); } });
-  cv.addEventListener('wheel', (ev) => { ev.preventDefault(); hideTip(); const [mx, my] = local(ev); zoomAt(Math.exp(-ev.deltaY * (ev.ctrlKey ? .01 : .0016)), mx, my); }, { passive: false });
+  cv.addEventListener('wheel', (ev) => { ev.preventDefault(); hideTip(); const [mx, my] = local(ev); zoomAt(wheelZoom(ev), mx, my); }, { passive: false });
   new ResizeObserver(resize).observe(pane);
 
   resize(); refreshColors();
@@ -2668,7 +2690,7 @@ function renderCount() {
   const v = S.view; if (!v) return;
   const pages = v.nodes.filter((n) => n.type !== 'tag').length, tags = v.nodes.length - pages;
   const filtered = pages < v.total;
-  $('#gCount').innerHTML = `<span><b>${pages}</b>${filtered ? ` of ${v.total}` : ''} node${(filtered ? v.total : pages) === 1 ? '' : 's'}</span><span aria-hidden="true">·</span><span><b>${v.edges.length}</b> link${v.edges.length === 1 ? '' : 's'}</span>${tags ? `<span aria-hidden="true">·</span><span><b>${tags}</b> tag${tags === 1 ? '' : 's'}</span>` : ''}`;
+  $('#gCount').innerHTML = `<span><b>${pages}</b>${filtered ? `<span class="of"> of ${v.total}</span>` : ''} node${(filtered ? v.total : pages) === 1 ? '' : 's'}</span><span aria-hidden="true">·</span><span><b>${v.edges.length}</b> link${v.edges.length === 1 ? '' : 's'}</span>${tags ? `<span aria-hidden="true">·</span><span><b>${tags}</b> tag${tags === 1 ? '' : 's'}</span>` : ''}`;
   const q = GS.s.search.trim();
   $('#gsCount').textContent = q ? `${v.matched} match${v.matched === 1 ? '' : 'es'}` : '';
 }
@@ -2698,6 +2720,7 @@ function renderCrumbs() {
     parts.push(`<button data-i="${i}" class="${i === S.hi ? 'cur' : ''}" title="${esc(S.hist[i])}">${esc(nodeTitle(S.hist[i]))}</button>`);
   }
   el.innerHTML = parts.join('') || '<span class="sep" style="padding:0 8px">Click a node to start exploring</span>';
+  $('#crumbBar').classList.toggle('empty', !parts.length);
   $('#back').disabled = S.hi <= 0;
   $('#fwd').disabled = S.hi >= S.hist.length - 1;
 }
@@ -4027,20 +4050,23 @@ const Tools = {
   html(id, cap) {
     const d = this.data, det = d.tools.filter((t) => t.detected);
     const wired = Number(d.wiredCount) || 0, dc = Number(d.detectedCount) || det.length;
-    const stat = this.busy ? 'Scanning...' : this.msg || (dc === 0 ? 'No AI tools detected yet' : wired >= dc ? `${wired} of ${dc} detected wired` : `${wired} wired · ${dc - wired} available`);
+    const stat = this.busy ? 'Scanning...' : this.msg || (dc === 0 ? 'No AI tools detected yet' : wired >= dc ? `All ${dc} connected` : `${wired} of ${dc} connected`);
     const kind = this.busy ? '' : this.msg ? this.msgKind : wired >= dc && dc > 0 ? 'ok' : '';
     det.sort((a, b) => (b.wired ? 1 : 0) - (a.wired ? 1 : 0));
     const shown = cap && det.length > cap ? det.slice(0, cap - 1) : det;
-    const chip = (t) => `<span class="ct-chip${t.wired ? ' w' : ''}" title="${esc(t.name)}: ${t.wired ? 'wired' : 'detected, not wired yet'}"><i aria-hidden="true"></i>${esc(t.name)}</span>`;
+    const short = (n) => n.replace(/^OpenAI (?=Codex)/, '').replace(/^Pi .*$/, 'Pi');
+    const all = dc > 0 && wired >= dc && !this.busy; // nothing left to connect: no button
+    const chip = (t) => `<span class="ct-chip${t.wired ? ' w' : ''}" title="${esc(t.name)}: ${t.wired ? 'connected' : 'not connected yet'}">${ocLogo(ocLogoKey(t.id) || ocLogoKey(t.name), t.name, 12)}${esc(short(t.name))}</span>`;
     const more = shown.length < det.length ? `<span class="ct-chip more" title="${esc(det.slice(shown.length).map((t) => t.name).join(', '))}">+${det.length - shown.length}</span>` : '';
-    return `<div class="ct-top"><p class="ct-k">Connected tools</p><button type="button" id="${id}" class="ct-btn" aria-busy="${this.busy}"${this.busy ? ' disabled' : ''} title="Detect every installed AI tool and wire it to your vault">${this.busy ? 'Scanning...' : 'Connect All'}</button></div>`
-      + `<p class="ct-st ${kind}" role="status" aria-live="polite">${esc(stat)}</p>`
+    const btn = all ? '' : `<button type="button" id="${id}" class="ct-btn" aria-busy="${this.busy}"${this.busy ? ' disabled' : ''} title="Connect every AI tool found on this computer">${this.busy ? 'Scanning...' : 'Connect all'}</button>`;
+    const st = `<p class="ct-st ${kind}" role="status" aria-live="polite">${esc(stat)}</p>`;
+    return `<div class="ct-top"><p class="ct-k">Connected tools</p>${all && !this.msg ? st : btn}</div>${all && !this.msg ? '' : st}`
       + (det.length ? `<div class="ct-chips">${shown.map(chip).join('')}${more}</div>` : '');
   },
   paint() {
     const on = this.state === 'ok' && this.data;
     const hd = $('#hdTools'), mt = $('#mtTools');
-    if (hd) { hd.closest('.hd-pane')?.classList.toggle('ct-on', !!on); $('#hudData')?.classList.toggle('ct-on', !!on); hd.hidden = !on; if (on) hd.innerHTML = this.html('hdConnectBtn', 5); }
+    if (hd) { hd.closest('.hd-pane')?.classList.toggle('ct-on', !!on); $('#hudData')?.classList.toggle('ct-on', !!on); hd.hidden = !on; if (on) hd.innerHTML = this.html('hdConnectBtn', 6); }
     if (mt) { mt.hidden = !on; if (on) mt.innerHTML = this.html('mtConnectBtn', 0); }
   },
 };
@@ -4139,8 +4165,6 @@ const HudData = {
 const HudBar = {
   paint() {
     if (!HUD_GRAPH) return;
-    const d = Meter.data, net = d ? Math.max(0, Math.round(Number(d.net) || 0)) : 0;
-    $('#hudSaved').textContent = net > 0 ? `${fmtC(net)} saved` : 'Share card';
     const pid = S.vault.startsWith('project:') ? S.vault.slice(8) : S.activeProjectId;
     const pr = S.projects.find((x) => x.id === pid);
     $('#hudVault').textContent = S.vault === 'personal' ? 'Personal vault' : pr ? (pr.name || pr.id) : 'All vaults';
@@ -4156,7 +4180,6 @@ const HudBar = {
 };
 if (HUD_GRAPH) {
   $('#hudMark').innerHTML = `<svg viewBox="0 0 100 100" width="16" height="16"><path fill="currentColor" d="${LOGO_D}"/></svg>`;
-  $('#hudSaved').onclick = () => HudTabs.set('share');
   $('#hudOpen').onclick = () => HudBar.openFull();
   $('#hudClose').onclick = () => Native.post({ type: 'close' });
   $('#hudBack').onclick = () => setMode('graph');

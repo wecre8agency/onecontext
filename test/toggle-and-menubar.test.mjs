@@ -308,7 +308,7 @@ test('share card ?hud=1 mode is self-contained and only uses the native bridge i
   assert.match(html, /HUD && !!window\.webkit\?\.messageHandlers\?\.onecontext/);
   // ?hud=1 alone is the compact Data | Graph | Share popup; ?hud=1&share=1 stays the share-only card.
   assert.match(html, /html\.hud-share body>:not\(#shareModal\):not\(#toast\)\{display:none!important\}/);
-  for (const id of ['hudBar', 'hudVault', 'hudSaved', 'hudOpen', 'hudClose', 'hudBack']) assert.ok(html.includes(`id="${id}"`), id);
+  for (const id of ['hudBar', 'hudVault', 'hudOpen', 'hudClose', 'hudBack']) assert.ok(html.includes(`id="${id}"`), id);
   assert.match(html, /html\.hud-graph #hudBar\{[^}]*height:44px/);
   for (const id of ['hudTabs', 'hudData', 'hudTabData', 'hudTabGraph', 'hudTabShare', 'hdRange', 'hdRefresh', 'hudToggleBtn', 'hdSavedN', 'hdUsedN', 'hdAgents', 'hdDays', 'hdVaultN']) assert.ok(html.includes(`id="${id}"`), id);
   // One pill click lands on Data; Graph and Share are one tab away and Share returns to the tab it came from.
@@ -322,8 +322,18 @@ test('share card ?hud=1 mode is self-contained and only uses the native bridge i
   assert.match(html, /await Promise\.all\(\[Meter\.refresh\(\), Usage\.load\(\)\]\)/, 'Data reads real /api/savings and /api/usage');
   assert.match(html, /html\.hud-mode\.hud-graph #shareModal\{top:44px;bottom:0;height:auto\}/, 'the Share tab keeps the tab bar visible');
   assert.match(html, /const url = location\.origin \+ '\/';\s*if \(Native\.post\(\{ type: 'openExternal', url, minimize: true \}\)\) return;/, 'Open full asks the native popup to minimize');
-  assert.match(html, /\$\('#hudSaved'\)\.onclick = \(\) => HudTabs\.set\('share'\)/);
   assert.match(html, /if \(!ShareCard\.isOpen\(\)\) ShareCard\.open\(Meter\.range\)/);
   assert.match(html, /if \(!HUD_GRAPH\) Native\.post\(\{ type: 'close' \}\)/, 'closing the card from the graph popup returns to the graph');
   assert.doesNotMatch(html, /border-radius:(?!0)[^;}]*;[^}]*#hud|#hud[^{]*\{[^}]*border-radius:[1-9]/);
+});
+
+test('graph zoom: a two-finger swipe and a pinch both zoom clearly, a mouse notch never jumps', () => {
+  const html = fs.readFileSync(new URL('../src/ui/index.html', import.meta.url), 'utf8');
+  const src = html.match(/function wheelZoom\(ev\) \{[\s\S]*?\n  \}/)[0];
+  const zoom = new Function('clamp', src + '; return wheelZoom;')((v, a, b) => Math.min(b, Math.max(a, v)));
+  const total = (n, ev) => zoom({ deltaMode: 0, ctrlKey: false, ...ev }) ** n;
+  assert.ok(total(20, { deltaY: -10 }) > 2.5, '200 px swipe');
+  assert.ok(total(12, { deltaY: -6, ctrlKey: true }) > 2, 'pinch');
+  assert.ok(total(1, { deltaY: -120 }) < 1.4, 'mouse notch');
+  assert.ok(Math.abs(total(1, { deltaY: -10 }) * total(1, { deltaY: 10 }) - 1) < 1e-9, 'in and out cancel');
 });
