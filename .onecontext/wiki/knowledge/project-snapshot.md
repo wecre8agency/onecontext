@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-24T07:12:57.007Z"
+updated_at: "2026-12-24T07:17:35.152Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,9 +35,9 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `f696d64a34`
+- **Branch:** `main` at `36a0121d4f`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
-- **Package:** `@wecre8agency/onecontext` v0.4.51 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
+- **Package:** `@wecre8agency/onecontext` v0.4.52 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
 - **Scripts:** `npm run test` (node --test test/*.test.mjs), `npm run daemon` (node ./bin/onecontext.mjs daemon start), `npm run postinstall` (node bin/postinstall.mjs)
 - **Dependencies:** none (zero-dependency)
@@ -76,23 +76,23 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - `plugin/` — README.md, hooks/, skills/
 - `scripts/` — billing-sandbox.mjs
 - `src/` — cli/, core/, daemon/, hooks/, mcp/, ui/
-- `test/` — account-login.test.mjs, account-web.test.mjs, all-42-agents.test.mjs, antigravity.test.mjs, auto-learn.test.mjs, billing.test.mjs, brain.test.mjs, cli-ui.test.mjs, command-filters.test.mjs, command-fixtures.mjs, … (37 entries)
+- `test/` — account-login.test.mjs, account-web.test.mjs, all-42-agents.test.mjs, antigravity.test.mjs, auto-learn.test.mjs, billing.test.mjs, brain.test.mjs, cli-ui.test.mjs, command-filters.test.mjs, command-fixtures.mjs, … (38 entries)
 - `web/` — account.js, api/, assets/, billing/, docs/, evolution-dark.png, evolution.png, favicon.svg, hero-quiet.jpg, index.html, … (21 entries)
 - Root files: `BENCHMARKS.md`, `CONTRACT.md`, `LICENSE`, `README.md`, `package.json`
 
 ## Recent commits
 
+- 36a0121 2026-12-24 Update project memory snapshot
+- 57a93f4 2026-12-24 Release 0.4.52: balanced, recoverable token saving; simple "% saved" bar and card
+- 1b583e5 2026-12-24 Merge remote-tracking branch 'origin/main' into token-saving-recoverable
 - f696d64 2026-12-24 Website: pricing is its own page again
+- 9340fba 2026-12-24 Bar and share card: simple "% saved, out of N tokens"
 - 7bc3edd 2026-12-24 Update project memory snapshot
+- e426c3b 2026-12-24 Merge remote-tracking branch 'origin/main' into token-saving-recoverable
+- 0721d93 2026-12-24 Proxy: compact mid-session only when it pays for the cache re-write
 - 8dcfbb0 2026-12-24 Privacy: cover plan signups
+- f34c828 2026-12-24 Proxy: recoverable compaction, keep in-use outputs, honest savings meter
 - 77f89be 2026-12-24 Website: pricing on the landing page, account as a card, bill downloads
 - 8095305 2026-12-24 0.4.51: website login and account page; usage ping actually sends
-- b4d2178 2026-12-24 Release 0.4.50: log in with Google from the CLI
-- 3c3b901 2026-12-21 Privacy policy and terms pages; footer and docs reflect sign-in
-- dfac216 2026-12-21 CLI login with Google: onecontext login / logout / whoami / telemetry
-- 88acd85 2026-12-21 Update project memory snapshot
-- 4186679 2026-12-21 Release 0.4.49: full note opens on the right in the popup; share tests match the new card
-- e43eaaf 2026-12-21 Release 0.4.48: share card right panel shows where the savings came from
-- d36ab90 2026-12-21 Release 0.4.47: notes open in a right-side panel in the popup
 
-<!-- onecontext:repo-head f696d64a34fdce470ec283532be910810799108d -->
+<!-- onecontext:repo-head 36a0121d4f6539c06581be0fb447a2dce6289c13 -->

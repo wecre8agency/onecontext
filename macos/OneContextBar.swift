@@ -18,6 +18,8 @@ private struct Savings: Decodable {
         let text = p == p.rounded() ? String(Int(p)) : String(p)
         return text + (percentSaved < 0 ? "% more" : "% saved")
     }
+    /// "27%" for the pill, where space is tight; hover shows the full sentence.
+    var percentShort: String { (percentSaved < 0 ? "+" : "") + String(Int(abs(percentSaved).rounded())) + "%" }
     /// Tokens that would have been used without OneContext; nil before anything is measured.
     var total: String? { (withoutOneContext ?? 0) > 0 ? Self.short(withoutOneContext ?? 0) : nil }
 
@@ -25,7 +27,7 @@ private struct Savings: Decodable {
         let n = Double(value)
         guard abs(n) >= 1_000 else { return String(value) }
         if abs(n) >= 999_500_000 {
-            let b = (n / 1e9 * 100).rounded() / 100
+            let b = (n / 1e9 * 10).rounded() / 10
             return (b == b.rounded() ? String(Int(b)) : String(b)) + "B"
         }
         let unit = abs(n) >= 1_000_000 ? 1_000_000.0 : 1_000.0
@@ -372,7 +374,7 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
     private var seenOnline = false // auto-start only until the daemon has answered once (respects a later `daemon stop`)
 
     // Floating HUD pill
-    private static let pillSize = NSSize(width: 350, height: 34)
+    private static let pillSize = NSSize(width: 278, height: 34)
     private static let collapsedSize = NSSize(width: 34, height: 34)
     // The popup opens compact on the Data view (Graph and Share are one tab away); edge-resizable, a resize is kept for the session.
     private static let defaultPopupSize = NSSize(width: 660, height: 480)
@@ -537,12 +539,12 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
         let h = size.height
         let grip = GripMark(frame: NSRect(x: 0, y: 0, width: 46, height: h))
         surface.addSubview(grip)
-        savingsButton.frame = NSRect(x: 46, y: 1, width: 192, height: h - 2)
-        toggleButton.frame = NSRect(x: 239, y: 1, width: 47, height: h - 2)
-        refreshButton.frame = NSRect(x: 287, y: 1, width: 31, height: h - 2)
-        collapseButton.frame = NSRect(x: 319, y: 1, width: 30, height: h - 2)
+        savingsButton.frame = NSRect(x: 46, y: 1, width: 120, height: h - 2)
+        toggleButton.frame = NSRect(x: 167, y: 1, width: 47, height: h - 2)
+        refreshButton.frame = NSRect(x: 215, y: 1, width: 31, height: h - 2)
+        collapseButton.frame = NSRect(x: 247, y: 1, width: 30, height: h - 2)
         var divs: [NSView] = []
-        for divider in [238, 286, 318] as [CGFloat] {
+        for divider in [166, 214, 246] as [CGFloat] {
             let d = Divider(frame: NSRect(x: divider, y: 0, width: 1, height: h))
             surface.addSubview(d)
             divs.append(d)
@@ -836,11 +838,12 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
 
     private func renderPill() {
         let on = online && enabled
-        let readout: String = online ? savings.percent + (savings.total.map { " of \($0)" } ?? "") : (starting ? "starting…" : "offline")
+        let readout: String = online ? savings.percentShort + (savings.total.map { " of \($0)" } ?? " saved") : (starting ? "starting…" : "offline")
         savingsButton.label(Ledger.text([
             (on ? "■ " : "□ ", on ? Ledger.sage : Ledger.ash),
             (readout, on ? Ledger.bone : Ledger.ash),
         ], font: Ledger.mono(12, .medium)))
+        savingsButton.toolTip = online ? savings.percent + (savings.total.map { " out of \($0) tokens" } ?? "") : readout
         savingsButton.setAccessibilityLabel(online ? savings.percent + (savings.total.map { " out of \($0) tokens" } ?? "") + ". Show the share card" : readout)
 
         let toggleText = online ? (enabled ? "ON" : "OFF") : (starting ? "…" : "START")
