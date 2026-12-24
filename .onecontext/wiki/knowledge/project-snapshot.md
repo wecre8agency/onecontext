@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-24T06:49:57.635Z"
+updated_at: "2026-12-24T06:59:57.305Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,7 +35,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `809530522b`
+- **Branch:** `main` at `77f89bee92`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
 - **Package:** `@wecre8agency/onecontext` v0.4.51 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
@@ -77,11 +77,12 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - `scripts/` — billing-sandbox.mjs
 - `src/` — cli/, core/, daemon/, hooks/, mcp/, ui/
 - `test/` — account-login.test.mjs, account-web.test.mjs, all-42-agents.test.mjs, antigravity.test.mjs, auto-learn.test.mjs, billing.test.mjs, brain.test.mjs, cli-ui.test.mjs, command-filters.test.mjs, command-fixtures.mjs, … (37 entries)
-- `web/` — account/, api/, assets/, billing/, docs/, evolution-dark.png, evolution.png, favicon.svg, hero-quiet.jpg, index.html, … (21 entries)
+- `web/` — account.js, api/, assets/, billing/, docs/, evolution-dark.png, evolution.png, favicon.svg, hero-quiet.jpg, index.html, … (20 entries)
 - Root files: `BENCHMARKS.md`, `CONTRACT.md`, `LICENSE`, `README.md`, `package.json`
 
 ## Recent commits
 
+- 77f89be 2026-12-24 Website: pricing on the landing page, account as a card, bill downloads
 - 8095305 2026-12-24 0.4.51: website login and account page; usage ping actually sends
 - b4d2178 2026-12-24 Release 0.4.50: log in with Google from the CLI
 - 3c3b901 2026-12-21 Privacy policy and terms pages; footer and docs reflect sign-in
@@ -93,6 +94,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - abc0d97 2026-12-21 Release 0.4.46: remove the close button from the floating bar
 - e91feca 2026-12-21 Release 0.4.45: cleaner note card in the popup
 - e1756ea 2026-12-21 Release 0.4.44: one-command memory fixes, shorter update, popup fixes
-- f29254b 2026-12-21 Release 0.4.43: friendlier CLI
 
-<!-- onecontext:repo-head 809530522b51d38dbe4972610adccda5e393dcd9 -->
+<!-- onecontext:repo-head 77f89bee92e264f1eb09422efca2b3439a135ec5 -->
