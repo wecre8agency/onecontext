@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-24T07:08:57.664Z"
+updated_at: "2026-12-24T07:12:57.007Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,7 +35,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `7bc3edd5b3`
+- **Branch:** `main` at `f696d64a34`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
 - **Package:** `@wecre8agency/onecontext` v0.4.51 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
@@ -77,11 +77,12 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - `scripts/` — billing-sandbox.mjs
 - `src/` — cli/, core/, daemon/, hooks/, mcp/, ui/
 - `test/` — account-login.test.mjs, account-web.test.mjs, all-42-agents.test.mjs, antigravity.test.mjs, auto-learn.test.mjs, billing.test.mjs, brain.test.mjs, cli-ui.test.mjs, command-filters.test.mjs, command-fixtures.mjs, … (37 entries)
-- `web/` — account.js, api/, assets/, billing/, docs/, evolution-dark.png, evolution.png, favicon.svg, hero-quiet.jpg, index.html, … (20 entries)
+- `web/` — account.js, api/, assets/, billing/, docs/, evolution-dark.png, evolution.png, favicon.svg, hero-quiet.jpg, index.html, … (21 entries)
 - Root files: `BENCHMARKS.md`, `CONTRACT.md`, `LICENSE`, `README.md`, `package.json`
 
 ## Recent commits
 
+- f696d64 2026-12-24 Website: pricing is its own page again
 - 7bc3edd 2026-12-24 Update project memory snapshot
 - 8dcfbb0 2026-12-24 Privacy: cover plan signups
 - 77f89be 2026-12-24 Website: pricing on the landing page, account as a card, bill downloads
@@ -93,6 +94,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - 4186679 2026-12-21 Release 0.4.49: full note opens on the right in the popup; share tests match the new card
 - e43eaaf 2026-12-21 Release 0.4.48: share card right panel shows where the savings came from
 - d36ab90 2026-12-21 Release 0.4.47: notes open in a right-side panel in the popup
-- abc0d97 2026-12-21 Release 0.4.46: remove the close button from the floating bar
 
-<!-- onecontext:repo-head 7bc3edd5b3a6a8c089cbd6bf94c59912bf04c9dd -->
+<!-- onecontext:repo-head f696d64a34fdce470ec283532be910810799108d -->
