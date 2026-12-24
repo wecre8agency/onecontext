@@ -70,9 +70,31 @@ export function registerProject(dir) {
     if (!record) {
       record = { id: getProjectId(rootPath), name: path.basename(rootPath), rootPath, addedAt: now };
       rows.push(record);
+      forgetRemoved(rootPath);
     }
     record.lastOpenedAt = now;
     atomicWrite(path.join(home, 'projects.json'), JSON.stringify(rows, null, 2) + '\n');
+    return record;
+  });
+}
+// Folders whose vault the user deleted. Automatic discovery leaves them alone; opening one again clears its entry.
+const removedFile = () => path.join(getOneContextHome(), 'removed-projects.json');
+export function listRemovedProjects() {
+  try { const rows = JSON.parse(fs.readFileSync(removedFile(), 'utf8')); return Array.isArray(rows) ? rows : []; } catch { return []; }
+}
+export const isRemovedProject = dir => listRemovedProjects().includes(projectRoot(dir));
+function forgetRemoved(rootPath) {
+  const rows = listRemovedProjects();
+  if (rows.includes(rootPath)) atomicWrite(removedFile(), JSON.stringify(rows.filter(r => r !== rootPath), null, 2) + '\n');
+}
+/** Take a project out of the registry and remember that the user removed it. */
+export function unregisterProject(dir) {
+  const home = getOneContextHome(), rootPath = projectRoot(dir);
+  return withLock(path.join(home, '.registry-lock'), () => {
+    const rows = listProjects(), record = rows.find(row => row.rootPath === rootPath);
+    if (!record) return null;
+    atomicWrite(removedFile(), JSON.stringify([...new Set([...listRemovedProjects(), rootPath])], null, 2) + '\n');
+    atomicWrite(path.join(home, 'projects.json'), JSON.stringify(rows.filter(row => row !== record), null, 2) + '\n');
     return record;
   });
 }

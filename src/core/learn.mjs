@@ -13,7 +13,7 @@ import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { redactText } from './redactor.mjs';
 import { strictScan } from './guardrails.mjs';
-import { getProjectVaultDir, projectRoot, registerProject, getProjectId } from './paths.mjs';
+import { getProjectVaultDir, projectRoot, registerProject, getProjectId, isRemovedProject } from './paths.mjs';
 import { listVaultPages, readPageByPath, savePage, deletePage, isStarterPage } from './wiki.mjs';
 import { slugify } from './markdown.mjs';
 import { BYTES_PER_TOKEN } from './savings-totals.mjs';
@@ -345,7 +345,7 @@ function scanProject(root, { claudeDir } = {}) {
   const children = structured ? discoverChildRepos(root) : [];
   const components = structured ? detectComponents(root, { children }) : [];
   const childDirs = new Set(children.map((c) => c.rel)), componentDirs = new Set(components.map((c) => c.dir));
-  facts.children = groupsRepos(root, children) ? children : [];
+  facts.children = groupsRepos(root, children) ? children.filter((c) => !isRemovedProject(c.dir)) : [];
   let budget = LIMITS.walk;
   const walk = (rel, depth = 0, acc = []) => {
     for (const e of rd.list(rel)) {

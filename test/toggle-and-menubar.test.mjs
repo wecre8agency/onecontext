@@ -314,7 +314,9 @@ test('share card ?hud=1 mode is self-contained and only uses the native bridge i
   assert.match(html, /HUD && !!window\.webkit\?\.messageHandlers\?\.onecontext/);
   // ?hud=1 alone is the compact Data | Graph | Share popup; ?hud=1&share=1 stays the share-only card.
   assert.match(html, /html\.hud-share body>:not\(#shareModal\):not\(#toast\)\{display:none!important\}/);
-  assert.ok(!html.includes('hudVault'), 'no project name in the popup header: it read like a username');
+  // A bare project name in the header read like a username, so it only appears as a labelled picker, on the Graph tab.
+  assert.match(html, /#hudVault\{display:none\}\s*#hudBar\[data-tab="graph"\] #hudVault\{display:inline-flex\}/, 'the vault picker shows on the Graph tab only');
+  assert.match(html, /<button type="button" id="hudVault"[^>]*aria-haspopup="dialog"[^>]*aria-label="Vault: /, 'it is a labelled picker button');
   for (const id of ['hudBar', 'hudOpen', 'hudClose', 'hudBack']) assert.ok(html.includes(`id="${id}"`), id);
   assert.match(html, /html\.hud-graph #hudBar\{[^}]*height:44px/);
   for (const id of ['hudTabs', 'hudData', 'hudTabData', 'hudTabGraph', 'hudTabShare', 'hdRange', 'hdRefresh', 'hudToggleBtn', 'hdSavedN', 'hdUsedN', 'hdAgents', 'hdDays', 'hdVaultN']) assert.ok(html.includes(`id="${id}"`), id);

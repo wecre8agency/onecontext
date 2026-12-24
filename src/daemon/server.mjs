@@ -15,6 +15,8 @@ import {enqueueEvent,drainQueue} from './queue.mjs';
 import {snapshotStale} from '../core/repo-snapshot.mjs';
 import {maybeAutoLearn} from '../core/learn.mjs';
 import {refreshStructure,structureFingerprint,structureEnabled} from '../core/structure.mjs';
+import {editVault,deleteVault,holdsOneContextHome} from '../core/vault-admin.mjs';
+import {isUnsafeParent} from '../core/discover.mjs';
 import {pruneRaw,archiveJunkPages} from '../core/wiki.mjs';
 import {pruneOriginals} from '../core/proxy-originals.mjs';
 
@@ -198,7 +200,19 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
         const cfg=rdb.getDatabaseConfig();
         return json(200,{enabled:!!cfg,url:cfg ? pg.redactDatabaseUrl(cfg.url) : null,...rdb.getSyncState(),daemon:remoteStatus});
       }
-      if (method==='GET' && route==='/api/projects')return json(200,{projects:listProjects(),activeProjectId:active.id});
+      if (method==='GET' && route==='/api/projects'){
+        // locked: cannot be deleted. canParent: may hold child projects. hasNotes: a vault exists on disk.
+        const projects=listProjects().map(p=>({...p,locked:p.id===active.id || holdsOneContextHome(p.rootPath),canParent:!isUnsafeParent(p.rootPath),hasNotes:fs.existsSync(path.join(getProjectVaultDir(p.rootPath),'wiki'))}));
+        return json(200,{projects,activeProjectId:active.id});
+      }
+      if (method==='DELETE' && route==='/api/vault') {
+        drainQueue(db); // a queued snapshot rebuild must not bring the vault back
+        const r=deleteVault(String(q.id || ''),{activeId:active.id});
+        syncVaultToDb(db,r.vaultDir,{scope:'project',projectId:r.id});
+        for (const c of r.changed) syncVaultToDb(db,c.vaultDir,{scope:'project',projectId:c.projectId});
+        scheduleRemoteSync();
+        return json(200,r);
+      }
       if (method==='GET' && route==='/api/stats') {
         const graph=buildGraph(db,{vault:q.projectId ? 'project:'+q.projectId : 'all'});
         const telemetry=getTelemetrySummary(db,q.projectId);
@@ -253,6 +267,14 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
       }
       if (method==='POST') {
         const data=await readBody(req);
+        if (route==='/api/vault') {
+          if (typeof data.id!=='string') throw error(400,'id is required');
+          if (data.parentId!==undefined && data.parentId!==null && typeof data.parentId!=='string') throw error(400,'Invalid parentId');
+          const r=editVault(data.id,data);
+          for (const c of r.changed) syncVaultToDb(db,c.vaultDir,{scope:'project',projectId:c.projectId});
+          scheduleRemoteSync();
+          return json(200,{ok:true,project:r.project});
+        }
         if (route==='/api/learn') {
           // Writes notes, so it needs an explicit confirm in a JSON body (a stray GET or form post never runs it).
           if (data.confirm!==true) throw error(400,'Set confirm: true to run learn');

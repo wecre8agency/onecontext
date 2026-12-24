@@ -1147,6 +1147,43 @@ html.hud-mode .sh-foot>span:last-child{min-width:0;overflow:hidden;text-overflow
 #learnModal .lr-act.w{border-color:var(--calm-line);background:var(--calm-soft);color:var(--calm)}
 #learnModal .lr-note{margin:0 0 16px;font:11px/1.45 var(--mono);color:var(--muted)}
 #learnModal .acts{display:flex;justify-content:flex-end;gap:8px}
+/* vault picker: header button and the popup's Graph tab share one panel */
+.vaultbtn{cursor:pointer;text-align:left}
+.vaultbtn [data-vault-name]{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hb-btn.vaultbtn{max-width:220px}
+#hudVault{display:none}
+#hudBar[data-tab="graph"] #hudVault{display:inline-flex}
+#vaultPop{right:auto;width:min(360px,calc(100vw - 16px));padding:6px;max-height:min(620px,calc(100% - 64px));overflow:auto;overscroll-behavior:contain}
+.vp-row{display:flex;align-items:center;min-height:36px;padding-right:4px}
+.vp-row:hover,.vp-row:focus-within{background:var(--hover)}
+.vp-pick{flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:6px 8px;border:0;background:transparent;color:var(--text);font:500 13px/1.3 var(--ui);text-align:left;cursor:pointer}
+.vp-ck{flex:none;width:14px;color:var(--calm)}
+.vp-tx{min-width:0;display:block}
+.vp-tx b,.vp-tx small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vp-tx b{font-weight:500}
+.vp-tx small{color:var(--muted);font:11px/1.35 var(--mono)}
+.vp-ib{flex:none;display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;background:transparent;color:var(--muted);cursor:pointer}
+.vp-ib:hover{color:var(--text);background:var(--calm-soft)}
+.vp-ib.del:hover{color:#d9776c}
+.vp-ib:disabled{opacity:.3;cursor:not-allowed;background:none;color:var(--muted)}
+.vp-pick:focus-visible,.vp-ib:focus-visible{outline:1px solid var(--calm);outline-offset:-1px}
+.vp-sep{height:1px;margin:6px 0;background:var(--line)}
+.vp-ren{gap:6px;padding:4px 4px 4px 30px}
+.vp-ren input{flex:1;min-width:0;height:28px;padding:0 8px;border:1px solid var(--calm);border-radius:0;background:transparent;color:var(--text);font:500 13px/1 var(--ui);outline:none}
+.pop .vp-err{margin:0;padding:2px 8px 8px 30px;color:#d9776c}
+.vdlg{width:min(420px,calc(100% - 24px));padding:20px 22px;overflow:auto}
+.vdlg h3{margin:0 0 14px;font:500 15px/1.3 var(--ui);color:var(--text);overflow-wrap:anywhere}
+.vdlg label{display:block;margin:0 0 12px;color:var(--text2);font:12px/1.4 var(--ui)}
+.vdlg input,.vdlg select{display:block;width:100%;height:34px;margin-top:5px;padding:0 9px;border:1px solid var(--line2);border-radius:0;background:var(--panel);color:var(--text);font:13px/1 var(--ui)}
+.vdlg input:focus-visible,.vdlg select:focus-visible{outline:1px solid var(--calm);outline-offset:0}
+.vd-note{margin:0 0 14px;color:var(--text2);font:12.5px/1.55 var(--ui);overflow-wrap:anywhere}
+.vd-note code{font:11.5px/1.4 var(--mono)}
+.vd-err{margin:0 0 12px;color:#d9776c;font:12.5px/1.45 var(--ui)}
+.vd-err:empty{display:none}
+.vdlg .acts{display:flex;justify-content:flex-end;gap:8px}
+.btn.danger{border-color:#b4574d;color:#d9776c}
+.btn.danger:hover{background:rgba(180,87,77,.14)}
+:root[data-theme="light"] .btn.danger,:root[data-theme="light"] .vd-err,:root[data-theme="light"] .pop .vp-err,:root[data-theme="light"] .vp-ib.del:not(:disabled):hover{color:#a23b30}
 </style>
 </head>
 <body class="v-split">
@@ -1155,7 +1192,7 @@ html.hud-mode .sh-foot>span:last-child{min-width:0;overflow:hidden;text-overflow
   <div class="brand" title="OneContext"><svg class="mark" viewBox="0 0 100 100" fill="none" aria-hidden="true"><path d="M 82 10 L 64 10 C 47 10, 38 15, 36 24 C 34 29, 28 31, 19 31 Q 16 31 16 34 L 16 42.5 Q 16 45.5 19 45.5 L 36 45.5 L 36 74 L 19 74 Q 16 74 16 77 L 16 87 Q 16 90 19 90 L 82 90 Q 85 90 85 87 L 85 77 Q 85 74 82 74 L 65 74 C 57 74, 53 69, 53 60 L 53 40 C 53 31, 57 26, 65 26 L 82 26 Q 85 26 85 23 L 85 13 Q 85 10 82 10 Z" fill="var(--text)"/></svg><span class="sr">OneContext</span></div>
   <div class="vaultwrap">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></svg>
-    <select id="vault" class="sel" aria-label="Vault or project"></select>
+    <button type="button" id="vaultBtn" class="sel vaultbtn" data-vault-open aria-haspopup="dialog" aria-controls="vaultPop" aria-expanded="false" aria-label="Vault: All vaults"><span data-vault-name>All vaults</span></button>
     <span class="chev"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span>
   </div>
   <span class="nav-sep" aria-hidden="true"></span>
@@ -1199,6 +1236,7 @@ html.hud-mode .sh-foot>span:last-child{min-width:0;overflow:hidden;text-overflow
     <button type="button" role="tab" id="hudTabShare" data-hudtab="share" aria-selected="false" aria-controls="shareModal" tabindex="-1">Share</button>
   </div>
   <span class="hb-sp"></span>
+  <button type="button" id="hudVault" class="hb-btn vaultbtn" data-vault-open aria-haspopup="dialog" aria-controls="vaultPop" aria-expanded="false" aria-label="Vault: All vaults"><span data-vault-name>All vaults</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></button>
   <button type="button" id="hudBack" class="hb-btn" hidden>Back to graph</button>
   <button type="button" id="hudOpen" class="hb-btn" aria-label="Open full view in your browser" title="Open OneContext in your browser"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" aria-hidden="true"><path d="M8 6h10v10"/><path d="M18 6 6 18"/></svg></button>
   <button type="button" id="hudClose" class="hb-btn" aria-label="Close popup" title="Close (Esc)">&times;</button>
@@ -1333,6 +1371,23 @@ html.hud-mode .sh-foot>span:last-child{min-width:0;overflow:hidden;text-overflow
   <ul class="lr-list" id="lrList"></ul>
   <p class="lr-note">Env files keep variable names only. Secret guardrails run on every line. Notes you taught or edited by hand are never overwritten.</p>
   <div class="acts"><button type="button" class="btn" id="learnCancel">Cancel</button><button type="button" class="btn primary" id="learnRunBtn" disabled>Learn project</button></div>
+</div>
+<div id="vaultPop" class="pop" role="dialog" aria-label="Choose a vault"><div id="vpList"></div></div>
+<div id="vaultEdit" class="modal vdlg" role="dialog" aria-modal="true" aria-labelledby="veTitle">
+  <form id="vaultEditForm" autocomplete="off">
+    <h3 id="veTitle">Edit vault</h3>
+    <label>Name<input name="name" maxlength="60" spellcheck="false"></label>
+    <label>Belongs to<select name="parent"></select></label>
+    <p class="vd-note">Folder: <code id="vePath"></code><br>The name changes only in OneContext. The folder keeps its name.</p>
+    <p class="vd-err" id="veErr" role="alert"></p>
+    <div class="acts"><button type="button" class="btn" data-vd-cancel>Cancel</button><button type="submit" class="btn primary">Save</button></div>
+  </form>
+</div>
+<div id="vaultDel" class="modal vdlg" role="alertdialog" aria-modal="true" aria-labelledby="vdTitle" aria-describedby="vdText">
+  <h3 id="vdTitle">Delete vault</h3>
+  <p class="vd-note" id="vdText"></p>
+  <p class="vd-err" id="vdErr" role="alert"></p>
+  <div class="acts"><button type="button" class="btn" data-vd-cancel>Cancel</button><button type="button" class="btn danger" id="vdGo">Delete vault</button></div>
 </div>
 <div id="shareModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="shTitle" tabindex="-1">
   <header class="sh-h">
@@ -2532,12 +2587,9 @@ async function loadProjects() {
   const j = await api('GET', '/api/projects');
   S.projects = j.projects || [];
   S.activeProjectId = j.activeProjectId || null;
-  const sel = $('#vault');
-  sel.innerHTML = `<option value="all">All vaults</option><option value="personal">Personal vault</option>` +
-    S.projects.map((p) => `<option value="project:${esc(p.id)}">${esc(p.name || p.id)}</option>`).join('');
   const saved = store.get('vault', 'all');
-  S.vault = [...sel.options].some((o) => o.value === saved) ? saved : 'all';
-  sel.value = S.vault;
+  S.vault = saved === 'personal' || S.projects.some((p) => 'project:' + p.id === saved) ? saved : 'all';
+  VaultUi.label();
 }
 
 async function loadFull() {
@@ -3066,6 +3118,7 @@ function closeOverlays() {
   $('#scrim').classList.remove('on');
   $$('.modal.on,.pop.on,.drawer.on').forEach((m) => m.classList.remove('on'));
   $('#meterBtn')?.setAttribute('aria-expanded', 'false');
+  $$('[data-vault-open]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
 }
 function openTeach(pre = {}) {
   closeOverlays();
@@ -4561,12 +4614,151 @@ $('#zfit').onclick = () => Graph.fit();
 $('#zreset').onclick = () => Graph.reset();
 $('#zlabels').onclick = () => setGraphSetting('edgeLabels', !GS.s.edgeLabels);
 
-$('#vault').addEventListener('change', async (e) => {
-  S.vault = e.target.value; store.set('vault', S.vault);
-  S.sel = null; S.hist = []; S.hi = -1;
-  await reloadAll({ keepSel: false });
-  Meter.refresh();
+/* ---------- vault picker: choose, rename, edit, delete (header and popup Graph tab) ---------- */
+const VI = (d) => `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const VaultUi = {
+  renaming: null, target: null, opener: null, busy: false,
+  ICON: {
+    rename: VI('<path d="M17 4h-1a4 4 0 0 0-4 4v8a4 4 0 0 0 4 4h1"/><path d="M7 4h1a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H7"/><path d="M9 12h6"/>'),
+    edit: VI('<path d="M21.2 6.8a2.8 2.8 0 0 0-4-4L3.8 16.2 2 22l5.8-1.8Z"/><path d="m15 5 4 4"/>'),
+    delete: VI('<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>'),
+    check: VI('<path d="M20 6 9 17l-5-5"/>'),
+  },
+  find(id) { return S.projects.find((p) => p.id === id); },
+  nameOf(p) { return p.name || p.id; },
+  path(p) { return String(p.rootPath || '').replace(/^\/(?:Users|home)\/[^/]+(?=\/|$)/, '~'); },
+  sig() { return JSON.stringify(S.projects.map((p) => [p.id, p.name, p.hasNotes])); },
+  label() {
+    const p = S.vault.startsWith('project:') ? this.find(S.vault.slice(8)) : null;
+    const name = p ? this.nameOf(p) : S.vault === 'personal' ? 'Personal vault' : 'All vaults';
+    $$('[data-vault-open]').forEach((b) => { b.querySelector('[data-vault-name]').textContent = name; b.setAttribute('aria-label', 'Vault: ' + name); b.title = p ? p.rootPath : name; });
+  },
+  render() {
+    const pick = (v, name, sub) => `<button type="button" class="vp-pick" data-pick="${esc(v)}" aria-current="${S.vault === v}"><span class="vp-ck">${S.vault === v ? this.ICON.check : ''}</span><span class="vp-tx"><b>${esc(name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span></button>`;
+    const act = (p, a, label, off) => `<button type="button" class="vp-ib${a === 'delete' ? ' del' : ''}" data-vact="${a}" data-id="${esc(p.id)}" aria-label="${label} ${esc(this.nameOf(p))}" title="${off || label}"${off ? ' disabled' : ''}>${this.ICON[a]}</button>`;
+    const row = (p) => (this.renaming === p.id
+      ? `<form class="vp-row vp-ren" data-ren="${esc(p.id)}"><input maxlength="60" spellcheck="false" autocomplete="off" aria-label="New name for ${esc(this.nameOf(p))}" value="${esc(this.nameOf(p))}"><button type="submit" class="vp-ib" aria-label="Save name" title="Save (Enter)">${this.ICON.check}</button></form><p class="vp-err" role="alert" hidden></p>`
+      : `<div class="vp-row">${pick('project:' + p.id, this.nameOf(p), this.path(p) + (p.hasNotes === false ? ' · no notes' : ''))}${act(p, 'rename', 'Rename')}${act(p, 'edit', 'Edit')}${act(p, 'delete', 'Delete', p.locked ? 'OneContext runs from this vault, so it cannot be deleted' : '')}</div>`);
+    $('#vpList').innerHTML = `<div class="vp-row">${pick('all', 'All vaults')}</div><div class="vp-row">${pick('personal', 'Personal vault')}</div>${S.projects.length ? '<div class="vp-sep"></div>' : ''}${S.projects.map(row).join('')}`;
+    const input = $('#vpList .vp-ren input'); if (input) { input.focus(); input.select(); }
+  },
+  async open(btn) {
+    const el = $('#vaultPop');
+    if (el.classList.contains('on')) return closeOverlays();
+    this.renaming = null; this.opener = btn; this.render(); placePop(el);
+    const r = btn.getBoundingClientRect();
+    el.style.top = Math.round(r.bottom + 6) + 'px';
+    el.style.left = Math.max(8, Math.min(r.left, innerWidth - el.offsetWidth - 8)) + 'px';
+    btn.setAttribute('aria-expanded', 'true');
+    $('#vpList [aria-current="true"]')?.focus();
+    // The popup page lives for days: read the list again, so changes made elsewhere show up.
+    try {
+      const was = S.vault, before = this.sig();
+      await loadProjects();
+      if (el.classList.contains('on') && !this.renaming && before !== this.sig()) this.render();
+      if (S.vault !== was) await this.show();
+    } catch { /* daemon restarting: the list on screen stays */ }
+  },
+  /** Redraw everything for the current vault. */
+  async show(keepSel = false) {
+    this.label();
+    if (!keepSel) { S.sel = null; S.hist = []; S.hi = -1; }
+    await reloadAll({ keepSel, refit: !keepSel });
+    lastSig = sigOf(S.full);
+    Meter.refresh(); HudBar.paint();
+  },
+  async choose(v) {
+    closeOverlays(); this.opener?.focus();
+    if (v === S.vault) return;
+    S.vault = v; store.set('vault', v);
+    try { await this.show(); } catch (e) { toast('Could not open vault: ' + e.message, 4200); }
+  },
+  async save(id, patch) {
+    const r = await api('POST', '/api/vault', { id, ...patch });
+    await loadProjects();
+    return r.project;
+  },
+  async rename(form) {
+    if (this.busy) return;
+    const id = form.dataset.ren, name = form.querySelector('input').value.trim();
+    if (name === this.nameOf(this.find(id))) { this.renaming = null; this.render(); return; }
+    this.busy = true;
+    try {
+      const p = await this.save(id, { name });
+      this.renaming = null; this.render(); toast(`Renamed to “${p.name}”`);
+      $(`#vpList [data-vact="rename"][data-id="${CSS.escape(id)}"]`)?.focus();
+      await this.show(true);
+    } catch (e) { const err = form.nextElementSibling; if (err) { err.textContent = e.message; err.hidden = false; } else toast(e.message, 4200); }
+    finally { this.busy = false; }
+  },
+  dialog(el) { closeOverlays(); $('#scrim').classList.add('on'); el.classList.add('on'); },
+  act(a, id) {
+    const p = this.find(id); if (!p) return;
+    this.target = id;
+    if (a === 'rename') { this.renaming = id; this.render(); return; }
+    if (a === 'edit') {
+      const below = new Set([id]); // a vault cannot belong to itself or to one of its own children
+      for (let n = 0; n !== below.size;) { n = below.size; S.projects.forEach((x) => { if (below.has(x.parentId)) below.add(x.id); }); }
+      const f = $('#vaultEditForm');
+      f.elements.name.value = this.nameOf(p);
+      f.elements.parent.innerHTML = '<option value="">Nothing (top level)</option>' + S.projects.filter((x) => !below.has(x.id) && (x.canParent || x.id === p.parentId)).map((x) => `<option value="${esc(x.id)}">${esc(this.nameOf(x))} (${esc(this.path(x))})</option>`).join('');
+      f.elements.parent.value = this.find(p.parentId) ? p.parentId : '';
+      $('#vePath').textContent = p.rootPath; $('#veErr').textContent = '';
+      this.dialog($('#vaultEdit')); f.elements.name.focus(); f.elements.name.select();
+      return;
+    }
+    $('#vdTitle').textContent = `Delete “${this.nameOf(p)}”?`;
+    $('#vdText').innerHTML = (p.hasNotes === false ? 'This vault has no notes. It only leaves the list.' : 'Its notes leave OneContext and move to <code>~/.onecontext/trash</code>, so you can still get them back.')
+      + `<br>Your other files in <code>${esc(this.path(p))}</code> are not touched. Using an AI tool in that folder again starts a new vault.`;
+    $('#vdErr').textContent = '';
+    this.dialog($('#vaultDel')); $('#vaultDel [data-vd-cancel]').focus();
+  },
+  async submitEdit(f) {
+    const p = this.find(this.target); if (!p || this.busy) return;
+    const patch = {}, name = f.elements.name.value.trim(), parentId = f.elements.parent.value || null;
+    if (name !== this.nameOf(p)) patch.name = name;
+    if (parentId !== (this.find(p.parentId) ? p.parentId : null)) patch.parentId = parentId;
+    if (!Object.keys(patch).length) return closeOverlays();
+    this.busy = true;
+    try { await this.save(p.id, patch); closeOverlays(); toast('Vault saved'); await this.show(true); }
+    catch (e) { if ($('#vaultEdit').classList.contains('on')) $('#veErr').textContent = e.message; else toast(e.message, 4200); }
+    finally { this.busy = false; }
+  },
+  async remove() {
+    const p = this.find(this.target); if (!p || this.busy) return;
+    this.busy = true; $('#vdGo').disabled = true;
+    try {
+      const gone = S.vault === 'project:' + p.id;
+      await api('DELETE', '/api/vault?id=' + encodeURIComponent(p.id));
+      if (gone) store.set('vault', 'all');
+      await loadProjects();
+      closeOverlays(); toast(`Deleted “${this.nameOf(p)}”`);
+      await this.show(!gone);
+    } catch (e) { if ($('#vaultDel').classList.contains('on')) $('#vdErr').textContent = e.message; else toast(e.message, 4200); }
+    finally { this.busy = false; $('#vdGo').disabled = false; }
+  },
+};
+$$('[data-vault-open]').forEach((b) => { b.onclick = () => VaultUi.open(b); });
+$('#vaultPop').addEventListener('click', (e) => {
+  e.stopPropagation(); // rows are redrawn on click; the page handler must not read that as a click outside
+  const a = e.target.closest('[data-vact]'); if (a) { VaultUi.act(a.dataset.vact, a.dataset.id); return; }
+  const p = e.target.closest('[data-pick]'); if (p) VaultUi.choose(p.dataset.pick);
 });
+$('#vaultPop').addEventListener('submit', (e) => { e.preventDefault(); VaultUi.rename(e.target); });
+$('#vaultPop').addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    e.stopPropagation();
+    if (VaultUi.renaming) { VaultUi.renaming = null; VaultUi.render(); $('#vpList .vp-pick')?.focus(); } else { closeOverlays(); VaultUi.opener?.focus(); }
+    return;
+  }
+  if (e.target.tagName === 'INPUT' || !['ArrowDown', 'ArrowUp'].includes(e.key)) return;
+  e.preventDefault();
+  const rows = $$('#vpList .vp-pick'), at = rows.indexOf(e.target.closest('.vp-row')?.querySelector('.vp-pick'));
+  rows[Math.max(0, Math.min(rows.length - 1, at + (e.key === 'ArrowDown' ? 1 : -1)))]?.focus();
+});
+$('#vaultEditForm').addEventListener('submit', (e) => { e.preventDefault(); VaultUi.submitEdit(e.target); });
+$('#vdGo').onclick = () => VaultUi.remove();
+$$('[data-vd-cancel]').forEach((b) => { b.onclick = closeOverlays; });
 
 function wikiClick(e) {
   const wl = e.target.closest('a.wikilink');
@@ -4705,7 +4897,7 @@ $('#lintPop').addEventListener('click', (e) => {
   const n = S.full.byId.get(o.id) || S.full.nodes.find((m) => m.slug === o.slug || m.title === o.title || (o.filePath && m.filePath === o.filePath) || (o.path && m.filePath === o.path));
   if (n && !n.unresolved) { closeOverlays(); go(n.id); } else if (o.target) { closeOverlays(); openTeach({ title: o.target, type: 'knowledge' }); }
 });
-document.addEventListener('click', (e) => { if (!e.target.closest('.pop,#localBtn,#lintBtn,#meterBtn,#ocToggleBtn,#topRefreshBtn')) $$('.pop.on').forEach((p) => p.classList.remove('on')); });
+document.addEventListener('click', (e) => { if (!e.target.closest('.pop,#localBtn,#lintBtn,#meterBtn,#ocToggleBtn,#topRefreshBtn,[data-vault-open]') && $('.pop.on')) { $$('.pop.on').forEach((p) => p.classList.remove('on')); $$('[data-vault-open]').forEach((b) => b.setAttribute('aria-expanded', 'false')); } });
 
 $('#themeBtn').onclick = () => {
   const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';

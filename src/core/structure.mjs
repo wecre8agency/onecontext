@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { discoverChildRepos, detectComponents, groupsRepos, isRepo, isUnsafeParent, productOf, readManifest } from './discover.mjs';
-import { getProjectVaultDir, projectRoot, registerProject, updateProject, listProjects, projectFamily } from './paths.mjs';
+import { getProjectVaultDir, projectRoot, registerProject, updateProject, listProjects, projectFamily, isRemovedProject } from './paths.mjs';
 import { ensureVault, listVaultPages, readPageByPath, savePage } from './wiki.mjs';
 import { parseRelations, withRelation } from './relations.mjs';
 import { redactText } from './redactor.mjs';
@@ -28,9 +28,11 @@ const mapFile = (dir) => path.join(getProjectVaultDir(dir), 'wiki', 'knowledge',
 const recordAt = (dir) => listProjects().find((p) => p.rootPath === projectRoot(dir)) || registerProject(dir);
 const oneLine = (s, max = 200) => { const t = String(s || '').replace(/[[\]|<>]/g, ' ').replace(/\s+/g, ' ').trim(); return t.length > max ? t.slice(0, max - 1) + '…' : t; };
 
+/** Repos below a folder, without the ones whose vault the user deleted. */
+const keptRepos = (dir) => discoverChildRepos(dir).filter((r) => !isRemovedProject(r.dir));
 /** The repos inside a project that are its children, or [] when the folder does not group them on purpose. */
 function childRepos(dir) {
-  const repos = discoverChildRepos(dir);
+  const repos = keptRepos(dir);
   const flagged = listProjects().some((p) => p.rootPath === dir && p.workspace);
   return (flagged && !isUnsafeParent(dir)) || groupsRepos(dir, repos) ? repos : [];
 }
@@ -43,7 +45,8 @@ export function findFolderParent(dir) {
   const root = projectRoot(dir);
   let up = path.dirname(root);
   for (let i = 0; i < 3 && !isUnsafeParent(up); i++, up = path.dirname(up)) {
-    const repos = discoverChildRepos(up);
+    if (isRemovedProject(up)) continue;
+    const repos = keptRepos(up);
     if (!repos.some((r) => r.dir === root)) continue;
     const flagged = listProjects().some((p) => p.rootPath === up && p.workspace);
     if (flagged || groupsRepos(up, repos, { create: !hasVault(up) })) return up;
@@ -54,7 +57,7 @@ export function findFolderParent(dir) {
 export function findParent(dir) {
   const root = projectRoot(dir), up = findFolderParent(root);
   if (!up) return null;
-  const repos = discoverChildRepos(up);
+  const repos = keptRepos(up);
   return productOf(repos.find((r) => r.dir === root), repos)?.dir || up;
 }
 function ensureProject(dir) {
@@ -176,13 +179,13 @@ export function setParent(childDir, parentDir) {
   if (projectFamily(child.id).descendants.includes(parent.id)) return { error: `${parent.name} is already inside ${child.name}` };
   const before = child.parentId;
   updateProject(child.rootPath, { parentId: parent.id, parentManual: true, detached: false });
-  return { child, parent, changed: rewrite([child.id, parent.id, before]) };
+  return { child, parent, changed: rewriteMaps([child.id, parent.id, before]) };
 }
 /** Take a project out of its parent and keep it out. */
 export function clearParent(childDir) {
   const rec = recordAt(childDir), before = rec.parentId;
   updateProject(rec.rootPath, { parentId: null, parentManual: false, detached: true });
-  return { child: rec, changed: rewrite([rec.id, before]) };
+  return { child: rec, changed: rewriteMaps([rec.id, before]) };
 }
 /** Treat a folder as a parent workspace whatever it is called and whoever owns its repos. */
 export function markWorkspace(dir) {
@@ -192,7 +195,8 @@ export function markWorkspace(dir) {
   updateProject(root, { workspace: true });
   return refreshStructure(root);
 }
-function rewrite(ids) {
+/** Rewrite the project maps of these ids; returns the vaults whose map changed. */
+export function rewriteMaps(ids) {
   const out = [];
   for (const p of listProjects()) if (ids.includes(p.id) && hasVault(p.rootPath) && writeMap(p)) out.push({ vaultDir: getProjectVaultDir(p.rootPath), projectId: p.id });
   return out;
