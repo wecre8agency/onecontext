@@ -293,3 +293,27 @@
 ## [2026-12-21 07:26] update | Project snapshot | repo snapshot @ e43eaafe8f
 
 ## [2026-12-21 07:29] update | Project snapshot | repo snapshot @ 4186679c64
+
+## [2026-12-21 07:37] update | Project snapshot | repo snapshot @ 88acd85bae
+
+## [2026-12-21 07:56] update | Module: src/cli | onecontext learn
+
+## [2026-12-21 07:56] update | Module: src/core | onecontext learn
+
+## [2026-12-21 07:56] update | Module: web | onecontext learn
+
+## [2026-12-21 07:56] create | Alternative proposals in one context
+
+## [2026-12-21 07:56] update | Module: src/core | decision
+
+## [2026-12-21 07:56] update | Module: src/core | decision
+
+## [2026-12-21 07:56] update | Module: web | decision
+
+## [2026-12-21 07:56] create | Decisions: Alternative proposals in one context
+
+## [2026-12-21 08:05] update | Project snapshot | repo snapshot @ dfac216fcd
+
+## [2026-12-21 08:09] update | Project snapshot | repo snapshot @ 3c3b9018b3
+
+## [2026-12-21 08:13] update | Alternative proposals in one context

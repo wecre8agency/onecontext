@@ -18,10 +18,10 @@ tags:
   - "learned"
 parent: "architecture-overview"
 origin: "learned"
-learned_hash: "c0a06c8d017704f1226d08f4c4b087215f0631c4211bc32ab425c5ca42c7630a"
+learned_hash: "7caba84d622fedd505153eaae7d4ed1de0e30fabc5fc79e538ed044f6674d0bf"
 anchorCommits: {}
 last_verified_at: "2026-12-18T12:44:28.492Z"
-updated_at: "2026-12-18T12:44:28.492Z"
+updated_at: "2026-12-21T07:56:14.131Z"
 ---
 
 # Module: src/cli
@@ -29,7 +29,7 @@ updated_at: "2026-12-18T12:44:28.492Z"
 OneContext CLI. Core modules are imported lazily so `help` and `install-plugin` work even before the vault exists. Zero dependencies. Network only for `skill add|find|auto` and the paid-plan commands (plan, cloud, team, support, skill packs, savings --history).
 
 - Path: `src/cli/`
-- Size: 4 code files (JavaScript)
+- Size: 5 code files (JavaScript)
 
 ## Key files
 
@@ -37,5 +37,6 @@ OneContext CLI. Core modules are imported lazily so `help` and `install-plugin` 
 - `src/cli/installer.mjs`
 - `src/cli/menubar.mjs`
 - `src/cli/plan-commands.mjs`
+- `src/cli/ui.mjs`
 
 Part of [[architecture-overview]]. Commands: [[dev-runbook]].

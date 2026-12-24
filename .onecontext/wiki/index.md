@@ -3,6 +3,7 @@
 - [[architecture-overview|Architecture overview]] · knowledge · verified
   - [[module-extensions|Module: extensions]] · knowledge · verified
   - [[module-src-cli|Module: src/cli]] · knowledge · verified
+    - [[workflow-alternative-proposals-in-one-context|Alternative proposals in one context]] · playbook · draft
     - [[workflow-wecre8-product-context-disconnect|Wecre8 product context disconnect]] · playbook · draft
   - [[module-src-core|Module: src/core]] · knowledge · verified
     - [[workflow-context-pop-up-auto-minimize-on-open-graph|Context pop-up auto-minimize on open graph]] · playbook · draft
@@ -17,6 +18,7 @@
   - [[workflow-payment-gateway-pricing-integration|Payment gateway pricing integration]] · playbook · draft
   - [[workflow-swayam-s-ui-inn-changes|Swayam's UI inn changes]] · playbook · draft
   - [[workflow-token-efficiency-in-memory-recall|Token efficiency in memory recall]] · playbook · draft
+- [[decisions-alternative-proposals-in-one-context|Decisions: Alternative proposals in one context]] · knowledge · draft
 - [[decisions-onecontext-local-graph-ui|Decisions: OneContext local graph UI]] · knowledge · draft
 - [[decisions-onecontext-repo-logo|Decisions: Onecontext repo logo]] · knowledge · draft
 - [[decisions-payment-gateway-pricing-integration|Decisions: Payment gateway pricing integration]] · knowledge · draft

@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-21T07:29:44.118Z"
+updated_at: "2026-12-21T08:09:30.500Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,7 +35,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `4186679c64`
+- **Branch:** `main` at `3c3b9018b3` (6 uncommitted changes when captured)
 - **Remote:** https://github.com/wecre8agency/onecontext.git
 - **Package:** `@wecre8agency/onecontext` v0.4.49 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
@@ -76,12 +76,15 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - `plugin/` — README.md, hooks/, skills/
 - `scripts/` — billing-sandbox.mjs
 - `src/` — cli/, core/, daemon/, hooks/, mcp/, ui/
-- `test/` — all-42-agents.test.mjs, antigravity.test.mjs, auto-learn.test.mjs, billing.test.mjs, brain.test.mjs, cli-ui.test.mjs, command-filters.test.mjs, command-fixtures.mjs, core.test.mjs, dodo-live.test.mjs, … (35 entries)
-- `web/` — api/, assets/, billing/, docs/, evolution-dark.png, evolution.png, favicon.svg, hero-quiet.jpg, index.html, launch/, … (17 entries)
+- `test/` — account-login.test.mjs, all-42-agents.test.mjs, antigravity.test.mjs, auto-learn.test.mjs, billing.test.mjs, brain.test.mjs, cli-ui.test.mjs, command-filters.test.mjs, command-fixtures.mjs, core.test.mjs, … (36 entries)
+- `web/` — api/, assets/, billing/, docs/, evolution-dark.png, evolution.png, favicon.svg, hero-quiet.jpg, index.html, launch/, … (20 entries)
 - Root files: `BENCHMARKS.md`, `CONTRACT.md`, `LICENSE`, `README.md`, `package.json`
 
 ## Recent commits
 
+- 3c3b901 2026-12-21 Privacy policy and terms pages; footer and docs reflect sign-in
+- dfac216 2026-12-21 CLI login with Google: onecontext login / logout / whoami / telemetry
+- 88acd85 2026-12-21 Update project memory snapshot
 - 4186679 2026-12-21 Release 0.4.49: full note opens on the right in the popup; share tests match the new card
 - e43eaaf 2026-12-21 Release 0.4.48: share card right panel shows where the savings came from
 - d36ab90 2026-12-21 Release 0.4.47: notes open in a right-side panel in the popup
@@ -91,8 +94,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - f29254b 2026-12-21 Release 0.4.43: friendlier CLI
 - c56f5de 2026-12-21 Release 0.4.42: proxy retries network blips; never evicts a Read a later stub points to
 - 09099ef 2026-12-21 Update project memory snapshot
-- c6657e1 2026-12-21 Release 0.4.41: clean titles, duplicate warnings, corrections, review dates, private notes, import, note usage, firewall keeps short output whole
-- 7ab930b 2026-12-21 Update project memory snapshot
-- 602717f 2026-12-21 Memory quality, privacy and firewall upgrades
 
-<!-- onecontext:repo-head 4186679c64a42901abc1f1c4c63ca505036e705c -->
+<!-- onecontext:repo-head 3c3b9018b30b41ba87da743606eb05edc931e865 -->

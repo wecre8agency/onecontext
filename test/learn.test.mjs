@@ -238,7 +238,7 @@ test('daemon: GET /api/learn/plan and POST /api/learn (confirm required); /api/h
   try {
     const health = await (await fetch(daemon.url + '/api/health')).json();
     assert.deepEqual(Object.keys(health), ['ok', 'localOnly', 'host', 'port', 'pid', 'version']);
-    assert.equal(health.version, '0.4.49');
+    assert.equal(health.version, '0.4.50');
     const plan = await (await fetch(daemon.url + '/api/learn/plan')).json();
     assert.equal(plan.ok, true);
     assert.ok(plan.estimatedTokens > 0 && plan.notes.length >= 6);
