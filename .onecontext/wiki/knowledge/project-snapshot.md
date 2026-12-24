@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-24T13:35:14.259Z"
+updated_at: "2026-12-24T13:43:13.387Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,7 +35,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `127ee183cc`
+- **Branch:** `main` at `8f429d9157`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
 - **Package:** `@wecre8agency/onecontext` v0.4.56 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
@@ -82,6 +82,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- 8f429d9 2026-12-24 Update project memory snapshot
 - 127ee18 2026-12-24 Release 0.4.56: three-dot vault menu and cleaner nav bar
 - 7c2e540 2026-12-24 Vault picker with rename, edit and delete, also in the pop-up graph
 - 7cc6eab 2026-12-24 Update project memory snapshot
@@ -93,6 +94,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - a687497 2026-12-24 Update project memory snapshot
 - 5a30a3d 2026-12-24 Release 0.4.53: calmer pop-up nav, shorter Mac bar
 - 199a0d8 2026-12-24 Mac bar: shorter label, "27% of 1.3B"; full wording on hover
-- 36a0121 2026-12-24 Update project memory snapshot
 
-<!-- onecontext:repo-head 127ee183cc8c085ae7fedf0cc83fa2a0ffabe059 -->
+<!-- onecontext:repo-head 8f429d9157bf4dc4fdb7ec37282d9f20d85d5217 -->
