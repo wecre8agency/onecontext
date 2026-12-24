@@ -50,9 +50,11 @@ export const IMAGE_PLACEHOLDER = '[OneContext proxy: earlier image evicted to sa
 const TTL_5M_FREE_MS = 270000; // 4.5 min: safely past Anthropic's 5-minute ephemeral cache
 const TTL_1H_FREE_MS = 3540000; // 59 min: requests that ask for the 1-hour cache
 const TTL_24H_FREE_MS = 84600000; // 23.5 h: OpenAI prompt_cache_retention "24h"
+// payback: a mid-burst compaction makes everything after it be written to the cache again (25 to 40 times the price of
+// a cached read), so it waits until it removes at least this share of what must be re-written. Tuned on real sessions.
 export const PROFILES = Object.freeze({
-  balanced: Object.freeze({ keepTail: 8, epochMinTokens: 12000, epochPrefixRatio: 0.18, minImages: 3, toolResultMinBytes: 4096, toolInputMinBytes: 2048, assistantMinBytes: 6000, ttlFreeMs: TTL_5M_FREE_MS }),
-  max: Object.freeze({ keepTail: 8, epochMinTokens: 6000, epochPrefixRatio: 0.14, minImages: 2, toolResultMinBytes: 1536, toolInputMinBytes: 1024, assistantMinBytes: 2400, ttlFreeMs: TTL_5M_FREE_MS }),
+  balanced: Object.freeze({ keepTail: 8, epochMinTokens: 12000, payback: 1, toolResultMinBytes: 4096, toolInputMinBytes: 2048, assistantMinBytes: 6000, ttlFreeMs: TTL_5M_FREE_MS }),
+  max: Object.freeze({ keepTail: 6, epochMinTokens: 6000, payback: 0.6, toolResultMinBytes: 1536, toolInputMinBytes: 1024, assistantMinBytes: 2400, ttlFreeMs: TTL_5M_FREE_MS }),
 });
 export const DEFAULT_MODE = 'balanced';
 export const PROXY_CONFIG_FILE = 'proxy.json';
@@ -626,7 +628,7 @@ export function createEpochStore(max = MAX_CONVERSATIONS) {
  * The evicted range [0, evictedUpToIndex] only moves forward, and only when:
  *   - the cache is already gone and >= 2k tokens are newly evictable (free sweep): idle >= the request's cache TTL,
  *     or the tools/system/model prefix changed since the last turn, or
- *   - mid-burst: >= minImages new images, or new savings >= max(epochMinTokens, prefixTokens * epochPrefixRatio).
+ *   - mid-burst: new savings >= epochMinTokens and >= payback * the tokens that must be written to the cache again.
  * Between moves the compacted prefix is byte-identical, so every turn reads it from the prompt cache.
  */
 export function evictStale(body, format, store, opts = {}) {
@@ -669,16 +671,13 @@ export function evictStale(body, format, store, opts = {}) {
   if (lastOld > locked) {
     const needed = inUseIds(items, format, lastOld, profile.toolResultMinBytes, calls, results);
     for (const id of needed) whole.add(id);
-    let images = 0, tokens = 0;
-    for (let i = locked + 1; i <= lastOld; i++) { const m = measureItem(items[i], format, base, whole); images += m.images; tokens += m.tokens; }
+    let tokens = 0;
+    for (let i = locked + 1; i <= lastOld; i++) tokens += measureItem(items[i], format, base, whole).tokens;
     let advance = false;
     if (tokens >= TTL_SWEEP_MIN_TOKENS && idleMs >= cacheFreeAfterMs(body, format, profile)) { advance = true; st.ttlSweep = true; }
     else if (tokens >= TTL_SWEEP_MIN_TOKENS && prefixChanged) { advance = true; st.prefixSweep = true; }
-    else if (images >= profile.minImages) advance = true;
     else if (tokens >= profile.epochMinTokens) {
-      let prefixBytes = 0;
-      for (let i = 0; i <= lastOld; i++) prefixBytes += bytes(JSON.stringify(items[i] ?? null));
-      advance = tokens >= Math.max(profile.epochMinTokens, Math.round((prefixBytes / 4) * profile.epochPrefixRatio));
+      advance = tokens >= profile.payback * Math.max(0, weigh(items, format, locked + 1) - tokens);
     }
     if (advance) {
       state.anchor = itemHash(items[lastOld]); state.evictedUpToIndex = lastOld; st.epochAdvanced = true;

@@ -203,9 +203,10 @@ test('epoch-locked eviction: below threshold untouched, advances once, then stay
   const a = conversation(10, { images: [0] });
   assert.deepEqual(await send(a), a);
 
-  // Turn B: 12 messages, 3 images outside the last 8 (indices 0, 2) plus one more image at 2: epoch advances.
+  // Turn B: 12 messages, 10 images outside the last 8 (16k tokens, more than what must be re-cached): epoch advances.
+  const manyImages = () => Array.from({ length: 8 }, () => structuredClone(IMG));
   const b = conversation(12, { images: [0, 2] });
-  b[2].content.push(structuredClone(IMG));
+  b[2].content.push(...manyImages());
   const upB = await send(b);
   assert.equal((await statusOf()).epochsAdvanced, epochs0 + 1);
   for (const i of [0, 2]) {
@@ -218,14 +219,14 @@ test('epoch-locked eviction: below threshold untouched, advances once, then stay
 
   // Turn C: two more turns, nothing new to evict: the epoch holds, the prefix is byte-identical.
   const c = conversation(14, { images: [0, 2] });
-  c[2].content.push(structuredClone(IMG));
+  c[2].content.push(...manyImages());
   const upC = await send(c);
   assert.equal((await statusOf()).epochsAdvanced, epochs0 + 1);
   assert.equal(JSON.stringify(upC.slice(0, 12)), JSON.stringify(upB.slice(0, 12)));
 
   // Turn D: big tool outputs drift out of the window (>= 12k tokens): the epoch advances once more.
   const d = conversation(22, { images: [0, 2], toolResults: [6, 8, 10, 12] });
-  d[2].content.push(structuredClone(IMG));
+  d[2].content.push(...manyImages());
   const upD = await send(d);
   assert.equal((await statusOf()).epochsAdvanced, epochs0 + 2);
   for (const i of [6, 8, 10, 12]) {
@@ -237,7 +238,7 @@ test('epoch-locked eviction: below threshold untouched, advances once, then stay
   }
   // Turn E: the same conversation one turn later keeps the identical compacted prefix.
   const e = conversation(24, { images: [0, 2], toolResults: [6, 8, 10, 12] });
-  e[2].content.push(structuredClone(IMG));
+  e[2].content.push(...manyImages());
   const upE = await send(e);
   assert.equal((await statusOf()).epochsAdvanced, epochs0 + 2);
   assert.equal(JSON.stringify(upE.slice(0, 22)), JSON.stringify(upD.slice(0, 22)));
@@ -552,15 +553,15 @@ test('max vs balanced: proxy.json + onecontext proxy mode / enable --mode switch
   assert.deepEqual(JSON.parse(fs.readFileSync(cfg, 'utf8')), { mode: 'max' });
   let st = await statusOf();
   assert.equal(st.mode, 'max');
-  assert.equal(st.profile.keepTail, 8);
+  assert.equal(st.profile.keepTail, 6);
   for (const k of ['toolInputsFolded', 'assistantBlocksFolded', 'ttlSweeps', 'imagesEvicted']) assert.equal(typeof st[k], 'number', k);
 
-  // In max mode a 3.5 KB tool output older than the last 8 messages is compacted; balanced leaves it.
+  // In max mode a 3.5 KB tool output older than the last 6 messages is compacted; balanced leaves it.
   const out2k = Array.from({ length: 50 }, (_, i) => `row ${i} ` + 'v'.repeat(64)).join('\n'); // ~3.5 KB: above max's 1.5 KB floor, below balanced's 4 KB
   const msgs = (sys) => { const m = []; for (let i = 0; i < 14; i++) { m.push({ role: 'user', content: [{ type: 'tool_result', tool_use_id: 't' + i, content: out2k }] }); m.push({ role: 'assistant', content: [{ type: 'tool_use', id: 't' + (i + 1), name: 'Read', input: { file_path: '/a' } }] }); } m.push({ role: 'user', content: [{ type: 'tool_result', tool_use_id: 't14', content: 'ok' }] }); return { model: 'm', max_tokens: 5, system: sys, messages: m }; };
   await (await post('/proxy/anthropic/v1/messages', msgs('mode max ' + Date.now()), { 'x-api-key': 'k' })).json();
-  assert.match(lastBody().messages[20].content[0].content, /compacted/, 'max: old 3.5 KB output compacted');
-  assert.equal(lastBody().messages[22].content[0].content, out2k, 'max: last 8 messages untouched');
+  assert.match(lastBody().messages[22].content[0].content, /compacted/, 'max: old 3.5 KB output compacted');
+  assert.equal(lastBody().messages[24].content[0].content, out2k, 'max: last 6 messages untouched');
 
   lines.length = 0;
   assert.equal(await main(['proxy', 'enable', '--mode', 'balanced'], io), 0, lines.join('\n'));
@@ -669,4 +670,24 @@ test('status exposes passthroughReasons and a bounded recentRequests ring with n
   for (const s of [SECRET_KEY, SECRET_BEARER, SECRET_COOKIE, 'PROXYSECRET', 'search the internal documentation'.toLowerCase()]) assert.ok(!dump.toLowerCase().includes(s.toLowerCase()), 'no leak of ' + s.slice(0, 12));
   assert.ok(typeof st.requestsTotal === 'number' && st.mode, 'existing status fields intact');
   assert.ok(!/[\u2013\u2014]/.test(dump), 'no em or en dashes in status');
+});
+
+test('payback: a mid-burst compaction waits until it outweighs the cache re-write, a cold cache does not wait', () => {
+  const big = (n, c) => Array.from({ length: n }, (_, i) => `row ${i} ` + c.repeat(70)).join('\n');
+  // 10k tokens of old tool output, then a user paste of `paste` rows that would have to be written to the cache again.
+  const convo = (paste) => {
+    const m = [{ role: 'user', content: 'payback test' }];
+    for (let i = 0; i < 4; i++) m.push({ role: 'assistant', content: [{ type: 'tool_use', id: 'p' + i, name: 'Bash', input: { command: 'cat ' + i } }] },
+      { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'p' + i, content: big(130, 'x') }] });
+    m.push({ role: 'assistant', content: 'ok' }, { role: 'user', content: big(paste, 'y') });
+    for (let i = 0; i < 3; i++) m.push({ role: 'assistant', content: 'ok' }, { role: 'user', content: 'next ' + i });
+    return { model: 'm', system: 's', messages: m };
+  };
+  const run = (paste, store = P.createEpochStore(), t = 1000) => P.evictStale(convo(paste), 'anthropic', store, { profile: P.PROFILES.max, now: () => t });
+  assert.equal(run(20).epochAdvanced, true, 'little to re-write: compact now');
+  const store = P.createEpochStore();
+  assert.equal(run(2000, store).epochAdvanced, false, 'a large re-write: wait');
+  const later = run(2000, store, 1000 + 6 * 60000);
+  assert.ok(later.epochAdvanced && later.ttlSweep, 'cache expired: compact for free');
+  assert.equal(later.rewriteTokens, 0);
 });

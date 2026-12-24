@@ -1336,7 +1336,7 @@ async function cmdProxy(args, { out, err }) {
   const P = await core('core/proxy.mjs');
   const modeArg = args.values.mode === undefined ? undefined : String(args.values.mode).toLowerCase();
   if (modeArg !== undefined && !P.isProxyMode(modeArg)) { err(`unknown proxy mode: ${args.values.mode} (max, balanced)`); return 2; }
-  const describeMode = (m) => m === 'max' ? 'max (keeps the last 4 messages, folds smaller bloat)' : 'balanced (keeps the last 8 messages, folds only large bloat)';
+  const describeMode = (m) => m === 'max' ? 'max (keeps the last 6 messages, folds smaller bloat when it pays for itself)' : 'balanced (keeps the last 8 messages, folds only large bloat)';
   if (sub === 'mode') {
     const want = modeArg ?? (args.positionals[1] === undefined ? undefined : String(args.positionals[1]).toLowerCase());
     if (want === undefined) {
