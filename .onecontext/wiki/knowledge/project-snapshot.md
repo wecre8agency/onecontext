@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-24T07:27:35.790Z"
+updated_at: "2026-12-24T07:35:35.751Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,9 +35,9 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `199a0d8759`
+- **Branch:** `main` at `5a30a3d740`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
-- **Package:** `@wecre8agency/onecontext` v0.4.52 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
+- **Package:** `@wecre8agency/onecontext` v0.4.53 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
 - **Scripts:** `npm run test` (node --test test/*.test.mjs), `npm run daemon` (node ./bin/onecontext.mjs daemon start), `npm run postinstall` (node bin/postinstall.mjs)
 - **Dependencies:** none (zero-dependency)
@@ -82,6 +82,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- 5a30a3d 2026-12-24 Release 0.4.53: calmer pop-up nav, shorter Mac bar
 - 199a0d8 2026-12-24 Mac bar: shorter label, "27% of 1.3B"; full wording on hover
 - 36a0121 2026-12-24 Update project memory snapshot
 - 57a93f4 2026-12-24 Release 0.4.52: balanced, recoverable token saving; simple "% saved" bar and card
@@ -93,6 +94,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - 0721d93 2026-12-24 Proxy: compact mid-session only when it pays for the cache re-write
 - 8dcfbb0 2026-12-24 Privacy: cover plan signups
 - f34c828 2026-12-24 Proxy: recoverable compaction, keep in-use outputs, honest savings meter
-- 77f89be 2026-12-24 Website: pricing on the landing page, account as a card, bill downloads
 
-<!-- onecontext:repo-head 199a0d8759d64e9bf365cd2452e14267795bec79 -->
+<!-- onecontext:repo-head 5a30a3d7409a33688ee075093ad4f0ae37ea9421 -->
