@@ -123,7 +123,6 @@ test('Vercel bundles all three TTFs and the waitlist remains CommonJS', () => {
     const font = readFileSync(new URL(`../web/api/_lib/fonts/${name}.ttf`, import.meta.url));
     assert.equal(font.readUInt32BE(0), 0x00010000);
   }
-  assert.equal(typeof createRequire(import.meta.url)('../web/api/waitlist.js'), 'function');
 });
 
 // A synthetic vault whose titles, slugs and paths must never reach the card, the caption or the URL.

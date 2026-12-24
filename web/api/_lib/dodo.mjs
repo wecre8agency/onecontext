@@ -61,6 +61,12 @@ export function createDodo({ env = process.env, fetchImpl = globalThis.fetch } =
     },
     /** GET /payments?customer_id= → { items } (newest first) */
     payments(customerId) { return call('GET', '/payments', undefined, { customer_id: customerId, page_size: 50 }); },
+    /** GET /invoices/payments/{id} → PDF bytes */
+    async invoice(paymentId) {
+      const res = await fetchImpl(`${base}/invoices/payments/${encodeURIComponent(paymentId)}`, { headers: { authorization: `Bearer ${env.DODO_API_KEY}` }, signal: AbortSignal.timeout(15000) });
+      if (!res.ok) throw new DodoError(`Dodo Payments invoice failed (${res.status})`, res.status);
+      return Buffer.from(await res.arrayBuffer());
+    },
     /** POST /customers/{id}/customer-portal/session → { link } */
     portal(customerId, returnUrl) {
       return call('POST', `/customers/${encodeURIComponent(customerId)}/customer-portal/session`, undefined, { return_url: returnUrl });

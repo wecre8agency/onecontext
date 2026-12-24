@@ -21,6 +21,12 @@ CREATE TABLE IF NOT EXISTS oc_users (
   created_at    timestamptz NOT NULL DEFAULT now(),
   last_seen_at  timestamptz NOT NULL DEFAULT now()
 );
+CREATE TABLE IF NOT EXISTS oc_waitlist (
+  email         text NOT NULL,
+  plan          text NOT NULL,
+  created_at    timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (email, plan)
+);
 CREATE UNIQUE INDEX IF NOT EXISTS oc_users_email ON oc_users (lower(email));
 CREATE TABLE IF NOT EXISTS oc_login_requests (
   device_hash   text PRIMARY KEY,
@@ -141,6 +147,11 @@ export function authRoutes({ env, db, fetchImpl, now, site, secret, fail, rateLi
   }
   const needWebUser = async (client, req) => (await webUser(client, req)) || fail(401, 'Log in to see your account');
   /** Cookie-authenticated writes must come from our own pages. */
+  /** Payment customers whose bills this user may see (plans they own). */
+  const customersOf = (req) => db(async (c) => {
+    const u = await needWebUser(c, req);
+    return [...new Set((await accountsOf(c, u.email)).filter((a) => a.role === 'owner' && a.dodo_customer_id).map((a) => a.dodo_customer_id))];
+  });
   const sameOrigin = (req) => { if (String(req.headers.origin || '') !== new URL(site).origin) fail(403, 'Cross-site request refused'); };
 
   /** Plans this verified email belongs to. Bills are shown to the owner only. */
@@ -178,11 +189,18 @@ export function authRoutes({ env, db, fetchImpl, now, site, secret, fail, rateLi
     }),
 
     /** Payments of the plans this user owns, live from Dodo. */
+    /** One bill as a PDF, only when it belongs to a customer this user owns. */
+    'GET account/invoice': async ({ req, query }) => {
+      const id = String(query.get('id') || '');
+      if (!/^pay_[A-Za-z0-9_]{1,80}$/.test(id)) fail(400, 'Bill id required');
+      const customers = await customersOf(req);
+      const lists = await Promise.all(customers.map((c) => dodo().payments(c)));
+      if (!lists.some((l) => (l?.items || []).some((p) => p.payment_id === id))) fail(404, 'Bill not found');
+      return { __pdf: await dodo().invoice(id), name: `onecontext-${id}.pdf` };
+    },
+
     'GET account/payments': async ({ req }) => {
-      const customers = await db(async (c) => {
-        const u = await needWebUser(c, req);
-        return [...new Set((await accountsOf(c, u.email)).filter((a) => a.role === 'owner' && a.dodo_customer_id).map((a) => a.dodo_customer_id))];
-      });
+      const customers = await customersOf(req);
       let unavailable = false;
       const lists = await Promise.all(customers.map((id) => dodo().payments(id).catch((e) => { console.error('onecontext payments:', e?.message); unavailable = true; return { items: [] }; })));
       const payments = lists.flatMap((l) => l?.items || []).map((p) => ({ id: p.payment_id, amount: Number(p.total_amount) || 0, currency: p.currency || 'USD', status: p.status || 'processing', createdAt: isoDate(p.created_at) }))
@@ -198,7 +216,7 @@ export function authRoutes({ env, db, fetchImpl, now, site, secret, fail, rateLi
         return (await accountsOf(c, u.email)).find((x) => x.id === body.id && x.role === 'owner');
       });
       if (!a?.dodo_customer_id) fail(404, 'No billing on file for this plan');
-      return { ok: true, url: (await dodo().portal(a.dodo_customer_id, page('/account/')))?.link };
+      return { ok: true, url: (await dodo().portal(a.dodo_customer_id, page('/#account')))?.link };
     },
 
     'POST account/sessions/revoke': async ({ req, body }) => {
@@ -300,7 +318,7 @@ export function authRoutes({ env, db, fetchImpl, now, site, secret, fail, rateLi
           await c.query(`INSERT INTO oc_user_tokens (token_hash, user_id, kind, os, expires_at) VALUES ($1, $2, 'web', $3, $4)`,
             [sha256hex(token), u.rows[0].id, browserLabel(req.headers['user-agent']), new Date(now() + WEB_SESSION_DAYS * 864e5).toISOString()]);
         });
-        return { __redirect: page('/account/'), __cookies: [...sessionCookies(token), setCookie('oc_login', '', { maxAge: 0, path: '/api/v1/auth' })] };
+        return { __redirect: page('/#account'), __cookies: [...sessionCookies(token), setCookie('oc_login', '', { maxAge: 0, path: '/api/v1/auth' })] };
       }
       const result = await db(async (c) => {
         const { rows } = await c.query(`SELECT expires_at, approved_at FROM oc_login_requests WHERE user_code = $1`, [code]);

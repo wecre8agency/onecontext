@@ -56,6 +56,16 @@ test('account page API: own plans, bills and sessions only', { skip: !PG_BIN && 
 
   const bills = await (await get('account/payments', 'oc_user_web')).json();
   assert.deepEqual([bills.payments.length, bills.payments[0].amount, bills.unavailable], [1, 900, false]);
+  const pdf = await get('account/invoice?id=' + bills.payments[0].id, 'oc_user_web');
+  assert.equal(pdf.headers.get('content-type'), 'application/pdf');
+  assert.match(pdf.headers.get('content-disposition'), /attachment; filename="onecontext-pay_/);
+  assert.equal(await pdf.text(), '%PDF-1.4 ' + bills.payments[0].id);
+  const bobSub = [...dodo.subs.values()].find((s) => s.customer.email === 'bob@example.com').subscription_id;
+  assert.equal((await get('account/invoice?id=pay_' + bobSub, 'oc_user_web')).status, 404, "never someone else's bill");
+  assert.equal((await get('account/invoice?id=' + bills.payments[0].id)).status, 401);
+  const join = (b) => fetch(`${api}/waitlist`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
+  assert.deepEqual([(await join({ email: 'Z@example.com', plan: 'pro' })).status, (await join({ email: 'z@example.com', plan: 'pro' })).status, (await join({ email: 'nope', plan: 'pro' })).status], [200, 200, 400]);
+  assert.equal(await withDb(pg.url, async (c) => (await c.query('SELECT count(*)::int AS n FROM oc_waitlist')).rows[0].n), 1);
   assert.match((await (await post('account/portal', { id: me.plans[0].id })).json()).url, /customer\.dodopayments/);
   const bobs = await withDb(pg.url, async (c) => (await c.query(`SELECT id FROM oc_accounts WHERE email = 'bob@example.com'`)).rows[0].id);
   assert.equal((await post('account/portal', { id: bobs })).status, 404, "never someone else's billing");

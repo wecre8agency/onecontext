@@ -48,7 +48,7 @@
   if (q.get('error')) err(q.get('error'));
   const go = document.getElementById('go'), box = document.getElementById('code');
   if (!code) {
-    if (!q.get('error') && /(^|; )oc_in=1/.test(document.cookie)) return location.replace('../account/');
+    if (!q.get('error') && /(^|; )oc_in=1/.test(document.cookie)) return location.replace('../#account');
     go.href = '/api/v1/auth/google/web'; go.hidden = false; return;
   }
   document.getElementById('lead').textContent = 'Check that this code matches the one in your terminal, then continue with Google.';
