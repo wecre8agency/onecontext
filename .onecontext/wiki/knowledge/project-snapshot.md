@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-24T07:50:48.661Z"
+updated_at: "2026-12-24T08:00:27.697Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,9 +35,9 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `c2f5c25590`
+- **Branch:** `main` at `26a38b0ac5`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
-- **Package:** `@wecre8agency/onecontext` v0.4.53 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
+- **Package:** `@wecre8agency/onecontext` v0.4.54 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
 - **Scripts:** `npm run test` (node --test test/*.test.mjs), `npm run daemon` (node ./bin/onecontext.mjs daemon start), `npm run postinstall` (node bin/postinstall.mjs)
 - **Dependencies:** none (zero-dependency)
@@ -82,6 +82,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- 26a38b0 2026-12-24 Release 0.4.54: pop-up trackpad zoom, onecontext start, cleaner header
 - c2f5c25 2026-12-24 Pop-up: named graph, faster trackpad zoom, calmer Share and tools
 - a687497 2026-12-24 Update project memory snapshot
 - 5a30a3d 2026-12-24 Release 0.4.53: calmer pop-up nav, shorter Mac bar
@@ -93,6 +94,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - 9340fba 2026-12-24 Bar and share card: simple "% saved, out of N tokens"
 - 7bc3edd 2026-12-24 Update project memory snapshot
 - e426c3b 2026-12-24 Merge remote-tracking branch 'origin/main' into token-saving-recoverable
-- 0721d93 2026-12-24 Proxy: compact mid-session only when it pays for the cache re-write
 
-<!-- onecontext:repo-head c2f5c25590eb9b9c81ffbf64ebfdee15505ae365 -->
+<!-- onecontext:repo-head 26a38b0ac563271f6417e958ca188a431fba4b99 -->
