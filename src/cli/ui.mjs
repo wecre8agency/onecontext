@@ -18,6 +18,7 @@ export const tidyPath = (p, home = process.env.HOME || '') => (home && String(p 
 // ---------------------------------------------------------------- grouped help
 export const GROUPS = [
   ['Get started', [
+    ['start', 'Start OneContext and show the Mac bar'],
     ['install', 'Set up OneContext and connect every AI tool on this machine'],
     ['login', 'Log in with Google (once)'],
     ['logout', 'Log out of this machine'],
@@ -142,6 +143,7 @@ export function renderHome(s, { color = false } = {}) {
   if (s.savedToday != null) lines.push(`  ${c.green('●')} Saved      ${k(s.savedToday)} tokens today, ${k(s.savedAll)} all time`);
   if (s.next) lines.push('', `  ${c.cyan('→')} ${s.next}`);
   lines.push('', c.bold('Common'),
+    `  ${c.cyan('onecontext start')}     start OneContext and show the bar`,
     `  ${c.cyan('onecontext teach')}     save a rule or workflow`,
     `  ${c.cyan('onecontext search')}    find a note`,
     `  ${c.cyan('onecontext savings')}   see tokens saved`,
@@ -153,7 +155,7 @@ export function renderHome(s, { color = false } = {}) {
 
 /** One suggested next step, most urgent first. */
 export function nextStep(s) {
-  if (!s.daemon) return 'The daemon is stopped: run onecontext daemon start';
+  if (!s.daemon) return 'OneContext is stopped: run onecontext start';
   if (s.updateAvailable) return `Version ${s.updateAvailable} is out: run onecontext update`;
   if (!s.notes) return 'Memory is empty: run onecontext import to bring in your existing rules';
   if (!s.proxy && s.proxyPossible) return 'Save more tokens: run onecontext proxy enable';

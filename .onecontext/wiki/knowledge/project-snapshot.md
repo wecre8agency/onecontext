@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-24T07:39:48.399Z"
+updated_at: "2026-12-24T07:50:48.661Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,7 +35,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `a687497428`
+- **Branch:** `main` at `c2f5c25590`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
 - **Package:** `@wecre8agency/onecontext` v0.4.53 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
@@ -82,6 +82,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- c2f5c25 2026-12-24 Pop-up: named graph, faster trackpad zoom, calmer Share and tools
 - a687497 2026-12-24 Update project memory snapshot
 - 5a30a3d 2026-12-24 Release 0.4.53: calmer pop-up nav, shorter Mac bar
 - 199a0d8 2026-12-24 Mac bar: shorter label, "27% of 1.3B"; full wording on hover
@@ -93,6 +94,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - 7bc3edd 2026-12-24 Update project memory snapshot
 - e426c3b 2026-12-24 Merge remote-tracking branch 'origin/main' into token-saving-recoverable
 - 0721d93 2026-12-24 Proxy: compact mid-session only when it pays for the cache re-write
-- 8dcfbb0 2026-12-24 Privacy: cover plan signups
 
-<!-- onecontext:repo-head a68749742840297cae39f52243efaf9d4739091c -->
+<!-- onecontext:repo-head c2f5c25590eb9b9c81ffbf64ebfdee15505ae365 -->

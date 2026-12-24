@@ -244,6 +244,10 @@ test('HUD Swift source compiles cleanly with Cocoa + WebKit and keeps the floati
   assert.match(swift, /defaultPopupSize = NSSize\(width: 660, height: 480\)/);
   assert.match(swift, /minPopupSize = NSSize\(width: 520, height: 400\)/);
   assert.ok(swift.includes('.resizable') && swift.includes('panel.minSize = Self.minPopupSize'));
+  // Trackpad and keys: the popup activates the app, and gestures macOS sent elsewhere are forwarded to the graph.
+  assert.match(swift, /panel\.orderFrontRegardless\(\)\s*focusPopup\(\)/);
+  assert.match(swift, /addGlobalMonitorForEvents\(matching: \[\.magnify, \.scrollWheel\]\)/);
+  assert.match(swift, /if NSApp\.isActive \{ previousApp\?\.activate\(\) \}/, 'closing gives the focus back');
   assert.doesNotMatch(r.stderr, /warning:/);
 });
 
@@ -308,14 +312,15 @@ test('share card ?hud=1 mode is self-contained and only uses the native bridge i
   assert.match(html, /HUD && !!window\.webkit\?\.messageHandlers\?\.onecontext/);
   // ?hud=1 alone is the compact Data | Graph | Share popup; ?hud=1&share=1 stays the share-only card.
   assert.match(html, /html\.hud-share body>:not\(#shareModal\):not\(#toast\)\{display:none!important\}/);
-  for (const id of ['hudBar', 'hudVault', 'hudOpen', 'hudClose', 'hudBack']) assert.ok(html.includes(`id="${id}"`), id);
+  assert.ok(!html.includes('hudVault'), 'no project name in the popup header: it read like a username');
+  for (const id of ['hudBar', 'hudOpen', 'hudClose', 'hudBack']) assert.ok(html.includes(`id="${id}"`), id);
   assert.match(html, /html\.hud-graph #hudBar\{[^}]*height:44px/);
   for (const id of ['hudTabs', 'hudData', 'hudTabData', 'hudTabGraph', 'hudTabShare', 'hdRange', 'hdRefresh', 'hudToggleBtn', 'hdSavedN', 'hdUsedN', 'hdAgents', 'hdDays', 'hdVaultN']) assert.ok(html.includes(`id="${id}"`), id);
   // One pill click lands on Data; Graph and Share are one tab away and Share returns to the tab it came from.
   assert.match(html, /HudTabs\.set\(HudTabs\.TABS\.includes\(HUD_TAB\) && HUD_TAB !== 'share' \? HUD_TAB : 'data'\)/);
   assert.match(html, /aria-selected="true" aria-controls="hudData">Data</);
   assert.equal(html.match(/class="mt-days"/g).length, 1, 'the 14-day chart has one renderer');
-  assert.match(html, /\.mt-days i:hover \.mt-tip\{display:flex\}/, 'hovering a day shows its numbers in the page: the popup never activates, so native titles stay hidden');
+  assert.match(html, /\.mt-days i:hover \.mt-tip\{display:flex\}/, 'hovering a day shows its numbers in the page: native titles are unreliable in the popup');
   assert.match(html, /const days = daily \? Meter\.days\(daily\) : '';\s*if \(days !== this\.daysHtml\)/, 'the Data tab shows the 14-day chart and keeps the hover value across repaints');
   assert.match(html, /fitGraph\(\) \{ requestAnimationFrame\(\(\) => \{ Graph\.resize\(\); Graph\.fit\(\); \}\); \}/);
   assert.match(html, /else if \(typeof HudTabs !== 'undefined'\) HudTabs\.shareClosed\(\)/);

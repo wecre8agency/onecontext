@@ -93,11 +93,16 @@ private enum Ledger {
 
 /// Borderless panel that floats above every Space, including full-screen apps.
 /// The pill never becomes key, so it never takes keyboard focus from the app you are in.
-/// The share popup may become key (without activating this app) so Escape reaches it.
+/// The popup becomes key and activates this app: macOS sends pinches and keys to the active app only.
 private final class FloatingPanel: NSPanel {
     var keyable = false
     var onCancel: (() -> Void)?
+    var onPress: (() -> Void)?
 
+    override func sendEvent(_ event: NSEvent) {
+        if event.type == .leftMouseDown { onPress?() }
+        super.sendEvent(event)
+    }
     override var canBecomeKey: Bool { keyable }
     override var canBecomeMain: Bool { false }
     override func cancelOperation(_ sender: Any?) { onCancel?() }
@@ -395,6 +400,8 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
 
     // Native share popup
     private var popup: FloatingPanel?
+    private var gestureMonitor: Any?
+    private var previousApp: NSRunningApplication? // gets the focus back when the popup closes
     private var webView: WKWebView?
 
     private static func setting(_ key: String) -> String? {
@@ -469,6 +476,7 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
         add(NSMenuItem(), "Quit OneContext Bar", #selector(quit), key: "q")
         Self.shared = self
         registerGlobalHotKey()
+        if CommandLine.arguments.contains("--show") { hudVisible = true; hudCollapsed = false }
         buildPill()
         render()
         poll()
@@ -478,6 +486,16 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
         self.timer = timer
         NotificationCenter.default.addObserver(self, selector: #selector(screensChanged),
                                                name: NSApplication.didChangeScreenParametersNotification, object: nil)
+    }
+
+    /// `onecontext start` (or opening the app again) while the bar runs: unhide and unfold it.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        hudVisible = true
+        hudCollapsed = false
+        applyPillLayout(repositionForCollapse: false)
+        pill?.orderFrontRegardless()
+        render()
+        return false
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -1033,6 +1051,7 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
         let panel = FloatingPanel.make(size: size, keyable: true, behavior: [.canJoinAllSpaces, .fullScreenAuxiliary], resizable: true)
         panel.minSize = Self.minPopupSize
         panel.onCancel = { [weak self] in self?.hidePopup() }
+        panel.onPress = { [weak self] in self?.focusPopup() }
         let surface = LedgerSurface(frame: NSRect(origin: .zero, size: size))
         surface.autoresizesSubviews = true
         let config = WKWebViewConfiguration()
@@ -1066,14 +1085,45 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
         web.load(URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10))
         placePopup()
         panel.orderFrontRegardless()
-        panel.makeKey()
-        web.window?.makeFirstResponder(web)
+        focusPopup()
+        panel.makeFirstResponder(web)
+        watchGestures()
+    }
+
+    private func focusPopup() {
+        if !NSApp.isActive {
+            previousApp = NSWorkspace.shared.frontmostApplication
+            NSApp.activate(ignoringOtherApps: true)
+        }
+        popup?.makeKey()
+    }
+
+    /// While another app is active macOS can hand it the pinches and scrolls made over the popup. A global monitor
+    /// sees only events that went elsewhere, so forwarding those to the graph never zooms twice.
+    private func watchGestures() {
+        guard gestureMonitor == nil else { return }
+        gestureMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.magnify, .scrollWheel]) { [weak self] event in
+            let pinch = event.type == .magnify
+            let delta = pinch ? -event.magnification * 120 : -event.scrollingDeltaY * (event.hasPreciseScrollingDeltas ? 1 : 16)
+            MainActor.assumeIsolated { self?.forwardZoom(delta: delta, pinch: pinch) }
+        }
+    }
+
+    private func forwardZoom(delta: CGFloat, pinch: Bool) {
+        let mouse = NSEvent.mouseLocation
+        guard delta != 0, popupVisible, let popup, let webView, popup.frame.contains(mouse) else { return }
+        let x = mouse.x - popup.frame.minX - 1, y = popup.frame.maxY - mouse.y - 1
+        webView.evaluateJavaScript("hudZoom(\(x),\(y),\(delta),\(pinch))", completionHandler: nil)
     }
 
     private func hidePopup() {
         guard let popup else { return }
         rememberPopupSize()
         popup.orderOut(nil)
+        if let gestureMonitor { NSEvent.removeMonitor(gestureMonitor) }
+        gestureMonitor = nil
+        if NSApp.isActive { previousApp?.activate() }
+        previousApp = nil
         // Stop the reveal animation and timers while hidden; the next open reloads a fresh card.
         if let blank = URL(string: "about:blank") { webView?.load(URLRequest(url: blank)) }
     }

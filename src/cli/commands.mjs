@@ -15,7 +15,7 @@ import { makePlanCommands } from './plan-commands.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(HERE, '..', '..');
 const DEFAULT_PORT = 41973;
-const VERSION = '0.4.53';
+const VERSION = '0.4.54';
 
 const home = () => path.resolve(process.env.ONECONTEXT_HOME || path.join(os.homedir(), '.onecontext'));
 const personalDir = () => path.join(home(), 'personal');
@@ -113,6 +113,7 @@ Usage: onecontext <command> [options]
                                    notes: Architecture overview, Dev runbook, Conventions, Decision log, modules
   learn --auto on|off|status        Auto-Learn (on by default, 0 LLM tokens): re-learn when git HEAD or a key
                                    manifest/rule file changes; user-edited notes are never overwritten
+  start                            Start OneContext and show the Mac bar (also after you quit or hid it)
   daemon start|stop|status         Run the 127.0.0.1-only server (UI + API)
   on | off | toggle                Resume, pause or switch all automatic hooks
   share [--range today|7d|30d|all] [--no-browser]
@@ -432,21 +433,39 @@ async function cmdMenuBar(args, { out, err }) {
   const built = mb.compileMenuBar(ROOT, home(), projectDirFor(), VERSION);
   if (!args.values['build-only']) {
     if (!await ensureDaemon(err)) return 1;
-    openMenuBar(mb, built);
+    openMenuBar(mb, built, true);
   }
   out(built.app);
   return 0;
 }
 
-/** Launch the bundle; a copy still running an older binary is quit first so the new build actually starts. */
-function openMenuBar(mb, built) {
+/** `onecontext start`: the daemon plus the Mac bar, brought back even when it was quit, hidden or folded. */
+async function cmdStart(args, { out, err }) {
+  const rc = await cmdDaemon({ positionals: ['start'], values: {} }, { out: () => {}, err });
+  if (rc) return rc;
+  const bar = process.platform === 'darwin' && defaultHome() && process.env.ONECONTEXT_NO_MENUBAR !== '1';
+  if (bar) {
+    const mb = await core('cli/menubar.mjs');
+    openMenuBar(mb, mb.compileMenuBar(ROOT, home(), projectDirFor(), VERSION), true);
+  }
+  out(bar ? 'OneContext is running. The bar is on your screen.' : 'OneContext is running.');
+  return 0;
+}
+
+/**
+ * Launch the bundle; a copy still running an older binary is quit first so the new build actually starts.
+ * Without show (install, update) a bar that is already running is left alone, so a hidden bar stays hidden.
+ */
+function openMenuBar(mb, built, show = false) {
   const stopped = built.rebuilt ? mb.stopMenuBar(built.binary) : 0;
   const wait = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
   if (stopped) wait(250);
-  let result = spawnSync('open', [built.app], { encoding: 'utf8' });
+  else if (!show && mb.menuBarPids(built.binary).length) return;
+  const extra = show ? ['--args', '--show'] : [];
+  let result = spawnSync('open', [built.app, ...extra], { encoding: 'utf8' });
   for (let attempt = 0; result.status !== 0 && attempt < 2; attempt++) {
     wait(300);
-    result = spawnSync('open', ['-n', built.app], { encoding: 'utf8' });
+    result = spawnSync('open', ['-n', built.app, ...extra], { encoding: 'utf8' });
   }
   if (result.status !== 0) throw result.error || new Error(result.stderr.trim() || 'Could not open OneContext Bar');
 }
@@ -1427,7 +1446,7 @@ async function cmdMcp() {
 
 // ------------------------------------------------------------------ home screen, doctor, release notes
 const COMMAND_NAMES = ['install', 'uninstall', 'update', 'status', 'doctor', 'teach', 'search', 'import', 'lint', 'learn', 'link', 'graph',
-  'savings', 'usage', 'proxy', 'share', 'daemon', 'menubar', 'plan', 'cloud', 'team', 'skill', 'brief', 'banner', 'prune', 'structure', 'db', 'mcp', 'init', 'on', 'off'];
+  'savings', 'usage', 'proxy', 'share', 'start', 'daemon', 'menubar', 'plan', 'cloud', 'team', 'skill', 'brief', 'banner', 'prune', 'structure', 'db', 'mcp', 'init', 'on', 'off'];
 
 /** "- **Home screen:** plain `x` shows a, b. More." -> "Home screen: plain x shows a, b" (label + first sentence, <=110 chars). */
 export function noteLine(l) {
@@ -1557,7 +1576,7 @@ const OPTIONS = {
 };
 
 // ---------------------------------------------------------------- account
-const NO_LOGIN_CMDS = new Set(['login', 'logout', 'whoami', 'telemetry', 'version', 'help', 'mcp', 'daemon', 'uninstall', 'update', 'upgrade', 'doctor', 'banner', 'brief', 'status', 'on', 'off', 'toggle']);
+const NO_LOGIN_CMDS = new Set(['login', 'logout', 'whoami', 'telemetry', 'version', 'help', 'mcp', 'start', 'daemon', 'uninstall', 'update', 'upgrade', 'doctor', 'banner', 'brief', 'status', 'on', 'off', 'toggle']);
 
 async function cmdLogin(args, { out, err, fetchImpl }) {
   const A = await core('core/account.mjs');
@@ -1679,7 +1698,7 @@ export async function main(argv = process.argv.slice(2), ioOverride) {
     init: cmdInit, learn: cmdLearn, install: cmdInstall, connect: cmdInstall, setup: cmdInstall, uninstall: cmdUninstall, mcp: cmdMcp, daemon: cmdDaemon,
     open: cmdOpen, graph: cmdOpen, ui: cmdOpen,
     on: (_, io) => cmdToggle(true, io), off: (_, io) => cmdToggle(false, io), toggle: (_, io) => cmdToggle(undefined, io),
-    share: (args, io) => cmdOpen(args, io, true), menubar: cmdMenuBar,
+    share: (args, io) => cmdOpen(args, io, true), menubar: cmdMenuBar, start: cmdStart,
     'install-plugin': cmdInstallPlugin, teach: cmdTeach,
     update: cmdUpdate, upgrade: cmdUpdate, search: cmdSearch, link: cmdLink, relate: cmdLink, structure: cmdStructure, import: cmdImport, lint: cmdLint, merge: cmdMerge, prune: cmdPrune, status: cmdStatus, banner: cmdBanner, savings: cmdSavings, tokens: cmdSavings, usage: cmdUsage, proxy: cmdProxy, 'export-skills': cmdExportSkills,
     login: cmdLogin, logout: cmdLogout, whoami: cmdWhoami, telemetry: cmdTelemetry,

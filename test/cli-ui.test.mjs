@@ -28,7 +28,7 @@ test('plain onecontext shows the home screen, not the manual', () => {
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /Daemon\s+stopped/);
   assert.match(r.stdout, /Memory\s+\d+ notes/);
-  assert.match(r.stdout, /→ The daemon is stopped: run onecontext daemon start/);
+  assert.match(r.stdout, /→ OneContext is stopped: run onecontext start\n/);
   assert.match(r.stdout, /All commands: onecontext help/);
   assert.doesNotMatch(r.stdout, /\x1b\[/, 'no colour codes for a non-terminal');
 });
@@ -43,6 +43,12 @@ test('help <command>, <command> --help and aliases show that command with exampl
   const bad = run(['help', 'serch']);
   assert.equal(bad.status, 2);
   assert.match(bad.stderr, /did you mean search/);
+});
+
+test('start is a real command, listed on the home screen and in help', () => {
+  assert.match(run([]).stdout, /onecontext start\s+start OneContext and show the bar/);
+  assert.match(run(['help', 'start']).stdout, /show the Mac bar/);
+  assert.match(run(['startv']).stderr, /did you mean:\s+onecontext start/);
 });
 
 test('unknown command suggests the closest one instead of dumping help', () => {
