@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-24T08:35:13.222Z"
+updated_at: "2026-12-24T13:20:13.145Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,7 +35,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `7cc6eab7e1`
+- **Branch:** `main` at `7c2e540558`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
 - **Package:** `@wecre8agency/onecontext` v0.4.55 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
@@ -76,12 +76,13 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - `plugin/` — README.md, hooks/, skills/
 - `scripts/` — billing-sandbox.mjs
 - `src/` — cli/, core/, daemon/, hooks/, mcp/, ui/
-- `test/` — account-login.test.mjs, account-web.test.mjs, all-42-agents.test.mjs, antigravity.test.mjs, auto-learn.test.mjs, billing.test.mjs, brain.test.mjs, cli-ui.test.mjs, command-filters.test.mjs, command-fixtures.mjs, … (38 entries)
+- `test/` — account-login.test.mjs, account-web.test.mjs, all-42-agents.test.mjs, antigravity.test.mjs, auto-learn.test.mjs, billing.test.mjs, brain.test.mjs, cli-ui.test.mjs, command-filters.test.mjs, command-fixtures.mjs, … (39 entries)
 - `web/` — account.js, api/, assets/, billing/, docs/, evolution-dark.png, evolution.png, favicon.svg, hero-quiet.jpg, index.html, … (21 entries)
 - Root files: `BENCHMARKS.md`, `CONTRACT.md`, `LICENSE`, `README.md`, `package.json`
 
 ## Recent commits
 
+- 7c2e540 2026-12-24 Vault picker with rename, edit and delete, also in the pop-up graph
 - 7cc6eab 2026-12-24 Update project memory snapshot
 - c4456bc 2026-12-24 Release 0.4.55: trims survive restarts, 7-day bar, stricter re-fetch rate
 - 0a0c472 2026-12-24 14-day chart: recall gets its own scale below the line
@@ -93,6 +94,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - 199a0d8 2026-12-24 Mac bar: shorter label, "27% of 1.3B"; full wording on hover
 - 36a0121 2026-12-24 Update project memory snapshot
 - 57a93f4 2026-12-24 Release 0.4.52: balanced, recoverable token saving; simple "% saved" bar and card
-- 1b583e5 2026-12-24 Merge remote-tracking branch 'origin/main' into token-saving-recoverable
 
-<!-- onecontext:repo-head 7cc6eab7e1e9194ea216679f904863893e8cade1 -->
+<!-- onecontext:repo-head 7c2e5405584f74dce684bbd5cb10ed697c28f1ad -->

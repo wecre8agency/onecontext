@@ -513,7 +513,7 @@ textarea#editor:focus{border-color:var(--accent)}
 #toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 
 @media (max-width:820px){
-  .brand span,.searchbtn kbd,.nav-sep,#lintBtn,#exportBtn,.rb-cta span{display:none}
+  .brand span,.searchbtn kbd,.nav-sep,.rb-cta span{display:none}
   .rb-cta{padding:0 9px}
   .rb-meter span{display:none}
   #meterPop{left:8px;right:8px;width:auto}
@@ -1164,9 +1164,15 @@ html.hud-mode .sh-foot>span:last-child{min-width:0;overflow:hidden;text-overflow
 .vp-tx small{color:var(--muted);font:11px/1.35 var(--mono)}
 .vp-ib{flex:none;display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;background:transparent;color:var(--muted);cursor:pointer}
 .vp-ib:hover{color:var(--text);background:var(--calm-soft)}
-.vp-ib.del:hover{color:#d9776c}
-.vp-ib:disabled{opacity:.3;cursor:not-allowed;background:none;color:var(--muted)}
-.vp-pick:focus-visible,.vp-ib:focus-visible{outline:1px solid var(--calm);outline-offset:-1px}
+.vp-ib[aria-expanded="true"]{color:var(--text);background:var(--calm-soft)}
+#vpMenu{position:fixed;z-index:1;width:148px;padding:4px;background:var(--elev);border:1px solid var(--line2);box-shadow:var(--shadow)}
+#vpMenu[hidden]{display:none}
+.vp-mi{display:flex;align-items:center;gap:10px;width:100%;height:32px;padding:0 9px;border:0;background:transparent;color:var(--text);font:500 13px/1 var(--ui);text-align:left;cursor:pointer}
+.vp-mi svg{flex:none;color:var(--muted)}
+.vp-mi:hover,.vp-mi:focus-visible{background:var(--hover)}
+.vp-mi.del,.vp-mi.del svg{color:#d9776c}
+.vp-mi:disabled{opacity:.4;cursor:not-allowed;background:none}
+.vp-pick:focus-visible,.vp-ib:focus-visible,.vp-mi:focus-visible{outline:1px solid var(--calm);outline-offset:-1px}
 .vp-sep{height:1px;margin:6px 0;background:var(--line)}
 .vp-ren{gap:6px;padding:4px 4px 4px 30px}
 .vp-ren input{flex:1;min-width:0;height:28px;padding:0 8px;border:1px solid var(--calm);border-radius:0;background:transparent;color:var(--text);font:500 13px/1 var(--ui);outline:none}
@@ -1183,7 +1189,36 @@ html.hud-mode .sh-foot>span:last-child{min-width:0;overflow:hidden;text-overflow
 .vdlg .acts{display:flex;justify-content:flex-end;gap:8px}
 .btn.danger{border-color:#b4574d;color:#d9776c}
 .btn.danger:hover{background:rgba(180,87,77,.14)}
-:root[data-theme="light"] .btn.danger,:root[data-theme="light"] .vd-err,:root[data-theme="light"] .pop .vp-err,:root[data-theme="light"] .vp-ib.del:not(:disabled):hover{color:#a23b30}
+:root[data-theme="light"] .btn.danger,:root[data-theme="light"] .vd-err,:root[data-theme="light"] .pop .vp-err,:root[data-theme="light"] .vp-mi.del,:root[data-theme="light"] .vp-mi.del svg{color:#a23b30}
+/* nav bar: labelled views, one main action, one status group, the rest behind a three-dot menu */
+#top.rb{height:52px;gap:10px;padding:0 14px}
+.nv-view{display:inline-flex;align-items:center;height:32px;padding:2px;gap:2px;flex:none;border:1px solid var(--line);background:var(--panel)}
+.nv-tab{display:inline-flex;align-items:center;gap:7px;height:26px;padding:0 11px;border:0;background:transparent;color:var(--muted);font:500 12.5px/1 var(--ui);cursor:pointer;transition:color .14s ease,background-color .14s ease}
+.nv-tab:hover{color:var(--text)}
+.nv-tab[aria-pressed="true"]{background:var(--hover);color:var(--text);box-shadow:inset 0 0 0 1px var(--line2)}
+.nv-tab svg{flex:none}
+.rb .searchbtn{height:32px;flex:0 1 440px}
+#top .rb-cta{height:32px;margin:0;border-color:var(--line);background:transparent;color:var(--text2)}
+#top .rb-cta:hover{background:var(--hover);color:var(--text)}
+#top .rb-cta.nv-main{border-color:var(--calm);background:var(--calm);color:var(--accent-ink);font-weight:600}
+#top .rb-cta.nv-main:hover{background:color-mix(in srgb,var(--calm) 86%,var(--text))}
+.nv-status{display:inline-flex;align-items:center;height:32px;flex:none;border:1px solid var(--line);background:var(--panel)}
+.nv-status>button{height:30px;border:0;background:transparent}
+.nv-status>button+button{border-left:1px solid var(--line)}
+#moreBtn[aria-expanded="true"]{background:var(--hover);color:var(--text)}
+#navMore{top:56px;right:14px;width:236px;padding:5px}
+#navMore .vp-mi{height:34px;width:100%;white-space:nowrap}
+#navMore .vp-mi span{display:inline;width:auto;flex:1}
+.nv-line{height:1px;margin:5px 0;background:var(--line)}
+.nv-tab:focus-visible,#moreBtn:focus-visible,.nv-status>button:focus-visible{outline:1px solid var(--calm);outline-offset:-1px}
+@media (max-width:1180px){.nv-tab span{display:none}.nv-tab{padding:0 9px}}
+@media (max-width:980px){#learnBtn span,.nv-status .rb-meter span{display:none}#learnBtn{padding:0 9px}}
+@media (max-width:820px){
+  #top.rb{gap:6px;padding:0 8px}
+  .rb .searchbtn{flex:0 0 32px}
+  #navMore{right:8px}
+}
+@media (max-width:560px){#topRefreshBtn,#learnBtn,#brainBtn{display:none}#top.rb{gap:4px}.nv-tab{padding:0 7px}}
 </style>
 </head>
 <body class="v-split">
@@ -1196,10 +1231,10 @@ html.hud-mode .sh-foot>span:last-child{min-width:0;overflow:hidden;text-overflow
     <span class="chev"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span>
   </div>
   <span class="nav-sep" aria-hidden="true"></span>
-  <div class="rb-grp" role="group" aria-label="View mode">
-    <button class="rb-ib" data-mode="graph" aria-pressed="false" aria-label="Graph" data-tip="Graph"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><path d="M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9"/><path d="M12 12v3"/></svg></button>
-    <button class="rb-ib" data-mode="split" aria-pressed="true" aria-label="Split" data-tip="Split"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M12 3v18"/></svg></button>
-    <button class="rb-ib" data-mode="md" aria-pressed="false" aria-label="Document" data-tip="Document"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg></button>
+  <div class="nv-view" role="group" aria-label="View mode">
+    <button class="nv-tab" data-mode="graph" aria-pressed="false" aria-label="Graph" title="Graph"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><path d="M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9"/><path d="M12 12v3"/></svg><span>Graph</span></button>
+    <button class="nv-tab" data-mode="split" aria-pressed="true" aria-label="Split" title="Split"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="15" height="15" x="3" y="3" rx="2"/><path d="M12 3v18"/></svg><span>Split</span></button>
+    <button class="nv-tab" data-mode="md" aria-pressed="false" aria-label="Document" title="Document"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg><span>Document</span></button>
   </div>
   <button id="searchBtn" class="searchbtn" aria-label="Search (Command K)">
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
@@ -1207,26 +1242,27 @@ html.hud-mode .sh-foot>span:last-child{min-width:0;overflow:hidden;text-overflow
   </button>
   <div class="rb-grp">
     <button id="brainBtn" class="rb-ib" aria-haspopup="dialog" aria-controls="brain" aria-label="Brain" data-tip="Brain"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/><path d="M17.599 6.5a3 3 0 0 0 .399-1.375"/><path d="M6.003 5.125A3 3 0 0 0 6.401 6.5"/><path d="M3.477 10.896a4 4 0 0 1 .585-.396"/><path d="M19.938 10.5a4 4 0 0 1 .585.396"/><path d="M6 18a4 4 0 0 1-1.967-.516"/><path d="M19.967 17.484A4 4 0 0 1 18 18"/></svg></button>
-    <button id="lintBtn" class="rb-ib" aria-label="Lint the wiki" data-tip="Lint the wiki"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></svg></button>
-    <button id="exportBtn" class="rb-ib" aria-label="Export skills" data-tip="Export skills"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg></button>
   </div>
   <button id="learnBtn" class="rb-cta" type="button" title="Learn this project once (reads README, manifests, config, git history)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/></svg><span>Learn</span></button>
-  <button id="teachBtn" class="rb-cta" title="Teach a playbook"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span>Teach</span></button>
+  <button id="teachBtn" class="rb-cta nv-main" title="Teach a playbook"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span>Teach</span></button>
   <span class="nav-sep" aria-hidden="true"></span>
+  <div class="nv-status" role="group" aria-label="Token saving">
   <button id="meterBtn" class="rb-meter" aria-haspopup="dialog" aria-controls="meterPop" title="Token meter: saved vs added by OneContext">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>
     <b id="meterVal">…</b><span>saved</span>
   </button>
   <button id="ocToggleBtn" class="oc-sw" type="button" role="switch" aria-checked="true" aria-label="OneContext protection" title="OneContext is on. Click to pause token saving."><i aria-hidden="true"></i><span>ON</span></button>
   <button id="topRefreshBtn" class="oc-rf" type="button" aria-label="Refresh graph and savings" title="Refresh vaults &amp; token savings"><svg class="ar" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg><svg class="ck" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
-  <div class="rb-grp">
-    <button id="localBtn" class="rb-ib" aria-haspopup="dialog" aria-label="Local daemon · 127.0.0.1" data-tip="Local · 127.0.0.1"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z"/><path d="M20.054 15.987H3.946"/></svg><i class="rb-dot"></i></button>
-    <button id="themeBtn" class="rb-ib" aria-label="Toggle light / dark theme" data-tip="Theme">
-      <svg class="sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
-      <svg class="moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
-    </button>
   </div>
+  <button id="moreBtn" class="rb-ib" type="button" aria-haspopup="menu" aria-controls="navMore" aria-expanded="false" aria-label="More options" title="More options"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="19" r="1.7"/></svg></button>
 </header>
+<div id="navMore" class="pop" role="menu" aria-label="More options">
+  <button type="button" role="menuitem" tabindex="-1" id="lintBtn" class="vp-mi"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></svg><span>Check notes for problems</span></button>
+  <button type="button" role="menuitem" tabindex="-1" id="exportBtn" class="vp-mi"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg><span>Export skills</span></button>
+  <button type="button" role="menuitem" tabindex="-1" id="themeBtn" class="vp-mi"><svg class="sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg><svg class="moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><span>Switch light or dark</span></button>
+  <div class="nv-line" role="separator"></div>
+  <button type="button" role="menuitem" tabindex="-1" id="localBtn" class="vp-mi" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z"/><path d="M20.054 15.987H3.946"/></svg><span>Privacy: local only</span></button>
+</div>
 
 <div id="hudBar" role="toolbar" aria-label="OneContext popup">
   <span id="hudMark" aria-hidden="true"></span>
@@ -1372,7 +1408,7 @@ html.hud-mode .sh-foot>span:last-child{min-width:0;overflow:hidden;text-overflow
   <p class="lr-note">Env files keep variable names only. Secret guardrails run on every line. Notes you taught or edited by hand are never overwritten.</p>
   <div class="acts"><button type="button" class="btn" id="learnCancel">Cancel</button><button type="button" class="btn primary" id="learnRunBtn" disabled>Learn project</button></div>
 </div>
-<div id="vaultPop" class="pop" role="dialog" aria-label="Choose a vault"><div id="vpList"></div></div>
+<div id="vaultPop" class="pop" role="dialog" aria-label="Choose a vault"><div id="vpList"></div><div id="vpMenu" role="menu" hidden></div></div>
 <div id="vaultEdit" class="modal vdlg" role="dialog" aria-modal="true" aria-labelledby="veTitle">
   <form id="vaultEditForm" autocomplete="off">
     <h3 id="veTitle">Edit vault</h3>
@@ -3118,6 +3154,7 @@ function closeOverlays() {
   $('#scrim').classList.remove('on');
   $$('.modal.on,.pop.on,.drawer.on').forEach((m) => m.classList.remove('on'));
   $('#meterBtn')?.setAttribute('aria-expanded', 'false');
+  $('#moreBtn')?.setAttribute('aria-expanded', 'false');
   $$('[data-vault-open]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
 }
 function openTeach(pre = {}) {
@@ -4617,11 +4654,12 @@ $('#zlabels').onclick = () => setGraphSetting('edgeLabels', !GS.s.edgeLabels);
 /* ---------- vault picker: choose, rename, edit, delete (header and popup Graph tab) ---------- */
 const VI = (d) => `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const VaultUi = {
-  renaming: null, target: null, opener: null, busy: false,
+  renaming: null, menuFor: null, target: null, opener: null, busy: false,
   ICON: {
     rename: VI('<path d="M17 4h-1a4 4 0 0 0-4 4v8a4 4 0 0 0 4 4h1"/><path d="M7 4h1a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H7"/><path d="M9 12h6"/>'),
     edit: VI('<path d="M21.2 6.8a2.8 2.8 0 0 0-4-4L3.8 16.2 2 22l5.8-1.8Z"/><path d="m15 5 4 4"/>'),
     delete: VI('<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>'),
+    more: VI('<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>'),
     check: VI('<path d="M20 6 9 17l-5-5"/>'),
   },
   find(id) { return S.projects.find((p) => p.id === id); },
@@ -4633,12 +4671,29 @@ const VaultUi = {
     const name = p ? this.nameOf(p) : S.vault === 'personal' ? 'Personal vault' : 'All vaults';
     $$('[data-vault-open]').forEach((b) => { b.querySelector('[data-vault-name]').textContent = name; b.setAttribute('aria-label', 'Vault: ' + name); b.title = p ? p.rootPath : name; });
   },
+  moreBtn(id) { return $(`#vpList [data-vmenu="${CSS.escape(id)}"]`); },
+  closeMenu(focus = false) {
+    const id = this.menuFor; this.menuFor = null; $('#vpMenu').hidden = true;
+    const b = id && this.moreBtn(id); if (b) { b.setAttribute('aria-expanded', 'false'); if (focus) b.focus(); }
+  },
+  openMenu(id) {
+    const same = this.menuFor === id; this.closeMenu(same);
+    const p = this.find(id), btn = this.moreBtn(id), m = $('#vpMenu'); if (same || !p || !btn) return;
+    const item = (a, label, off = '') => `<button type="button" role="menuitem" class="vp-mi${a === 'delete' ? ' del' : ''}" data-vact="${a}" data-id="${esc(id)}"${off ? ` title="${off}" disabled` : ''}>${this.ICON[a]}${label}</button>`;
+    m.innerHTML = item('rename', 'Rename') + item('edit', 'Edit') + item('delete', 'Delete', p.locked ? 'OneContext runs from this vault, so it cannot be deleted' : '');
+    this.menuFor = id; m.hidden = false; btn.setAttribute('aria-expanded', 'true');
+    const r = btn.getBoundingClientRect(), h = m.offsetHeight;
+    m.style.left = Math.max(8, r.right - m.offsetWidth) + 'px';
+    m.style.top = Math.max(8, r.bottom + 2 + h > innerHeight - 8 ? r.top - h - 2 : r.bottom + 2) + 'px';
+    m.querySelector('button').focus({ preventScroll: true });
+  },
   render() {
+    this.closeMenu();
     const pick = (v, name, sub) => `<button type="button" class="vp-pick" data-pick="${esc(v)}" aria-current="${S.vault === v}"><span class="vp-ck">${S.vault === v ? this.ICON.check : ''}</span><span class="vp-tx"><b>${esc(name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span></button>`;
-    const act = (p, a, label, off) => `<button type="button" class="vp-ib${a === 'delete' ? ' del' : ''}" data-vact="${a}" data-id="${esc(p.id)}" aria-label="${label} ${esc(this.nameOf(p))}" title="${off || label}"${off ? ' disabled' : ''}>${this.ICON[a]}</button>`;
+    const more = (p) => `<button type="button" class="vp-ib" data-vmenu="${esc(p.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="Options for ${esc(this.nameOf(p))}" title="Options">${this.ICON.more}</button>`;
     const row = (p) => (this.renaming === p.id
       ? `<form class="vp-row vp-ren" data-ren="${esc(p.id)}"><input maxlength="60" spellcheck="false" autocomplete="off" aria-label="New name for ${esc(this.nameOf(p))}" value="${esc(this.nameOf(p))}"><button type="submit" class="vp-ib" aria-label="Save name" title="Save (Enter)">${this.ICON.check}</button></form><p class="vp-err" role="alert" hidden></p>`
-      : `<div class="vp-row">${pick('project:' + p.id, this.nameOf(p), this.path(p) + (p.hasNotes === false ? ' · no notes' : ''))}${act(p, 'rename', 'Rename')}${act(p, 'edit', 'Edit')}${act(p, 'delete', 'Delete', p.locked ? 'OneContext runs from this vault, so it cannot be deleted' : '')}</div>`);
+      : `<div class="vp-row">${pick('project:' + p.id, this.nameOf(p), this.path(p) + (p.hasNotes === false ? ' · no notes' : ''))}${more(p)}</div>`);
     $('#vpList').innerHTML = `<div class="vp-row">${pick('all', 'All vaults')}</div><div class="vp-row">${pick('personal', 'Personal vault')}</div>${S.projects.length ? '<div class="vp-sep"></div>' : ''}${S.projects.map(row).join('')}`;
     const input = $('#vpList .vp-ren input'); if (input) { input.focus(); input.select(); }
   },
@@ -4655,7 +4710,7 @@ const VaultUi = {
     try {
       const was = S.vault, before = this.sig();
       await loadProjects();
-      if (el.classList.contains('on') && !this.renaming && before !== this.sig()) this.render();
+      if (el.classList.contains('on') && !this.renaming && !this.menuFor && before !== this.sig()) this.render();
       if (S.vault !== was) await this.show();
     } catch { /* daemon restarting: the list on screen stays */ }
   },
@@ -4686,7 +4741,7 @@ const VaultUi = {
     try {
       const p = await this.save(id, { name });
       this.renaming = null; this.render(); toast(`Renamed to “${p.name}”`);
-      $(`#vpList [data-vact="rename"][data-id="${CSS.escape(id)}"]`)?.focus();
+      this.moreBtn(id)?.focus();
       await this.show(true);
     } catch (e) { const err = form.nextElementSibling; if (err) { err.textContent = e.message; err.hidden = false; } else toast(e.message, 4200); }
     finally { this.busy = false; }
@@ -4741,18 +4796,28 @@ const VaultUi = {
 $$('[data-vault-open]').forEach((b) => { b.onclick = () => VaultUi.open(b); });
 $('#vaultPop').addEventListener('click', (e) => {
   e.stopPropagation(); // rows are redrawn on click; the page handler must not read that as a click outside
+  const m = e.target.closest('[data-vmenu]'); if (m) { VaultUi.openMenu(m.dataset.vmenu); return; }
   const a = e.target.closest('[data-vact]'); if (a) { VaultUi.act(a.dataset.vact, a.dataset.id); return; }
+  VaultUi.closeMenu();
   const p = e.target.closest('[data-pick]'); if (p) VaultUi.choose(p.dataset.pick);
 });
+$('#vaultPop').addEventListener('scroll', () => VaultUi.closeMenu());
 $('#vaultPop').addEventListener('submit', (e) => { e.preventDefault(); VaultUi.rename(e.target); });
 $('#vaultPop').addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     e.stopPropagation();
-    if (VaultUi.renaming) { VaultUi.renaming = null; VaultUi.render(); $('#vpList .vp-pick')?.focus(); } else { closeOverlays(); VaultUi.opener?.focus(); }
+    if (VaultUi.menuFor) VaultUi.closeMenu(true);
+    else if (VaultUi.renaming) { const id = VaultUi.renaming; VaultUi.renaming = null; VaultUi.render(); VaultUi.moreBtn(id)?.focus(); } else { closeOverlays(); VaultUi.opener?.focus(); }
     return;
   }
+  if (e.key === 'Tab' && VaultUi.menuFor) VaultUi.closeMenu(true);
   if (e.target.tagName === 'INPUT' || !['ArrowDown', 'ArrowUp'].includes(e.key)) return;
   e.preventDefault();
+  if (VaultUi.menuFor) {
+    const items = $$('#vpMenu button:not(:disabled)'), i = items.indexOf(document.activeElement);
+    items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
+    return;
+  }
   const rows = $$('#vpList .vp-pick'), at = rows.indexOf(e.target.closest('.vp-row')?.querySelector('.vp-pick'));
   rows[Math.max(0, Math.min(rows.length - 1, at + (e.key === 'ArrowDown' ? 1 : -1)))]?.focus();
 });
@@ -4880,6 +4945,24 @@ $('#learnClose').onclick = closeOverlays;
 $('#learnCancel').onclick = closeOverlays;
 $('#learnRunBtn').onclick = () => LearnUi.run();
 $('#scrim').onclick = closeOverlays;
+const NavMore = {
+  el: $('#navMore'), btn: $('#moreBtn'),
+  close(focus) { this.el.classList.remove('on'); this.btn.setAttribute('aria-expanded', 'false'); if (focus) this.btn.focus(); },
+  toggle() {
+    if (this.el.classList.contains('on')) return this.close();
+    placePop(this.el); this.btn.setAttribute('aria-expanded', 'true'); this.el.querySelector('.vp-mi').focus();
+  },
+};
+NavMore.btn.onclick = (e) => { e.stopPropagation(); NavMore.toggle(); };
+NavMore.el.addEventListener('click', (e) => { if (e.target.closest('.vp-mi')) NavMore.close(); }, true);
+NavMore.el.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); return NavMore.close(true); }
+  if (e.key === 'Tab') return NavMore.close(true);
+  const items = [...NavMore.el.querySelectorAll('.vp-mi')], i = items.indexOf(document.activeElement);
+  const to = { ArrowDown: (i + 1) % items.length, ArrowUp: (i - 1 + items.length) % items.length, Home: 0, End: items.length - 1 }[e.key];
+  if (to === undefined) return;
+  e.preventDefault(); e.stopPropagation(); items[to].focus();
+});
 $('#localBtn').onclick = (e) => { e.stopPropagation(); showLocal(); };
 $('#lintBtn').onclick = (e) => { e.stopPropagation(); runLintUi(); };
 $('#exportBtn').onclick = exportSkills;
@@ -4897,7 +4980,7 @@ $('#lintPop').addEventListener('click', (e) => {
   const n = S.full.byId.get(o.id) || S.full.nodes.find((m) => m.slug === o.slug || m.title === o.title || (o.filePath && m.filePath === o.filePath) || (o.path && m.filePath === o.path));
   if (n && !n.unresolved) { closeOverlays(); go(n.id); } else if (o.target) { closeOverlays(); openTeach({ title: o.target, type: 'knowledge' }); }
 });
-document.addEventListener('click', (e) => { if (!e.target.closest('.pop,#localBtn,#lintBtn,#meterBtn,#ocToggleBtn,#topRefreshBtn,[data-vault-open]') && $('.pop.on')) { $$('.pop.on').forEach((p) => p.classList.remove('on')); $$('[data-vault-open]').forEach((b) => b.setAttribute('aria-expanded', 'false')); } });
+document.addEventListener('click', (e) => { if (!e.target.closest('.pop,#localBtn,#lintBtn,#meterBtn,#ocToggleBtn,#topRefreshBtn,[data-vault-open]') && $('.pop.on')) { $('#moreBtn').setAttribute('aria-expanded', 'false'); $$('.pop.on').forEach((p) => p.classList.remove('on')); $$('[data-vault-open]').forEach((b) => b.setAttribute('aria-expanded', 'false')); } });
 
 $('#themeBtn').onclick = () => {
   const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
