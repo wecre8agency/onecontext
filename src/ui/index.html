@@ -684,7 +684,13 @@ kbd{border-color:var(--line);background:transparent;color:var(--faint);font-size
 #meterPop dd.neg{color:var(--text2)}
 #meterPop dd.add{color:var(--warn)}
 #meterPop dl dt:last-of-type,#meterPop dl dd:last-of-type{border-bottom:0}
-.mt-days{gap:2px;height:52px;margin:16px 0 6px;border-bottom:1px solid var(--line2)}
+.mt-days{gap:2px;height:84px;margin:8px 0 6px}
+.mt-days i{flex-direction:column;gap:0}
+.mt-up,.mt-dn{display:flex;min-height:0}
+.mt-up{flex:3 1 0;align-items:flex-end;border-bottom:1px solid var(--line2);margin-right:-2px;padding-right:2px}
+.mt-dn{flex:2 1 0;align-items:flex-start;padding-top:1px}
+.mt-up b,.mt-dn b{flex:1}
+.mt-leg{margin-top:16px;white-space:nowrap}.mt-leg u{text-decoration:none}
 .mt-days i b{background:var(--calm)}
 .mt-days i b.a{background:var(--warn);opacity:.9}
 .mt-axis{font:10px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
@@ -941,7 +947,9 @@ html.hud-graph #scrim.sh{display:none}
 .hd-empty{margin:10px 0 0;color:#9a9da6;font:12px/1.45 var(--ui)}
 .hd-days{--calm:#7ea895;--warn:#b89a6a;flex:none;padding:10px 12px 11px;border-top:1px solid rgba(255,255,255,.1)}
 .hd-days[hidden]{display:none}
-.hd-days .mt-days{height:56px;margin:0 0 7px;border-bottom:1px solid rgba(255,255,255,.14)}
+.hd-days .mt-days{height:80px;margin:7px 0}
+.hd-days .mt-up{border-bottom-color:rgba(255,255,255,.22)}
+.hd-days .mt-leg{margin-top:0}
 .hd-days .mt-axis{color:#6e717b;font:500 9.5px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase}
 .hd-dl{flex:1 1 auto;min-height:0;margin:0;padding:2px 12px 0}
 .hd-dl>div{padding:9px 0;border-bottom:1px solid rgba(255,255,255,.07)}
@@ -973,7 +981,7 @@ html.hud-graph #scrim.sh{display:none}
 .hd-pane.ct-on .hd-dl{flex:none;padding-top:0}
 .hd-pane.ct-on .hd-dl>div{padding:5px 0}
 .hd-pane.ct-on .hd-dl dt{margin-bottom:3px}
-@media (max-height:430px){#hudData .ct-chips{grid-column:1/-1}#hudData .ct-chip{gap:0;font-size:0}#hudData .ct-chip.more{font-size:10px}#hudData.ct-on .hd-n{font-size:28px;margin:6px 0 5px}#hudData.ct-on .hd-card{padding:9px 14px 9px}#hudData.ct-on .hd-days{padding:6px 12px 7px}#hudData.ct-on .hd-days .mt-days{height:44px}#hudData .ct{grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;padding:5px 12px}#hudData .ct-top{display:contents}#hudData .ct-k{display:none}#hudData .ct-btn{grid-column:2;grid-row:1}#hudData .ct-st{grid-column:1;grid-row:1}.hd-pane.ct-on .hd-dl>div{padding:3px 0}.hd-pane.ct-on .hd-dl dt{margin-bottom:2px;font-size:9px}.hd-pane.ct-on .hd-dl dd{font-size:11.5px;line-height:1.2}}
+@media (max-height:430px){#hudData .ct-chips{grid-column:1/-1}#hudData .ct-chip{gap:0;font-size:0}#hudData .ct-chip.more{font-size:10px}#hudData.ct-on .hd-n{font-size:28px;margin:6px 0 5px}#hudData.ct-on .hd-card{padding:9px 14px 9px}#hudData.ct-on .hd-days{padding:6px 12px 7px}#hudData.ct-on .hd-days .mt-days{height:44px;margin:5px 0 0}#hudData.ct-on .hd-days .mt-axis:not(.mt-leg){display:none}#hudData .mt-leg u{display:none}#hudData .ct{grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;padding:5px 12px}#hudData .ct-top{display:contents}#hudData .ct-k{display:none}#hudData .ct-btn{grid-column:2;grid-row:1}#hudData .ct-st{grid-column:1;grid-row:1}.hd-pane.ct-on .hd-dl>div{padding:3px 0}.hd-pane.ct-on .hd-dl dt{margin-bottom:2px;font-size:9px}.hd-pane.ct-on .hd-dl dd{font-size:11.5px;line-height:1.2}}
 #mtTools{margin:0 0 14px;padding:10px 12px;border:1px solid var(--line)}
 @media (prefers-reduced-motion:reduce){.ct-btn{transition:none}}
 #hudClose{width:28px;padding:0;justify-content:center;border-color:transparent;font-size:18px;font-weight:400;color:#b9bbc2}
@@ -3300,14 +3308,17 @@ const Meter = {
       <div class="mt-cta"><button type="button" id="shareCardBtn" class="mt-share"><span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.5 4.5 2.5 6.5 7 7-4.5.5-6.5 2.5-7 7-.5-4.5-2.5-6.5-7-7 4.5-.5 6.5-2.5 7-7Z"/><path d="M19 15.5c.2 1.6.9 2.3 2.5 2.5-1.6.2-2.3.9-2.5 2.5-.2-1.6-.9-2.3-2.5-2.5 1.6-.2 2.3-.9 2.5-2.5Z"/></svg>Share Savings Card</span><small>1200 × 675 PNG</small></button></div>`;
     OC.paint();
   },
-  /** Saved and added tokens per day for the last 14 days (always 14, whatever the range). Meter panel and popup Data tab. */
+  /** Saved (up) and recalled (down) tokens per day for the last 14 days, whatever the range. Meter panel and popup Data tab.
+      Savings run up to 1000x recall, so each side has its own linear scale and prints its own daily maximum. */
   days(daily) {
-    const list = daily || [], dmax = Math.max(1, ...list.map((x) => x.saved + x.added)), sum = (k) => list.reduce((n, x) => n + x[k], 0).toLocaleString();
+    const list = daily || [], top = (k) => Math.max(0, ...list.map((x) => x[k])), sum = (k) => list.reduce((n, x) => n + x[k], 0).toLocaleString();
     // Drawn in the page, not a native title: macOS shows those only for the active app, and the popup never activates.
     // --x slides the tip with the bar while keeping it inside the chart (0% = left edge, 100% = right edge).
     const label = (day) => new Date(day + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
-    const bars = list.map((x, i) => `<i style="--x:${((i / Math.max(1, list.length - 1)) * 100).toFixed(1)}%"><b style="height:${(x.saved / dmax) * 100}%"></b><b class="a" style="height:${(x.added / dmax) * 100}%${x.added > 0 ? ';min-height:3px' : ''}"></b><span class="mt-tip">${esc(label(x.day))}<em>${x.saved.toLocaleString('en-US')} saved</em><em class="a">${x.added.toLocaleString('en-US')} added</em></span></i>`).join('');
-    return `<div class="mt-days" role="img" aria-label="Last 14 days: ${sum('saved')} tokens saved, ${sum('added')} added">${bars}</div><div class="mt-axis"><span>14 days ago</span><span><i class="mt-k"></i>saved <i class="mt-k a" style="margin-left:8px"></i>added</span><span>today</span></div>`;
+    const maxS = top('saved'), maxA = top('added');
+    const bar = (v, max, cls) => `<b class="${cls}" style="height:${max ? ((v / max) * 100).toFixed(1) : 0}%${v > 0 ? ';min-height:1px' : ''}"></b>`;
+    const bars = list.map((x, i) => `<i style="--x:${((i / Math.max(1, list.length - 1)) * 100).toFixed(1)}%"><span class="mt-up">${bar(x.saved, maxS, '')}</span><span class="mt-dn">${bar(x.added, maxA, 'a')}</span><span class="mt-tip">${esc(label(x.day))}<em>${x.saved.toLocaleString('en-US')} saved</em><em class="a">${x.added.toLocaleString('en-US')} recalled</em></span></i>`).join('');
+    return `<div class="mt-axis mt-leg"><span><i class="mt-k"></i>saved<u>, max</u> ${this.fmt(maxS)}</span><span><i class="mt-k a"></i>recalled<u>, max</u> ${this.fmt(maxA)}</span></div><div class="mt-days" role="img" aria-label="Last 14 days: ${sum('saved')} tokens saved, ${sum('added')} recalled. Each has its own scale.">${bars}</div><div class="mt-axis"><span>14 days ago</span><span>today</span></div>`;
   },
   render() {
     const d = this.data, el = $('#meterPop');

@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-24T08:00:27.697Z"
+updated_at: "2026-12-24T08:03:13.832Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,7 +35,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `26a38b0ac5`
+- **Branch:** `main` at `7bc9ef7911`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
 - **Package:** `@wecre8agency/onecontext` v0.4.54 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
@@ -82,6 +82,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- 7bc9ef7 2026-12-24 Update project memory snapshot
 - 26a38b0 2026-12-24 Release 0.4.54: pop-up trackpad zoom, onecontext start, cleaner header
 - c2f5c25 2026-12-24 Pop-up: named graph, faster trackpad zoom, calmer Share and tools
 - a687497 2026-12-24 Update project memory snapshot
@@ -93,6 +94,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - f696d64 2026-12-24 Website: pricing is its own page again
 - 9340fba 2026-12-24 Bar and share card: simple "% saved, out of N tokens"
 - 7bc3edd 2026-12-24 Update project memory snapshot
-- e426c3b 2026-12-24 Merge remote-tracking branch 'origin/main' into token-saving-recoverable
 
-<!-- onecontext:repo-head 26a38b0ac563271f6417e958ca188a431fba4b99 -->
+<!-- onecontext:repo-head 7bc9ef7911190c4d55d460c58b8ca8231a577aaa -->

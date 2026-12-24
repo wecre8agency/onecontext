@@ -342,3 +342,15 @@ test('graph zoom: a two-finger swipe and a pinch both zoom clearly, a mouse notc
   assert.ok(total(1, { deltaY: -120 }) < 1.4, 'mouse notch');
   assert.ok(Math.abs(total(1, { deltaY: -10 }) * total(1, { deltaY: 10 }) - 1) < 1e-9, 'in and out cancel');
 });
+
+test('14-day chart: recall has its own scale, so a 200x bigger day looks 200x bigger next to huge savings', () => {
+  const html = fs.readFileSync(new URL('../src/ui/index.html', import.meta.url), 'utf8');
+  const src = html.match(/\n  (days\(daily\) \{[\s\S]*?\n  \}),/)[1];
+  const meter = new Function('esc', `return { fmt: String, ${src} }`)(String);
+  const out = meter.days([{ day: '2026-12-15', saved: 157292, added: 1000 }, { day: '2026-12-18', saved: 0, added: 200000 }, { day: '2026-12-20', saved: 233737207, added: 50000 }, { day: '2026-12-21', saved: 0, added: 0 }]);
+  const heights = (cls) => [...out.matchAll(new RegExp(`<b class="${cls}" style="height:([\\d.]+)%`, 'g'))].map((m) => Number(m[1]));
+  assert.deepEqual(heights('a'), [0.5, 100, 25, 0]);
+  assert.deepEqual(heights(''), [0.1, 0, 100, 0]);
+  assert.match(out, /recalled<u>, max<\/u> 200000/, 'each side prints its own maximum');
+  assert.doesNotMatch(meter.days([]), /NaN|Infinity/);
+});
