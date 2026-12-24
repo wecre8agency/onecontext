@@ -3257,7 +3257,7 @@ const Usage = {
 };
 /* ---------- token meter: real recorded numbers from /api/savings ---------- */
 const Meter = {
-  range: ['today', '7d', '30d', 'all'].includes(store.get('meter.range')) ? store.get('meter.range') : 'all',
+  range: ['today', '7d', '30d', 'all'].includes(store.get('meter.range')) ? store.get('meter.range') : '7d',
   data: null, tab: 'saved',
   fmt(n) { const a = Math.abs(n); return (n < 0 ? '−' : '') + (a >= 1e6 ? (a / 1e6).toFixed(2) + 'M' : a >= 1e4 ? Math.round(a / 1e3) + 'k' : a >= 1e3 ? (a / 1e3).toFixed(1) + 'k' : String(a)); },
   async refresh() {

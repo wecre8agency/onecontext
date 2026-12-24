@@ -379,7 +379,7 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
     private var seenOnline = false // auto-start only until the daemon has answered once (respects a later `daemon stop`)
 
     // Floating HUD pill
-    private static let pillSize = NSSize(width: 278, height: 34)
+    private static let pillSize = NSSize(width: 314, height: 34)
     private static let collapsedSize = NSSize(width: 34, height: 34)
     // The popup opens compact on the Data view (Graph and Share are one tab away); edge-resizable, a resize is kept for the session.
     private static let defaultPopupSize = NSSize(width: 660, height: 480)
@@ -557,12 +557,12 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
         let h = size.height
         let grip = GripMark(frame: NSRect(x: 0, y: 0, width: 46, height: h))
         surface.addSubview(grip)
-        savingsButton.frame = NSRect(x: 46, y: 1, width: 120, height: h - 2)
-        toggleButton.frame = NSRect(x: 167, y: 1, width: 47, height: h - 2)
-        refreshButton.frame = NSRect(x: 215, y: 1, width: 31, height: h - 2)
-        collapseButton.frame = NSRect(x: 247, y: 1, width: 30, height: h - 2)
+        savingsButton.frame = NSRect(x: 46, y: 1, width: 156, height: h - 2)
+        toggleButton.frame = NSRect(x: 203, y: 1, width: 47, height: h - 2)
+        refreshButton.frame = NSRect(x: 251, y: 1, width: 31, height: h - 2)
+        collapseButton.frame = NSRect(x: 283, y: 1, width: 30, height: h - 2)
         var divs: [NSView] = []
-        for divider in [166, 214, 246] as [CGFloat] {
+        for divider in [202, 250, 282] as [CGFloat] {
             let d = Divider(frame: NSRect(x: divider, y: 0, width: 1, height: h))
             surface.addSubview(d)
             divs.append(d)
@@ -831,9 +831,9 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
     // Keep the same menu items under the pointer while asynchronous polls finish.
     private func render() {
         let state = enabled ? "Active" : "Paused"
-        let title = online ? (enabled ? savings.percent : "OFF") : "offline"
+        let title = online ? (enabled ? savings.percentShort + " · 7d" : "OFF") : "offline"
         item.button?.title = "1C · \(title)"
-        summary.title = online ? savings.percent + (savings.total.map { " out of \($0) tokens" } ?? "") + " · \(state)"
+        summary.title = online ? savings.percent + (savings.total.map { " out of \($0) tokens" } ?? "") + ", last 7 days" + " · \(state)"
             : (starting ? "Starting daemon…" : "OneContext is offline")
         item.button?.toolTip = summary.title
         item.button?.setAccessibilityLabel("OneContext, " + summary.title)
@@ -856,13 +856,13 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
 
     private func renderPill() {
         let on = online && enabled
-        let readout: String = online ? savings.percentShort + (savings.total.map { " of \($0)" } ?? " saved") : (starting ? "starting…" : "offline")
+        let readout: String = online ? savings.percentShort + (savings.total.map { " of \($0)" } ?? " saved") + " · 7d" : (starting ? "starting…" : "offline")
         savingsButton.label(Ledger.text([
             (on ? "■ " : "□ ", on ? Ledger.sage : Ledger.ash),
             (readout, on ? Ledger.bone : Ledger.ash),
         ], font: Ledger.mono(12, .medium)))
-        savingsButton.toolTip = online ? savings.percent + (savings.total.map { " out of \($0) tokens" } ?? "") : readout
-        savingsButton.setAccessibilityLabel(online ? savings.percent + (savings.total.map { " out of \($0) tokens" } ?? "") + ". Show the share card" : readout)
+        savingsButton.toolTip = online ? savings.percent + (savings.total.map { " out of \($0) tokens" } ?? "") + ", last 7 days" : readout
+        savingsButton.setAccessibilityLabel(online ? savings.percent + (savings.total.map { " out of \($0) tokens" } ?? "") + ", last 7 days" + ". Show the share card" : readout)
 
         let toggleText = online ? (enabled ? "ON" : "OFF") : (starting ? "…" : "START")
         let toggleTint = online ? (enabled ? Ledger.sage : Ledger.ash) : (starting ? Ledger.dim : Ledger.bone)
@@ -897,7 +897,7 @@ private final class OneContextBar: NSObject, NSApplicationDelegate, NSMenuDelega
     @objc private func poll() {
         guard request == nil, !starting else { return }
         lastPoll = Date()
-        fetch("/api/savings?range=all")
+        fetch("/api/savings?range=7d") // every number in the bar and menu bar covers the last 7 days
     }
 
     @objc private func toggle() {

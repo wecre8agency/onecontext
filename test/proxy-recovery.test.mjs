@@ -104,6 +104,45 @@ test('re-fetches are counted once each: a saved original opened, and the same ca
   assert.deepEqual([third.links, third.repeats], [0, 0], 'not counted again on later turns');
 });
 
+test('a re-fetch with a different command is counted by its content; new or still visible text is not', () => {
+  const originals = createOriginalStore({ home });
+  const store = P.createEpochStore();
+  const steps = filler(12);
+  evict(convo(steps), store, originals.save);
+  const numbered = big('filler0').split('\n').slice(20, 60).map((l, i) => `${i + 21}\t${l}`).join('\n');
+  steps.push(['Bash', { command: 'sed -n 21,60p a.txt' }, numbered], ['Bash', { command: 'cat new.txt' }, big('new')],
+    ['Bash', { command: 'tail b.txt' }, big('filler11').split('\n').slice(-30).join('\n')]);
+  const st = evict(convo(steps), store, originals.save);
+  assert.deepEqual([st.links, st.repeats], [0, 1]);
+});
+
+test('a restart keeps every trim: same bytes, no second cache re-write, and no chat text in the state file', () => {
+  const originals = createOriginalStore({ home });
+  const file = path.join(home, 'proxy-state.json');
+  const steps = filler(12);
+  assert.ok(evict(convo(steps), P.createEpochStore(256, { file }), originals.save).epochAdvanced);
+  steps.push(['Bash', { command: 'pwd' }, '/repo']);
+  const restarted = convo(steps), forgot = convo(steps);
+  const kept = evict(restarted, P.createEpochStore(256, { file }), createOriginalStore({ home }).save);
+  assert.equal(kept.epochAdvanced, false);
+  assert.equal(kept.rewriteTokens, 0);
+  assert.match(resultOf(restarted, 't0'), ORIGINAL_REF, 'still compacted');
+  assert.ok(evict(forgot, P.createEpochStore(), originals.save).rewriteTokens > 0, 'without the file the cache is written again');
+  assert.equal(fs.statSync(file).mode & 0o777, 0o600);
+  assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /filler|echo|start/);
+  fs.writeFileSync(file, '{broken');
+  assert.equal(P.createEpochStore(256, { file }).size, 0, 'a damaged file starts empty');
+});
+
+test('trim state older than a day is dropped', () => {
+  const file = path.join(home, 'proxy-state.json');
+  const a = P.createEpochStore(256, { file });
+  a.set('old', { evictedUpToIndex: 3, lastSeenAt: Date.now() - 25 * 3600e3 });
+  a.set('new', { evictedUpToIndex: 3, lastSeenAt: Date.now() });
+  const b = P.createEpochStore(256, { file });
+  assert.ok(b.get('new') && !b.get('old'));
+});
+
 test('old originals are pruned by age and count', () => {
   const { save, dir } = createOriginalStore({ home });
   const files = ['a', 'b', 'c'].map((t) => save(big(t)));

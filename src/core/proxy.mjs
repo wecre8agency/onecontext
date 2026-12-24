@@ -44,6 +44,7 @@ export const RECORD_MIN_TOKENS = 64;
 export const TTL_SWEEP_MIN_TOKENS = 2000;
 export const HEREDOC_MIN_BYTES = 2048;
 const MAX_CONVERSATIONS = 256;
+const STATE_FILE = 'proxy-state.json', STATE_MAX_AGE_MS = 24 * 3600e3, STATE_FLUSH_MS = 1000;
 export const IMAGE_PLACEHOLDER = '[OneContext proxy: earlier image evicted to save ~1,600 tokens/turn]';
 
 // ------------------------------------------------------------------ 0. mode profiles
@@ -523,6 +524,8 @@ export const IN_USE_LOOKBACK = 24; // an edit this recent (in messages) marks it
 export const IN_USE_MAX_BYTES = 120000;
 const MAX_OPEN_FAILURES = 2;
 const COMPACTED = '[OneContext proxy: earlier tool output compacted';
+// A new output counts as a re-fetch when at least half of its 5+ distinctive lines had been compacted away.
+const REFETCH_MIN_CHARS = 20, REFETCH_MIN_LINES = 5, REFETCH_SHARE = 0.5;
 const FAILED = /^\s*(?:<error>)?\s*Exit code [1-9]|\bexited with code [1-9]|^\s*(?:\S+\s+)?fail(?:ed|ures?)?:? [1-9]\d*\s*$|^Tests?:.*\b[1-9]\d* failed|^=+ .*\b[1-9]\d* failed|^npm ERR!|^Traceback \(most recent call last\)/im;
 /** Every tool call as {i, id, name, input} (input as text), in order. */
 function toolCalls(items, format) {
@@ -589,14 +592,39 @@ export function inUseIds(items, format, lastOld, minBytes, calls = toolCalls(ite
   }
   return ids;
 }
-/** Calls that fetch again what the proxy compacted: links = saved originals opened, repeats = the same call made again. */
-function countRefetches(calls, results, from) {
-  const compacted = new Set();
+/** Distinctive lines of an output, without the line numbers that Read, grep -n and cat -n put in front. */
+function contentLines(text) {
+  const out = new Set();
+  for (const raw of text.split('\n')) {
+    const line = raw.replace(/^\s*\d+(?:\t|[:-]|\s{2})/, '').trim();
+    if (line.length >= REFETCH_MIN_CHARS) out.add(line);
+  }
+  return out;
+}
+/**
+ * New calls that fetch again what the proxy compacted. links = a saved original opened; repeats = the same call made
+ * again, or any other command whose output is mostly lines that were compacted and are visible nowhere else.
+ * `raw` holds the outputs as the client sent them, `results` what the model sees now.
+ */
+function countRefetches(calls, raw, results, from) {
   const r = { links: 0, repeats: 0 };
+  const fresh = calls.filter((c) => c.i >= from);
+  if (!fresh.length) return r;
+  const sigs = new Set(), hidden = new Set(), visible = new Set();
   for (const c of calls) {
-    const sig = c.name + '\0' + c.input;
-    if (c.i >= from) { if (ORIGINAL_REF.test(c.input)) r.links++; else if (compacted.has(sig)) r.repeats++; }
-    else if (results.get(c.id)?.text.includes(COMPACTED)) compacted.add(sig);
+    if (c.i >= from) continue;
+    const before = raw.get(c.id)?.text ?? '', now = results.get(c.id)?.text ?? '';
+    if (before !== now) sigs.add(c.name + '\0' + c.input);
+    for (const line of contentLines(before)) (before !== now ? hidden : visible).add(line);
+  }
+  for (const c of fresh) {
+    if (ORIGINAL_REF.test(c.input)) { r.links++; continue; }
+    if (sigs.has(c.name + '\0' + c.input)) { r.repeats++; continue; }
+    const lines = contentLines(raw.get(c.id)?.text ?? '');
+    if (lines.size < REFETCH_MIN_LINES) continue;
+    let again = 0;
+    for (const line of lines) if (hidden.has(line) && !visible.has(line)) again++;
+    if (again >= lines.size * REFETCH_SHARE) r.repeats++;
   }
   return r;
 }
@@ -611,12 +639,42 @@ function weigh(items, format, from = 0) {
 }
 
 const itemHash = (item) => crypto.createHash('sha256').update(JSON.stringify(item ?? null)).digest('hex');
-/** Small LRU of per-conversation eviction state. */
-export function createEpochStore(max = MAX_CONVERSATIONS) {
+/**
+ * Small LRU of per-conversation eviction state. With `file` it survives a daemon restart: without that, every open
+ * chat is compacted from scratch after an update and its whole cache is written again. The file holds hashes,
+ * positions and tool-call ids only, never conversation text.
+ */
+export function createEpochStore(max = MAX_CONVERSATIONS, { file = null, now = Date.now } = {}) {
   const map = new Map();
+  let timer = null;
+  if (file) {
+    try {
+      for (const [key, v] of JSON.parse(fs.readFileSync(file, 'utf8')).conversations) {
+        const ok = typeof key === 'string' && isObj(v) && Number.isInteger(v.evictedUpToIndex) && Number.isFinite(v.lastSeenAt);
+        if (ok && now() - v.lastSeenAt < STATE_MAX_AGE_MS) map.set(key, v); // older: the prompt cache is long gone
+      }
+    } catch { /* first run or unreadable: start empty */ }
+  }
+  const flush = () => {
+    if (timer) { clearTimeout(timer); timer = null; }
+    if (!file) return;
+    const tmp = `${file}.${process.pid}.tmp`;
+    try {
+      fs.writeFileSync(tmp, JSON.stringify({ version: 1, conversations: [...map] }), { mode: 0o600 });
+      fs.renameSync(tmp, file);
+    } catch { try { fs.rmSync(tmp, { force: true }); } catch { /* best effort */ } }
+  };
   return {
     get(key) { const v = map.get(key); if (v) { map.delete(key); map.set(key, v); } return v; },
-    set(key, v) { map.delete(key); map.set(key, v); while (map.size > max) map.delete(map.keys().next().value); },
+    set(key, v) {
+      const moved = map.get(key)?.evictedUpToIndex !== v.evictedUpToIndex;
+      map.delete(key); map.set(key, v);
+      while (map.size > max) map.delete(map.keys().next().value);
+      if (!file) return;
+      if (moved) flush(); // a trim must never be forgotten; the rest can wait
+      else if (!timer) { timer = setTimeout(flush, STATE_FLUSH_MS); timer.unref?.(); }
+    },
+    flush,
     get size() { return map.size; },
     clear() { map.clear(); },
   };
@@ -665,9 +723,10 @@ export function evictStale(body, format, store, opts = {}) {
   const kept = new Set(Array.isArray(state.protectedIds) ? state.protectedIds : []);
   const inUse = new Set(Array.isArray(state.inUseIds) ? state.inUseIds : []);
   const whole = new Set([...kept, ...inUse]);
+  const raw = locked >= 0 && seen < items.length ? toolResults(items, format) : null; // before anything is compacted
   for (let i = 0; i <= locked; i++) evictItem(items[i], format, profile, st, whole);
   const calls = toolCalls(items, format), results = toolResults(items, format);
-  if (locked >= 0 && seen < items.length) Object.assign(st, countRefetches(calls, results, seen));
+  if (raw) Object.assign(st, countRefetches(calls, raw, results, seen));
   if (lastOld > locked) {
     const needed = inUseIds(items, format, lastOld, profile.toolResultMinBytes, calls, results);
     for (const id of needed) whole.add(id);
@@ -726,9 +785,9 @@ export function transformBody(body, format, store, env = process.env, opts = {})
  * isEnabled: () => boolean (the pause toggle); record: (event) => void (telemetry, best effort).
  */
 export function createProxy({ isEnabled = () => true, record = () => {}, env = process.env, home, now = () => Date.now(), getMode } = {}) {
-  const store = createEpochStore();
-  // Only an explicit home gets originals written into it, so a bare createProxy() never touches the real one.
+  // Only an explicit home gets files written into it, so a bare createProxy() never touches the real one.
   const originalsHome = home || env.ONECONTEXT_HOME;
+  const store = createEpochStore(MAX_CONVERSATIONS, { file: originalsHome ? path.join(path.resolve(originalsHome), STATE_FILE) : null, now });
   const originals = originalsHome ? createOriginalStore({ home: path.resolve(originalsHome) }) : null;
   const modeOf = typeof getMode === 'function' ? getMode : createModeSource({ home, env });
   const stats = { requestsTotal: 0, requestsCompressed: 0, requestsPassthrough: 0, failOpen: 0, upstreamErrors: 0,

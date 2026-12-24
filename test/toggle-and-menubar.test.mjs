@@ -67,8 +67,10 @@ test('daemon toggle persists CLI changes and refresh reindexes new Markdown with
     assert.equal(refresh.paused, true);
     assert.ok(refresh.pagesSynced > 0);
     assert.equal(await hasPage(), true);
-    const { range, text, enabled, contextImpact, ...savings } = await get('/api/savings?range=all');
-    assert.deepEqual(refresh.savings, savings);
+    const { range, text, enabled, contextImpact, since, ...savings } = await get('/api/savings?range=7d');
+    const { since: refreshSince, ...refreshed } = refresh.savings;
+    assert.deepEqual(refreshed, savings);
+    assert.ok(Math.abs(Date.parse(refreshSince) - Date.parse(since)) < 60000, 'both cover the same 7 days');
     assert.equal(contextImpact.measuredFromLogs, true);
     assert.equal(contextImpact.contextReadsAvoided, 0);
     assert.equal((await post('/api/toggle', {})).enabled, true);
@@ -353,4 +355,14 @@ test('14-day chart: recall has its own scale, so a 200x bigger day looks 200x bi
   assert.deepEqual(heights(''), [0.1, 0, 100, 0]);
   assert.match(out, /recalled<u>, max<\/u> 200000/, 'each side prints its own maximum');
   assert.doesNotMatch(meter.days([]), /NaN|Infinity/);
+});
+
+test('bar, menu bar and Refresh all cover the last 7 days and say so', () => {
+  const swift = fs.readFileSync(new URL('../macos/OneContextBar.swift', import.meta.url), 'utf8');
+  const server = fs.readFileSync(new URL('../src/daemon/server.mjs', import.meta.url), 'utf8');
+  assert.ok(swift.includes('fetch("/api/savings?range=7d")'));
+  assert.ok(!swift.includes('fetch("/api/savings?range=all")'));
+  assert.ok(swift.includes('savings.percentShort + " · 7d"'), 'menu bar names its period');
+  assert.equal(swift.split('", last 7 days"').length - 1, 3, 'every hover text names its period');
+  assert.ok(server.includes("savings:getSavings(db,{since:rangeSince('7d')})"), 'Refresh does not switch the bar to another period');
 });

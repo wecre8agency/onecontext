@@ -298,7 +298,7 @@ test('daemon: /api/usage, chrome-extension CORS allowed, web origins refused, he
     assert.deepEqual(await removed.json(), { ok: true, removed: true });
     const refresh = await (await call('POST', '/api/refresh', { body: {} })).json();
     assert.equal(refresh.ok, true);
-    assert.deepEqual(await (await call('GET', '/api/health')).json(), { ok: true, localOnly: true, host: '127.0.0.1', port: daemon.port, pid: process.pid, version: '0.4.54' });
+    assert.deepEqual(await (await call('GET', '/api/health')).json(), { ok: true, localOnly: true, host: '127.0.0.1', port: daemon.port, pid: process.pid, version: '0.4.55' });
   } finally {
     await daemon?.close();
     process.env = old;

@@ -164,7 +164,7 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
         res.writeHead(200,{'content-type':mime[path.extname(file)] || 'application/octet-stream','x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-frame-options':'DENY','content-security-policy':csp,'cache-control':'no-store'});
         res.end(fs.readFileSync(file));return;
       }
-      if (method==='GET' && route==='/api/health') return json(200,{ok:true,localOnly:true,host:'127.0.0.1',port:ownPort,pid:process.pid,version:'0.4.54'});
+      if (method==='GET' && route==='/api/health') return json(200,{ok:true,localOnly:true,host:'127.0.0.1',port:ownPort,pid:process.pid,version:'0.4.55'});
       if (method==='GET' && route==='/api/learn/plan') {
         const {planLearn}=await import('../core/learn.mjs');
         return json(200,{ok:true,...planLearn(learnDir(q.projectDir))});
@@ -282,7 +282,7 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
           // Usage: drop the in-memory copy so the next /api/usage re-checks every log against the disk cache.
           (await import('../core/usage.mjs')).invalidateUsageCache();
           const pagesSynced=syncAllVaults(db,projectDir);
-          return json(200,{ok:true,pagesSynced,...getToggleState(),savings:getSavings(db,{range:'all'})});
+          return json(200,{ok:true,pagesSynced,...getToggleState(),savings:getSavings(db,{since:rangeSince('7d')})});
         }
         if (route==='/api/ingest/event') {
           enqueueEvent(data);json(202,{queued:true});scheduleDrain();return;
