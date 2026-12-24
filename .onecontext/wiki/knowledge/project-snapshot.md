@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-24T13:20:13.145Z"
+updated_at: "2026-12-24T13:35:14.259Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,9 +35,9 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `7c2e540558`
+- **Branch:** `main` at `127ee183cc`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
-- **Package:** `@wecre8agency/onecontext` v0.4.55 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
+- **Package:** `@wecre8agency/onecontext` v0.4.56 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
 - **Scripts:** `npm run test` (node --test test/*.test.mjs), `npm run daemon` (node ./bin/onecontext.mjs daemon start), `npm run postinstall` (node bin/postinstall.mjs)
 - **Dependencies:** none (zero-dependency)
@@ -82,6 +82,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- 127ee18 2026-12-24 Release 0.4.56: three-dot vault menu and cleaner nav bar
 - 7c2e540 2026-12-24 Vault picker with rename, edit and delete, also in the pop-up graph
 - 7cc6eab 2026-12-24 Update project memory snapshot
 - c4456bc 2026-12-24 Release 0.4.55: trims survive restarts, 7-day bar, stricter re-fetch rate
@@ -93,6 +94,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - 5a30a3d 2026-12-24 Release 0.4.53: calmer pop-up nav, shorter Mac bar
 - 199a0d8 2026-12-24 Mac bar: shorter label, "27% of 1.3B"; full wording on hover
 - 36a0121 2026-12-24 Update project memory snapshot
-- 57a93f4 2026-12-24 Release 0.4.52: balanced, recoverable token saving; simple "% saved" bar and card
 
-<!-- onecontext:repo-head 7c2e5405584f74dce684bbd5cb10ed697c28f1ad -->
+<!-- onecontext:repo-head 127ee183cc8c085ae7fedf0cc83fa2a0ffabe059 -->
