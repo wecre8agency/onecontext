@@ -15,7 +15,7 @@ tags: []
 parent: "module-web"
 anchorCommits: {}
 last_verified_at: "2026-12-26T09:52:07.025Z"
-updated_at: "2026-12-26T09:52:07.025Z"
+updated_at: "2026-12-26T10:02:02.776Z"
 ---
 
 # OneContext website: phone layout and 404 rules
@@ -26,3 +26,7 @@ Part of [[module-web|Module: web]].
 - Phone rules sit at the end of each page's own style block, just above the "end phones" comment.
 - Docs: the Copy button sits in its own row above the code on phones, so it never covers what it copies.
 - The 404 page is web/404.html: "404" in the homepage's dotted lettering. Its links start with / because it is served at any address.
+
+## Notes
+
+- Keep the homepage short: the user finds long text off-putting. Hero is a headline, one line, the install command once and the tool logos. Detail belongs in the docs, linked.
