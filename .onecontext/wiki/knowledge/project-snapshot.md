@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-26T10:06:10.201Z"
+updated_at: "2026-12-26T18:46:53.413Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,7 +35,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `b52ee00a80`
+- **Branch:** `main` at `f5eed937a0`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
 - **Package:** `@wecre8agency/onecontext` v0.4.56 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
@@ -76,12 +76,13 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - `plugin/` — README.md, hooks/, skills/
 - `scripts/` — billing-sandbox.mjs
 - `src/` — cli/, core/, daemon/, hooks/, mcp/, ui/
-- `test/` — account-login.test.mjs, account-web.test.mjs, all-42-agents.test.mjs, antigravity.test.mjs, auto-learn.test.mjs, billing.test.mjs, brain.test.mjs, cli-ui.test.mjs, command-filters.test.mjs, command-fixtures.mjs, … (39 entries)
+- `test/` — account-login.test.mjs, account-web.test.mjs, all-42-agents.test.mjs, antigravity.test.mjs, auto-learn.test.mjs, billing.test.mjs, brain.test.mjs, cli-ui.test.mjs, command-filters.test.mjs, command-fixtures.mjs, … (40 entries)
 - `web/` — 404.html, account.js, api/, assets/, billing/, docs/, evolution-dark.png, evolution.png, favicon.svg, hero-quiet.jpg, … (22 entries)
 - Root files: `BENCHMARKS.md`, `CONTRACT.md`, `LICENSE`, `README.md`, `package.json`
 
 ## Recent commits
 
+- f5eed93 2026-12-27 Sharper memory, a sync that cannot get stuck, and a cheaper proxy
 - b52ee00 2026-12-26 Update project memory snapshot
 - 060db36 2026-12-26 Update project memory snapshot
 - f06dd41 2026-12-26 Website home: bring back some of the text
@@ -93,6 +94,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - 8f429d9 2026-12-24 Update project memory snapshot
 - 127ee18 2026-12-24 Release 0.4.56: three-dot vault menu and cleaner nav bar
 - 7c2e540 2026-12-24 Vault picker with rename, edit and delete, also in the pop-up graph
-- 7cc6eab 2026-12-24 Update project memory snapshot
 
-<!-- onecontext:repo-head b52ee00a8059e946f8283e4fe8291acdf211c8cd -->
+<!-- onecontext:repo-head f5eed937a0d313af39449a4866c9a03329c5c60f -->
