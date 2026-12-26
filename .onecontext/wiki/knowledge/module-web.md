@@ -21,7 +21,7 @@ origin: "learned"
 learned_hash: "223cce6262025c5dae177fb57d26e93d5bad107673b074392dadcd5f9a655b8b"
 anchorCommits: {}
 last_verified_at: "2026-12-18T12:44:28.507Z"
-updated_at: "2026-12-21T07:56:15.675Z"
+updated_at: "2026-12-26T09:52:07.032Z"
 ---
 
 # Module: web
@@ -47,3 +47,7 @@ Part of [[architecture-overview]]. Commands: [[dev-runbook]].
 ## Notes
 
 - `web/api/_lib/store.mjs`: `export const EXTRA_SCHEMA = []`; `client.exec(SCHEMA_SQL + EXTRA_SCHEMA.join('\n'))`. _(auto, 2026-12-21)_
+
+## Subtopics
+
+- [[onecontext-website-phone-layout-and-404-rules|OneContext website: phone layout and 404 rules]]

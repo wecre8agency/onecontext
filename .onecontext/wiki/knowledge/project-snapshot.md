@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-24T13:45:31.161Z"
+updated_at: "2026-12-26T09:49:09.146Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,7 +35,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `728a2ce0a4`
+- **Branch:** `main` at `8c5328def5`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
 - **Package:** `@wecre8agency/onecontext` v0.4.56 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
@@ -77,11 +77,12 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - `scripts/` — billing-sandbox.mjs
 - `src/` — cli/, core/, daemon/, hooks/, mcp/, ui/
 - `test/` — account-login.test.mjs, account-web.test.mjs, all-42-agents.test.mjs, antigravity.test.mjs, auto-learn.test.mjs, billing.test.mjs, brain.test.mjs, cli-ui.test.mjs, command-filters.test.mjs, command-fixtures.mjs, … (39 entries)
-- `web/` — account.js, api/, assets/, billing/, docs/, evolution-dark.png, evolution.png, favicon.svg, hero-quiet.jpg, index.html, … (21 entries)
+- `web/` — 404.html, account.js, api/, assets/, billing/, docs/, evolution-dark.png, evolution.png, favicon.svg, hero-quiet.jpg, … (22 entries)
 - Root files: `BENCHMARKS.md`, `CONTRACT.md`, `LICENSE`, `README.md`, `package.json`
 
 ## Recent commits
 
+- 8c5328d 2026-12-26 Website: phone layout for every page and a real 404
 - 728a2ce 2026-12-24 Update project memory snapshot
 - 8f429d9 2026-12-24 Update project memory snapshot
 - 127ee18 2026-12-24 Release 0.4.56: three-dot vault menu and cleaner nav bar
@@ -93,6 +94,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - 26a38b0 2026-12-24 Release 0.4.54: pop-up trackpad zoom, onecontext start, cleaner header
 - c2f5c25 2026-12-24 Pop-up: named graph, faster trackpad zoom, calmer Share and tools
 - a687497 2026-12-24 Update project memory snapshot
-- 5a30a3d 2026-12-24 Release 0.4.53: calmer pop-up nav, shorter Mac bar
 
-<!-- onecontext:repo-head 728a2ce0a4844ba1db402b8648422c4d7ca843ed -->
+<!-- onecontext:repo-head 8c5328def5e8ab715fe1d2c24561653490526d7b -->
