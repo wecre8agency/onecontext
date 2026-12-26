@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-26T10:02:10.918Z"
+updated_at: "2026-12-26T10:05:09.951Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,7 +35,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `91772f4f61`
+- **Branch:** `main` at `060db36795`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
 - **Package:** `@wecre8agency/onecontext` v0.4.56 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
@@ -82,6 +82,8 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- 060db36 2026-12-26 Update project memory snapshot
+- f06dd41 2026-12-26 Website home: bring back some of the text
 - 91772f4 2026-12-26 Update project memory snapshot
 - 090c0bc 2026-12-26 Website home: far less text
 - 890860c 2026-12-26 Update project memory snapshot
@@ -92,7 +94,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - 7c2e540 2026-12-24 Vault picker with rename, edit and delete, also in the pop-up graph
 - 7cc6eab 2026-12-24 Update project memory snapshot
 - c4456bc 2026-12-24 Release 0.4.55: trims survive restarts, 7-day bar, stricter re-fetch rate
-- 0a0c472 2026-12-24 14-day chart: recall gets its own scale below the line
-- 7bc9ef7 2026-12-24 Update project memory snapshot
 
-<!-- onecontext:repo-head 91772f4f61a85730bb7033d691205e1c475e7861 -->
+<!-- onecontext:repo-head 060db367957b65eec9fcbe4d0f573b35bac363e8 -->
