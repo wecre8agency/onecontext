@@ -306,21 +306,9 @@
     .met { grid-template-columns: minmax(0, 1fr); gap: 24px; margin-top: 48px; }
     .mb { grid-template-columns: 128px minmax(0, 1fr) 64px; }
   }
-  .caps { margin-top: 40px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--line); background: var(--surface); }
-  .cap-i { padding: 16px 18px 18px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 7px; min-width: 0; }
-  .cap-i:last-child { border-right: none; }
-  .cap-t { font-size: 13.5px; color: var(--ink); letter-spacing: -0.005em; }
-  .cap-v { font-family: var(--font-mono); font-size: 11px; letter-spacing: .02em; line-height: 1.55; color: var(--muted); }
-  .cap-v b { font-weight: 400; color: var(--calm); }
   @media (max-width: 959px) {
-    .caps { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 32px; }
-    .cap-i:nth-child(2n) { border-right: none; }
-    .cap-i:nth-child(-n + 2) { border-bottom: 1px solid var(--line); }
   }
   @media (max-width: 520px) {
-    .caps { grid-template-columns: minmax(0, 1fr); }
-    .cap-i { border-right: none; border-bottom: 1px solid var(--line); }
-    .cap-i:last-child { border-bottom: none; }
   }
   @media (max-width: 420px) { .met .big { font-size: 30px; } .mb { grid-template-columns: 112px minmax(0, 1fr) 56px; font-size: 10px; } .f { padding: 0 14px; font-size: 12.5px; } .vh { padding: 16px 14px 12px; } }
 
@@ -686,6 +674,11 @@
     .ag-head .install { width: 100%; }
   }
 
+  .met-foot { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 24px; margin-top: 14px; }
+  .met-foot .note { margin: 0; }
+  .more-link { display: inline-flex; align-items: center; min-height: 40px; font-size: 14px; color: var(--ink); text-decoration: none; }
+  .more-link:hover { text-decoration: underline; text-underline-offset: 4px; }
+
   /* ---------- phones and tablets: readable text, finger-sized controls ---------- */
   @media (max-width: 900px) {
     .nav-inner .brand, .foot-brand-col .brand { padding-block: 11px; margin-block: -11px; }
@@ -746,8 +739,7 @@
         <div class="hero-copy">
           <div class="kicker">Free &middot; MIT &middot; notes stay local</div>
           <h1>Local memory for every&nbsp;AI coding&nbsp;tool.</h1>
-          <p class="lede">One command connects all 42 AI tools on your machine to one local vault. Your agents stop re-reading the repo and pick up where the last session left off.</p>
-          <p class="lede" style="margin-top:12px;font-size:.92em;opacity:.85"><code>npm i -g @wecre8agency/onecontext</code> (or <code>npx @wecre8agency/onecontext connect</code>) detects and wires every installed AI tool, starts the vault and daemon, turns on the cache-safe compression proxy for Claude Code, and learns your repo with zero LLM tokens.</p>
+          <p class="lede">One command connects all your AI tools. Each session picks up where the last one left off.</p>
           <button class="install" type="button" data-copy="install" aria-label="Copy install command: npm i -g @wecre8agency/onecontext && onecontext install">
             <span class="cmd"><span class="p" aria-hidden="true">$</span><span class="cmd-t">npm i -g @wecre8agency/onecontext &amp;&amp; onecontext install</span></span>
             <span class="cs">Copy</span>
@@ -796,7 +788,7 @@
         <div>
           <div class="kicker"><i>01</i>Supported agents</div>
           <h2 id="ag-h">Works across 42 AI coding agents.</h2>
-          <p class="sub">One install command detects every installed agent on your machine and wires them to the same local Markdown vault.</p>
+          <p class="sub">One command finds the ones you have and connects them.</p>
         </div>
         <button class="install" type="button" data-copy="agents" aria-label="Copy install command: npm i -g @wecre8agency/onecontext">
           <span class="cmd"><span class="p" aria-hidden="true">$</span><span class="cmd-t">npm i -g @wecre8agency/onecontext</span></span>
@@ -875,7 +867,7 @@
         <div>
           <div class="kicker"><i>02</i>Intelligent token firewall</div>
           <h2 id="fw-h">Noisy output stays on disk.</h2>
-          <p class="sub">Test runs, diffs and JSON are kept locally. Your AI gets the summary, with real stack frames, assertion diffs and compiler errors kept intact.</p>
+          <p class="sub">Test runs, diffs and JSON stay local. Your AI gets a summary with the real errors intact.</p>
         </div>
         <div class="stat"><div class="k">Up to</div><div class="n">98%</div><div class="l">kept on disk</div></div>
       </div>
@@ -913,7 +905,7 @@
     <div class="wrap">
       <div class="kicker"><i>03</i>Shared memory across tools</div>
       <h2 id="mem-h">Teach one tool. Every tool remembers.</h2>
-      <p class="sub">One local Markdown vault shared by all 42 supported AI tools, wired in one command. <code>CLAUDE.md</code> or <code>.cursor/rules</code> stay locked to one tool; this memory travels with you.</p>
+      <p class="sub"><code>CLAUDE.md</code> and <code>.cursor/rules</code> stay locked to one tool. This memory travels with you.</p>
 
       <div class="mem-flow">
         <div class="card mem-a">
@@ -987,14 +979,7 @@
           <div class="mb"><span style="color:var(--ink-soft)">With OneContext</span><div class="t"><div style="position:absolute;top:0;bottom:0;left:0;width:23.44%;background:var(--calm)"></div></div><span class="v" style="color:var(--ink)">2,872</span></div>
         </div>
       </div>
-      <div class="caps" aria-label="What each tool gets">
-        <div class="cap-i"><span class="cap-t">Full firewall + hooks + MCP</span><span class="cap-v"><b>Claude Code</b>: lifecycle hooks &middot; Token Firewall &middot; cache-safe proxy (auto-on) &middot; MCP + CLAUDE.md<br /><b>Codex</b>: lifecycle hooks &middot; Token Firewall &middot; MCP + AGENTS.md<br /><b>Antigravity</b> (IDE, App, CLI, T3 Code): lifecycle hooks &middot; Token Firewall (overwriteResult) &middot; MCP</span></div>
-        <div class="cap-i"><span class="cap-t">Hooks + MCP + shared memory</span><span class="cap-v"><b>Gemini CLI</b>: SessionStart, BeforeAgent hooks &middot; MCP + GEMINI.md<br /><b>Cursor</b>: beforeSubmitPrompt, afterShellExecution hooks &middot; MCP + .cursor/rules<br />No shell output rewrite on these two.</span></div>
-        <div class="cap-i"><span class="cap-t">Shared vault via MCP</span><span class="cap-v">Claude Desktop &middot; OpenCode &middot; Windsurf &middot; GitHub Copilot CLI &middot; Cline &middot; Roo Code &middot; Zed &middot; Continue &middot; AWS Kiro &middot; Factory Droid &middot; Goose &middot; Amp &middot; Hermes Agent &middot; Pi Agent &middot; OMP (Oh My Pi) &middot; Muse Code &middot; fx &middot; Qwen Code &middot; Kimi Code CLI &middot; Auggie CLI &middot; Cortex Code &middot; crow-cli &middot; DeepAgents &middot; CodeWhale &middot; fast-agent &middot; Junie &middot; Kilo Code &middot; Minion Code &middot; Mistral Vibe &middot; Poolside &middot; Qoder CLI &middot; siGit Code &middot; Stakpak &middot; VT Code &middot; Autohand Code &middot; Grok Build &middot; VS Code. Auto-connected in the same command.</span></div>
-        <div class="cap-i"><span class="cap-t">Web AI platforms</span><span class="cap-v">ChatGPT &middot; Claude.ai &middot; Gemini Web &middot; Morphic &middot; Higgsfield &middot; Runway via the local Chrome extension (<code>extensions/chrome-usage</code>). One-time Load Unpacked in Chrome: browsers do not allow CLI auto-install.</span></div>
-      </div>
-      <p class="note" style="margin-top:14px">Installed a new AI tool later? Run <code>onecontext connect</code> to re-scan, or click <b>Connect All</b> in the OneContext popup.</p>
-      <p class="note">our runs on one repo &middot; ~4 chars/token</p>
+      <div class="met-foot"><p class="note">our runs on one repo &middot; ~4 chars/token</p><a class="more-link" href="docs/#tools">What each tool gets &rarr;</a></div>
     </div>
   </section>
 
@@ -1005,7 +990,7 @@
         <div class="gr-head-l">
           <div class="kicker"><i>04</i>Living knowledge graph</div>
           <h2 id="gr-h">Your memory, mapped live.</h2>
-          <p class="sub">Every project vault, rule, playbook and trace connected on your machine. Drag any node, hover connections, or filter by vault.</p>
+          <p class="sub">Drag any node, hover a link, or filter by vault.</p>
         </div>
         <div class="gr-head-r">
           <button class="chip" type="button" data-copy="graph" aria-label="Copy command: onecontext graph"><span class="cmd"><span class="p" aria-hidden="true">$</span>onecontext graph</span><span class="cs">Copy</span></button>
@@ -1086,11 +1071,11 @@
       <div class="kicker"><i>05</i>Local-first trust</div>
       <h2 id="tr-h">Your memory never leaves your machine.</h2>
       <div class="ledger">
-        <div class="it"><span class="k">.onecontext/wiki/*.md</span><span class="v">Plain Markdown on your machine. Read it, edit it, commit it.</span></div>
-        <div class="it"><span class="k">secret redaction</span><span class="v">API keys, tokens and OTPs stripped before disk write.<span class="red">sk-ant-api03-8fK2&hellip; &rarr; <b>[REDACTED:api-key]</b></span></span></div>
-        <div class="it"><span class="k">onecontext login</span><span class="v">One Google sign-in. Your notes and code are never uploaded by it.</span></div>
-        <div class="it"><span class="k">127.0.0.1</span><span class="v">The daemon and graph bind to localhost only.</span></div>
-        <div class="it"><span class="k">onecontext db set &lt;url&gt;</span><span class="v">Optional sync to your own Postgres: Neon, Supabase or RDS.</span></div>
+        <div class="it"><span class="k">.onecontext/wiki/*.md</span><span class="v">Plain Markdown you can read, edit and commit.</span></div>
+        <div class="it"><span class="k">secret redaction</span><span class="v">API keys, tokens and OTPs are removed before saving.<span class="red">sk-ant-api03-8fK2&hellip; &rarr; <b>[REDACTED:api-key]</b></span></span></div>
+        <div class="it"><span class="k">onecontext login</span><span class="v">One Google sign-in. It never uploads your notes or code.</span></div>
+        <div class="it"><span class="k">127.0.0.1</span><span class="v">The daemon and graph stay on localhost.</span></div>
+        <div class="it"><span class="k">onecontext db set &lt;url&gt;</span><span class="v">Optional sync to your own Postgres.</span></div>
       </div>
       <div class="tr-foot">
         <button class="install" type="button" data-copy="install" aria-label="Copy install command: npm i -g @wecre8agency/onecontext && onecontext install">
