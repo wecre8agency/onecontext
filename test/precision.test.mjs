@@ -129,6 +129,7 @@ test('session drafts: quoted text is not split into commands, reads and routine 
     const vault = path.join(repo, '.onecontext'), draft = fs.readdirSync(path.join(vault, 'wiki', 'playbooks')).find((f) => f.startsWith('workflow-'));
     assert.ok(draft);
     assert.match(fs.readFileSync(path.join(vault, '.gitignore'), 'utf8'), /^wiki\/playbooks\/workflow-\*\.md$/m);
+    assert.match(fs.readFileSync(path.join(vault, '.gitignore'), 'utf8'), /^wiki\/knowledge\/project-snapshot\.md$/m, 'a commit does not dirty the repo again');
     assert.ok(!fs.readFileSync(path.join(vault, 'wiki', 'index.md'), 'utf8').includes(draft.replace('.md', '')));
   } finally { db.close(); }
 });

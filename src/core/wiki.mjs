@@ -13,7 +13,9 @@ const dirs = ['raw/traces', 'raw/corrections', 'raw/runs', 'wiki/knowledge', 'wi
 // the (maybe private) projects around a repo that may itself be public. It is rebuilt on every machine.
 const VAULT_IGNORE = ['raw/', 'archive/', '.onecontext-lock*', 'learn-state.json', 'wiki/knowledge/project-map.md',
   // What a session did, in the user's own words: scratch notes for this machine, never something to publish with the code.
-  'wiki/playbooks/workflow-*.md','wiki/knowledge/decisions-*.md'];
+  'wiki/playbooks/workflow-*.md','wiki/knowledge/decisions-*.md',
+  // Rebuilt on every machine. The snapshot names the latest commit, so while it was tracked each commit made the repo dirty again.
+  'wiki/knowledge/project-snapshot.md','wiki/log.md'];
 const listFields = ['triggers', 'domains', 'tools', 'anchors', 'evidence', 'tags'];
 const statuses = new Set(['verified','active','drifted','stale','draft']);
 function metaFor(dir, meta = {}) {
