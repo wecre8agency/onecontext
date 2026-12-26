@@ -1,0 +1,19 @@
+# OneContext
+
+> OneContext is open-source (MIT) local memory for AI coding tools. You teach a rule, fix or project fact once, and every connected tool, such as Claude Code, Codex and Cursor, can recall it. It is made by WECRE8, an AI and software studio in Mumbai, India.
+
+- Notes are plain Markdown files on your own computer.
+- One command connects the AI tools it finds: `npx @wecre8agency/onecontext connect`
+- Needs Node.js 20 or newer.
+- It includes an MCP server, so other MCP apps can read the same memory.
+- The Token Firewall keeps long command output on disk and gives the AI a short summary that still shows failures.
+- Prices: the local app is free. Pro is $9 a month and adds encrypted sync between computers. Team is $20 per seat a month, from 2 seats.
+- Not related to other products named OneContext, such as onecontext.dev.
+
+## Pages
+- [Home](https://onecontext.wecre8agency.com/)
+- [Documentation](https://onecontext.wecre8agency.com/docs/)
+- [Pricing](https://onecontext.wecre8agency.com/pricing/)
+- [Source code on GitHub](https://github.com/wecre8agency/onecontext)
+- [npm package](https://www.npmjs.com/package/@wecre8agency/onecontext)
+- [WECRE8, the studio behind it](https://wecre8agency.com)

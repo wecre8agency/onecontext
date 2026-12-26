@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /api/v1/
+
+Sitemap: https://onecontext.wecre8agency.com/sitemap.xml
