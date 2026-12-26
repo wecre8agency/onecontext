@@ -141,3 +141,15 @@ test('banner: a database copy that stopped updating is said, once, in every layo
     assert.ok(!buildBanner({ ...o, color: false }).includes('Database'));
   }
 });
+
+test('a compaction summary files choices, not every sentence that mentions a design or a store', () => {
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'oc-dec-')), db = idx.openIndexDb(':memory:');
+  try {
+    fs.mkdirSync(path.join(repo, '.git'));
+    const run = (compact_summary) => processEvent(db, { type: 'post_compact', scope: 'project', projectDir: repo, sessionId: 'd1', sessionTitle: 'Billing', compact_summary }).pages;
+    assert.equal(run('Earlier pushes failed because of a large video file. The key is stored in the vault under billing. Store the recovery codes in the vault. The schema has two tables.').length, 0);
+    const [page] = run('The popup is dark because the theme is pinned. We decided to bill per seat, not per project.');
+    assert.match(page.body, /bill per seat/);
+    assert.doesNotMatch(page.body, /popup is dark/);
+  } finally { fs.rmSync(repo, { recursive: true, force: true }); }
+});

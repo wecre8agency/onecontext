@@ -99,6 +99,9 @@ function splitShell(text, operator) {
   }
   return out.map(s => s.trim());
 }
+// A sentence that says a choice was made. Words like "store", "design" or "because" are in most sentences of a summary:
+// counting those filed stray facts (150 lines from 45 real summaries, now 10) into verified pages that are committed.
+const DECISION = /\b(?:decided (?:to|on|that|against|not)|(?:the |our |final )decision(?: is| was|:)|agreed (?:to|on|that)|settled on|opted (?:for|to)|went with|(?:we|they|user|team|i) (?:also )?(?:chose|picked)|chose .{3,80} (?:over|because|instead of))\b/i;
 // Saving, moving and publishing files happens in every session; it is not what makes a workflow worth keeping.
 const ROUTINE = /^(?:git\s+(?:add|commit|push|pull|checkout|switch|merge|branch|stash|restore|rebase|clone|init|config|rm|mv)|mkdir|cp|mv|rm|rmdir|touch|chmod|ln|kill|pkill|killall)\b/;
 /** The part of a shell command worth replaying, or '' when it only reads or probes. */
@@ -248,7 +251,7 @@ function compile(db,e,kind,redactedCount,events) {
     if (typeof summary === 'string' && summary.trim()) {
       // Only real decisions are kept; a compaction with none saves nothing.
       const decisions=unique(summary.trim().split(/(?<=[.!?])\s+|\n+/).map(l=>l.replace(/^\s*(?:[-*]|\d+[.)])\s*/,'').trim())
-        .filter(l=>l.length>=20 && l.length<=400 && !looksPasted(l) && /\b(decid\w*|cho[os]\w*|architect\w*|because|design|store[ds]?|schema|persist\w*)\b/i.test(l))).slice(0,12);
+        .filter(l=>l.length>=20 && l.length<=400 && !looksPasted(l) && DECISION.test(l))).slice(0,12);
       // Each decision goes INTO the topic it is about (e.g. Architecture › Backend), marked as
       // auto-captured; only decisions no topic fits land on the session's own decisions page.
       const day=new Date().toISOString().slice(0,10), proof=decisions.length ? evidence(vault,'traces',{id:e.id,ts:e.ts,type:e.type,sessionId:session,decisions}) : null;
