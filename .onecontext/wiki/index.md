@@ -9,6 +9,7 @@
     - [[workflow-context-pop-up-auto-minimize-on-open-graph|Context pop-up auto-minimize on open graph]] · playbook · draft
     - [[workflow-token-saving-without-accuracy-loss|Token saving without accuracy loss]] · playbook · draft
   - [[module-src-daemon|Module: src/daemon]] · knowledge · verified
+    - [[workflow-graph-popup-vault-selection-options|Graph popup vault selection options]] · playbook · draft
   - [[module-src-hooks|Module: src/hooks]] · knowledge · verified
   - [[module-web|Module: web]] · knowledge · verified
 - [[decision-log|Decision log]] · knowledge · verified

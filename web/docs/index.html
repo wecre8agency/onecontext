@@ -553,6 +553,33 @@
     html { scroll-behavior: auto; }
     *, *::before, *::after { transition-duration: 0.01ms !important; }
   }
+
+  /* ---------- phones and tablets: readable text, finger-sized controls ---------- */
+  @media (max-width: 900px) {
+    .nav-inner .brand, .foot-bar .brand { padding-block: 11px; margin-block: -11px; }
+    .nav-text-link, .foot-links a, .text-link, .toc summary { min-height: 44px; display: inline-flex; align-items: center; }
+    .toc summary { display: flex; }
+    .nav-btn { min-height: 40px; }
+    .toc li a { min-height: 40px; display: flex; align-items: center; }
+    .toc-label, th { font-size: 11px; }
+    .foot-links { gap: 0 20px; }
+  }
+  @media (max-width: 600px) {
+    /* Copy sits in its own row above the code, so it never covers what it copies */
+    .code { display: flex; flex-direction: column; }
+    .code .copy-btn { order: -1; position: static; align-self: stretch; min-height: 40px; padding: 0 14px; border: 0; border-bottom: 1px solid var(--line); font-size: 12px; text-align: right; }
+    .code pre { padding: 14px; font-size: 12px; }
+    .cmd-btn { min-height: 44px; }
+  }
+  @media (min-width: 601px) and (max-width: 900px) { .code .copy-btn { min-height: 36px; } }
+  /* 37 tools with the same two answers: say it once, then list each tool with its memory channel */
+  .t-same-note { display: none; }
+  @media (max-width: 600px) {
+    .t-same-note { display: block; }
+    .t-same td:nth-child(2), .t-same td:nth-child(3), .t-same td:nth-child(4)::before { display: none; }
+  }
+  @media (max-width: 339px) { .nav-inner { gap: 10px; } .nav-actions { gap: 10px; } }
+  /* end phones */
 </style>
 </head>
 <body>
@@ -734,8 +761,9 @@ npx @wecre8agency/onecontext connect</code></pre></div>
       </table>
     </div>
     <h3>Tier 3: Shared local vault via MCP, auto-wired in one command (37)</h3>
+    <p class="t-same-note">All 37 work the same way: no lifecycle hooks and no Token Firewall, shared vault via MCP only.</p>
     <div class="table-wrap">
-      <table class="t-matrix">
+      <table class="t-matrix t-same">
         <thead><tr><th>Tool</th><th>Lifecycle hooks</th><th>Token Firewall</th><th>Memory channel</th></tr></thead>
         <tbody>
           <tr><td>Claude Desktop</td><td>None</td><td class="no">No: shared vault via MCP only</td><td>MCP (<code>claude_desktop_config.json</code>)</td></tr>

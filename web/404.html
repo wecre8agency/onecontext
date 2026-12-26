@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page not found: OneContext</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0a0a0b">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #0a0a0b; --ink: #ececef; --ink-soft: #b6b8bf; --muted: #82858e; --line: rgba(255, 255, 255, 0.09); --line-strong: rgba(255, 255, 255, 0.18); --font-sans: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace; }
+  *, *::before, *::after { box-sizing: border-box; border-radius: 0; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); font-family: var(--font-sans); line-height: 1.55; -webkit-font-smoothing: antialiased; }
+  a { color: inherit; text-decoration: none; }
+  a:focus-visible { outline: 1px solid #7ea895; outline-offset: 3px; }
+  header { border-bottom: 1px solid var(--line); }
+  .wrap { width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 16px; }
+  @media (min-width: 700px) { .wrap { padding: 0 32px; } }
+  header .wrap { height: 60px; display: flex; align-items: center; }
+  .brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; font-weight: 500; letter-spacing: -0.01em; }
+  .brand svg { width: 20px; height: 20px; }
+  main { flex: 1; display: flex; flex-direction: column; justify-content: center; padding-bottom: 40px; text-align: center; }
+  .dots { position: relative; height: clamp(180px, 42vw, 380px); max-height: 48vh; background-image: linear-gradient(to right, rgba(255, 255, 255, 0.024) 1px, transparent 1px), linear-gradient(to bottom, rgba(255, 255, 255, 0.024) 1px, transparent 1px); background-size: 48px 48px; background-position: 50% 0; border-bottom: 1px solid var(--line); overflow: hidden; }
+  .dots canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; }
+  h1 { margin: 36px 0 0; font-weight: 300; font-size: clamp(30px, 6vw, 48px); line-height: 1.1; letter-spacing: -0.035em; }
+  p { margin: 12px auto 0; max-width: 420px; color: var(--ink-soft); font-size: 16px; text-wrap: balance; }
+  .go { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 28px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; height: 48px; padding: 0 22px; border: 1px solid var(--line-strong); font-size: 15px; font-weight: 500; transition: background .15s, border-color .15s; }
+  .btn:hover { border-color: rgba(255, 255, 255, 0.34); }
+  .btn.main { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+  .btn.main:hover { background: #fff; }
+  @media (max-width: 480px) { .btn { flex: 1 1 100%; } }
+  @media (max-height: 480px) { header .wrap { height: 48px; } main { padding-bottom: 20px; } .dots { height: 130px; } h1 { margin-top: 16px; font-size: 26px; } p { margin-top: 4px; max-width: none; } .go { margin-top: 14px; } .btn { height: 44px; flex: 0 0 auto; } }
+</style>
+</head>
+<body>
+<header><div class="wrap"><a class="brand" href="/"><svg viewBox="0 0 100 100" fill="none" aria-hidden="true"><path d="M 82 10 L 64 10 C 47 10, 38 15, 36 24 C 34 29, 28 31, 19 31 Q 16 31 16 34 L 16 42.5 Q 16 45.5 19 45.5 L 36 45.5 L 36 74 L 19 74 Q 16 74 16 77 L 16 87 Q 16 90 19 90 L 82 90 Q 85 90 85 87 L 85 77 Q 85 74 82 74 L 65 74 C 57 74, 53 69, 53 60 L 53 40 C 53 31, 57 26, 65 26 L 82 26 Q 85 26 85 23 L 85 13 Q 85 10 82 10 Z" fill="#FFFFFF"/></svg><span>OneContext</span></a></div></header>
+<main>
+  <div class="dots" id="dots"><canvas id="cv" role="img" aria-label="404"></canvas></div>
+  <div class="wrap">
+    <h1>Page not found</h1>
+    <p>The link is wrong, or the page has moved.</p>
+    <div class="go"><a class="btn main" href="/">Back to home</a><a class="btn" href="/docs/">Read the docs</a></div>
+  </div>
+</main>
+<script>
+  /* "404" in the same dots as the ONECONTEXT wordmark in the homepage footer: a light sweeps across, and the dots move away from the pointer */
+  (function () {
+    const stage = document.getElementById('dots'), cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let W = 0, H = 0, dots = [], tick = 155, last = 0, raf = 0;
+    const p = { x: -999, y: -999, on: false };
+    function build() {
+      const r = stage.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+      W = Math.round(r.width); H = Math.round(cv.clientHeight);
+      cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const off = document.createElement('canvas'); off.width = W; off.height = H;
+      const o = off.getContext('2d', { willReadFrequently: true });
+      const font = (n) => '600 ' + n + 'px "Geist", -apple-system, BlinkMacSystemFont, sans-serif';
+      o.font = font(100);
+      const size = Math.floor(Math.min(H * 0.98, (W - 40) / (o.measureText('404').width / 100)));
+      o.font = font(size); o.fillStyle = '#fff'; o.textAlign = 'left'; o.textBaseline = 'alphabetic';
+      const m = o.measureText('404'); // centre the ink, not the text box
+      o.fillText('404', (W - (m.actualBoundingBoxRight - m.actualBoundingBoxLeft)) / 2, (H + m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
+      const px = o.getImageData(0, 0, W, H).data, gap = W < 540 ? 4 : 5, s = W < 540 ? 2.1 : 2.5;
+      dots = [];
+      for (let y = (H / 2) % gap; y < H; y += gap) for (let x = (W / 2) % gap; x < W; x += gap) {
+        const a = px[(Math.min(H - 1, Math.round(y)) * W + Math.min(W - 1, Math.round(x))) * 4 + 3];
+        if (a > 105) dots.push({ hx: x, hy: y, x: x, y: y, vx: 0, vy: 0, s: s, lum: 0.56 + a / 255 * 0.36 });
+      }
+      draw(false);
+    }
+    function draw(move) {
+      ctx.clearRect(0, 0, W, H);
+      const wave = still ? -999 : (tick * 3.4) % (W + 380) - 190;
+      for (const d of dots) {
+        let near = 0;
+        if (move) {
+          const dx = d.x - p.x, dy = d.y - p.y, dist = Math.hypot(dx, dy);
+          if (p.on && dist < 112 && dist > 0.01) { near = Math.pow(1 - dist / 112, 2); d.vx += dx / dist * near * 1.9; d.vy += dy / dist * near * 1.9; }
+          d.vx = (d.vx + (d.hx - d.x) * 0.11) * 0.8; d.vy = (d.vy + (d.hy - d.y) * 0.11) * 0.8; d.x += d.vx; d.y += d.vy;
+        }
+        const w = Math.max(0, 1 - Math.abs(d.hx - wave + (d.hy - H / 2) * 0.35) / 120);
+        const e = Math.max(near, Math.min(1, Math.hypot(d.x - d.hx, d.y - d.hy) / 14) * 0.85);
+        const s = d.s + w * 0.45 + e * 0.95;
+        ctx.fillStyle = (e > 0.3 || w > 0.52 ? 'rgba(126, 168, 149, ' : 'rgba(236, 236, 239, ') + Math.min(0.98, d.lum * 0.72 + w * 0.26 + e * 0.36).toFixed(3) + ')';
+        ctx.fillRect(d.x - s / 2, d.y - s / 2, s, s);
+      }
+    }
+    function loop(ts) { const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts; tick += dt * 60; draw(true); raf = requestAnimationFrame(loop); }
+    function run() { cancelAnimationFrame(raf); if (!still && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(loop); } }
+    stage.addEventListener('pointermove', (e) => { const r = cv.getBoundingClientRect(); p.x = e.clientX - r.left; p.y = e.clientY - r.top; p.on = true; });
+    ['pointerleave', 'pointerup', 'pointercancel'].forEach((n) => stage.addEventListener(n, () => { p.on = false; }));
+    document.addEventListener('visibilitychange', run);
+    let t = 0; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(build, 120); });
+    build(); run();
+    if (document.fonts) document.fonts.load('600 100px "Geist"').then(build, () => {});
+  })();
+</script>
+</body>
+</html>

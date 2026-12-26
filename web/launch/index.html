@@ -194,6 +194,24 @@
   .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; background: var(--surface); border: 1px solid var(--calm-line); color: var(--calm); font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; padding: 10px 16px; transition: opacity .18s, transform .18s; z-index: 20; white-space: nowrap; }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+  /* ---------- phones and tablets: readable text, finger-sized controls ---------- */
+  @media (max-width: 900px) {
+    .nav-inner .brand { padding-block: 11px; margin-block: -11px; }
+    .jump a { display: inline-flex; align-items: center; min-height: 44px; }
+    .btn { height: 44px; }
+    .reset, .zone-toggle { min-height: 40px; }
+    footer a { display: inline-flex; align-items: center; min-height: 40px; }
+    .fact .k, .slide .n, .copy-h .c, .avatar-pair .lbl, .handle .rk { font-size: 11px; }
+    .slide .t { white-space: normal; overflow: visible; }
+  }
+  @media (max-width: 699px) { .pair > * { grid-column: auto !important; } }
+  @media (max-width: 560px) {
+    .mjump { font-size: 11px; }
+    .mjump a { display: inline-flex; align-items: center; min-height: 44px; padding-block: 0; }
+  }
+  @media (max-width: 600px) { .avatar-pair div { padding: 34px 14px 16px; } .avatar-pair .lbl { white-space: nowrap; letter-spacing: .06em; } }
+  /* end phones */
 </style>
 </head>
 <body>

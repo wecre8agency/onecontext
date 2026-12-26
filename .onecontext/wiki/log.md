@@ -359,3 +359,7 @@
 ## [2026-12-24 13:35] update | Project snapshot | repo snapshot @ 127ee183cc
 
 ## [2026-12-24 13:43] update | Project snapshot | repo snapshot @ 8f429d9157
+
+## [2026-12-24 13:45] update | Project snapshot | repo snapshot @ 728a2ce0a4
+
+## [2026-12-24 13:59] create | Graph popup vault selection options
