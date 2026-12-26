@@ -25,7 +25,7 @@ tags:
   - "auto"
 anchorCommits: {}
 last_verified_at: "2026-12-15T08:54:02.557Z"
-updated_at: "2026-12-26T09:53:08.883Z"
+updated_at: "2026-12-26T10:02:10.918Z"
 ---
 
 # Project snapshot: @wecre8agency/onecontext
@@ -35,7 +35,7 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 ## Repository
 
 - **Path:** `/Users/shreyash/Documents/wecre8/onecontext`
-- **Branch:** `main` at `890860cf22`
+- **Branch:** `main` at `91772f4f61`
 - **Remote:** https://github.com/wecre8agency/onecontext.git
 - **Package:** `@wecre8agency/onecontext` v0.4.56 — Local context, procedural playbooks, and a cache-safe token firewall for every LLM harness
 - **Node:** >=20.0.0
@@ -82,6 +82,8 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 
 ## Recent commits
 
+- 91772f4 2026-12-26 Update project memory snapshot
+- 090c0bc 2026-12-26 Website home: far less text
 - 890860c 2026-12-26 Update project memory snapshot
 - 8c5328d 2026-12-26 Website: phone layout for every page and a real 404
 - 728a2ce 2026-12-24 Update project memory snapshot
@@ -92,7 +94,5 @@ Auto-generated from the repository by OneContext. It refreshes whenever git HEAD
 - c4456bc 2026-12-24 Release 0.4.55: trims survive restarts, 7-day bar, stricter re-fetch rate
 - 0a0c472 2026-12-24 14-day chart: recall gets its own scale below the line
 - 7bc9ef7 2026-12-24 Update project memory snapshot
-- 26a38b0 2026-12-24 Release 0.4.54: pop-up trackpad zoom, onecontext start, cleaner header
-- c2f5c25 2026-12-24 Pop-up: named graph, faster trackpad zoom, calmer Share and tools
 
-<!-- onecontext:repo-head 890860cf224a32623a1d6124217d98171e11f46e -->
+<!-- onecontext:repo-head 91772f4f61a85730bb7033d691205e1c475e7861 -->
