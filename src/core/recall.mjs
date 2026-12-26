@@ -55,6 +55,9 @@ export function memoryGraph(db) {
   return { byId, adj, parentOf, crumb };
 }
 
+/** The page that took this one's place, from its "superseded by" / "replaced by" relation. */
+export const supersededBy = (body) => parseRelations(body).find((r) => ['superseded by', 'replaced by'].includes(r.label))?.target || null;
+
 /**
  * Recall with graph expansion.
  * @returns {{results: object[], related: object[]}} results = direct matches; related =
@@ -62,8 +65,12 @@ export function memoryGraph(db) {
  */
 export function recall(db, { query = '', domain, tool, scope, projectId, limit = 5, depth = 1, include = (p) => true } = {}) {
   const hops = Math.max(0, Math.min(2, Number.isFinite(Number(depth)) ? Number(depth) : 1));
-  const direct = searchPages(db, { query, domain, tool, scope, projectId, notesOnly: true, limit: 60 })
+  const bodies = new Map(noteRows(db).map((r) => [r.id, r.body]));
+  const found = searchPages(db, { query, domain, tool, scope, projectId, notesOnly: true, limit: 60 })
     .filter((p) => ['verified','active','draft'].includes(p.status) && !isJunkPage(p) && include(p))
+    .map((p) => { const by = supersededBy(bodies.get(p.id)); return by ? { ...p, supersededBy: by } : p; });
+  // A note a newer one replaced stays findable, after every current note, and names its replacement.
+  const direct = [...found.filter((p) => !p.supersededBy), ...found.filter((p) => p.supersededBy)]
     .slice(0, Math.max(1, Math.min(20, Number(limit) || 5)));
   const graph = memoryGraph(db);
   const results = direct.map((p) => ({ ...p, path: graph.crumb(p.id) }));

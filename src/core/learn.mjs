@@ -604,12 +604,12 @@ export async function runLearn(projectDir, opts = {}) {
   const db = opts.db || (opts.reindex === false && opts.record === false ? null : idx.openIndexDb());
   try {
     if (db && opts.reindex !== false) indexed = idx.syncAllVaults(db, a.root);
-    // One-time cost goes in the Token Meter so it shows next to what recall saves later. A no-op re-run costs nothing new.
+    // Logged, but not as context added: learn reads the repo inside this process and no model sees those bytes.
     // Background refreshes (recordMeter: false) only count notes that are new; rewriting learned notes adds nothing.
     const meterNotes = opts.recordMeter === false ? out.created.length : notesWritten;
     if (db && opts.record !== false && meterNotes > 0) {
       recorded = { estimatedTokens: a.estimatedTokens, bytesOut: a.bytesRead };
-      idx.recordTelemetry(db, { eventType: 'context_injected', projectId: meta.projectId, bytesIn: 0, bytesOut: a.bytesRead, detail: { kind: 'learn', projectDir: a.root, notesWritten, estimatedTokens: a.estimatedTokens } });
+      idx.recordTelemetry(db, { eventType: 'repo_learned', projectId: meta.projectId, bytesIn: 0, bytesOut: a.bytesRead, detail: { kind: 'learn', projectDir: a.root, notesWritten, estimatedTokens: a.estimatedTokens } });
     }
   } finally { if (db && !opts.db) db.close?.(); }
   const children = [];

@@ -86,7 +86,7 @@ test('planLearn: read-only estimate of sources, tokens and planned notes', async
   assert.ok(!/[–—]/.test(plan.summary + plan.notes.map((n) => n.label).join(' ')), 'no en or em dashes');
 });
 
-test('runLearn: real notes replace starters, secrets never land, cost metered, recall answers', async () => {
+test('runLearn: real notes replace starters, secrets never land, nothing counted as injected, recall answers', async () => {
   const { vault } = await initProject();
   assert.match(readNote(vault, 'knowledge/architecture-overview.md'), /Markdown is the source of truth/);
   const { runLearn } = await import('../src/core/learn.mjs');
@@ -113,12 +113,12 @@ test('runLearn: real notes replace starters, secrets never land, cost metered, r
   const { strictScan } = await import('../src/core/guardrails.mjs');
   for (const f of ['playbooks/dev-runbook.md', 'knowledge/conventions.md', 'knowledge/architecture-overview.md']) assert.ok(strictScan(readNote(vault, f)).ok, f + ' passes strict scan');
 
-  // Token Meter records the one-time cost.
+  // Learn reads the repo itself: the meter does not call that context added to the agent.
   const idx = await import('../src/core/index-db.mjs');
   const db = idx.openIndexDb();
   try {
     const s = idx.getSavings(db);
-    assert.equal(s.added.tokens, r.estimatedTokens);
+    assert.equal(s.added.tokens, 0);
     assert.ok(r.estimatedTokens > 0 && r.recorded.estimatedTokens === r.estimatedTokens);
     // Done when: recall answers without the user teaching anything.
     const { recall } = await import('../src/core/recall.mjs');
@@ -148,7 +148,7 @@ test('re-runs: no duplicates, hand edits and hand-taught notes are never overwri
   const db = idx.openIndexDb();
   const added = idx.getSavings(db).added.tokens;
   db.close?.();
-  assert.equal(added, again.estimatedTokens, 'a no-op re-run records no new cost');
+  assert.equal(added, 0, 'learning adds nothing to the context meter');
 
   // A hand edit to a learned note, and a hand-taught note on a slug learn wants, both survive.
   const convFile = path.join(vault, 'wiki/knowledge/conventions.md');

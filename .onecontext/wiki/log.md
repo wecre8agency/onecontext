@@ -377,3 +377,13 @@
 ## [2026-12-26 10:02] update | Project snapshot | repo snapshot @ 91772f4f61
 
 ## [2026-12-26 10:05] update | Project snapshot | repo snapshot @ 060db36795
+
+## [2026-12-26 10:06] update | Project snapshot | repo snapshot @ b52ee00a80
+
+## [2026-12-26 18:23] create | Single-context efficiency research
+
+## [2026-12-26 18:27] update | Single-context efficiency research
+
+## [2026-12-26 18:30] update | Single-context efficiency research
+
+## [2026-12-26 18:30] create | Decisions: Single-context efficiency research

@@ -94,7 +94,9 @@ test('firewall: WebFetch strips HTML boilerplate, keeps title, headings, informa
 test('firewall: WebSearch keeps its result schema, caps links and appends a footer entry', (t) => {
   const vaultDir = tmp(t);
   const links = Array.from({ length: 40 }, (_, i) => ({ title: `Result ${i} about token budgets`, url: `https://site${i}.example.org/article/${i}` }));
-  const resp = { query: 'token budgets', results: [{ tool_use_id: 'srvtoolu_1', content: links }, 'Summary: '.padEnd(6000, 'detail sentence about budgets. ')], durationSeconds: 1.2 };
+  const answer = (bytes) => ({ query: 'token budgets', results: [{ tool_use_id: 'srvtoolu_1', content: links }, 'Summary: '.padEnd(bytes, 'detail sentence about budgets. ')], durationSeconds: 1.2 });
+  assert.equal(filterToolOutput({ toolName: 'WebSearch', toolInput: {}, vaultDir, toolResponse: answer(6000) }).modified, false, 'an ordinary answer stays whole');
+  const resp = answer(30000);
   const r = filterToolOutput({ toolName: 'WebSearch', toolInput: {}, vaultDir, toolResponse: resp });
   assert.equal(r.modified, true);
   assert.deepEqual(Object.keys(r.updatedToolOutput), Object.keys(resp));
@@ -105,6 +107,29 @@ test('firewall: WebSearch keeps its result schema, caps links and appends a foot
   assert.equal(typeof text, 'string');
   assert.ok(text.length < 2000);
   assert.match(footer, /^\[OneContext WebFetch\/WebSearch summary: 2 result entries -> full output: /);
+});
+
+test('firewall: a fetched page in Markdown stays whole up to 24 KB; a longer one keeps its first page in one piece, headings and asked lines', (t) => {
+  const vaultDir = tmp(t);
+  const page = (n) => Array.from({ length: n }, (_, i) => `## Part ${i}\n\nParagraph ${i} explains one thing in a full sentence that must not lose its middle, whatever its length is. ${i === n - 2 ? 'The refund window is 30 days.' : ''}`).join('\n\n');
+  const fetch = (result) => filterToolOutput({ toolName: 'WebFetch', toolInput: { url: 'https://example.com', prompt: 'What is the refund window?' }, vaultDir, toolResponse: { bytes: 1, code: 200, codeText: 'OK', result, durationMs: 4, url: 'https://example.com' } });
+  assert.equal(fetch(page(100)).modified, false);
+  const long = page(400), r = fetch(long), out = r.updatedToolOutput.result;
+  assert.ok(long.startsWith(out.slice(0, 11000)), 'the first page is one unbroken piece');
+  assert.match(out, /refund window is 30 days/);
+  assert.match(out, /first \d+ of \d+ lines, then headings and matching lines -> full output: /);
+  assert.ok(r.bytesAfter < r.bytesBefore * 0.45);
+});
+
+test('firewall: one or two missing lines are shown, not replaced by a marker; output with no failure keeps a page from each end', (t) => {
+  const vaultDir = tmp(t);
+  const plain = Array.from({ length: 300 }, (_, i) => `row ${i} of the listing`);
+  const out = filterToolOutput({ toolName: 'Bash', toolInput: { command: './report' }, vaultDir, toolResponse: { stdout: plain.join('\n'), stderr: '', interrupted: false, isImage: false } }).updatedToolOutput.stdout;
+  assert.ok(out.startsWith(plain.slice(0, 20).join('\n')) && out.includes(plain.slice(-10).join('\n')));
+  const log = plain.map((l, i) => ([100, 103].includes(i) ? 'Error: broke at ' + i : l));
+  const failed = filterToolOutput({ toolName: 'Bash', toolInput: { command: './report' }, vaultDir, toolResponse: { stdout: log.join('\n'), stderr: '', interrupted: false, isImage: false } }).updatedToolOutput.stdout;
+  assert.match(failed, /Error: broke at 100\nrow 101 of the listing\nrow 102 of the listing\nError: broke at 103/);
+  assert.doesNotMatch(out + failed, /\[[12] lines omitted\]/);
 });
 
 // ------------------------------------------------------------------ Codex shells

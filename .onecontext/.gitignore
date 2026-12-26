@@ -6,3 +6,6 @@ archive/
 wiki/knowledge/project-map.md
 
 learn-state.json
+
+wiki/playbooks/workflow-*.md
+wiki/knowledge/decisions-*.md

@@ -26,6 +26,30 @@ const ANSI = /\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g;
 const CONTROL = /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g;
 const cleanLine = line => (line.replace(ANSI, '').split('\r').filter(Boolean).pop() ?? '').replace(CONTROL, '');
 const clipLine = line => (line.length > 240 ? line.slice(0, 145) + ' … ' + line.slice(-80) : line);
+/** Picked lines in order, with a marker where lines are left out. A gap of one or two short lines is shown instead: the marker costs as much. */
+function renderPicks(lines, picks, clip = clipLine) {
+  const out = [];
+  let last = -1;
+  for (const i of [...picks].sort((a, b) => a - b)) {
+    const gap = lines.slice(last + 1, i);
+    if (gap.length > 2 || gap.join('').length > 160) out.push('... [' + gap.length + ' lines omitted]');
+    else out.push(...gap);
+    out.push(clip(lines[i]));
+    last = i;
+  }
+  return out;
+}
+/** Indices of whole lines from one end that fit in maxLines and maxBytes. */
+function pageOf(lines, maxLines, maxBytes, fromEnd = false) {
+  const out = [];
+  for (let n = 0, used = 0; n < Math.min(maxLines, lines.length); n++) {
+    const i = fromEnd ? lines.length - 1 - n : n;
+    used += Math.min(size(lines[i]), 240) + 1;
+    if (used > maxBytes) break;
+    out.push(i);
+  }
+  return out;
+}
 /** Lines that mention a distinctive term of the tool input (command args, pattern, description) kept per output. */
 const QUERY_KEEP = 25;
 function compact(text, terms = []) {
@@ -59,6 +83,8 @@ function compact(text, terms = []) {
   take(headers.slice(0, 20).flatMap(i => [i - 1, i + 1]), 20);
   take(secondary.slice(0, 6), 20);
   take([0, 1, lines.length - 2, lines.length - 1], 24);
+  // Nothing failed and it is no diff: there is no signal to pick out, so show a readable page from each end.
+  if (!primary.length && !frames.length && !headers.length) for (const i of [...pageOf(lines, 20, 1500), ...pageOf(lines, 10, 800, true)]) positions.add(i);
   // Query-aware keep: the lines the agent asked for (grep pattern, gh search term...) survive, deterministically.
   if (terms.length) {
     let kept = 0;
@@ -68,14 +94,7 @@ function compact(text, terms = []) {
       if (terms.some(t => low.includes(t))) { positions.add(i); kept++; }
     }
   }
-  const out = [];
-  let last = -1;
-  for (const i of [...positions].sort((a,b) => a-b)) {
-    if (i > last + 1) out.push('... [' + (i - last - 1) + ' lines omitted]');
-    out.push(clipLine(lines[i]));
-    last = i;
-  }
-  return out.join('\n');
+  return renderPicks(lines, positions).join('\n');
 }
 
 // ------------------------------------------------------------------ Grep / Glob
@@ -135,9 +154,30 @@ function keyUrls(text, limit = 10) {
   }
   return [...seen];
 }
+// Hosts already turn a page into an answer or Markdown before it gets here, so it is the text the agent asked for.
+// Cutting paragraphs out of it made agents fetch the same page again. It stays whole up to WEB_WHOLE; a longer one
+// keeps its first WEB_PAGE bytes in one piece, plus later headings and the lines that match the request.
+export const WEB_WHOLE = 24 * 1024, WEB_PAGE = 12 * 1024;
+const isHtml = text => stripHtml(text) !== text;
+const clipProse = line => (line.length > 1500 ? line.slice(0, 1200) + ' … ' + line.slice(-200) : line);
 /** Title and headings, the first ~12 informative lines, key URLs, then a footer to the raw artifact. */
 function compactWeb(text, footerPath, { footer = true, urls: extraUrls = [], terms = [] } = {}) {
   const raw = String(text || '');
+  if (!isHtml(raw)) {
+    if (size(raw) <= WEB_WHOLE) return raw;
+    const all = raw.split(/\r?\n/).map(cleanLine), keep = new Set();
+    for (let i = 0, used = 0; i < all.length && (used += size(clipProse(all[i])) + 1) <= WEB_PAGE; i++) keep.add(i);
+    const from = keep.size;
+    let heads = 0, asked = 0;
+    for (let i = from; i < all.length; i++) {
+      if (/^#{1,6}\s+\S/.test(all[i]) && heads < 40) { keep.add(i); heads++; }
+      else if (asked < QUERY_KEEP && terms.some(t => all[i].toLowerCase().includes(t))) { keep.add(i); asked++; }
+    }
+    const out = renderPicks(all, keep, clipProse), end = Math.max(-1, ...keep);
+    if (end < all.length - 1) out.push('... [' + (all.length - 1 - end) + ' lines omitted]');
+    if (footer) out.push('[OneContext WebFetch/WebSearch summary: first ' + from + ' of ' + all.length + ' lines, then headings and matching lines -> full output: ' + footerPath + ']');
+    return out.join('\n');
+  }
   const lines = stripHtml(raw).split(/\r?\n/).map(l => cleanLine(l).replace(/[ \t]+/g, ' ').trim()).filter(Boolean);
   const errors = [], picks = new Set();
   let headings = 0, info = 0;
@@ -154,13 +194,8 @@ function compactWeb(text, footerPath, { footer = true, urls: extraUrls = [], ter
       if (terms.some(t => low.includes(t))) { picks.add(i); kept++; }
     });
   }
-  const out = errors.map(i => lines[i]);
-  let last = -1;
-  for (const i of [...picks].sort((a, b) => a - b)) {
-    if (i > last + 1 && last >= 0) out.push('... [' + (i - last - 1) + ' lines omitted]');
-    out.push(clipLine(lines[i]));
-    last = i;
-  }
+  const last = Math.max(-1, ...picks), first = Math.min(...picks);
+  const out = [...errors.map(i => lines[i]), ...renderPicks(picks.size ? lines.slice(first) : [], [...picks].map(i => i - first))];
   if (last >= 0 && last < lines.length - 1) out.push('... [' + (lines.length - 1 - last) + ' lines omitted]');
   const urls = [...new Set([...extraUrls, ...keyUrls(raw)])].slice(0, 10);
   if (urls.length) out.push('Key URLs:', ...urls.map(u => '- ' + clipLine(u)));
@@ -438,12 +473,7 @@ export function compactDataFile(text, filePath) {
   let errors = 0;
   for (let i = 15; i < lines.length - 5 && errors < 12; i++) if (DATA_ERROR.test(lines[i])) { picks.add(i); errors++; }
   for (let i = Math.max(0, lines.length - 5); i < lines.length; i++) picks.add(i);
-  let last = -1;
-  for (const i of [...picks].sort((x, y) => x - y)) {
-    if (i > last + 1) out.push('... [' + (i - last - 1) + ' lines omitted]');
-    out.push(clipLine(cleanLine(lines[i])));
-    last = i;
-  }
+  out.push(...renderPicks(lines, picks, l => clipLine(cleanLine(l))));
   out.push(footer);
   return out.join('\n');
 }
@@ -684,6 +714,7 @@ export function filterToolOutput({toolName,toolInput,toolResponse,vaultDir=getPe
     if (lines <= SHORT_MAX_LINES && before <= SHORT_MAX_BYTES) return none(before);
     if (lines <= LISTING_MAX_LINES && isListing(command)) return none(before);
   }
+  if (family === 'web' && before <= WEB_WHOLE && !isHtml(text)) return none(before);
   const structuredOk = family !== 'search' && family !== 'web';
   if (before <= Math.min(thresholdBytes, STRUCTURED_THRESHOLD) && !noisy) return none(before);
   const quick = structuredOk && looksStructured(stdio ? toolResponse.stdout : text);

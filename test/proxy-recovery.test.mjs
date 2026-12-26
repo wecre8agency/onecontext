@@ -32,7 +32,7 @@ function convo(steps) {
     messages.push({ role: 'assistant', content: [{ type: 'tool_use', id: 't' + i, name, input }] });
     messages.push({ role: 'user', content: [{ type: 'tool_result', tool_use_id: 't' + i, content: output }] });
   });
-  return { model: 'claude-opus-5-6', system: 's', messages };
+  return { model: 'model-without-a-price', system: 's', messages }; // fixed payback: these chats are only a few calls long
 }
 const filler = (n, from = 0) => Array.from({ length: n }, (_, i) => ['Bash', { command: 'echo ' + (i + from) }, big('filler' + (i + from))]);
 const resultOf = (body, id) => body.messages.flatMap((m) => (Array.isArray(m.content) ? m.content : [])).find((b) => b.tool_use_id === id).content;

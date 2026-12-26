@@ -6,7 +6,7 @@
 // real links between them. Right: memory first (notes, links, learning, recall), then what it saved.
 import fs from 'node:fs';
 import path from 'node:path';
-import { vaultsFor, scanVaults, isRecallNoise, daemonUp, daemonRequest, daemonPort, ROOT } from './hook-runner.mjs';
+import { vaultsFor, scanVaults, isRecallNoise, daemonUp, daemonRequest, daemonPort, loadCore, ROOT } from './hook-runner.mjs';
 
 // ---------------------------------------------------------------- colour
 const ESC = '\u001b[';
@@ -196,7 +196,7 @@ export function memoryGraph(notes, k, cols = GRAPH_COLS, rows = GRAPH_ROWS) {
  *   style     'sky' (graph, default) | 'compact' (text rows only)
  *   columns   terminal width (Claude Code passes COLUMNS to hooks); the graph falls back to compact when it would wrap
  */
-export function buildBanner({ source = 'startup', version = '', notes, project = '', daemon = 'off', savings = null, port = 41973, color = true, style = 'sky', columns = 0 }) {
+export function buildBanner({ source = 'startup', version = '', notes, project = '', daemon = 'off', savings = null, port = 41973, color = true, style = 'sky', columns = 0, alert = '' }) {
   const k = paint(color);
   const n = { personal: 0, project: 0, team: 0, playbooks: 0, total: 0, learnedThisWeek: 0, links: 0, latest: [], nodes: [], edges: [], ...(notes || {}) };
   const net = Number(savings?.net), pct = Number(savings?.percentSaved);
@@ -207,7 +207,7 @@ export function buildBanner({ source = 'startup', version = '', notes, project =
   // Resumed or compacted sessions already saw the full banner: one line is enough.
   if (source === 'resume' || source === 'compact') {
     const what = source === 'compact' ? 'memory reloaded after compaction' : 'memory still on';
-    return [head, k.dim('·'), what, k.dim('·'), plural(n.total, 'note'), saved ? `${k.dim('·')} ${saved}` : ''].filter(Boolean).join(' ');
+    return [head, k.dim('·'), what, k.dim('·'), plural(n.total, 'note'), saved ? `${k.dim('·')} ${saved}` : '', alert ? `${k.dim('·')} ${k.warn(alert)}` : ''].filter(Boolean).join(' ');
   }
 
   const label = (s) => k.dim(s.padEnd(8));
@@ -228,13 +228,14 @@ export function buildBanner({ source = 'startup', version = '', notes, project =
   const engineRow = `${label('Engine')}${dot} ${daemon === 'running' ? 'running' : daemon === 'starting' ? 'starting' : 'off'}${k.dim('  ·  graph ')}${k.url(`http://127.0.0.1:${port}`)}`;
   const header = `${head} ${k.dim('·')} ${k.good(source === 'cli' ? 'memory on' : 'active in this session')}`;
 
-  const compact = () => [header, `  ${label('Memory')}${memory}`, ...latest.map((l) => `  ${l}`), `  ${savedRow}`, `  ${engineRow}`].join('\n');
+  const alertRow = alert ? [`  ${k.warn('!')} ${alert}`] : [];
+  const compact = () => [header, `  ${label('Memory')}${memory}`, ...latest.map((l) => `  ${l}`), `  ${savedRow}`, `  ${engineRow}`, ...alertRow].join('\n');
   if (style === 'compact') return compact();
 
   // The text block (7 rows) sits vertically centred beside the 9-row graph.
   const rowsRight = ['', `${label('Memory')}${memory}`, `${pad}${kinds}`, '', ...latest.slice(0, 2), ...(latest.length < 2 ? [''] : []), savedRow, engineRow];
   const graph = memoryGraph(n, k);
-  const text = [header, ...graph.map((g, i) => `${g}   ${rowsRight[i] || ''}`.trimEnd())].join('\n');
+  const text = [header, ...graph.map((g, i) => `${g}   ${rowsRight[i] || ''}`.trimEnd()), ...alertRow].join('\n');
   // Claude Code indents the message by 5 columns and puts a 27-column label before its first line.
   const widest = Math.max(...text.split('\n').map((l, i) => [...stripAnsi(l)].length + (i ? 5 : 32)));
   return Number(columns) > 0 && widest > Number(columns) ? compact() : text;
@@ -249,8 +250,10 @@ export async function renderBanner({ cwd = process.cwd(), source = 'startup', da
   const pages = scanVaults(cwd).filter((p) => !isRecallNoise(p) && ['verified', 'active'].includes(p.status));
   if (daemon === undefined) daemon = (await daemonUp()) ? 'running' : 'off';
   const savings = daemon === 'running' ? (await daemonRequest('GET', '/api/savings?range=all', undefined, 600))?.json : null;
+  let alert = '';
+  try { if ((await loadCore('core/remote-db.mjs'))?.getSyncState?.().failing) alert = 'Database copy is out of date: run onecontext db status'; } catch { /* no database */ }
   return buildBanner({
-    source, version: packageVersion(ROOT), notes: tallyNotes(pages), daemon, savings, port: daemonPort(),
+    alert, source, version: packageVersion(ROOT), notes: tallyNotes(pages), daemon, savings, port: daemonPort(),
     project: project ? path.basename(project.projectDir) : '', color, style, columns,
   });
 }

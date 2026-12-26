@@ -315,11 +315,29 @@ function removePidFiles() {
   for (const f of ['daemon.pid', 'daemon.json']) { try { fs.rmSync(path.join(home(), f), { force: true }); } catch { /* */ } }
 }
 
+/**
+ * The project a background daemon serves. launchd starts it in "/", which is read-only: taking that as the project
+ * made the daemon exit on `mkdir /.onecontext` and be restarted every 30 s. A folder that cannot hold a vault is
+ * replaced by the project opened last, then by the home folder.
+ */
+export function daemonProjectDir(dir, projects = []) {
+  const usable = (d) => {
+    if (!d || d === path.parse(d).root) return false;
+    try { fs.accessSync(d, fs.constants.W_OK); return fs.statSync(d).isDirectory(); } catch { return false; }
+  };
+  if (usable(dir)) return dir;
+  const recent = [...projects].sort((a, b) => String(b.lastOpenedAt || '').localeCompare(String(a.lastOpenedAt || '')))
+    .find((p) => usable(p.rootPath) && fs.existsSync(path.join(p.rootPath, '.onecontext', 'wiki')));
+  return recent ? recent.rootPath : os.homedir();
+}
+
 /** Foreground server process (what `daemon start` spawns detached). */
 async function daemonRun(args, { out }) {
   const server = await core('daemon/server.mjs');
   const wantPort = Number(args.values.port) || Number(process.env.ONECONTEXT_PORT) || DEFAULT_PORT;
-  const projectDir = projectDirFor();
+  const asked = projectDirFor(), projectDir = daemonProjectDir(asked, (await core('core/paths.mjs')).listProjects());
+  // Events without a folder fall back to the working directory, so it has to be a usable one too.
+  if (projectDir !== asked) process.chdir(projectDir);
   let started;
   try { started = await server.startDaemonServer({ port: wantPort, projectDir, uiDir: path.join(ROOT, 'src', 'ui') }); }
   catch (e) {
@@ -744,7 +762,7 @@ async function cmdSearch(args, { out, err }) {
   if (args.values.json) { out(JSON.stringify([...results, ...related.map((r) => ({ ...r, related: true }))], null, 2)); return 0; }
   if (!results.length) { out('no matches'); return 0; }
   for (const r of results) {
-    out(`${r.type.padEnd(9)} ${r.path || r.title}  [${r.status}]  ${r.id}`);
+    out(`${r.type.padEnd(9)} ${r.path || r.title}  [${r.supersededBy ? `replaced by ${r.supersededBy}` : r.status}]  ${r.id}`);
     if (r.domains?.length) out(`          domains: ${r.domains.join(', ')}`);
     if (r.snippet) out(`          ${String(r.snippet).replace(/\s+/g, ' ').slice(0, 140)}`);
   }
@@ -1001,6 +1019,7 @@ function printSync(out, res) {
     if (r.deletedRemote) parts.push(`${r.deletedRemote} deleted remotely`);
     if (r.deletedLocal) parts.push(`${r.deletedLocal} deleted locally`);
     if (r.conflicts) parts.push(`${r.conflicts} local edits kept over remote`);
+    if (r.skipped) parts.push(`${r.skipped} skipped (first: ${r.skippedFile}: ${r.skippedReason})`);
     out(`  ${r.vault.padEnd(40)} ${parts.join(', ')}`);
   }
 }
@@ -1048,6 +1067,7 @@ async function cmdDb(args, { out, err }) {
     out(`database : ${info.url}${cfg.source === 'env' ? '  (from ONECONTEXT_DATABASE_URL)' : ''}`);
     out(`status   : ${summary ? `connected, PostgreSQL ${summary.serverVersion}` : `unreachable: ${error}`}`);
     out(`last sync: ${st.lastSyncAt || 'never'}${st.lastError ? `  (last error: ${st.lastError})` : ''}`);
+    for (const r of (st.lastResult || []).filter((x) => x.skipped)) out(`skipped  : ${r.skipped} in ${r.vault} (first: ${r.skippedFile}: ${r.skippedReason})`);
     if (summary) for (const v of summary.vaults) out(`  ${String(v.vault_key).padEnd(40)} ${v.pages} pages, ${v.raw} raw evidence  last change ${v.last_change || '-'}`);
     return summary ? 0 : 1;
   }

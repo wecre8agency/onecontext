@@ -11,7 +11,9 @@ import { isRecallNoise, isJunkPage } from './recall-filter.mjs';
 const dirs = ['raw/traces', 'raw/corrections', 'raw/runs', 'wiki/knowledge', 'wiki/playbooks'];
 // Never committed with a vault: raw evidence, and the project map, which names this machine's folders and
 // the (maybe private) projects around a repo that may itself be public. It is rebuilt on every machine.
-const VAULT_IGNORE = ['raw/', 'archive/', '.onecontext-lock*', 'learn-state.json', 'wiki/knowledge/project-map.md'];
+const VAULT_IGNORE = ['raw/', 'archive/', '.onecontext-lock*', 'learn-state.json', 'wiki/knowledge/project-map.md',
+  // What a session did, in the user's own words: scratch notes for this machine, never something to publish with the code.
+  'wiki/playbooks/workflow-*.md','wiki/knowledge/decisions-*.md'];
 const listFields = ['triggers', 'domains', 'tools', 'anchors', 'evidence', 'tags'];
 const statuses = new Set(['verified','active','drifted','stale','draft']);
 function metaFor(dir, meta = {}) {
@@ -81,15 +83,33 @@ export function listVaultPages(vaultDir, meta = {}) {
   const index = vaultPath(vaultDir,'wiki/index.md');
   const files = fs.existsSync(index) ? [index] : [];
   for (const name of ['wiki/knowledge','wiki/playbooks']) files.push(...walk(vaultPath(vaultDir,name)).filter(p => p.endsWith('.md') && !isConflictCopy(p)));
-  if (meta.includeRaw) files.push(...walk(vaultPath(vaultDir,'raw'),true));
-  return files.map(file => readPageByPath(file,{ ...meta,vaultDir }));
+  if (meta.includeRaw === true) files.push(...walk(vaultPath(vaultDir,'raw'),true));
+  const pages = files.map(file => readPageByPath(file,{ ...meta,vaultDir }));
+  return meta.includeRaw === 'cited' ? pages.concat(citedRaw(vaultDir,pages,meta)) : pages;
+}
+const RAW_EXCERPT = 2000;
+/**
+ * The raw files some note names as its evidence, with a short excerpt. Everything else under raw/ (tool-output logs,
+ * read snapshots) is reached by path, never by search: indexing it made the index 100 times larger than the notes.
+ */
+function citedRaw(vaultDir, pages, meta) {
+  const out = [];
+  for (const rel of new Set(pages.flatMap(p => p.evidence || []).map(e => path.normalize(String(e))))) {
+    if (!rel.startsWith('raw' + path.sep)) continue;
+    try {
+      const page = readPageByPath(vaultPath(vaultDir,rel),{ ...meta,vaultDir });
+      out.push({ ...page, body:String(page.body || '').slice(0,RAW_EXCERPT) });
+    } catch { /* pruned since: the graph shows it as unresolved evidence */ }
+  }
+  return out;
 }
 function catalog(vaultDir, meta) {
   // Drawn as a topic tree: subtopics indented under their parent, so the index shows where
   // knowledge lives instead of a flat, ever-growing list.
   const lines = ['# Context Index',''];
   let len = lines.join('\n').length;
-  const pages = listVaultPages(vaultDir, meta).filter(p => p.type !== 'index');
+  // index.md is committed with the project: the drafts of single sessions are found by search, not listed here.
+  const pages = listVaultPages(vaultDir, meta).filter(p => p.type !== 'index' && !(p.tags || []).includes('auto-captured'));
   const bySlug = new Map(pages.map(p => [p.slug, p]));
   const kids = new Map();
   const roots = [];

@@ -390,6 +390,21 @@ export function tokens(text) {
   return String(text || '').toLowerCase().split(/[^a-z0-9_.@-]+/).map((w) => w.replace(/^[.-]+|[.-]+$/g, '')).filter((w) => w.length > 2 && !STOP.has(w));
 }
 
+/** Notes that are often recalled but never followed drift down; notes that get used hold their place. */
+function weighByUse(hits) {
+  try {
+    const f = path.join(process.env.ONECONTEXT_HOME || path.join(os.homedir(), '.onecontext'), 'note-usage.json');
+    const notes = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')).notes || {} : {};
+    for (const h of hits) {
+      const u = notes[h.id];
+      if (!u) continue;
+      h.used = Number(u.used) || 0;
+      const r = Number(u.recalled) || 0, rate = r ? h.used / r : 0;
+      if (r >= 6) h.score *= rate >= 1 / 6 ? Math.min(1.15, 1 + rate * 0.15) : Math.max(0.6, 1 - (1 / 6 - rate) * 2.4);
+    }
+  } catch { /* ranking unchanged */ }
+}
+
 /** Score pages against free text (+ optional domains/tool). Pure FS fallback. */
 export function scorePages(pages, { text = '', domains = [], tool = '' }) {
   const lower = String(text).toLowerCase();
@@ -417,18 +432,7 @@ export function scorePages(pages, { text = '', domains = [], tool = '' }) {
     if (p.inherited) score -= 0.5;             // on a tie, this project's own note goes first
     if (score > 0) out.push({ ...p, score, why });
   }
-  // Notes that are often recalled but never followed drift down; notes that get used hold their place.
-  try {
-    const f = path.join(process.env.ONECONTEXT_HOME || path.join(os.homedir(), '.onecontext'), 'note-usage.json');
-    const notes = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')).notes || {} : {};
-    for (const h of out) {
-      const u = notes[h.id];
-      if (!u) continue;
-      h.used = Number(u.used) || 0;
-      const r = Number(u.recalled) || 0, rate = r ? h.used / r : 0;
-      if (r >= 6) h.score *= rate >= 1 / 6 ? Math.min(1.15, 1 + rate * 0.15) : Math.max(0.6, 1 - (1 / 6 - rate) * 2.4);
-    }
-  } catch { /* ranking unchanged */ }
+  weighByUse(out);
   out.sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
   return out;
 }
@@ -486,7 +490,8 @@ export function connections(hit, pages) {
 export function isTranscriptTitled(p) {
   const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const title = norm(p?.title);
-  if (title.length < 60) return false;
+  // A cleaned-up title does not make it a named note: its only trigger is still the opening of the message.
+  if (title.length < 60) return !!p?.triggers?.length && p.triggers.every((t) => norm(t).length >= 60);
   return norm(String(p?.body || '').slice(0, 4000)).includes(title) || (p?.triggers || []).some((t) => norm(t) === title);
 }
 export const TRANSCRIPT_MIN_SCORE = 10;
@@ -548,10 +553,33 @@ export function foldLinked(hits) {
   return out;
 }
 
-// Keep the relevance threshold independent of verification and recency bonuses.
-export async function promptRecall(text, cwd) {
-  const hits = await searchKnowledge({text,domains:hostsIn(text),cwd,limit:3});
-  return hits.filter(hit => hit.score >= (isTranscriptTitled(hit) ? TRANSCRIPT_MIN_SCORE : 6));
+/** Written by OneContext itself (repo scans), not taught by the user: useful when asked for, not worth attaching unasked. */
+export const isAutoWritten = (p) => (p?.tags || []).some((t) => t === 'learned' || t === 'repo-snapshot');
+/** A newer note took this one's place ("- superseded by: [[...]]" under Related): never recall the old advice unasked. */
+export const isSuperseded = (p) => /^\s*[-*]\s+(?:superseded|replaced) by:\s*\[\[/im.test(String(p?.body || ''));
+const REPO_QUESTION = /\b(?:repo(?:sitory)?|codebase|project|module|architecture|stack|folder structure|entry points?)\b/i;
+/**
+ * Notes to put in front of the agent for this prompt, unasked: a trigger phrase or website the user named, or notes
+ * that really concern the prompt (core/relevance.mjs). Local files only, no daemon round trip.
+ */
+export async function promptRecall(text, cwd, { limit = 3 } = {}) {
+  const core = await loadCore('core/relevance.mjs');
+  if (!core) return [];
+  const { relevanceIndex, relevantNotes, topicTerms, MIN_RELEVANCE } = core;
+  const pages = scanVaults(cwd).filter((p) => !isRecallNoise(p) && !isSuperseded(p) && ['verified', 'active'].includes(p.status));
+  const index = relevanceIndex(pages), lower = String(text).toLowerCase(), found = new Map();
+  const words = new Set(topicTerms(text));
+  for (const h of scorePages(pages, { text, domains: hostsIn(text) })) {
+    // One everyday word that happens to be a trigger ("web", "test") is not the user naming the note.
+    const named = h.why.some((w) => h.domains.includes(w) || topicTerms(w).length > 1
+      || (!isAutoWritten(h) && topicTerms(w).some((t) => index.weight(t) >= MIN_RELEVANCE && words.has(t))));
+    if (named && h.score >= 6 && (!isTranscriptTitled(h) || h.score >= TRANSCRIPT_MIN_SCORE)) found.set(h.id, h);
+  }
+  const about = relevantNotes(text, index).filter((r) => !isAutoWritten(r.page) || REPO_QUESTION.test(lower))
+    .filter((r) => !isTranscriptTitled(r.page) || r.relevance >= 3 * MIN_RELEVANCE).map((r) => ({ ...r.page, score: r.rank, why: r.terms }));
+  weighByUse(about);
+  for (const h of about.sort((a, b) => b.score - a.score)) if (!found.has(h.id)) found.set(h.id, h);
+  return [...found.values()].slice(0, limit).map((h) => ({ ...h, ...connections(h, pages) }));
 }
 export async function searchKnowledge({ text, domains = [], tool = '', cwd, limit = 3, types = ['playbooks', 'knowledge'] }) {
   const all = scanVaults(cwd, { types });
@@ -579,11 +607,12 @@ export function formatHits(hits, { header, maxChars, withSteps = true, stepMax =
   if (!hits.length) return clip(`OneContext: ${reminders.map((p) => `"${p.title}"`).join(', ')} (recalled earlier in this session) applies again.`, maxChars);
   const lines = [header];
   for (const p of hits) {
+    const auto = isAutoWritten(p);
     const usedNote = p.used >= 3 ? ` (used ${p.used} times)` : '';
     const review = String(p.frontmatter?.review_by || p.review_by || '');
     const overdue = /^\d{4}-\d{2}-\d{2}$/.test(review) && review < new Date().toISOString().slice(0, 10);
     const flag = overdue ? ` [review date ${review} passed: may be outdated, confirm before relying on it]`
-      : p.status && p.status !== 'verified' ? ` [${p.status}: may be outdated]` : p.status === 'verified' ? ' [verified]' : '';
+      : p.status && p.status !== 'verified' ? ` [${p.status}: may be outdated]` : auto ? ' [written by OneContext from the repo]' : p.status === 'verified' ? ' [verified]' : '';
     const kind = p.type === 'playbook' ? 'Playbook' : 'Note';
     // Index-only lines (over budget) carry just enough to open the file.
     const meta = !withSteps ? '' : [p.domains?.length ? `domains: ${p.domains.slice(0, 3).join(', ')}` : '', p.triggers?.length ? `triggers: ${p.triggers.slice(0, 3).join(' | ')}` : ''].filter(Boolean).join('; ');

@@ -39,7 +39,10 @@ export function clearDatabaseConfig() {
 }
 function readState() { try { return JSON.parse(fs.readFileSync(stateFile(), 'utf8')); } catch { return { vaults: {} }; } }
 function writeState(s) { atomicWrite(stateFile(), JSON.stringify(s, null, 2) + '\n'); }
-export function getSyncState() { const s = readState(); return { lastSyncAt: s.lastSyncAt || null, lastError: s.lastError || null, lastResult: s.lastResult || null }; }
+/** One missed sync is a blip; an error with no good sync for this long means the copy is out of date. */
+const SYNC_STALE_MS = 6 * 3600e3;
+export function getSyncState() { const s = readState(); return { lastSyncAt: s.lastSyncAt || null, lastError: s.lastError || null, lastResult: s.lastResult || null, failing: !!s.lastError && !(Date.now() - Date.parse(s.lastSyncAt || 0) < SYNC_STALE_MS),
+  skipped: (s.lastResult || []).reduce((n, r) => n + (r.skipped || 0), 0) }; }
 
 /* ------------------------------------------------------------ schema */
 export const SCHEMA_SQL = `
@@ -127,12 +130,16 @@ function walk(dir, base, out = []) {
   }
   return out;
 }
-/** Files mirrored to Postgres: wiki pages (index/log are regenerated locally) and raw evidence. */
+/**
+ * Files mirrored to Postgres: wiki pages (index/log are regenerated locally) and raw evidence. raw/read-snaps is
+ * left out: it is a 3-day cache of files the agent read, kept only to show diffs on a re-read.
+ */
+const CACHE_DIR = 'raw/read-snaps/';
 function localFiles(vaultDir, privateRels = null) {
   const rels = [...walk(path.join(vaultDir, 'wiki/knowledge'), vaultDir), ...walk(path.join(vaultDir, 'wiki/playbooks'), vaultDir), ...walk(path.join(vaultDir, 'raw'), vaultDir)];
   const files = new Map();
   for (const rel of rels) {
-    if (rel.startsWith('wiki/') && (!rel.endsWith('.md') || isConflictCopy(rel))) continue;
+    if (rel.startsWith(CACHE_DIR) || (rel.startsWith('wiki/') && (!rel.endsWith('.md') || isConflictCopy(rel)))) continue;
     const abs = vaultPath(vaultDir, rel);
     const st = fs.statSync(abs);
     if (st.size > MAX_FILE_BYTES) continue;
@@ -156,6 +163,15 @@ function rowFor(vault, file) {
 }
 
 /* ------------------------------------------------------------ sync */
+/** Postgres text and jsonb cannot hold a NUL character: drop it, everywhere in the value. */
+export function withoutNul(v) {
+  if (typeof v === 'string') return v.includes('\0') ? v.replaceAll('\0', '') : v;
+  if (Array.isArray(v)) return v.map(withoutNul);
+  if (v && typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype) return Object.fromEntries(Object.entries(v).map(([k, x]) => [withoutNul(k), withoutNul(x)]));
+  return v;
+}
+/** The server refused this one row (bad data, a limit, a constraint), as opposed to a lost connection. */
+const isRowError = (e) => /^(?:22|23|54)/.test(String(e?.code || ''));
 async function ensureVaultRow(client, vault) {
   await client.query(
     `INSERT INTO onecontext_vaults (vault_key, scope, project_name, remote_url, updated_at, updated_by) VALUES ($1,$2,$3,$4,now(),$5)
@@ -167,9 +183,9 @@ async function ensureVaultRow(client, vault) {
  * Two-way sync of one vault. Pull first (remote changes newer than our last pull, never overwriting a
  * file edited locally since the last sync), then push every local add / edit / delete.
  */
-async function syncVault(client, vault, state, { push = true, pull = true } = {}) {
+export async function syncVault(client, vault, state, { push = true, pull = true } = {}) {
   const vs = (state.vaults[vault.key] ||= { files: {}, cursor: null });
-  const result = { vault: vault.key, pushed: 0, pulled: 0, deletedRemote: 0, deletedLocal: 0, conflicts: 0 };
+  const result = { vault: vault.key, pushed: 0, pulled: 0, deletedRemote: 0, deletedLocal: 0, conflicts: 0, skipped: 0 };
   ensureVault(vault.vaultDir, vault);
   await ensureVaultRow(client, vault);
   const privateRels = new Set();
@@ -211,14 +227,20 @@ async function syncVault(client, vault, state, { push = true, pull = true } = {}
     for (const file of local.values()) {
       if (vs.files[file.rel]?.hash === file.hash) continue;
       const row = rowFor(vault, file);
-      await client.query(
+      try { await client.query(
         `INSERT INTO onecontext_pages (vault_key, rel_path, page_id, type, slug, title, status, triggers, domains, tags, tools, frontmatter, body, content, content_hash, deleted, updated_at, updated_by)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9::jsonb,$10::jsonb,$11::jsonb,$12::jsonb,$13,$14,$15,false,clock_timestamp(),$16)
          ON CONFLICT (vault_key, rel_path) DO UPDATE SET page_id=EXCLUDED.page_id, type=EXCLUDED.type, slug=EXCLUDED.slug, title=EXCLUDED.title, status=EXCLUDED.status,
            triggers=EXCLUDED.triggers, domains=EXCLUDED.domains, tags=EXCLUDED.tags, tools=EXCLUDED.tools, frontmatter=EXCLUDED.frontmatter, body=EXCLUDED.body,
            content=EXCLUDED.content, content_hash=EXCLUDED.content_hash, deleted=false, updated_at=clock_timestamp(), updated_by=EXCLUDED.updated_by
          WHERE onecontext_pages.content_hash IS DISTINCT FROM EXCLUDED.content_hash OR onecontext_pages.deleted`,
-        [vault.key, file.rel, row.page_id, row.type, row.slug, row.title, row.status, row.triggers, row.domains, row.tags, row.tools, row.frontmatter, row.body, file.content, file.hash, machine()]);
+        [vault.key, file.rel, row.page_id, row.type, row.slug, row.title, row.status, row.triggers, row.domains, row.tags, row.tools, row.frontmatter, row.body, file.content, file.hash, machine()].map(withoutNul));
+      } catch (e) {
+        // One file the server will not take must not hold back every other note: skip it, say so, try again next time.
+        if (!isRowError(e)) throw e;
+        result.skipped++; result.skippedFile ||= file.rel; result.skippedReason ||= String(e.message || e).slice(0, 200);
+        continue;
+      }
       vs.files[file.rel] = { hash: file.hash };
       result.pushed++;
     }
@@ -226,6 +248,12 @@ async function syncVault(client, vault, state, { push = true, pull = true } = {}
     for (const rel of privateRels) {
       await client.query(`UPDATE onecontext_pages SET deleted = true, content = '', body = NULL, frontmatter = '{}'::jsonb, triggers = '[]'::jsonb, domains = '[]'::jsonb, tags = '[]'::jsonb, tools = '[]'::jsonb, updated_at = clock_timestamp(), updated_by = $3 WHERE vault_key = $1 AND rel_path = $2 AND (NOT deleted OR content <> '')`, [vault.key, rel, machine()]);
       if (vs.files[rel]) { delete vs.files[rel]; result.deletedRemote++; }
+    }
+    // Older versions uploaded the read cache too. No machine ever pulls it, so those copies are removed in one go.
+    const cached = Object.keys(vs.files).filter((rel) => rel.startsWith(CACHE_DIR));
+    if (cached.length) {
+      await client.query(`DELETE FROM onecontext_pages WHERE vault_key = $1 AND starts_with(rel_path, $2)`, [vault.key, CACHE_DIR]);
+      for (const rel of cached) delete vs.files[rel];
     }
     for (const rel of Object.keys(vs.files)) {
       if (local.has(rel) || privateRels.has(rel)) continue;

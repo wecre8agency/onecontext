@@ -145,7 +145,7 @@ test('query-aware keep: lines with distinctive terms from the command / descript
   const many = Array.from({ length: 900 }, (_, i) => (i % 5 === 0 ? `${i}: const needleValue = ${i};` : `${i}: const other = ${i};`));
   const g = filterToolOutput({ ...bash('grep -rn needleValue src', many.join('\n')), vaultDir });
   const hits = g.updatedToolOutput.stdout.split('\n').filter((l) => l.includes('needleValue'));
-  assert.ok(hits.length >= 25 && hits.length <= 27, String(hits.length));
+  assert.ok(hits.length >= 25 && hits.length <= 36, String(hits.length)); // 25 asked lines plus those on the first and last page
 
   const html = '<html><head><title>Help center</title></head><body>' + Array.from({ length: 200 }, (_, i) => (i === 140
     ? '<p>Our refund window is 30 days from delivery for all unopened items.</p>'

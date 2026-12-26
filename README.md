@@ -179,10 +179,14 @@ Recall ranks notes you taught or verified above auto-captured drafts, expands co
 
 Recall is also careful with tokens:
 
+- **Only notes that concern the prompt.** A note is attached when you name one of its triggers or its website, or when enough of its distinctive words are in your prompt. One shared everyday word ("screen", "free") is not enough. Outlines OneContext wrote from the repo are attached only when you ask about the project.
+- **Outdated notes stay out.** Relate the new note to the old one with `onecontext link "<new>" "<old>" --as supersedes`: the old one is no longer attached, and a search lists it last and names its replacement.
 - **Once per session.** A note is sent in full once. If it matches again, one short line points back to it. After a compaction it can be sent again.
 - **Linked notes are folded.** When two matching notes are linked in the graph, the best match is sent and the other is listed by title on its `connected` line.
 - **Your words only.** Task notifications, system reminders and a tool call's own description never trigger recall.
 - **A session budget.** After about 16,000 characters of recalled notes, recall sends titles and file paths instead of steps. Change it with `ONECONTEXT_RECALL_BUDGET` (characters).
+
+Web pages and search answers up to 24 KB are never trimmed: they are the text your tool asked for.
 
 When the Token Firewall trims an output, the full text stays on disk. Your AI tool can search it with the `onecontext_search_output` MCP tool, or read the file, which is never trimmed again. To skip trimming for one command, add `# onecontext:raw` to it; set `ONECONTEXT_RAW=1` to turn trimming off.
 

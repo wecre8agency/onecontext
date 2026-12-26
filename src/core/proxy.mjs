@@ -24,7 +24,7 @@ import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { createOriginalStore, ORIGINAL_REF } from './proxy-originals.mjs';
-import { usdSaved } from './pricing.mjs';
+import { priceOf, usdSaved } from './pricing.mjs';
 
 export const PROXY_MAX_INSPECT_BYTES = 50 * 1024 * 1024;
 const DECODERS = {
@@ -52,12 +52,24 @@ const TTL_5M_FREE_MS = 270000; // 4.5 min: safely past Anthropic's 5-minute ephe
 const TTL_1H_FREE_MS = 3540000; // 59 min: requests that ask for the 1-hour cache
 const TTL_24H_FREE_MS = 84600000; // 23.5 h: OpenAI prompt_cache_retention "24h"
 // payback: a mid-burst compaction makes everything after it be written to the cache again (25 to 40 times the price of
-// a cached read), so it waits until it removes at least this share of what must be re-written. Tuned on real sessions.
+// a cached read), so it waits until it removes at least this share of what must be re-written (see paybackFor).
 export const PROFILES = Object.freeze({
-  balanced: Object.freeze({ keepTail: 8, epochMinTokens: 12000, payback: 1, toolResultMinBytes: 4096, toolInputMinBytes: 2048, assistantMinBytes: 6000, ttlFreeMs: TTL_5M_FREE_MS }),
+  balanced: Object.freeze({ keepTail: 8, epochMinTokens: 12000, payback: 1, paybackFloor: 1, toolResultMinBytes: 4096, toolInputMinBytes: 2048, assistantMinBytes: 6000, ttlFreeMs: TTL_5M_FREE_MS }),
   max: Object.freeze({ keepTail: 6, epochMinTokens: 6000, payback: 0.6, toolResultMinBytes: 1536, toolInputMinBytes: 1024, assistantMinBytes: 2400, ttlFreeMs: TTL_5M_FREE_MS }),
 });
 export const DEFAULT_MODE = 'balanced';
+export const PAYBACK_HORIZON = 60; // calls a compaction may count on to earn its re-write back
+/**
+ * How much a mid-burst compaction must remove, as a share of what it makes the cache write again, to come out ahead:
+ * (write - read) / (read * calls still to come). A chat that has made n calls is expected to make about n more, so a
+ * short chat waits and a long one compacts sooner. Models without a known price use the profile's fixed share.
+ */
+export function paybackFor(profile, { model, calls, longCache = false, sentTokens = 0 }) {
+  const price = priceOf(model, sentTokens);
+  if (!price || !price[1]) return profile.payback;
+  const [input, read] = price, write = input * (longCache ? 2 : 1.25);
+  return Math.max(profile.paybackFloor ?? 0, (write - read) / (read * Math.max(1, Math.min(calls, PAYBACK_HORIZON))));
+}
 export const PROXY_CONFIG_FILE = 'proxy.json';
 export const isProxyMode = (m) => Object.prototype.hasOwnProperty.call(PROFILES, m);
 const defaultHome = (env) => path.resolve(env.ONECONTEXT_HOME || path.join(os.homedir(), '.onecontext'));
@@ -638,6 +650,32 @@ function weigh(items, format, from = 0) {
   return Math.round(n);
 }
 
+const MAX_BRANCHES = 8;
+const sameTrim = (a, b) => a.sig === b.sig && a.evictedUpToIndex === b.evictedUpToIndex && a.anchor === b.anchor;
+/** Every trim state remembered for one conversation, the last used first. */
+const branchesOf = (entry) => (entry ? [{ ...entry, branches: undefined }, ...(Array.isArray(entry.branches) ? entry.branches : [])] : []);
+/**
+ * The state this request continues. Forks, side questions and the main chat share one history (one key) but grow
+ * apart, and may carry other tools. With a single state each of them undid the others' trim and had its whole
+ * history written to the cache again, on nearly every turn. So: the furthest trim whose anchor is in this request's
+ * history, among states with the same prefix (sig). None with this prefix: its cache is cold, so take over the trim
+ * of another prefix and let the sweep be free.
+ */
+function pickBranch(entry, sig, items, lastOld) {
+  const all = branchesOf(entry), hashes = new Map();
+  const hashAt = (i) => { if (!hashes.has(i)) hashes.set(i, itemHash(items[i])); return hashes.get(i); };
+  const fits = (s) => s.evictedUpToIndex < 0 || (s.evictedUpToIndex <= lastOld && hashAt(s.evictedUpToIndex) === s.anchor);
+  const furthest = (list) => list.filter(fits).reduce((best, s) => (!best || s.evictedUpToIndex > best.evictedUpToIndex ? s : best), null);
+  const same = all.filter((s) => s.sig === sig || typeof s.sig !== 'string');
+  const fresh = { evictedUpToIndex: -1, anchor: null, lastSeenAt: null };
+  if (same.length) return { state: { ...(furthest(same) || fresh) }, prefixChanged: false };
+  return { state: { ...(furthest(all) || fresh) }, prefixChanged: all.length > 0 };
+}
+/** Store a state next to the other branches of its conversation (newest first, a few at most). */
+function keepBranch(store, key, state) {
+  const others = branchesOf(store.get(key)).filter((s) => !sameTrim(s, state)).map(({ branches, ...s }) => s);
+  store.set(key, { ...state, branches: others.slice(0, MAX_BRANCHES - 1) });
+}
 const itemHash = (item) => crypto.createHash('sha256').update(JSON.stringify(item ?? null)).digest('hex');
 /**
  * Small LRU of per-conversation eviction state. With `file` it survives a daemon restart: without that, every open
@@ -667,7 +705,7 @@ export function createEpochStore(max = MAX_CONVERSATIONS, { file = null, now = D
   return {
     get(key) { const v = map.get(key); if (v) { map.delete(key); map.set(key, v); } return v; },
     set(key, v) {
-      const moved = map.get(key)?.evictedUpToIndex !== v.evictedUpToIndex;
+      const moved = !branchesOf(map.get(key)).some((s) => sameTrim(s, v));
       map.delete(key); map.set(key, v);
       while (map.size > max) map.delete(map.keys().next().value);
       if (!file) return;
@@ -699,25 +737,20 @@ export function evictStale(body, format, store, opts = {}) {
   const items = itemsOf(body, format);
   if (!items) return st;
   const key = conversationKey(body, format);
-  const prev = store.get(key);
-  const state = prev ? { ...prev } : { evictedUpToIndex: -1, anchor: null, lastSeenAt: null };
-  const idleMs = Number.isFinite(state.lastSeenAt) ? now - state.lastSeenAt : 0;
-  state.lastSeenAt = now;
   // The cache prefix is tools -> system -> messages, per model: when any of those changed since the last turn
   // (a tool was loaded, the model switched), the message cache is already gone and a sweep costs nothing extra.
   const sig = crypto.createHash('sha256').update(String(body.model ?? '') + '\0' + JSON.stringify(body.tools ?? null) + '\0'
     + JSON.stringify(format === 'responses' ? body.instructions ?? null : format === 'anthropic' ? body.system ?? null : null)).digest('hex');
-  const prefixChanged = profile.sweepOnPrefixChange !== false && typeof state.sig === 'string' && state.sig !== sig;
+  const lastOld = items.length - profile.keepTail - 1;
+  const branch = pickBranch(store.get(key), sig, items, lastOld), state = branch.state;
+  const prefixChanged = profile.sweepOnPrefixChange !== false && branch.prefixChanged;
+  const idleMs = Number.isFinite(state.lastSeenAt) ? now - state.lastSeenAt : 0;
+  state.lastSeenAt = now;
   state.sig = sig;
   // Items the last turn had not seen yet: only those can hold a new re-fetch. Unknown for a first or rewound turn.
   const seen = Number.isInteger(state.seenLen) && state.seenLen <= items.length ? state.seenLen : items.length;
   state.seenLen = items.length;
-  if (items.length <= profile.keepTail) { store.set(key, state); return st; }
-  const lastOld = items.length - profile.keepTail - 1;
-  // A rewound, edited or colliding conversation no longer matches its epoch anchor: start over.
-  if (state.evictedUpToIndex >= 0 && (state.evictedUpToIndex > lastOld || itemHash(items[state.evictedUpToIndex]) !== state.anchor)) {
-    state.evictedUpToIndex = -1; state.anchor = null; state.protectedIds = []; state.inUseIds = [];
-  }
+  if (items.length <= profile.keepTail) { keepBranch(store, key, state); return st; }
   const locked = state.evictedUpToIndex;
   // Reads kept whole at an earlier epoch stay whole on replay, so the cached prefix never changes.
   const kept = new Set(Array.isArray(state.protectedIds) ? state.protectedIds : []);
@@ -736,7 +769,10 @@ export function evictStale(body, format, store, opts = {}) {
     if (tokens >= TTL_SWEEP_MIN_TOKENS && idleMs >= cacheFreeAfterMs(body, format, profile)) { advance = true; st.ttlSweep = true; }
     else if (tokens >= TTL_SWEEP_MIN_TOKENS && prefixChanged) { advance = true; st.prefixSweep = true; }
     else if (tokens >= profile.epochMinTokens) {
-      advance = tokens >= profile.payback * Math.max(0, weigh(items, format, locked + 1) - tokens);
+      const left = Math.max(0, weigh(items, format, locked + 1) - tokens);
+      const share = format === 'anthropic' ? paybackFor(profile, { model: body.model, calls: items.filter((m) => m?.role === 'assistant').length,
+        longCache: cacheFreeAfterMs(body, format, profile) >= TTL_1H_FREE_MS, sentTokens: left }) : profile.payback;
+      advance = tokens >= share * left;
     }
     if (advance) {
       state.anchor = itemHash(items[lastOld]); state.evictedUpToIndex = lastOld; st.epochAdvanced = true;
@@ -756,10 +792,11 @@ export function evictStale(body, format, store, opts = {}) {
       for (let i = locked + 1; i <= lastOld; i++) evictItem(items[i], format, profile, st, whole);
       st.newTexts = st.texts - before;
       // Mid-burst, everything from the first newly compacted message on leaves the cache and is written again.
-      if (!free) st.rewriteTokens = weigh(items, format, locked + 1);
+      // Messages this turn added are written either way, so they are not a cost of compacting.
+      if (!free) st.rewriteTokens = Math.max(0, weigh(items, format, locked + 1) - weigh(items, format, Math.max(locked + 1, seen)));
     }
   }
-  store.set(key, state);
+  keepBranch(store, key, state);
   st.evictedUpToIndex = state.evictedUpToIndex;
   return st;
 }

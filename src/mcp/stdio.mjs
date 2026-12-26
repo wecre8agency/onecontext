@@ -210,7 +210,7 @@ function toolRecall(a) {
       const steps = sectionLines(row?.body, /^#{1,6}\s+(?:Verified )?Steps\s*$/i).slice(0, 12);
       return {
         id: p.id, title: p.title, path: p.path || undefined, type: p.type, scope: p.scope, status: p.status,
-        note: p.status === 'draft' ? 'auto-captured or unreviewed draft: verify before relying on it' : undefined,
+        note: p.supersededBy ? `outdated: replaced by [[${p.supersededBy}]], follow that note instead` : p.status === 'draft' ? 'auto-captured or unreviewed draft: verify before relying on it' : undefined,
         domains: p.domains, triggers: p.triggers, steps: steps.length ? steps : undefined,
         snippet: steps.length ? undefined : p.snippet,
       };

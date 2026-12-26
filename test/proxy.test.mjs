@@ -691,3 +691,47 @@ test('payback: a mid-burst compaction waits until it outweighs the cache re-writ
   assert.ok(later.epochAdvanced && later.ttlSweep, 'cache expired: compact for free');
   assert.equal(later.rewriteTokens, 0);
 });
+
+test('payback follows prices and chat length: a short chat waits, a long one trims sooner, the 1-hour cache asks for more', () => {
+  const max = P.PROFILES.max, model = 'claude-opus-5-6';
+  const at = (calls, extra = {}) => P.paybackFor(max, { model, calls, ...extra });
+  assert.equal(Math.round(at(1)), 24, '(5 - 0.2) / 0.2');
+  assert.ok(at(20) > at(60));
+  assert.equal(at(60), at(500), 'the horizon is capped');
+  assert.ok(at(60, { longCache: true }) > at(60));
+  assert.equal(P.paybackFor(max, { model: 'unknown', calls: 60 }), max.payback);
+  assert.ok(P.paybackFor(P.PROFILES.balanced, { model, calls: 500 }) >= 1, 'balanced never trims for less than it re-writes');
+});
+
+test('forks of one chat keep their own trim: parallel branches do not undo each other, and other tools do not reset the main chat', () => {
+  const store = P.createEpochStore(), out = (n) => Array.from({ length: 120 }, (_, i) => `result ${n} line ${i} ${'x'.repeat(40)}`).join('\n');
+  const chat = (turns, branch, from = 40) => {
+    const messages = [{ role: 'user', content: 'fork test' }];
+    for (let i = 0; i < turns; i++) {
+      const who = i >= from ? branch : 'main';
+      messages.push({ role: 'assistant', content: [{ type: 'tool_use', id: `${who}${i}`, name: 'Bash', input: { command: `${who} ${i}` } }] });
+      messages.push({ role: 'user', content: [{ type: 'tool_result', tool_use_id: `${who}${i}`, content: out(who + i) }] });
+    }
+    return messages;
+  };
+  const send = (branch, turns, tools) => {
+    const body = { model: 'claude-opus-5-6', system: 's', messages: chat(turns, branch), ...(tools ? { tools } : {}) };
+    return { ...P.evictStale(body, 'anthropic', store, { profile: P.PROFILES.max, now: () => 1000 }), sent: JSON.stringify(body.messages) };
+  };
+  for (let t = 1; t <= 40; t++) send('main', t);
+  let trims = 0; const last = {}, moved = { main: 0, forkA: 0, forkB: 0 };
+  for (let t = 41; t <= 60; t++) for (const b of ['main', 'forkA', 'forkB']) {
+    const r = send(b, t);
+    if (r.epochAdvanced) trims++;
+    else if (last[b] && !r.sent.startsWith(last[b].slice(0, -1))) moved[b]++;
+    last[b] = r.sent;
+  }
+  assert.ok(trims <= 15, `a trim now and then, not on every turn (${trims} in 60)`);
+  // A fork may move once to a trim the main chat made in their shared history (already cached), then stays put.
+  assert.ok(Object.values(moved).every((n) => n <= 1), JSON.stringify(moved));
+  // A side question with other tools has a cold cache of its own; the main chat after it is still warm.
+  assert.equal(send('main', 61, [{ name: 'X', input_schema: {} }]).prefixSweep, true);
+  const back = send('main', 61);
+  assert.equal(back.prefixSweep, false);
+  assert.ok(back.sent.startsWith(last.main.slice(0, -1)));
+});

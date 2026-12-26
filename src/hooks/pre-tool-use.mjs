@@ -4,7 +4,7 @@
 // Never returns updatedInput or a permission decision: safe in auto mode.
 import {
   runHook, scanVaults, scorePages, hostsIn, formatHits, readState, writeState, clip, isRecallNoise,
-  seenInSession, wasSeen, recallBudget, isTranscriptTitled, TRANSCRIPT_MIN_SCORE,
+  seenInSession, wasSeen, recallBudget, isTranscriptTitled, TRANSCRIPT_MIN_SCORE, isAutoWritten, isSuperseded,
 } from './hook-runner.mjs';
 
 function gotchasOf(body, max = 3) {
@@ -26,10 +26,10 @@ await runHook('pre-tool-use', async (input) => {
   } catch { hay = ''; }
   hay = hay.slice(0, 6000);
   const hosts = hostsIn(hay);
-  // Same bar as prompt recall: verified/active notes only. The repo snapshot is orientation for the
-  // session start and for "how is this repo built" prompts, never an attachment to a tool call.
+  // Same bar as prompt recall: verified/active notes only. Notes OneContext wrote from the repo (snapshot, module
+  // overviews) are orientation: a command that names src/cli does not need an outline of src/cli attached.
   const pages = scanVaults(input.cwd || process.cwd(), { types: ['playbooks', 'knowledge'] })
-    .filter((p) => !isRecallNoise(p) && ['verified', 'active'].includes(p.status) && !p.tags.includes('repo-snapshot'));
+    .filter((p) => !isRecallNoise(p) && ['verified', 'active'].includes(p.status) && !isAutoWritten(p) && !isSuperseded(p));
   if (!pages.length) return;
 
   const text = `${hay} ${tool.replace(/^mcp__/, '').replace(/__/g, ' ').replace(/_/g, ' ')}`;
@@ -47,7 +47,7 @@ await runHook('pre-tool-use', async (input) => {
   const spent = Number(state.recallChars) || 0;
   const withSteps = spent < recallBudget();
   let ctx = formatHits(fresh, {
-    header: 'OneContext playbook on file for this action (user-taught, redacted):', maxChars: 1700, stepMax: 5, withSteps,
+    header: 'OneContext note on file for this action (secrets redacted):', maxChars: 1700, stepMax: 5, withSteps,
   });
   const gotchas = withSteps ? fresh.flatMap((h) => gotchasOf(h.body)) : [];
   if (gotchas.length) ctx = clip(`${ctx}\n  Gotchas on file:\n${gotchas.map((g) => `    ${g}`).join('\n')}`, 2000);

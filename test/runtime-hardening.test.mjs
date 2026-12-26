@@ -123,7 +123,7 @@ test('JSON fallback persists incremental indexing, graph, project telemetry and 
   assert.equal(JSON.parse(run('bin/onecontext.mjs',['status','--json'])).telemetry.totalEvents,3);
 });
 
-test('capture needs two reusable steps and cannot demote an existing verified workflow', t => {
+test('capture needs three steps, two of them more than routine, and cannot demote an existing verified workflow', t => {
   const {add} = setup(t);
   const db = openIndexDb(':memory:');
   t.after(() => db.close());
@@ -133,9 +133,10 @@ test('capture needs two reusable steps and cannot demote an existing verified wo
   }
   const junk = ['sed -i s/foo/bar/ file','node /tmp/adhoc.mjs','{"command":"oops','ls -al','cat package.json','echo foo'];
   assert.deepEqual(compile('first',[...junk,'npm test']),[]);
-  const [draft] = compile('second',[...junk,'npm test','npm run build']);
+  assert.deepEqual(compile('routine',['npm test','git add -A','git push']),[]);
+  const [draft] = compile('second',[...junk,'npm test','npm run build','git push']);
   assert.equal(draft.status,'draft');
-  assert.equal(draft.evidence.length,2);
+  assert.equal(draft.evidence.length,3);
   assert.doesNotMatch(draft.body,/sed -i|\/tmp\/|oops/);
   const verified = add('Package release',{type:'playbook',slug:draft.slug,body:'keep this'});
   assert.deepEqual(compile('third',['npm run lint','pnpm deploy']),[]);

@@ -10,6 +10,7 @@ import {ensureVault,listVaultPages,readPageByPath,savePage,writeRawArtifact,anch
 import {eventTransaction} from './event-store.mjs';
 import {noteRows,syncVaultToDb,syncAllVaults,buildGraph,recordTelemetry,indexFreshPage} from './index-db.mjs';
 import {refreshRepoSnapshot} from './repo-snapshot.mjs';
+import {readTeaching} from './teaching.mjs';
 import {saveToTopic,findTopic,topicPages} from './topics.mjs';
 
 const digest = text => createHash('sha256').update(String(text)).digest('hex').slice(0,24);
@@ -23,11 +24,10 @@ export function looksPasted(text) {
   return t.length > 1500 || /<(?:cross-session-message|system-reminder|task-notification|command-name|local-command|pasted_content|onecontext_brief)\b/i.test(t) ||
     /^\s*\[(?:Orca|SYSTEM|Cross-session)/i.test(t);
 }
-/** How people say "keep this": a standing rule, preference or workflow, not a one-off task. */
-export const TEACH_PHRASE = /\b(?:from now on|going forward|next time|in (?:the )?future|keep (?:[\w'’]+ ){0,4}in mind|remember(?: (?:how to|that|to|this|these|those|them|it)|(?=[,:]))|(?:don['’]?t|do not|never) forget|(?:make|take) (?:a )?note|note (?:this|these|that|down)|(?:save|learn|memori[sz]e) (?:this|these|it|them|the(?:se)? (?:rules?|steps?))|follow (?:these|this|the(?:se)?|my|our) (?:rules?|guidelines?|steps?|instructions?)|(?:these|here) are (?:the |my |our )?(?:rules?|guidelines?|instructions?)|the (?:flow|process) is|(?:whenever|every time|each time) you|whenever i (?:say|ask|type|write|send)|i(?:['’]d| would)? (?:always )?prefer|my preference|stop (?:doing|using|adding|writing|asking|sending|saying|putting|making)|(?:don['’]?t|do not|never) (?:\w+ ){1,3}(?:that|this|it) again)\b/i;
+/** A lasting rule, preference or workflow the user states (see teaching.mjs), not a one-off task or a bug report. */
 export function detectTeachingSignal(promptText) {
   const rule = redactText(promptText).text.trim();
-  const isTeaching = !looksPasted(rule) && (TEACH_PHRASE.test(rule) || /\b(always|never|when (?:getting|fetching|retrieving) (?:an? )?(?:otp|code)|don['’]?t\b[\s\S]{1,200}\binstead)\b/i.test(rule));
+  const isTeaching = !looksPasted(rule) && readTeaching(rule).strength === 'strong';
   const title = rule.replace(/^(?:please\s+)?(?:from now on|going forward|next time|remember how to|remember to|keep in mind)[,:\s]+/i,'').split(/\n/)[0].slice(0,90);
   return {isTeaching,confidence:isTeaching ? 0.95 : 0,extractedRule:isTeaching ? rule : '',suspectedDomains:domainsIn(rule),suggestedTitle:isTeaching ? title : ''};
 }
@@ -74,7 +74,7 @@ const MAX_WORKFLOW_STEPS = 15;
 const READ_ONLY = new Set(('ls ll la cat bat head tail less more grep egrep fgrep rg ag ack find fd awk echo printf pwd cd pushd popd wc which whereis type file stat du df tree sleep true false '
   + 'date env printenv whoami id uname history jq yq sort uniq cut tr diff cmp od xxd hexdump ps top lsof test [ man help realpath dirname basename readlink md5 md5sum shasum sha256sum column nl clear exit source export set unset alias').split(' '));
 const READ_ONLY_SUB = {
-  git: /^(status|log|diff|show|branch\s*$|branch\s+-(a|v|r|l)|remote(\s+-v)?\s*$|rev-parse|config\s+--get|ls-files|ls-remote|blame|describe|shortlog|reflog|fetch|stash\s+list|tag\s*$|tag\s+-l)/,
+  git: /^(config\s+(--list|-l|\S+\s*$)|status|log|diff|show|branch\s*$|branch\s+-(a|v|r|l)|remote(\s+-v)?\s*$|rev-parse|config\s+--get|ls-files|ls-remote|blame|describe|shortlog|reflog|fetch|stash\s+list|tag\s*$|tag\s+-l)/,
   npm: /^(view|v|info|ls|list|outdated|ping|whoami|config\s+get|search|help|root|prefix|doctor|audit\s*$)/,
   pnpm: /^(ls|list|outdated|why)/, yarn: /^(list|info|why)/,
   gh: /^(\S+\s+(view|list|status|diff|checks)|api\s+(?!.*-X\s*(POST|PUT|PATCH|DELETE)))/,
@@ -85,19 +85,36 @@ function clipStep(text) {
   const t = String(text || '').replace(/\s+/g,' ').trim();
   return t.length > 160 ? t.slice(0,159) + '…' : t;
 }
+const SHELL_WORDS = new Set('for while until if then else elif fi do done case esac function in local return break continue'.split(' '));
+/** Split a shell line at an operator, but never inside quotes (sed 's/a/b/;s/c/d/' is one command). */
+function splitShell(text, operator) {
+  const out = ['']; let quote = '';
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quote) { if (ch === '\\' && quote === '"') { out[out.length - 1] += ch + (text[++i] ?? ''); continue; } if (ch === quote) quote = ''; }
+    else if (ch === '\\') { out[out.length - 1] += ch + (text[++i] ?? ''); continue; }
+    else if (ch === '"' || ch === "'") quote = ch;
+    else { const m = operator.exec(text.slice(i, i + 2)); if (m) { out.push(''); i += m[0].length - 1; continue; } }
+    out[out.length - 1] += ch;
+  }
+  return out.map(s => s.trim());
+}
+// Saving, moving and publishing files happens in every session; it is not what makes a workflow worth keeping.
+const ROUTINE = /^(?:git\s+(?:add|commit|push|pull|checkout|switch|merge|branch|stash|restore|rebase|clone|init|config|rm|mv)|mkdir|cp|mv|rm|rmdir|touch|chmod|ln|kill|pkill|killall)\b/;
 /** The part of a shell command worth replaying, or '' when it only reads or probes. */
 export function meaningfulCommand(command) {
   let c = String(command || '');
   if (/^\s*\{\s*"command"\s*:/.test(c)) return '';
   c = c.replace(/<<-?\s*['"]?(\w+)['"]?[\s\S]*$/, '<<…');                 // heredoc bodies
   const parts = [];
-  for (let seg of c.split(/\s*(?:&&|\|\||;)\s*/)) {
-    seg = seg.split(/\s+\|\s+/)[0];                                          // a pipeline is judged by its first command
+  for (let seg of splitShell(c, /^(?:&&|\|\||;|\n)/)) {
+    seg = splitShell(seg, /^\|/)[0];                                          // a pipeline is judged by its first command
     seg = seg.replace(/\s*\d?>>?\s*(?:&\d|\S+)/g,'').replace(/\s*<\s*\S+/g,'').trim();   // redirects
     seg = seg.replace(/^(?:\w+=\S*\s+)+/,'').replace(/^(?:sudo|time|timeout\s+\S+|nohup|exec)\s+/,'').trim();
     if (!seg || seg === '<<…') continue;
     const [bin, ...rest] = seg.split(/\s+/);
     const name = path.basename(bin), args = rest.join(' ');
+    if (!/^[\w@.+-]*[a-z][\w@.+-]*$/i.test(name) || SHELL_WORDS.has(name)) continue; // a fragment, not a command
     if (READ_ONLY.has(name)) continue;
     if (name === 'sed' || seg.includes('/tmp/') || /^\{\s*"command"\s*:/.test(seg)) continue;
     if (READ_ONLY_SUB[name]?.test(args)) continue;
@@ -208,7 +225,7 @@ function compile(db,e,kind,redactedCount,events) {
       seen.add(st.action);
       kept.push(st);
     }
-    if (kept.length >= 2) {
+    if (kept.length >= 3 && kept.filter(st => !st.action.split(' && ').every(a => ROUTINE.test(a))).length >= 2) {
       const title = sessionName || 'Workflow: ' + commandSummary(kept.map(st=>st.action));
       const slug = slugify(e.slug || 'workflow ' + title);
       const previous = listVaultPages(vault.vaultDir,vault).find(p=>p.slug===slug && p.type==='playbook');
@@ -260,7 +277,7 @@ function compile(db,e,kind,redactedCount,events) {
       try {const r = refreshRepoSnapshot(e.projectDir || path.dirname(vault.vaultDir)); if (r.page) {saved.push(r.page);changed.set(vault.vaultDir,vault);}} catch {}
       relink(vault,changed);
     }
-    if (session && (kept.length>=2 || kind==='session_complete')) events.clear(session,vault.vaultDir);
+    if (session && (kept.length>=3 || kind==='session_complete')) events.clear(session,vault.vaultDir);
   } else if (kind === 'repo_refresh') {
     if (vault.scope === 'project') {
       const r = refreshRepoSnapshot(e.projectDir || path.dirname(vault.vaultDir),{force:!!e.force});

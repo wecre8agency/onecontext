@@ -84,7 +84,7 @@ export function findNearDuplicate(pages, { title, text = '', slug = '' } = {}, {
     if (kind && k2 && kind !== k2 && rest === r2) continue;
     if (![...T].some((x) => d.title.has(x))) continue;
     let dot = 0; for (const x of All) if (d.all.has(x)) dot += idf(x) ** 2;
-    // Same subject: both titles open with the same rare name ("GetAFixMD: ...", "GetAFixMD prospect ...").
+    // Same subject: both titles open with the same rare name ("Acme: ...", "Acme pricing ...").
     const lead = topicTerms(title)[0], lead2 = topicTerms(d.p.title)[0];
     const sameSubject = lead && lead === lead2 && docs.filter((x) => x.title.has(lead)).length <= 2 ? 0.15 : 0;
     const score = dot / (nAll * norm(d.all)) + sameSubject;

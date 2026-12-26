@@ -7,7 +7,7 @@ import {getOneContextHome,getPersonalVaultDir,getProjectVaultDir,projectRoot,reg
 import {ensureVault,seedStarterExamples,savePage,deletePage,readPageByPath,exportPlaybooksToClaudeSkills,vaultPath} from '../core/wiki.mjs';
 import {parseMarkdownPage} from '../core/markdown.mjs';
 import {redactText} from '../core/redactor.mjs';
-import {getPageRow,matchingPageIds,openIndexDb,syncAllVaults,syncVaultToDb,searchPages,buildGraph,getTelemetrySummary,projectNameFor,getSavings,getFirewallEvents,rangeSince,formatSavings,recordTelemetry} from '../core/index-db.mjs';
+import {getPageRow,matchingPageIds,openIndexDb,syncAllVaults,syncVaultToDb,searchPages,buildGraph,getTelemetrySummary,projectNameFor,getSavings,getFirewallEvents,rangeSince,formatSavings,recordTelemetry,shrinkIndexDb} from '../core/index-db.mjs';
 import {createProxy} from '../core/proxy.mjs';
 import {runLint} from '../core/compiler.mjs';
 import {computeContextImpact,measureContextImpact} from '../core/usage.mjs';
@@ -65,7 +65,7 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
   const current={vaultDir:getProjectVaultDir(active.rootPath),scope:'project',projectId:active.id};
   for (const vault of [personal,current]) {ensureVault(vault.vaultDir,vault);seedStarterExamples(vault.vaultDir,vault);}
   const db=openIndexDb();
-  try {syncAllVaults(db,projectDir);} catch(err) {db.close();throw err;}
+  try {syncAllVaults(db,projectDir);shrinkIndexDb(db);} catch(err) {db.close();throw err;}
   // learn reads and writes only the daemon's own project or one already registered with OneContext.
   function learnDir(dir) {
     if (dir===undefined || dir===null || dir==='') return projectDir;

@@ -17,11 +17,24 @@ export function openIndexDb(dbPath = path.join(getOneContextHome(),'index.sqlite
   if (dbPath !== ':memory:') fs.mkdirSync(path.dirname(dbPath),{recursive:true,mode:0o700});
   if (!DatabaseSync) return new JsonIndex(dbPath === ':memory:' ? null : path.join(path.dirname(dbPath),'index-fallback.json'));
   const db = new DatabaseSync(dbPath);
-  db.exec("PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL;");
+  db.exec("PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL; PRAGMA journal_size_limit=8388608;");
   db.exec("CREATE TABLE IF NOT EXISTS pages (id TEXT PRIMARY KEY, slug TEXT, title TEXT, type TEXT, scope TEXT, project_id TEXT, status TEXT, file_path TEXT, vault_dir TEXT, domains_json TEXT, triggers_json TEXT, anchors_json TEXT, evidence_json TEXT, tags_json TEXT, wikilinks_json TEXT, updated_at TEXT, body TEXT, tools_json TEXT); CREATE INDEX IF NOT EXISTS vault_pages ON pages(vault_dir);");
   db.exec('CREATE VIRTUAL TABLE IF NOT EXISTS pages_fts USING fts5(id UNINDEXED,title,triggers,domains,tags,body)');
   db.exec('CREATE TABLE IF NOT EXISTS telemetry_events (id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT, event_type TEXT, project_id TEXT, bytes_in INTEGER, bytes_out INTEGER, est_tokens_saved INTEGER, redactions_count INTEGER, cache_safe INTEGER, detail_json TEXT)');
   return db;
+}
+/** Give disk space back once a large part of the index is empty pages (VACUUM), and empty the write-ahead log. */
+export function shrinkIndexDb(db, { minFreeBytes = 8 * 1024 * 1024 } = {}) {
+  if (db instanceof JsonIndex) return false;
+  // Up to 0.4.56 `learn` logged the bytes it read as context added to the agent, which overstated the meter's cost.
+  try { db.exec("UPDATE telemetry_events SET event_type='repo_learned' WHERE event_type='context_injected' AND detail_json LIKE '%\"kind\":\"learn\"%'"); } catch { /* read-only */ }
+  const pragma = name => Number(Object.values(db.prepare('PRAGMA ' + name).get() || {})[0]) || 0;
+  const free = pragma('freelist_count'), large = free * pragma('page_size') >= minFreeBytes && free >= pragma('page_count') * 0.3;
+  try {
+    if (large) db.exec('VACUUM');
+    db.prepare('PRAGMA wal_checkpoint(TRUNCATE)').get();
+  } catch { return false; /* another process is reading: next start */ }
+  return large;
 }
 function pageWriter(db) {
     const insert = db.prepare('INSERT INTO pages (id,slug,title,type,scope,project_id,status,file_path,vault_dir,domains_json,triggers_json,anchors_json,evidence_json,tags_json,wikilinks_json,updated_at,body,tools_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
@@ -53,13 +66,13 @@ export function indexFreshPage(db, page) {
 export function syncVaultToDb(db,vaultDir,meta = {}) {
   const dir = path.resolve(vaultDir);
   if (db instanceof JsonIndex) return db.update(data => {
-    const rows = listVaultPages(dir,{...meta,includeRaw:true}).map(pageRow);
+    const rows = listVaultPages(dir,{...meta,includeRaw:'cited'}).map(pageRow);
     data.pages = data.pages.filter(p => p.vault_dir !== dir).concat(rows);
     return rows.length;
   });
   db.exec('SAVEPOINT sync_vault');
   try {
-    const pages = listVaultPages(dir,{...meta,includeRaw:true});
+    const pages = listVaultPages(dir,{...meta,includeRaw:'cited'});
     db.prepare('DELETE FROM pages_fts WHERE id IN (SELECT id FROM pages WHERE vault_dir=?)').run(dir);
     db.prepare('DELETE FROM pages WHERE vault_dir=?').run(dir);
     const write = pageWriter(db);
