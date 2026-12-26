@@ -29,4 +29,4 @@ Part of [[module-web|Module: web]].
 
 ## Notes
 
-- Keep the homepage short: the user finds long text off-putting. Hero is a headline, one line, the install command once and the tool logos. Detail belongs in the docs, linked.
+- Homepage text: medium length, about 1,000 words. 1,180 was too much and 850 too short for the user. Show the install command once in the hero; long lists go in the docs, linked.
