@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { getPersonalVaultDir, getProjectVaultDir, getProjectId, registerProject, projectRoot, listProjects, listTeamVaultDirs } from '../core/paths.mjs';
+import { getPersonalVaultDir, getProjectVaultDir, getProjectId, registerProject, projectRoot, listProjects, listTeamVaultDirs, deletedVault, DELETED_VAULT_NOTE } from '../core/paths.mjs';
 import { ensureVault, savePage, getCompactIndex, readPageByPath, listVaultPages } from '../core/wiki.mjs';
 import { getPageRow, openIndexDb, syncAllVaults, syncVaultToDb, searchPages, buildGraph, getSavings, rangeSince, formatSavings } from '../core/index-db.mjs';
 import { isRecallNoise, isJunkPage } from '../core/recall-filter.mjs';
@@ -246,6 +246,7 @@ function toolTeach(a) {
   const dir = resolveProjectDir();
   let vaultDir, meta;
   if (scope === 'project') {
+    if (deletedVault(dir)) return fail(DELETED_VAULT_NOTE);
     const rec = registerProject(dir);
     vaultDir = getProjectVaultDir(dir);
     meta = { scope: 'project', projectId: rec.id, projectName: rec.name };
@@ -407,6 +408,7 @@ async function toolLearn(a) {
   const mode = a.mode === undefined ? 'plan' : a.mode;
   if (!['plan', 'apply'].includes(mode)) return fail('mode must be "plan" or "apply"');
   const dir = resolveProjectDir(a.projectDir);
+  if (mode === 'apply' && deletedVault(dir)) return fail(DELETED_VAULT_NOTE);
   const learn = await import('../core/learn.mjs');
   if (mode === 'plan') {
     const plan = learn.planLearn(dir);

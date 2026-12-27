@@ -67,7 +67,7 @@ test('daemon toggle persists CLI changes and refresh reindexes new Markdown with
     assert.equal(refresh.paused, true);
     assert.ok(refresh.pagesSynced > 0);
     assert.equal(await hasPage(), true);
-    const { range, text, enabled, contextImpact, since, ...savings } = await get('/api/savings?range=7d');
+    const { range, text, enabled, proxyOn, contextImpact, since, ...savings } = await get('/api/savings?range=7d');
     const { since: refreshSince, ...refreshed } = refresh.savings;
     assert.deepEqual(refreshed, savings);
     assert.ok(Math.abs(Date.parse(refreshSince) - Date.parse(since)) < 60000, 'both cover the same 7 days');

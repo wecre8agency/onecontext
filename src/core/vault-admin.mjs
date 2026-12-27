@@ -58,7 +58,7 @@ function moveDir(from, to) {
 }
 /**
  * Delete a project vault: its notes move to <home>/trash (nothing is erased) and the project leaves the
- * registry. Code in the project folder is never touched. Working in that folder again starts a new vault.
+ * registry. Code in the project folder is never touched. It stays deleted: only `onecontext init` there starts a new one.
  */
 export function deleteVault(id, { activeId = null } = {}) {
   const rec = find(id);

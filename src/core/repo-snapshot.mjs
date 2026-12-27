@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
-import {registerProject,getProjectVaultDir} from './paths.mjs';
+import {registerProject,getProjectVaultDir,deletedVault} from './paths.mjs';
 import {ensureVault,readPageByPath,savePage} from './wiki.mjs';
 import {discoverChildRepos,groupsRepos,isPersonalFolder,isWorktree} from './discover.mjs';
 import {getOneContextHome} from './toggle.mjs';
@@ -217,7 +217,8 @@ export function resolveRepoDir(cwd) {
     if (path.join(d,'.onecontext') !== home && fs.existsSync(path.join(d,'.onecontext','wiki'))) {vaultRoot = d; break;}
     const up = path.dirname(d); if (up === d) break; d = up;
   }
-  const repo = findGitRoot(cwd);
+  let repo = findGitRoot(cwd);
+  if (repo && deletedVault(repo)) repo = null; // stays deleted: the vault above, if any, takes over
   if (!vaultRoot || !repo) return vaultRoot || repo;
   const below = path.relative(vaultRoot,repo);
   if (!below || below.startsWith('..') || process.env.ONECONTEXT_STRUCTURE === '0') return vaultRoot;

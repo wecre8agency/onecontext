@@ -320,9 +320,9 @@ function removePidFiles() {
  * made the daemon exit on `mkdir /.onecontext` and be restarted every 30 s. A folder that cannot hold a vault is
  * replaced by the project opened last, then by the home folder.
  */
-export function daemonProjectDir(dir, projects = []) {
+export function daemonProjectDir(dir, projects = [], deleted = () => false) {
   const usable = (d) => {
-    if (!d || d === path.parse(d).root) return false;
+    if (!d || d === path.parse(d).root || deleted(d)) return false;
     try { fs.accessSync(d, fs.constants.W_OK); return fs.statSync(d).isDirectory(); } catch { return false; }
   };
   if (usable(dir)) return dir;
@@ -346,7 +346,7 @@ export async function projectsReadable(dirs, read = fs.promises.readdir) {
 async function daemonRun(args, { out }) {
   const server = await core('daemon/server.mjs');
   const wantPort = Number(args.values.port) || Number(process.env.ONECONTEXT_PORT) || DEFAULT_PORT;
-  const asked = projectDirFor(), projectDir = daemonProjectDir(asked, (await core('core/paths.mjs')).listProjects());
+  const asked = projectDirFor(), P = await core('core/paths.mjs'), projectDir = daemonProjectDir(asked, P.listProjects(), P.deletedVault);
   // Events without a folder fall back to the working directory, so it has to be a usable one too.
   if (projectDir !== asked) process.chdir(projectDir);
   // Before the port is taken: until the user answers macOS, the next AI session starts a service that works.
@@ -663,6 +663,7 @@ async function cmdTeachLocal(args, { out, err }, target = null) {
   if (target) ({ vaultDir, meta } = target);
   else if (scope === 'project') {
     const dir = projectDirFor(typeof v.dir === 'string' ? v.dir : undefined);
+    if (paths.deletedVault(dir)) { err(paths.DELETED_VAULT_NOTE); return 1; }
     const rec = paths.registerProject(dir);
     vaultDir = paths.getProjectVaultDir(dir);
     meta = { scope: 'project', projectId: rec.id, projectName: rec.name };

@@ -5,7 +5,7 @@ import {createHash, randomUUID} from 'node:crypto';
 import {redactObject,redactText} from './redactor.mjs';
 import {slugify} from './markdown.mjs';
 import {refreshStructure} from './structure.mjs';
-import {registerProject,getPersonalVaultDir,getProjectVaultDir,projectRoot,getProjectId} from './paths.mjs';
+import {registerProject,getOneContextHome,getPersonalVaultDir,getProjectVaultDir,projectRoot,getProjectId,deletedVault} from './paths.mjs';
 import {ensureVault,listVaultPages,readPageByPath,savePage,writeRawArtifact,anchorVersion} from './wiki.mjs';
 import {eventTransaction} from './event-store.mjs';
 import {noteRows,syncVaultToDb,syncAllVaults,buildGraph,recordTelemetry,indexFreshPage} from './index-db.mjs';
@@ -33,14 +33,17 @@ export function detectTeachingSignal(promptText) {
 }
 function resolveVault(e) {
   let dir = e.projectDir;
-  if (!dir && e.cwd) {
-    let candidate = path.resolve(e.cwd);
+  const gone = dir && deletedVault(dir); // its notes go to the vault above, else to the personal one
+  if (gone) dir = null;
+  if (!dir && (gone || e.cwd)) {
+    let candidate = path.resolve(gone ? e.projectDir : e.cwd);
     while (candidate !== path.dirname(candidate)) {
+      if (gone && getProjectVaultDir(candidate) === path.resolve(getOneContextHome())) break;
       if (fs.existsSync(path.join(getProjectVaultDir(candidate),'wiki'))) {dir=candidate;break;}
       candidate = path.dirname(candidate);
     }
   }
-  if (!dir && (e.scope === 'project' || process.env.ONECONTEXT_PROJECT_DIR)) dir=projectRoot();
+  if (!dir && !gone && (e.scope === 'project' || process.env.ONECONTEXT_PROJECT_DIR)) {dir=projectRoot(); if (deletedVault(dir)) dir=null;}
   if (e.scope === 'personal' || !dir) return {vaultDir:getPersonalVaultDir(),scope:'personal',projectId:null};
   const project = registerProject(dir);
   return {vaultDir:getProjectVaultDir(dir),scope:'project',projectId:project.id};

@@ -77,12 +77,16 @@ export function registerProject(dir) {
     return record;
   });
 }
-// Folders whose vault the user deleted. Automatic discovery leaves them alone; opening one again clears its entry.
+// Folders whose vault the user deleted. Nothing automatic makes a vault there again (see deletedVault); only an
+// explicit registerProject (`onecontext init`) clears the entry.
 const removedFile = () => path.join(getOneContextHome(), 'removed-projects.json');
 export function listRemovedProjects() {
   try { const rows = JSON.parse(fs.readFileSync(removedFile(), 'utf8')); return Array.isArray(rows) ? rows : []; } catch { return []; }
 }
 export const isRemovedProject = dir => listRemovedProjects().includes(projectRoot(dir));
+/** The user deleted this folder's vault and it is still gone: AI sessions, tool calls and events must not bring it back. */
+export const deletedVault = dir => !fs.existsSync(path.join(getProjectVaultDir(dir), 'wiki')) && isRemovedProject(dir);
+export const DELETED_VAULT_NOTE = "The user deleted this project's vault. Save it as personal instead, or run `onecontext init` in the folder if they want the vault back.";
 function forgetRemoved(rootPath) {
   const rows = listRemovedProjects();
   if (rows.includes(rootPath)) atomicWrite(removedFile(), JSON.stringify(rows.filter(r => r !== rootPath), null, 2) + '\n');

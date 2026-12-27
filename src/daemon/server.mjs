@@ -55,6 +55,11 @@ async function readBody(req) {
     return data;
   } catch {throw error(400,'Expected a JSON object');}
 }
+/** Does Claude Code send its calls through the proxy? null when it has no settings here. Other tools rewrite that file, so it can go off unnoticed. */
+export function claudeUsesProxy(file=path.join(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(),'.claude'),'settings.json')) {
+  try {return /^http:\/\/(?:127\.0\.0\.1|localhost):\d+\/proxy\/anthropic\/?$/.test(JSON.parse(fs.readFileSync(file,'utf8'))?.env?.ANTHROPIC_BASE_URL || '');}
+  catch {return null;}
+}
 export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT || 41973),projectDir=projectRoot(),uiDir=fileURLToPath(new URL('../ui/',import.meta.url)),fetchImpl=globalThis.fetch}={}) {
   const active=registerProject(projectDir);
   const personal={vaultDir:getPersonalVaultDir(),scope:'personal',projectId:null};
@@ -228,7 +233,7 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
         const range=['today','7d','30d','all'].includes(q.range) ? q.range : 'all';
         const sv=getSavings(db,{since:rangeSince(range),projectId:q.projectId || null});
         sv.contextImpact=contextImpact(getFirewallEvents(db,{since:rangeSince(range),projectId:q.projectId || null}),range+'|'+(q.projectId || ''));
-        return json(200,{range,...sv,enabled:getToggleState().enabled,text:formatSavings(sv,{today:'today','7d':'last 7 days','30d':'last 30 days',all:'all time'}[range])});
+        return json(200,{range,...sv,proxyOn:claudeUsesProxy(),enabled:getToggleState().enabled,text:formatSavings(sv,{today:'today','7d':'last 7 days','30d':'last 30 days',all:'all time'}[range])});
       }
       if (method==='GET' && route==='/api/graph') return json(200,buildGraph(db,{...q,focusId:q.focus || q.focusId || null}));
       if (method==='GET' && route==='/api/pages') {

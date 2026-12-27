@@ -4199,7 +4199,8 @@ const HudData = {
     const fw = Number(d?.savedByFirewall ?? d?.saved?.tokens) || 0, px = Number(d?.savedByProxy) || 0, reads = Number(ci.contextReadsAvoided) || 0, pct = Number(d?.percentSaved) || 0;
     $('#hdSavedN').textContent = d ? fmtC(net) : '0';
     $('#hdSavedS1').innerHTML = d ? `<b>${fmtC(fw)}</b> trimmed${px > 0 ? ` &middot; <b>${fmtC(px)}</b> proxy` : ''}` : 'Start the daemon to read savings';
-    $('#hdSavedS2').innerHTML = d ? `<b>${fmtPct(pct)}%</b> saved out of <b>${fmtC(Number(d.withoutOneContext) || 0)}</b>` : '';
+    // More notes recalled than output trimmed: say so, a negative percentage explains nothing.
+    $('#hdSavedS2').innerHTML = !d ? '' : pct < 0 ? `<b>${fmtC(Number(d.added?.tokens) || 0)}</b> of notes recalled` : `<b>${fmtPct(pct)}%</b> saved out of <b>${fmtC(Number(d.withoutOneContext) || 0)}</b>`;
     $('#hdSavedS2').title = reads > 0 ? `${fmtC(reads)} re-reads avoided` : '';
 
     /* USED: every token the agents consumed in range (real logs), else the honest without-OneContext figure */
@@ -4254,7 +4255,7 @@ const HudData = {
     $('#hdVaultN').textContent = shCounts({ notes: c.notes, links: c.links, recalls }) || 'No notes yet. Teach one to start.';
     const fwCalls = Number(d?.saved?.calls) || 0, pxCalls = Number(d?.proxy?.calls ?? d?.proxyEvents) || 0;
     $('#hdFw').textContent = d ? (fwCalls > 0 ? `${num(fwCalls)} outputs trimmed \u00b7 ${fmtC(fw)}` : 'Armed, nothing trimmed yet') : 'Offline';
-    $('#hdProxy').textContent = d ? (pxCalls > 0 ? `${num(pxCalls)} calls compressed \u00b7 ${fmtC(px)}` : 'No proxied calls in range') : 'Offline';
+    $('#hdProxy').textContent = d ? (pxCalls > 0 ? `${num(pxCalls)} calls compressed \u00b7 ${fmtC(px)}` : d.proxyOn === false ? 'Off \u00b7 run onecontext proxy enable' : 'No proxied calls in range') : 'Offline';
   },
 };
 const HudBar = {
@@ -4764,7 +4765,7 @@ const VaultUi = {
     }
     $('#vdTitle').textContent = `Delete “${this.nameOf(p)}”?`;
     $('#vdText').innerHTML = (p.hasNotes === false ? 'This vault has no notes. It only leaves the list.' : 'Its notes leave OneContext and move to <code>~/.onecontext/trash</code>, so you can still get them back.')
-      + `<br>Your other files in <code>${esc(this.path(p))}</code> are not touched. Using an AI tool in that folder again starts a new vault.`;
+      + `<br>Your other files in <code>${esc(this.path(p))}</code> are not touched. It stays deleted; run <code>onecontext init</code> in that folder if you want a vault there again.`;
     $('#vdErr').textContent = '';
     this.dialog($('#vaultDel')); $('#vaultDel [data-vd-cancel]').focus();
   },

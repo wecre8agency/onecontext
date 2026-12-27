@@ -188,3 +188,11 @@ test('an upgraded index gives back the search data of rows that are gone', () =>
   assert.ok(words() < before / 10, `${before} -> ${words()}`);
   db.close();
 });
+
+test('the meter knows when Claude Code no longer goes through the proxy', async () => {
+  const { claudeUsesProxy } = await import('../src/daemon/server.mjs');
+  const file = path.join(HOME, 'claude-settings.json'), set = (env) => fs.writeFileSync(file, JSON.stringify({ env }));
+  assert.equal(claudeUsesProxy(file), null, 'no Claude Code here');
+  set({ ANTHROPIC_BASE_URL: 'http://127.0.0.1:41973/proxy/anthropic' }); assert.equal(claudeUsesProxy(file), true);
+  set({ OTHER: '1' }); assert.equal(claudeUsesProxy(file), false);
+});

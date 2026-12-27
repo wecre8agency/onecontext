@@ -97,3 +97,27 @@ test('daemon: rename shows in the graph, parent is validated, delete drops the p
     assert.equal((await call('DELETE', '/api/vault?id=' + b.id)).status, 404);
   } finally { await d.close(); }
 });
+
+test('a deleted vault stays deleted while AI tools keep working in the folder; only init brings it back', async () => {
+  const { ensureRepoMemory, resolveRepoDir } = await import('../src/core/repo-snapshot.mjs');
+  const { processEvent } = await import('../src/core/compiler.mjs');
+  const { openIndexDb } = await import('../src/core/index-db.mjs');
+  const { daemonProjectDir } = await import('../src/cli/commands.mjs');
+  const { deletedVault } = await import('../src/core/paths.mjs');
+  const root = path.join(tmp, 'company'), repo = path.join(root, 'site'), lone = path.join(tmp, 'lone');
+  for (const d of [repo, lone]) { fs.mkdirSync(d, { recursive: true }); execFileSync('git', ['init', '-q', d]); }
+  vault('company');
+  for (const d of [repo, lone]) { assert.equal(ensureRepoMemory(d), d); deleteVault(listProjects().find((p) => p.rootPath === d).id); }
+  const db = openIndexDb(':memory:');
+  for (const d of [repo, lone]) {
+    ensureRepoMemory(d); // a session starts, resumes or is compacted there, or an MCP call comes in
+    for (const type of ['post_tool_use', 'post_compact', 'session_complete', 'repo_refresh']) processEvent(db, { type, scope: 'project', projectDir: d, cwd: d, sessionId: 's', tool: 'Bash', input: { command: 'npm test' }, ok: true, compact_summary: 'We decided to ship weekly.' });
+    assert.ok(!fs.existsSync(getProjectVaultDir(d)), d + ' has no vault');
+    assert.ok(!listProjects().some((p) => p.rootPath === d) && isRemovedProject(d));
+  }
+  assert.equal(resolveRepoDir(repo), root, 'the company vault takes over');
+  assert.equal(resolveRepoDir(lone), null);
+  assert.notEqual(daemonProjectDir(lone, [], deletedVault), lone, 'the service does not start one there either');
+  registerProject(lone); assert.equal(ensureRepoMemory(lone), lone, 'init brings it back');
+  db.close();
+});
