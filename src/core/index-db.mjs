@@ -29,6 +29,12 @@ export function shrinkIndexDb(db, { minFreeBytes = 8 * 1024 * 1024 } = {}) {
   // Up to 0.4.56 `learn` logged the bytes it read as context added to the agent, which overstated the meter's cost.
   try { db.exec("UPDATE telemetry_events SET event_type='repo_learned' WHERE event_type='context_injected' AND detail_json LIKE '%\"kind\":\"learn\"%'"); } catch { /* read-only */ }
   const pragma = name => Number(Object.values(db.prepare('PRAGMA ' + name).get() || {})[0]) || 0;
+  // Full-text search keeps the words of deleted rows until its segments are merged: far more search data than text.
+  try {
+    const size = sql => Number(db.prepare(sql).get()?.n) || 0;
+    const words = size('SELECT SUM(LENGTH(block)) n FROM pages_fts_data'), text = size('SELECT SUM(LENGTH(CAST(body AS BLOB))) n FROM pages');
+    if (words >= minFreeBytes && words > text * 3) db.exec("INSERT INTO pages_fts(pages_fts) VALUES('optimize')");
+  } catch { /* busy or read-only: next start */ }
   const free = pragma('freelist_count'), large = free * pragma('page_size') >= minFreeBytes && free >= pragma('page_count') * 0.3;
   try {
     if (large) db.exec('VACUUM');

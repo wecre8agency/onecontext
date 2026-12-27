@@ -174,3 +174,17 @@ test('the login service never waits on a macOS folder permission: home scans ski
   assert.equal(await projectsReadable(['/a'], fail('EPERM')), false);
   assert.equal(await projectsReadable(['/gone'], fail('ENOENT')), true, 'a deleted project does not stop the service');
 });
+
+test('an upgraded index gives back the search data of rows that are gone', () => {
+  const db = idx.openIndexDb(path.join(HOME, 'shrink.sqlite'));
+  const add = db.prepare('INSERT INTO pages_fts(id,title,triggers,domains,tags,body) VALUES (?,?,?,?,?,?)');
+  const words = () => Number(db.prepare('SELECT SUM(LENGTH(block)) n FROM pages_fts_data').get().n);
+  db.exec('BEGIN');
+  for (let i = 0; i < 300; i++) add.run('x' + i, 't', '', '', '', Array.from({ length: 120 }, (_, j) => 'w' + (i * 7919 + j * 104729).toString(36)).join(' '));
+  db.exec('COMMIT');
+  db.exec("DELETE FROM pages_fts WHERE id LIKE 'x%'");
+  const before = words();
+  idx.shrinkIndexDb(db, { minFreeBytes: 1024 });
+  assert.ok(words() < before / 10, `${before} -> ${words()}`);
+  db.close();
+});
