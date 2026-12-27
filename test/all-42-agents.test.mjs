@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -452,6 +452,55 @@ test('dry run writes nothing for any newer agent', () => {
     assert.equal(r.status, 0, r.stderr);
     for (const id of NEWER) { assert.match(r.stdout, new RegExp(`\\n  ${reEsc(id)}\\s+: plan`), id); assert.deepEqual(fs.readdirSync(e.dirs[id]), [], id); }
   } finally { e.cleanup(); }
+});
+
+test('all 42 stay connected: a running daemon puts back entries another program wiped, but never after an uninstall', async () => {
+  const e = mkEnv(), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const env = { ...e.env, ONECONTEXT_PORT: String(47000 + (process.pid % 900)), ONECONTEXT_REPO_SWEEP_MS: '400', ONECONTEXT_DB_SYNC: '0' };
+  const tools = path.join(e.base, 'tools'), files = () => fs.readdirSync(tools, { recursive: true }).map((f) => path.join(tools, f)).filter((f) => fs.statSync(f).isFile());
+  const wired = () => inspect(env).filter((t) => t.wired).map((t) => t.id).sort();
+  const until = async (ok, ms) => { for (const end = Date.now() + ms; Date.now() < end; await sleep(500)) if (ok()) return true; return ok(); };
+  put(path.join(e.dirs.cursor, 'mcp.json'), JSON.stringify({ mcpServers: { mine: { command: 'x' } } }));
+  const before = new Map(files().map((f) => [f, fs.readFileSync(f)]));
+  assert.equal(cli(INSTALL, env).status, 0);
+  const all = wired(); assert.equal(all.length, 42);
+  const daemon = spawn(process.execPath, [BIN, 'daemon', 'run', '--quiet'], { env, cwd: e.dirs.project, stdio: 'ignore' });
+  const state = () => { try { return readJ(path.join(e.dirs.home, 'tools-wired.json')).tools; } catch { return {}; } };
+  try {
+    assert.ok(await until(() => Object.keys(state()).length === 42, 20000), 'all 42 are watched');
+    const pieces = Object.fromEntries(Object.entries(state()).map(([id, t]) => [id, t.pieces]));
+    assert.ok(['claude', 'codex', 'antigravity', 'cursor', 'gemini'].every((id) => pieces[id].some((p) => p.startsWith('hooks:'))), 'hooks are watched too');
+    // A settings sync puts every tool's files back to how they were before OneContext.
+    for (const f of files()) if (before.has(f)) fs.writeFileSync(f, before.get(f)); else fs.rmSync(f);
+    assert.deepEqual(wired(), []);
+    const back = await until(() => Object.values(state()).every((t) => t.restoredAt), 60000);
+    assert.ok(back, 'not back: ' + Object.entries(state()).filter(([, t]) => !t.restoredAt).map(([id]) => id).join(', '));
+    assert.deepEqual(wired(), all);
+    assert.deepEqual(Object.fromEntries(Object.entries(state()).map(([id, t]) => [id, t.pieces])), pieces, 'hooks came back with it');
+    assert.equal(readJ(path.join(e.dirs.cursor, 'mcp.json')).mcpServers.mine.command, 'x', 'your own servers are kept');
+    // The user's choice wins.
+    assert.equal(cli(['uninstall', '--only', 'cursor,zed'], env).status, 0);
+    await sleep(3000);
+    assert.deepEqual(wired(), all.filter((id) => !['cursor', 'zed'].includes(id)));
+    assert.equal(cli(['uninstall'], env).status, 0);
+    await sleep(3000);
+    assert.deepEqual(wired(), []);
+  } finally { daemon.kill('SIGKILL'); await sleep(200); e.cleanup(); }
+});
+
+test('keep connected: one missed look is ignored, a second removal is respected, a broken config is left alone', async () => {
+  const { keepToolsWired, readTools } = await import('../src/core/keep-wired.mjs');
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'oc-keep-'));
+  try {
+    let have = ['mcp', 'hooks:a'], runs = 0, works = true;
+    const look = (min) => keepToolsWired({ home, now: min * 60e3, inspect: () => [{ id: 'cursor', detected: true }], pieces: () => have, rewire: async () => { runs++; if (works) have = ['mcp', 'hooks:a']; } });
+    await look(1); have = ['mcp']; assert.deepEqual(await look(2), [], 'the tool may be writing its file'); have = ['mcp', 'hooks:a']; await look(3); assert.equal(runs, 0);
+    have = ['mcp']; await look(4); assert.deepEqual(await look(5), ['cursor'], 'only the hooks were lost');
+    have = []; await look(6); assert.deepEqual(await look(7), []); assert.equal(runs, 1); assert.ok(readTools(home).cursor.stopped);
+    for (const m of [8, 30, 90]) await look(m); assert.equal(runs, 1, 'left off for good');
+    have = ['mcp', 'hooks:a']; await look(91); assert.ok(!readTools(home).cursor.stopped, 'watched again once the user connects it');
+    works = false; have = []; for (let m = 200; m < 220; m++) await look(m); assert.equal(runs, 4, 'three tries, then no more');
+  } finally { fs.rmSync(home, { recursive: true, force: true }); }
 });
 
 test('nothing in the real home (or this repo) changed during these tests', () => {

@@ -341,7 +341,7 @@ test('daemon start and graph restart a stale older-version daemon so upgrades se
     assert.equal(start.status, 0, start.stderr);
     assert.doesNotMatch(start.stdout, /already running/);
     assert.equal(start.stdout.trim(), `http://127.0.0.1:${port}`);
-    assert.equal((await stale.exited).code, 0, 'the stale daemon was asked to stop (SIGTERM)');
+    assert.equal((await stale.exited).signal, 'SIGKILL', 'ended at once: a version up to 0.4.58 answers open connections with a 400 while it stops');
     const status = await cliAsync(['daemon', 'status']);
     assert.match(status.stdout, new RegExp(`running\\s+http://127\\.0\\.0\\.1:${port}.*v${version.replace(/\./g, '\\.')}`));
     // 2. a current-version daemon is left alone
@@ -354,7 +354,7 @@ test('daemon start and graph restart a stale older-version daemon so upgrades se
     const graph = await cliAsync(['graph', '--no-browser']);
     assert.equal(graph.status, 0, graph.stderr);
     assert.equal(graph.stdout.trim(), `http://127.0.0.1:${port}`);
-    assert.equal((await stale.exited).code, 0);
+    assert.equal((await stale.exited).signal, 'SIGKILL');
     assert.match((await cliAsync(['daemon', 'status'])).stdout, new RegExp(`v${version.replace(/\./g, '\\.')}`));
   } finally {
     await cliAsync(['daemon', 'stop']);

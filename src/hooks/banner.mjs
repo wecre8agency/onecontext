@@ -251,6 +251,7 @@ export async function renderBanner({ cwd = process.cwd(), source = 'startup', da
   if (daemon === undefined) daemon = (await daemonUp()) ? 'running' : 'off';
   const savings = daemon === 'running' ? (await daemonRequest('GET', '/api/savings?range=all', undefined, 600))?.json : null;
   let alert = '';
+  try { if ((await loadCore('core/proxy-wiring.mjs'))?.readMarker?.()?.stopped) alert = 'Another tool turned the proxy off: run onecontext proxy enable'; } catch { /* never wired */ }
   try { if ((await loadCore('core/remote-db.mjs'))?.getSyncState?.().failing) alert = 'Database copy is out of date: run onecontext db status'; } catch { /* no database */ }
   return buildBanner({
     alert, source, version: packageVersion(ROOT), notes: tallyNotes(pages), daemon, savings, port: daemonPort(),

@@ -114,6 +114,23 @@ function logError(name, err) {
  *   - object              -> JSON.stringify'd
  * Never throws; always exits 0 within the budget.
  */
+/**
+ * This session sends its API calls through the daemon, and the next call comes right after this hook: when the daemon
+ * is gone (a crash, a reboot, an upgrade), start it first. Also while OneContext is paused: the proxy still forwards.
+ */
+async function keepApiReachable(left) {
+  if (!(await reviveDaemon())) return;
+  while (left() > 300) { if (await daemonUp()) return; await new Promise((r) => setTimeout(r, 60)); }
+}
+/** Start the daemon when an AI tool on this machine needs its proxy and it is gone. True when it was started. */
+export async function reviveDaemon() {
+  const m = /^http:\/\/(?:127\.0\.0\.1|localhost):(\d+)\/proxy\/(?:anthropic|openai)\b/.exec(process.env.ANTHROPIC_BASE_URL || process.env.OPENAI_BASE_URL || '');
+  if (!(m && Number(m[1]) === daemonPort()) && !(await loadCore('core/proxy-wiring.mjs'))?.proxyInUse?.(memHome())) return false;
+  return !(await daemonUp()) && autostartDaemon();
+}
+// Hooks right before an API call, in every tool that has hooks (Codex uses the same files as Claude Code).
+const BEFORE_API_CALL = new Set(['session-start', 'user-prompt-submit', 'post-tool-use', 'post-tool-failure', 'cursor-hook', 'gemini-hook', 'antigravity-hook']);
+
 export async function runHook(name, handler, { budgetMs = 2500, fallback } = {}) {
   const started = Date.now();
   const deadline = started + budgetMs;
@@ -122,6 +139,7 @@ export async function runHook(name, handler, { budgetMs = 2500, fallback } = {})
   const watchdog = setTimeout(() => { failOpen(); process.exit(0); }, budgetMs + 150);
   watchdog.unref?.();
   try {
+    if (BEFORE_API_CALL.has(name)) await keepApiReachable(() => deadline - Date.now());
     const toggle = await loadCore('core/toggle.mjs');
     if (toggle?.getToggleState().paused) {
       failOpen();

@@ -11,11 +11,12 @@ import * as UI from './ui.mjs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { cmdInstall as runInstall, cmdUninstall as runUninstall } from './installer.mjs';
 import { makePlanCommands } from './plan-commands.mjs';
+import { PROXY_URL_RE, forgetWiring, keepWired, optOutFile, readMarker, wiredSettingsFile, writeSettings } from '../core/proxy-wiring.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(HERE, '..', '..');
 const DEFAULT_PORT = 41973;
-const VERSION = '0.4.58';
+const VERSION = '0.4.59';
 
 const home = () => path.resolve(process.env.ONECONTEXT_HOME || path.join(os.homedir(), '.onecontext'));
 const personalDir = () => path.join(home(), 'personal');
@@ -311,7 +312,9 @@ async function writePidFiles(info) {
   fs.writeFileSync(path.join(home(), 'daemon.pid'), String(info.pid));
   fs.writeFileSync(path.join(home(), 'daemon.json'), JSON.stringify(info));
 }
-function removePidFiles() {
+/** pid: only when the files still name that process (a new daemon may have started while this one finished). */
+function removePidFiles(pid = 0) {
+  if (pid) try { if (Number(fs.readFileSync(path.join(home(), 'daemon.pid'), 'utf8')) !== pid) return; } catch { /* no pid file */ }
   for (const f of ['daemon.pid', 'daemon.json']) { try { fs.rmSync(path.join(home(), f), { force: true }); } catch { /* */ } }
 }
 
@@ -369,7 +372,7 @@ async function daemonRun(args, { out }) {
     if (stopping) return;
     stopping = true;
     try { await started.close?.(); } catch { /* */ }
-    removePidFiles();
+    removePidFiles(process.pid);
     process.exit(0);
   };
   process.on('SIGTERM', stop);
@@ -414,10 +417,14 @@ async function cmdDaemon(args, { out, err }) {
     }
     const target = Number(health.pid) || pid;
     if (!target) { err('daemon is running but its pid is unknown; stop it manually'); return 1; }
-    try { process.kill(target, 'SIGTERM'); } catch { /* already gone */ }
+    // Up to 0.4.58 a daemon that was asked to stop kept answering open connections with a fatal 400. Ended at once,
+    // those connections drop instead, and the AI tool tries again.
+    const [a, b, c] = String(health.version || '').split('.').map(Number), stuck = a === 0 && (b < 4 || (b === 4 && c < 59));
+    try { process.kill(target, stuck ? 'SIGKILL' : 'SIGTERM'); } catch { /* already gone */ }
     for (let i = 0; i < 30; i++) { if (!(await daemonHealth())) break; await sleep(100); }
-    removePidFiles();
+    removePidFiles(target);
     out('daemon stopped');
+    if (!args.values.quiet && claudeProxyRouted()) out('Claude Code sends its API calls through it, so the next prompt starts it again. To stop it for good: onecontext proxy disable, then restart Claude Code.');
     return 0;
   }
   if (sub === 'status') {
@@ -1248,10 +1255,10 @@ const cmdUninstall = (args, io) => runUninstall(args, io, installCtx());
  * Daemon POST /api/connect: wire every detected tool now. No daemon restart, no menu bar, no learn, no
  * proxy change, no global npm install, and no project vault (the daemon's cwd is not a project).
  */
-export async function connectTools() {
+export async function connectTools({ only } = {}) {
   const lines = [];
   const io = { out: (s) => lines.push(String(s)), err: (s) => lines.push(String(s)) };
-  const values = { 'no-daemon': true, 'no-menubar': true, 'no-learn': true, 'no-proxy': true, project: os.homedir() };
+  const values = { 'no-daemon': true, 'no-menubar': true, 'no-learn': true, 'no-proxy': true, project: os.homedir(), ...(only ? { only } : {}) };
   const rc = await runInstall({ values, positionals: [] }, io, { ...installCtx(), skipGlobalCli: true });
   return { rc, lines };
 }
@@ -1289,7 +1296,7 @@ async function cmdUpdate(args, { out, err }) {
   // The files under this process were just replaced: run the new version as a fresh process.
   const bin = process.argv[1] && fs.existsSync(process.argv[1]) ? process.argv[1] : null;
   const again = (argv) => (bin ? spawnSync(process.execPath, [bin, ...argv], { cwd: os.homedir(), stdio: 'inherit' }) : spawnSync('onecontext', argv, { cwd: os.homedir(), stdio: 'inherit', shell: process.platform === 'win32' }));
-  again(['daemon', 'stop']);
+  again(['daemon', 'stop', '--quiet']);
   const wired = again(['install', '--quiet']);
   if (wired.status !== 0) { err('updated, but re-wiring failed: run `onecontext install`'); return 1; }
   const notes = await releaseNotes(latest);
@@ -1327,36 +1334,17 @@ async function cmdSavings(args, io) {
 }
 
 // ------------------------------------------------------------------ proxy
-const PROXY_URL_RE = /^http:\/\/(?:127\.0\.0\.1|localhost):\d{1,5}\/proxy\/anthropic\/?$/;
 const claudeSettingsFile = () => path.join(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'), 'settings.json');
 function readJsonFile(file) {
   try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { if (e.code === 'ENOENT') return null; throw new Error(`${file} is not valid JSON; fix it first`); }
-}
-function writeSettings(file, settings) {
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  if (fs.existsSync(file)) fs.copyFileSync(file, file + '.onecontext.bak');
-  const tmp = file + '.onecontext.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(settings, null, 2) + '\n');
-  fs.renameSync(tmp, file);
-}
-// `onecontext proxy disable` is a choice: remember it so a later install/update never re-enables it.
-const proxyOptOutFile = () => path.join(home(), 'proxy-optout');
-/**
- * Claude Code settings file for install/uninstall. A custom (test) ONECONTEXT_HOME only ever edits an
- * explicitly given Claude dir, never the real ~/.claude/settings.json. Returns null when there is none.
- */
-function installClaudeSettingsFile() {
-  const dir = process.env.ONECONTEXT_CLAUDE_DIR || process.env.CLAUDE_CONFIG_DIR;
-  if (dir) return path.join(path.resolve(dir), 'settings.json');
-  return defaultHome() ? path.join(os.homedir(), '.claude', 'settings.json') : null;
 }
 /**
  * install: route Claude Code through the compression proxy when nothing else owns its base URL.
  * Never replaces a custom ANTHROPIC_BASE_URL, never runs without a healthy daemon, never after an opt-out.
  */
 export async function autoEnableProxy() {
-  if (fs.existsSync(proxyOptOutFile())) return { enabled: false, reason: 'turned off earlier with onecontext proxy disable' };
-  const file = installClaudeSettingsFile();
+  if (fs.existsSync(optOutFile(home()))) return { enabled: false, reason: 'turned off earlier with onecontext proxy disable' };
+  const file = wiredSettingsFile(home());
   if (!file) return { enabled: false, reason: 'custom ONECONTEXT_HOME without a Claude dir' };
   const settings = readJsonFile(file) || {};
   const cur = settings.env?.ANTHROPIC_BASE_URL;
@@ -1366,11 +1354,12 @@ export async function autoEnableProxy() {
   if (P.readProxyMode(home(), {}).source !== 'file') P.writeProxyMode(home(), 'max');
   const url = `http://127.0.0.1:${port()}/proxy/anthropic`;
   if (cur !== url) writeSettings(file, { ...settings, env: { ...(settings.env || {}), ANTHROPIC_BASE_URL: url } });
+  keepWired({ home: home(), file, port: port() }); // remembered, so the daemon can put it back
   return { enabled: true, file, url };
 }
 /** uninstall: put Claude Code's base URL back to what it was before OneContext (or drop ours). */
 export async function restoreClaudeBaseUrl({ dry = false } = {}) {
-  const file = installClaudeSettingsFile();
+  const file = wiredSettingsFile(home());
   if (!file) return { changed: false, file };
   const settings = readJsonFile(file);
   const env = { ...(settings?.env || {}) };
@@ -1381,7 +1370,7 @@ export async function restoreClaudeBaseUrl({ dry = false } = {}) {
   if (prev) env.ANTHROPIC_BASE_URL = prev;
   const next = { ...settings, env };
   if (!Object.keys(env).length) delete next.env;
-  if (!dry) writeSettings(file, next);
+  if (!dry) { writeSettings(file, next); forgetWiring(home()); }
   return { changed: true, file, restored: prev || null };
 }
 
@@ -1412,13 +1401,14 @@ async function cmdProxy(args, { out, err }) {
     const curMode = P.readProxyMode(home(), {});
     const mode = modeArg ?? (curMode.source === 'file' ? curMode.mode : 'max');
     if (modeArg !== undefined || curMode.source !== 'file') P.writeProxyMode(home(), mode);
-    fs.rmSync(proxyOptOutFile(), { force: true });
+    fs.rmSync(optOutFile(home()), { force: true });
     const settings = readJsonFile(file) || {};
     const env = { ...(settings.env || {}) };
     const prev = env.ANTHROPIC_BASE_URL;
     if (prev && !PROXY_URL_RE.test(prev)) env.ONECONTEXT_PREV_ANTHROPIC_BASE_URL = prev;
     env.ANTHROPIC_BASE_URL = `http://127.0.0.1:${port()}/proxy/anthropic`;
     writeSettings(file, { ...settings, env });
+    forgetWiring(home()); keepWired({ home: home(), file, port: port() });
     out(`Proxy enabled: Claude Code now calls ${env.ANTHROPIC_BASE_URL} (set in ${file}; API key / OAuth untouched).`);
     if (env.ONECONTEXT_PREV_ANTHROPIC_BASE_URL) out(`Previous ANTHROPIC_BASE_URL kept as ONECONTEXT_PREV_ANTHROPIC_BASE_URL (${env.ONECONTEXT_PREV_ANTHROPIC_BASE_URL}); the proxy still forwards to ${process.env.ONECONTEXT_PROXY_ANTHROPIC_UPSTREAM || 'https://api.anthropic.com'}.`);
     out(`Mode: ${describeMode(mode)}. Switch any time with onecontext proxy mode balanced|max.`);
@@ -1426,7 +1416,7 @@ async function cmdProxy(args, { out, err }) {
     return 0;
   }
   if (sub === 'disable') {
-    try { fs.mkdirSync(home(), { recursive: true }); fs.writeFileSync(proxyOptOutFile(), new Date().toISOString() + '\n'); } catch { /* best effort */ }
+    try { fs.mkdirSync(home(), { recursive: true }); fs.writeFileSync(optOutFile(home()), new Date().toISOString() + '\n'); } catch { /* best effort */ }
     const settings = readJsonFile(file);
     const env = { ...(settings?.env || {}) };
     if (!settings || !env.ANTHROPIC_BASE_URL || !PROXY_URL_RE.test(env.ANTHROPIC_BASE_URL)) {
@@ -1455,6 +1445,9 @@ async function cmdProxy(args, { out, err }) {
   out(`  Anthropic: ${anthropicUrl}`);
   out(`  OpenAI:    ${openaiUrl}  (chat/completions + responses)`);
   out(`  Claude Code: ${claudeUrl && PROXY_URL_RE.test(claudeUrl) ? 'routed through OneContext' : claudeUrl ? 'custom ANTHROPIC_BASE_URL ' + claudeUrl : 'not routed (default API host)'} (${file})`);
+  const kept = readMarker(home());
+  if (kept?.stopped) out('  Note: another tool removed the proxy from these settings twice in a row, so OneContext left it off. Turn it on again: onecontext proxy enable');
+  else if (kept?.restoredAt) out(`  Note: another tool removed the proxy from these settings; OneContext put it back on ${new Date(kept.restoredAt).toLocaleString()}. To keep it off: onecontext proxy disable`);
   out(`  Mode: ${describeMode(modeNow)} (onecontext proxy mode balanced|max)`);
   out(st ? `  Live: ${st.requestsTotal} requests, ${st.requestsCompressed} compressed, ${k(st.tokensSavedSession)} tokens saved since daemon start${st.enabled ? '' : ' (OneContext paused: forwarding untouched)'}`
     : '  Live: daemon not running (onecontext daemon start)');

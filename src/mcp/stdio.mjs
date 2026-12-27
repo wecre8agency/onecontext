@@ -19,7 +19,7 @@ import { redactText } from '../core/redactor.mjs';
 import { buildBrief } from '../core/brain.mjs';
 import { discoverSkills, autoAttachSkill } from '../core/skills-registry.mjs';
 
-const VERSION = '0.4.58';
+const VERSION = '0.4.59';
 let fetchImpl = globalThis.fetch;
 const PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 const INDEX_URI = 'onecontext://index';
@@ -548,6 +548,11 @@ const MAX_BUFFER = 64 * 1024 * 1024;
  * AND LSP-style `Content-Length` frames (older/third-party clients). Replies mirror the request framing.
  */
 export function runStdio({ input = process.stdin, output = process.stdout, fetchImpl: fetchOverride } = {}) {
+  // Every connected AI tool runs this server for as long as it is open, with or without hooks: see reviveDaemon.
+  import('../hooks/hook-runner.mjs').then(({ reviveDaemon }) => {
+    let busy = false;
+    setInterval(async () => { if (busy) return; busy = true; try { await reviveDaemon(); } catch { /* next time */ } busy = false; }, Number(process.env.ONECONTEXT_REVIVE_MS) || 5000).unref();
+  }).catch(() => {});
   if (typeof fetchOverride === 'function') fetchImpl = fetchOverride;
   // Any stray console.log from core code must not corrupt the protocol stream.
   console.log = console.info = console.debug = (...a) => console.error(...a);

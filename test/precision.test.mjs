@@ -189,10 +189,34 @@ test('an upgraded index gives back the search data of rows that are gone', () =>
   db.close();
 });
 
-test('the meter knows when Claude Code no longer goes through the proxy', async () => {
-  const { claudeUsesProxy } = await import('../src/daemon/server.mjs');
-  const file = path.join(HOME, 'claude-settings.json'), set = (env) => fs.writeFileSync(file, JSON.stringify({ env }));
-  assert.equal(claudeUsesProxy(file), null, 'no Claude Code here');
-  set({ ANTHROPIC_BASE_URL: 'http://127.0.0.1:41973/proxy/anthropic' }); assert.equal(claudeUsesProxy(file), true);
-  set({ OTHER: '1' }); assert.equal(claudeUsesProxy(file), false);
+test('the proxy comes back when another tool rewrites Claude settings, and stays off when the user wants it off', async () => {
+  const { keepWired, claudeUsesProxy, optOutFile, readMarker, writeSettings, wiredSettingsFile } = await import('../src/core/proxy-wiring.mjs');
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'oc-wire-')), file = path.join(home, 'settings.json'), url = 'http://127.0.0.1:41973/proxy/anthropic';
+  const read = () => JSON.parse(fs.readFileSync(file, 'utf8')), put = (env) => fs.writeFileSync(file, JSON.stringify({ model: 'opus', env }));
+  const t0 = Date.now(), look = (min) => keepWired({ home, file, port: 41973, now: t0 + min * 60e3 });
+  try {
+    assert.equal(claudeUsesProxy(file), null, 'no Claude Code here');
+    put({ A: '1' }); assert.equal(look(0), 'never-on'); assert.equal(claudeUsesProxy(file), false);
+    put({ A: '1', ANTHROPIC_BASE_URL: url }); assert.equal(look(1), 'on'); assert.equal(claudeUsesProxy(file), true);
+    put({ TOKEN: 'secret' }); fs.chmodSync(file, 0o600);           // a token switcher drops the line
+    assert.equal(look(2), 'restored');
+    assert.deepEqual(read(), { model: 'opus', env: { TOKEN: 'secret', ANTHROPIC_BASE_URL: url } }, 'everything else is kept');
+    if (process.platform !== 'win32') for (const f of [file, file + '.onecontext.bak']) assert.equal(fs.statSync(f).mode & 0o777, 0o600, 'a settings file with a token stays private');
+    put({ TOKEN: 'next' }); assert.equal(look(60), 'restored', 'and again the next time');
+    put({ TOKEN: 'next' }); assert.equal(look(61), 'left-off', 'removed again at once: someone means it'); assert.equal(look(200), 'left-off');
+    assert.ok(readMarker(home).stopped);
+    put({ ANTHROPIC_BASE_URL: url }); assert.equal(look(300), 'on'); assert.ok(!readMarker(home).stopped);
+    put({ CLAUDE_CODE_USE_BEDROCK: '1' }); assert.equal(look(301), 'other-provider');
+    put({ ANTHROPIC_BASE_URL: 'https://gateway.example/v1' }); assert.equal(look(302), 'other-gateway'); assert.equal(read().env.ANTHROPIC_BASE_URL, 'https://gateway.example/v1');
+    put({}); assert.equal(look(303), 'never-on', 'a gateway of your own ends it');
+    put({ ANTHROPIC_BASE_URL: url }); look(304); fs.writeFileSync(optOutFile(home), 'x'); put({}); assert.equal(look(305), 'opted-out'); assert.equal(read().env.ANTHROPIC_BASE_URL, undefined);
+    fs.writeFileSync(file, '{broken'); fs.rmSync(optOutFile(home)); assert.equal(look(306), 'unreadable'); assert.equal(fs.readFileSync(file, 'utf8'), '{broken');
+    if (process.platform !== 'win32') { // dotfiles: settings.json is often a link into a repo
+      const real = path.join(home, 'dotfiles.json'); fs.writeFileSync(real, '{}'); fs.rmSync(file); fs.symlinkSync(real, file);
+      writeSettings(file, { env: { B: '2' } }); assert.ok(fs.lstatSync(file).isSymbolicLink()); assert.match(fs.readFileSync(real, 'utf8'), /"B"/);
+    }
+    const saved = [process.env.ONECONTEXT_CLAUDE_DIR, process.env.CLAUDE_CONFIG_DIR]; delete process.env.ONECONTEXT_CLAUDE_DIR; delete process.env.CLAUDE_CONFIG_DIR;
+    try { assert.equal(wiredSettingsFile(home), null, 'a test home never touches the real ~/.claude'); }
+    finally { if (saved[0]) process.env.ONECONTEXT_CLAUDE_DIR = saved[0]; if (saved[1]) process.env.CLAUDE_CONFIG_DIR = saved[1]; }
+  } finally { fs.rmSync(home, { recursive: true, force: true }); }
 });

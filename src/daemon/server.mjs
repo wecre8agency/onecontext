@@ -9,6 +9,8 @@ import {parseMarkdownPage} from '../core/markdown.mjs';
 import {redactText} from '../core/redactor.mjs';
 import {getPageRow,matchingPageIds,openIndexDb,syncAllVaults,syncVaultToDb,searchPages,buildGraph,getTelemetrySummary,projectNameFor,getSavings,getFirewallEvents,rangeSince,formatSavings,recordTelemetry,shrinkIndexDb} from '../core/index-db.mjs';
 import {createProxy} from '../core/proxy.mjs';
+import {claudeUsesProxy,keepWired,markProxyUsed} from '../core/proxy-wiring.mjs';
+import {keepToolsWired} from '../core/keep-wired.mjs';
 import {runLint} from '../core/compiler.mjs';
 import {computeContextImpact,measureContextImpact} from '../core/usage.mjs';
 import {enqueueEvent,drainQueue} from './queue.mjs';
@@ -54,11 +56,6 @@ async function readBody(req) {
     if (!data || typeof data!=='object' || Array.isArray(data)) throw new Error();
     return data;
   } catch {throw error(400,'Expected a JSON object');}
-}
-/** Does Claude Code send its calls through the proxy? null when it has no settings here. Other tools rewrite that file, so it can go off unnoticed. */
-export function claudeUsesProxy(file=path.join(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(),'.claude'),'settings.json')) {
-  try {return /^http:\/\/(?:127\.0\.0\.1|localhost):\d+\/proxy\/anthropic\/?$/.test(JSON.parse(fs.readFileSync(file,'utf8'))?.env?.ANTHROPIC_BASE_URL || '');}
-  catch {return null;}
 }
 export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT || 41973),projectDir=projectRoot(),uiDir=fileURLToPath(new URL('../ui/',import.meta.url)),fetchImpl=globalThis.fetch}={}) {
   const active=registerProject(projectDir);
@@ -127,6 +124,7 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
   }
   // Loopback compression proxy: forwards with the caller's own auth (never stored), meters what it saved.
   const proxy=createProxy({isEnabled:()=>getToggleState().enabled,home:getOneContextHome(),record:(e)=>{if (!closed) recordTelemetry(db,e);}});
+  let boundPort=0;
   const server=http.createServer(async (req,res)=>{
     let cors=null;
     function json(code,data) {
@@ -136,7 +134,8 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
       res.end(JSON.stringify(data));
     }
     try {
-      const ownPort=server.address().port, authority='127.0.0.1:'+ownPort;
+      // server.address() is null once the daemon is stopping, while connections that were open still send requests.
+      const ownPort=boundPort, authority='127.0.0.1:'+ownPort;
       const hosts=new Set([authority,'localhost:'+ownPort]);
       if (!hosts.has(req.headers.host)) throw error(403,'Invalid local host');
       const url=new URL(req.url,'http://'+authority), route=url.pathname;
@@ -156,7 +155,10 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
         if (req.headers['sec-fetch-site']==='cross-site') throw error(403,'Cross-site request refused');
         if (usageRoute && method==='OPTIONS') throw error(403,'Invalid request origin');
       }
-      if (route.startsWith('/proxy/') && await proxy.handle(req,res,url)) return;
+      // Stopping: finish what an AI tool sends on its open connection, and have it connect to the next daemon after that.
+      if (closed) res.shouldKeepAlive=false;
+      if (route.startsWith('/proxy/')) {markProxyUsed(); if (await proxy.handle(req,res,url)) return;}
+      if (closed) throw error(503,'OneContext is restarting');
       if (method==='GET' && route==='/api/proxy/status') {
         const base='http://127.0.0.1:'+ownPort;
         return json(200,{ok:true,enabled:getToggleState().enabled,anthropicUrl:base+'/proxy/anthropic',openaiUrl:base+'/proxy/openai/v1',...proxy.status()});
@@ -171,7 +173,7 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
         res.writeHead(200,{'content-type':mime[path.extname(file)] || 'application/octet-stream','x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-frame-options':'DENY','content-security-policy':csp,'cache-control':'no-store'});
         res.end(fs.readFileSync(file));return;
       }
-      if (method==='GET' && route==='/api/health') return json(200,{ok:true,localOnly:true,host:'127.0.0.1',port:ownPort,pid:process.pid,version:'0.4.58'});
+      if (method==='GET' && route==='/api/health') return json(200,{ok:true,localOnly:true,host:'127.0.0.1',port:ownPort,pid:process.pid,version:'0.4.59'});
       if (method==='GET' && route==='/api/learn/plan') {
         const {planLearn}=await import('../core/learn.mjs');
         return json(200,{ok:true,...planLearn(learnDir(q.projectDir))});
@@ -346,6 +348,12 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
       }
       throw error(404,'Route not found');
     } catch(err) {
+      if (req.url?.startsWith('/proxy/') && !err.status) {
+        // A fault of ours must not end a chat: AI tools try again after a 503, and give up on a 4xx.
+        const message='OneContext proxy: '+redactText(String(err?.message || err)).text;
+        if (!res.headersSent) json(503,req.url.startsWith('/proxy/openai') ? {error:{message,type:'proxy_error',code:null}} : {type:'error',error:{type:'api_error',message}}); else res.destroy();
+        return;
+      }
       const code=err.status || (err.code==='ENOENT' ? 404 : 400);
       if (!res.headersSent) json(code,{error:redactText(err.message).text});
       else res.destroy();
@@ -354,13 +362,28 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
   try {
     await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(port,'127.0.0.1',()=>{server.removeListener('error',reject);resolve();});});
   } catch(err) {db.close();throw err;}
-  const boundPort=server.address().port;
+  boundPort=server.address().port;
   scheduleDrain();
   const timer=setInterval(scheduleDrain,1500);timer.unref();
   // Repo sweep: whichever tool (or plain git) moved HEAD, queue a snapshot rebuild so
   // project memory follows the code even for harnesses without lifecycle hooks.
+  // Every connected tool stays connected, whatever rewrites its config (ONECONTEXT_KEEP_WIRED=0 turns this off).
+  let keeping=false;
+  async function keepConnected() {
+    if (keeping || connecting || process.env.ONECONTEXT_KEEP_WIRED==='0' || !getToggleState().enabled) return;
+    keeping=true;
+    try {
+      const {inspectTools,wiredPieces}=await import('../cli/installer.mjs');
+      const rewire=(id)=>(connecting=import('../cli/commands.mjs').then((m)=>m.connectTools({only:id})).finally(()=>{connecting=null;}));
+      const back=await keepToolsWired({inspect:()=>inspectTools({}),pieces:wiredPieces,rewire});
+      if (back.length) console.error('OneContext: its entry had been removed from '+back.join(', ')+'; connected again');
+      if (keepWired({port:boundPort})==='restored') console.error('OneContext: another tool removed the proxy from Claude Code\'s settings; it is back on');
+    } catch(err) {console.error('OneContext keep connected:',redactText(String(err.message || err)).text);}
+    finally {keeping=false;}
+  }
   const sweepRepos=()=>{
     if (closed) return;
+    keepConnected();
     for (const p of listProjects()) {
       const dir=p?.rootPath;
       try {if (dir && fs.existsSync(path.join(dir,'.onecontext','wiki')) && snapshotStale(dir)) enqueueEvent({type:'repo_refresh',scope:'project',projectDir:dir,id:'repo-refresh-'+p.id+'-'+Date.now()});} catch {}

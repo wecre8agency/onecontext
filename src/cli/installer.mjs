@@ -3,6 +3,7 @@
 // OpenCode, Zed, Continue, Kiro, Factory, Goose, Amp, Hermes, plus 23 more MCP agents declared in
 // NEWER_AGENTS: 42 targets in all) to the local vaults. Idempotent, reversible, never overwrites user
 // config: only OneContext-tagged entries are ever added or removed.
+import { forgetTools } from '../core/keep-wired.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -1459,13 +1460,13 @@ function configPathFor(t) {
     default: return (MCP_TARGETS[t] || BLOCK_TARGETS[t])?.file(d) ?? d;
   }
 }
-function isWired(t) {
+function isWired(t, { mcpOnly = false } = {}) {
   try {
     if (isIsolated() && OVERRIDE[t] && !process.env[OVERRIDE[t]]) return false;
     const file = configPathFor(t), src = readText(file);
     if (src === null) {
       // Claude via the plugin or a settings-only hook install still counts as wired.
-      if (t === 'claude') return configDirs('claude').some((d) => (readText(path.join(d, 'settings.json')) || '').includes('ONECONTEXT_ROOT'));
+      if (t === 'claude' && !mcpOnly) return configDirs('claude').some((d) => (readText(path.join(d, 'settings.json')) || '').includes('ONECONTEXT_ROOT'));
       return false;
     }
     if (t === 'continue') return src.includes(MANAGED_YAML);
@@ -1475,9 +1476,21 @@ function isWired(t) {
     const spec = MCP_TARGETS[t];
     const outers = spec ? (spec.outers || [outerOf(spec, file)]) : [t === 'opencode' ? 'mcp' : 'mcpServers'];
     if (outers.some((outer) => obj?.[outer] && typeof obj[outer] === 'object' && Object.hasOwn(obj[outer], 'onecontext'))) return true;
-    if (t === 'claude') return configDirs('claude').some((d) => (readText(path.join(d, 'settings.json')) || '').includes('ONECONTEXT_ROOT'));
+    if (t === 'claude' && !mcpOnly) return configDirs('claude').some((d) => (readText(path.join(d, 'settings.json')) || '').includes('ONECONTEXT_ROOT'));
     return false;
   } catch { return false; }
+}
+// A hook command of ours in any tool's file; the status line lives in the same folder but is optional.
+const HOOK_COMMAND = /src[\\/]+hooks[\\/]+(?!statusline)[\w-]+\.mjs/;
+/** What OneContext has in a tool's config right now: 'mcp' and one 'hooks:<file>' per file with its hooks. */
+export function wiredPieces(t) {
+  const out = isWired(t, { mcpOnly: true }) ? ['mcp'] : [];
+  if (isIsolated() && OVERRIDE[t] && !process.env[OVERRIDE[t]]) return out;
+  for (const d of configDirs(t)) for (const name of ['settings.json', 'hooks.json']) {
+    const file = path.join(d, name);
+    try { if (HOOK_COMMAND.test(readText(file) || '')) out.push('hooks:' + file); } catch { /* unreadable now */ }
+  }
+  return out;
 }
 /** One row per target: what is installed, what OneContext has wired, and what it can do there. */
 export function inspectTools(ctx = {}) {
@@ -1689,6 +1702,8 @@ export async function cmdUninstall(args, io, ctx) {
   const projectDir = ctx.projectDirFor(typeof args.values.project === 'string' ? args.values.project : undefined);
   setProjectDir(projectDir);
   const manifest = readManifest(ctx);
+  const leaving = only || TARGETS;
+  if (!dry) forgetTools(leaving, ctx.home());
   let failed = 0, removed = 0;
   for (const t of TARGETS) {
     if (only && !only.includes(t)) continue;
@@ -1724,6 +1739,7 @@ export async function cmdUninstall(args, io, ctx) {
       } catch (e) { out(`menubar  : could not remove the login item (${String(e?.message || e).split('\n')[0]})`); }
     }
   }
+  if (!dry) forgetTools(leaving, ctx.home()); // the daemon may have looked in between
   if (!dry) { if (Object.keys(manifest).length) writeAtomic(manifestFile(ctx), JSON.stringify(manifest, null, 2) + '\n'); else fs.rmSync(manifestFile(ctx), { force: true }); }
   out(removed ? 'OneContext entries removed. Your vaults and all other config were not touched.' : 'Nothing to remove.');
   return failed ? 1 : 0;
