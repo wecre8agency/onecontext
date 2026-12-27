@@ -20,8 +20,12 @@ const readText = (file, max = 64000) => {
   } catch { return ''; }
 };
 const readJson = (file) => { try { return JSON.parse(readText(file, 1e6)); } catch { return null; } };
+// macOS asks the user before a background process may look into these, and the read hangs until they answer.
+const PERSONAL = new Set(['Desktop', 'Documents', 'Downloads', 'Library', 'Movies', 'Music', 'Pictures', 'Public']);
+/** A personal folder of the user's home: a scan that starts at home does not look into it. */
+export const isPersonalFolder = (dir, name) => PERSONAL.has(name) && path.resolve(dir) === path.resolve(os.homedir());
 const subdirs = (dir) => {
-  try { return fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith('.') && !NEVER.has(e.name)).map((e) => e.name).sort(); }
+  try { return fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith('.') && !NEVER.has(e.name) && !isPersonalFolder(dir, e.name)).map((e) => e.name).sort(); }
   catch { return []; }
 };
 

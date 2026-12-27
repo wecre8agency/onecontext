@@ -15,7 +15,7 @@ import { makePlanCommands } from './plan-commands.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(HERE, '..', '..');
 const DEFAULT_PORT = 41973;
-const VERSION = '0.4.57';
+const VERSION = '0.4.58';
 
 const home = () => path.resolve(process.env.ONECONTEXT_HOME || path.join(os.homedir(), '.onecontext'));
 const personalDir = () => path.join(home(), 'personal');
@@ -331,6 +331,17 @@ export function daemonProjectDir(dir, projects = []) {
   return recent ? recent.rootPath : os.homedir();
 }
 
+/**
+ * Can the service read the projects? Started by macOS at login it has no terminal whose folder permissions it can
+ * use, so macOS may first ask the user, and a read hangs until they answer. Async reads, so only this check waits.
+ */
+export async function projectsReadable(dirs, read = fs.promises.readdir) {
+  for (const dir of dirs) {
+    try { await read(dir); } catch (e) { if (e?.code === 'EPERM') return false; }
+  }
+  return true;
+}
+
 /** Foreground server process (what `daemon start` spawns detached). */
 async function daemonRun(args, { out }) {
   const server = await core('daemon/server.mjs');
@@ -338,6 +349,11 @@ async function daemonRun(args, { out }) {
   const asked = projectDirFor(), projectDir = daemonProjectDir(asked, (await core('core/paths.mjs')).listProjects());
   // Events without a folder fall back to the working directory, so it has to be a usable one too.
   if (projectDir !== asked) process.chdir(projectDir);
+  // Before the port is taken: until the user answers macOS, the next AI session starts a service that works.
+  if (process.env.XPC_SERVICE_NAME === (await core('cli/menubar.mjs')).DAEMON_LABEL && !(await projectsReadable((await core('core/paths.mjs')).listProjects().map((p) => p.rootPath)))) {
+    out('onecontext daemon: macOS does not let node read your project folders at login; the next AI session starts the service instead');
+    return 0; // a clean exit, so launchd does not try again and again
+  }
   let started;
   try { started = await server.startDaemonServer({ port: wantPort, projectDir, uiDir: path.join(ROOT, 'src', 'ui') }); }
   catch (e) {

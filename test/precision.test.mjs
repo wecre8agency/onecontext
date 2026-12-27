@@ -18,7 +18,9 @@ const idx = await import('../src/core/index-db.mjs');
 const { recall } = await import('../src/core/recall.mjs');
 const { promptRecall, isTranscriptTitled } = await import('../src/hooks/hook-runner.mjs');
 const { syncVault, withoutNul } = await import('../src/core/remote-db.mjs');
-const { daemonProjectDir } = await import('../src/cli/commands.mjs');
+const { daemonProjectDir, projectsReadable } = await import('../src/cli/commands.mjs');
+const { discoverChildRepos } = await import('../src/core/discover.mjs');
+const { buildRepoSnapshot } = await import('../src/core/repo-snapshot.mjs');
 const { buildBanner } = await import('../src/hooks/banner.mjs');
 
 const personal = path.join(HOME, 'personal'), meta = { scope: 'personal', projectId: null };
@@ -152,4 +154,23 @@ test('a compaction summary files choices, not every sentence that mentions a des
     assert.match(page.body, /bill per seat/);
     assert.doesNotMatch(page.body, /popup is dark/);
   } finally { fs.rmSync(repo, { recursive: true, force: true }); }
+});
+
+test('the login service never waits on a macOS folder permission: home scans skip personal folders, and unreadable projects end it cleanly', async () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'oc-home-')), before = process.env.HOME;
+  try {
+    for (const d of ['Desktop/secret-app/.git', 'Documents/client/.git', 'code/shop/.git']) fs.mkdirSync(path.join(home, d), { recursive: true });
+    process.env.HOME = home;
+    const read = [], real = fs.readdirSync;
+    fs.readdirSync = (dir, ...rest) => { read.push(path.relative(home, String(dir))); return real(dir, ...rest); };
+    try {
+      assert.deepEqual(discoverChildRepos(home).map((r) => r.rel), ['code/shop']);
+      buildRepoSnapshot(home);
+    } finally { fs.readdirSync = real; }
+    assert.deepEqual(read.filter((d) => /^(?:Desktop|Documents)/.test(d)), [], 'not even listed');
+    assert.deepEqual(discoverChildRepos(path.join(home, 'Documents')).map((r) => r.rel), ['client'], 'a project the user opened there still works');
+  } finally { process.env.HOME = before; fs.rmSync(home, { recursive: true, force: true }); }
+  const fail = (code) => async () => { throw Object.assign(new Error(code), { code }); };
+  assert.equal(await projectsReadable(['/a'], fail('EPERM')), false);
+  assert.equal(await projectsReadable(['/gone'], fail('ENOENT')), true, 'a deleted project does not stop the service');
 });

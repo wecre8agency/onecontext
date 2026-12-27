@@ -6,7 +6,7 @@ import path from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {registerProject,getProjectVaultDir} from './paths.mjs';
 import {ensureVault,readPageByPath,savePage} from './wiki.mjs';
-import {discoverChildRepos,groupsRepos,isWorktree} from './discover.mjs';
+import {discoverChildRepos,groupsRepos,isPersonalFolder,isWorktree} from './discover.mjs';
 import {getOneContextHome} from './toggle.mjs';
 import {createHash} from 'node:crypto';
 
@@ -102,7 +102,7 @@ function layout(dir) {
   const files = entries.filter(e=>e.isFile() && !e.name.startsWith('.')).map(e=>e.name).sort();
   for (const d of dirs.slice(0,14)) {
     let kids = [];
-    try {kids = fs.readdirSync(path.join(dir,d),{withFileTypes:true}).filter(e=>!e.name.startsWith('.') && !SKIP_DIRS.has(e.name)).map(e=>e.name+(e.isDirectory()?'/':'')).sort();} catch {}
+    if (!isPersonalFolder(dir,d)) try {kids = fs.readdirSync(path.join(dir,d),{withFileTypes:true}).filter(e=>!e.name.startsWith('.') && !SKIP_DIRS.has(e.name)).map(e=>e.name+(e.isDirectory()?'/':'')).sort();} catch {}
     lines.push(`- \`${d}/\`${kids.length ? ' — '+kids.slice(0,10).join(', ')+(kids.length>10?`, … (${kids.length} entries)`:'') : ''}`);
   }
   if (files.length) lines.push('- Root files: '+files.slice(0,14).map(f=>'`'+f+'`').join(', ')+(files.length>14?' …':''));
