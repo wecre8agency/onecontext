@@ -6,7 +6,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getPersonalVaultDir, getProjectVaultDir, getProjectId, registerProject, projectRoot, listProjects, listTeamVaultDirs, deletedVault, DELETED_VAULT_NOTE } from '../core/paths.mjs';
 import { ensureVault, savePage, getCompactIndex, readPageByPath, listVaultPages } from '../core/wiki.mjs';
-import { getPageRow, openIndexDb, syncAllVaults, syncVaultToDb, searchPages, buildGraph, getSavings, rangeSince, formatSavings } from '../core/index-db.mjs';
+import { getPageRow, openIndexDb, syncAllVaults, syncVaultToDb, searchPages, buildGraph, formatSavings } from '../core/index-db.mjs';
+import { savingsFor } from '../core/savings.mjs';
 import { isRecallNoise, isJunkPage } from '../core/recall-filter.mjs';
 import { ensureRepoMemory } from '../core/repo-snapshot.mjs';
 import { refreshStructure } from '../core/structure.mjs';
@@ -19,7 +20,7 @@ import { redactText } from '../core/redactor.mjs';
 import { buildBrief } from '../core/brain.mjs';
 import { discoverSkills, autoAttachSkill } from '../core/skills-registry.mjs';
 
-const VERSION = '0.4.59';
+const VERSION = '0.4.60';
 let fetchImpl = globalThis.fetch;
 const PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 const INDEX_URI = 'onecontext://index';
@@ -418,9 +419,10 @@ async function toolLearn(a) {
   return json({ mode, ...r, next: "Notes are indexed. Try onecontext_recall with 'how do I run the tests here?'" });
 }
 
-function toolSavings(a) {
-  const range = ['today', '7d', '30d', 'all'].includes(a.range) ? a.range : 'all';
-  return withDb((db) => text(formatSavings(getSavings(db, { since: rangeSince(range) }), { today: 'today', '7d': 'last 7 days', '30d': 'last 30 days', all: 'all time' }[range])));
+async function toolSavings(a) {
+  const range = ['today', '7d', '30d', 'all'].includes(a.range) ? a.range : 'all', db = openIndexDb();
+  try { return text(formatSavings(await savingsFor(db, { range }), { today: 'today', '7d': 'last 7 days', '30d': 'last 30 days', all: 'all time' }[range])); }
+  finally { db.close?.(); }
 }
 
 // ------------------------------------------------------------------ saved tool outputs (Token Firewall raw logs)

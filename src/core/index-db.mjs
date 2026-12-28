@@ -1,8 +1,8 @@
-import { BYTES_PER_TOKEN, toTokens, savingsTotals, addProxy } from './savings-totals.mjs';
+import { BYTES_PER_TOKEN, toTokens, savingsTotals, addProxy, dayKey } from './savings-totals.mjs';
 import { draftPenalty, fuzzyMatcher, prefixMatch, searchableText } from './search.mjs';
 import { searchTerms } from './terms.mjs';
 import { sqliteDriver } from './sqlite.mjs';
-import { JsonIndex, pageRow, jsonDaily, jsonSavings, jsonFirewallEvents } from './json-index.mjs';
+import { JsonIndex, pageRow, jsonDaily, jsonSavings } from './json-index.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { getOneContextHome, getPersonalVaultDir, getProjectVaultDir, getProjectId, listProjects, listTeamVaultDirs, projectFamily, projectRoot } from './paths.mjs';
@@ -331,10 +331,10 @@ export { BYTES_PER_TOKEN };
  */
 export function getSavings(db, { since = null, projectId = null } = {}) {
   const stats = db instanceof JsonIndex ? jsonSavings(db.read().events, projectId, since) : sqliteSavings(db,projectId,since);
-  const { f, i, p, firstInjected, activeSince, daysSaved, daysAdded } = stats;
+  const { f, i, p, firstInjected, activeSince } = stats;
   const top = stats.top
     .map((r) => { let d = {}; try { d = JSON.parse(r.detail_json || '{}'); } catch { /* ignore */ } return { ts: r.ts, tool: d.tool || null, tokensBefore: toTokens(r.bytes_in), tokensAfter: toTokens(r.bytes_out), tokensSaved: Number(r.est_tokens_saved) || 0 }; });
-  const daily = Array.from({ length: 14 }, (_, k) => { const day = new Date(Date.now() - (13 - k) * 864e5).toISOString().slice(0, 10); return { day, saved: daysSaved.get(day) || 0, added: daysAdded.get(day) || 0 }; });
+  const daily = lastDays().map((d) => { const day = dayKey(d), r = stats.days.get(day), byProxy = Number(r?.proxy) || 0; return { day, saved: (Number(r?.trimmed) || 0) + byProxy, added: toTokens(r?.added), byProxy }; });
   // Proxy savings are additive: with no proxy_compress events every firewall-era number is unchanged.
   // With them, both sides include the API calls the proxy handled: what it sent, plus what it saved.
   const base = savingsTotals(f, i, firstInjected);
@@ -355,18 +355,23 @@ export function getSavings(db, { since = null, projectId = null } = {}) {
     rereads: { count: Number(stats.rereads) || 0, rate: f.n ? Math.round(((Number(stats.rereads) || 0) / Number(f.n)) * 1000) / 10 : 0 },
   };
 }
+/** Midnight of each of the last 14 days on this machine's own calendar, oldest first. */
+const lastDays = () => Array.from({ length: 14 }, (_, k) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (13 - k)); return d; });
 /**
- * Every firewall event in a range as {ts, estTokensSaved, sessionId, tool}, oldest first: the input
- * for the measured multi-turn context impact (sessionId comes from the hook's own session_id).
+ * Every trimmed output and recalled note as {ts, tokens, sessionId, agentId}: what measureSavings follows through the
+ * session logs. agentId is null in the main chat, and undefined on events from before 0.4.60, which did not record it.
  */
-export function getFirewallEvents(db, { range = null, since = range ? rangeSince(range) : null, projectId = null } = {}) {
-  const rows = db instanceof JsonIndex ? jsonFirewallEvents(db.read().events, projectId, since)
-    : db.prepare("SELECT ts,est_tokens_saved,detail_json FROM telemetry_events WHERE event_type='firewall'" + (since ? ' AND ts>=?' : '') + (projectId ? ' AND project_id=?' : '') + ' ORDER BY ts')
-      .all(...[since, projectId].filter(Boolean));
-  return rows.map((r) => {
+export function getContextEvents(db, { projectId = null } = {}) {
+  const rows = db instanceof JsonIndex ? db.read().events.filter((e) => ['firewall', 'context_injected'].includes(e.event_type) && (!projectId || e.project_id === projectId))
+    : db.prepare("SELECT ts,event_type,bytes_out,est_tokens_saved,detail_json FROM telemetry_events WHERE event_type IN ('firewall','context_injected')" + (projectId ? ' AND project_id=?' : '')).all(...(projectId ? [projectId] : []));
+  const out = { trimmed: [], recalled: [] };
+  for (const r of rows) {
     let d = {}; try { d = JSON.parse(r.detail_json || '{}') || {}; } catch { /* ignore */ }
-    return { ts: r.ts, estTokensSaved: Number(r.est_tokens_saved) || 0, sessionId: typeof d.sessionId === 'string' && d.sessionId ? d.sessionId : null, tool: d.tool || null };
-  });
+    const fw = r.event_type === 'firewall';
+    out[fw ? 'trimmed' : 'recalled'].push({ ts: r.ts, tokens: fw ? Number(r.est_tokens_saved) || 0 : toTokens(r.bytes_out),
+      sessionId: typeof d.sessionId === 'string' && d.sessionId ? d.sessionId : null, agentId: d.agentId === undefined ? undefined : d.agentId || null });
+  }
+  return out;
 }
 function sqliteSavings(db,projectId,since) {
   const where = (type) => {
@@ -387,14 +392,15 @@ function sqliteSavings(db,projectId,since) {
   const firstInjected = db.prepare("SELECT min(ts) AS t FROM telemetry_events WHERE event_type='context_injected'").get().t || null;
   const activeSince = db.prepare("SELECT min(ts) AS t FROM telemetry_events WHERE event_type IN ('firewall','context_injected','proxy_compress')").get().t || null;
   const top = db.prepare('SELECT ts,bytes_in,bytes_out,est_tokens_saved,detail_json FROM telemetry_events' + fw + ' ORDER BY est_tokens_saved DESC LIMIT 5').all(...fa);
-  const dayStart = new Date(Date.now() - 13 * 864e5).toISOString().slice(0, 10);
-  const dayWhere = (type) => `SELECT substr(ts,1,10) AS day,sum(${type === 'firewall' ? 'est_tokens_saved' : 'bytes_out'}) AS v FROM telemetry_events WHERE ${type === 'firewall' ? "event_type IN ('firewall','proxy_compress')" : `event_type='${type}'`} AND ts>=?${projectId ? ' AND project_id=?' : ''} GROUP BY day`;
-  const dargs = projectId ? [dayStart, projectId] : [dayStart];
-  const daysSaved = new Map(db.prepare(dayWhere('firewall')).all(...dargs).map((r) => [r.day, Number(r.v) || 0]));
-  const daysAdded = new Map(db.prepare(dayWhere('context_injected')).all(...dargs).map((r) => [r.day, toTokens(r.v)]));
+  const days = new Map(db.prepare(`SELECT date(ts,'localtime') AS day,
+    sum(CASE event_type WHEN 'firewall' THEN est_tokens_saved ELSE 0 END) AS trimmed,
+    sum(CASE event_type WHEN 'proxy_compress' THEN est_tokens_saved ELSE 0 END) AS proxy,
+    sum(CASE event_type WHEN 'context_injected' THEN bytes_out ELSE 0 END) AS added
+    FROM telemetry_events WHERE event_type IN ('firewall','proxy_compress','context_injected') AND ts>=?${projectId ? ' AND project_id=?' : ''} GROUP BY day`)
+    .all(...[lastDays()[0].toISOString(), projectId].filter(Boolean)).map((r) => [r.day, r]));
   const [rw, ra] = where('fold_reread');
   const rereads = Number(db.prepare('SELECT count(*) AS n FROM telemetry_events' + rw).get(...ra).n) || 0;
-  return {f, i, p, firstInjected, activeSince, top, daysSaved, daysAdded, rereads};
+  return {f, i, p, firstInjected, activeSince, top, days, rereads};
 }
 /** One row per day (UTC) of firewall savings and injected context, for the long-term history (Pro). */
 export function getDailySavings(db) {
@@ -416,19 +422,19 @@ export function rangeSince(range) {
 }
 /** One plain-text paragraph for the CLI, the MCP tool and the prompt hook. */
 export function formatSavings(s, label = 'all time') {
-  const k = (n) => (Math.abs(n) >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : Math.abs(n) >= 1e4 ? Math.round(n / 1e3) + 'k' : Math.abs(n) >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : String(n));
+  const k = (n) => (Math.abs(n) >= 1e9 ? (n / 1e9).toFixed(2) + 'B' : Math.abs(n) >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : Math.abs(n) >= 1e4 ? Math.round(n / 1e3) + 'k' : Math.abs(n) >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : String(n));
+  const u = s.use;
   const lines = [
     `OneContext token meter (${label}):`,
-    `- Saved: ${k(s.saved.tokens)} tokens trimmed from ${s.saved.calls} large tool outputs (${k(s.saved.tokensBefore)} → ${k(s.saved.tokensAfter)}; full output kept locally).`,
+    `- Saved: ${k(s.saved.tokens)} tokens trimmed from ${s.saved.calls} large tool outputs (${k(s.saved.tokensBefore)} → ${k(s.saved.tokensAfter)}; full output kept locally).${u ? ` Left out of every later call: ${k(u.trimmed)}.` : ''}`,
     ...(s.savedByProxy > 0 ? [`- Proxy compressed: ${k(s.savedByProxy)} tokens across ${s.proxyEvents} API calls (tool schemas + stale context, counted on every call it was left out of).`] : []),
     ...(s.money?.pricedCalls > 0 ? [`- Worth about ${s.money.usd < 0 ? '-' : ''}$${Math.abs(s.money.usd).toFixed(2)} at API list prices, after cache re-write costs (${s.money.pricedCalls} of ${s.money.calls} proxied calls could be priced).`] : []),
-    `- Added: ${k(s.added.tokens)} tokens of recalled context in ${s.added.injections} injections${s.added.trackedSince ? ` (tracked since ${s.added.trackedSince.slice(0, 10)})` : ' (tracking starts now)'}.`,
-    `- Net saved: ${k(s.net)} tokens. Without OneContext: ${k(s.withoutOneContext)} tokens; with OneContext: ${k(s.withOneContext)} (${s.percentSaved}% less).`,
-    `Measured from real byte counts; tokens ≈ bytes ÷ ${s.bytesPerToken}.`,
+    `- Added: ${k(s.added.tokens)} tokens of recalled context in ${s.added.injections} injections${s.added.trackedSince ? ` (tracked since ${s.added.trackedSince.slice(0, 10)})` : ' (tracking starts now)'}.${u ? ` Read again on every later call: ${k(u.recalled)}.` : ''}`,
+    u ? `- Net saved: ${k(s.net)} tokens, ${s.percentSaved}% of the ${k(s.withoutOneContext)} your agents would have used without OneContext. They used ${k(u.used)}${u.since ? ` since ${dayKey(u.since)}, when OneContext started` : ''}.`
+      : `- Net saved: ${k(s.net)} tokens. Without OneContext: ${k(s.withoutOneContext)} tokens; with OneContext: ${k(s.withOneContext)} (${s.percentSaved}% less).`,
+    `Savings are measured from real byte counts (tokens ≈ bytes ÷ ${s.bytesPerToken})${u ? ', use from the agents\' own logs, both counted on every call' : ''}.`,
   ];
-  const ci = s.contextImpact;
   if (s.rereads?.count > 0) lines.push(`Raw logs re-read after a fold: ${s.rereads.count} (${s.rereads.rate}% of trimmed outputs)${s.rereads.rate >= 15 ? ': high, the firewall may be cutting too much' : ''}.`);
   if (s.refetches?.compacted > 0) lines.push(`Fetched again after the proxy compacted it: ${s.refetches.count} of ${s.refetches.compacted} outputs (${s.refetches.rate}%)${s.refetches.rate >= 10 ? ': high, the proxy may be cutting too much' : ''}.`);
-  if (ci?.contextReadsAvoided > 0) lines.push(`Context re-reads avoided: ${k(ci.contextReadsAvoided)} tokens (${ci.matchedEvents} of ${ci.totalEvents} trimmed outputs matched to session logs, avg ${ci.avgRemainingTurns} later model calls each).`);
   return lines.join('\n');
 }

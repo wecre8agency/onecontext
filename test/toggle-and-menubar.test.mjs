@@ -24,7 +24,7 @@ function fixture(t) {
   const env = {
     ...process.env, ONECONTEXT_HOME: home, ONECONTEXT_PROJECT_DIR: project, ONECONTEXT_CLAUDE_DIR: claude,
     ONECONTEXT_PORT: '1', ONECONTEXT_NO_AUTOSTART: '1', ONECONTEXT_NO_EXTERNAL: '1',
-    ONECONTEXT_CLOUD_SYNC: '0', ONECONTEXT_DB_SYNC: '0',
+    ONECONTEXT_CLOUD_SYNC: '0', ONECONTEXT_DB_SYNC: '0', ONECONTEXT_USAGE_HOME: base,
   };
   const run = (argv, input = '', status = 0) => {
     const result = spawnSync(process.execPath, argv, { input, env, cwd: project, encoding: 'utf8', timeout: 90000 });
@@ -67,12 +67,10 @@ test('daemon toggle persists CLI changes and refresh reindexes new Markdown with
     assert.equal(refresh.paused, true);
     assert.ok(refresh.pagesSynced > 0);
     assert.equal(await hasPage(), true);
-    const { range, text, enabled, proxyOn, contextImpact, since, ...savings } = await get('/api/savings?range=7d');
+    const { range, text, enabled, proxyOn, since, ...savings } = await get('/api/savings?range=7d');
     const { since: refreshSince, ...refreshed } = refresh.savings;
     assert.deepEqual(refreshed, savings);
     assert.ok(Math.abs(Date.parse(refreshSince) - Date.parse(since)) < 60000, 'both cover the same 7 days');
-    assert.equal(contextImpact.measuredFromLogs, true);
-    assert.equal(contextImpact.contextReadsAvoided, 0);
     assert.equal((await post('/api/toggle', {})).enabled, true);
     assert.equal(cli('toggle'), 'OneContext: OFF (paused)');
     assert.equal((await get('/api/toggle')).paused, true);
@@ -359,6 +357,15 @@ test('14-day chart: recall has its own scale, so a 200x bigger day looks 200x bi
   assert.doesNotMatch(meter.days([]), /NaN|Infinity/);
 });
 
+test('one savings percentage, worked out by the daemon, and no wide default scrollbar in the pop-up', () => {
+  const html = fs.readFileSync(new URL('../src/ui/index.html', import.meta.url), 'utf8');
+  assert.ok(!/contextImpact|of all tokens used/.test(html), 'no second percentage on another base');
+  assert.ok(!/\/ total\) \* 100[^;]*saved/.test(html), 'the page never divides savings by use itself');
+  assert.match(html, /\n\*\{[^}]*scrollbar-width:thin;scrollbar-color:var\(--line2\) transparent\}/);
+  assert.match(html, /\n\.hd-rows\{[^}]*scrollbar-width:none\}/, 'the agent list scrolls without a bar');
+  assert.match(html, /\n\.hd-rows::-webkit-scrollbar\{display:none\}/, 'also where scrollbar-width is unknown');
+});
+
 test('bar, menu bar and Refresh all cover the last 7 days and say so', () => {
   const swift = fs.readFileSync(new URL('../macos/OneContextBar.swift', import.meta.url), 'utf8');
   const server = fs.readFileSync(new URL('../src/daemon/server.mjs', import.meta.url), 'utf8');
@@ -366,5 +373,5 @@ test('bar, menu bar and Refresh all cover the last 7 days and say so', () => {
   assert.ok(!swift.includes('fetch("/api/savings?range=all")'));
   assert.ok(swift.includes('savings.percentShort + " · 7d"'), 'menu bar names its period');
   assert.equal(swift.split('", last 7 days"').length - 1, 3, 'every hover text names its period');
-  assert.ok(server.includes("savings:getSavings(db,{since:rangeSince('7d')})"), 'Refresh does not switch the bar to another period');
+  assert.ok(server.includes("savings:(measured.clear(),await savings('7d'))"), 'Refresh does not switch the bar to another period');
 });

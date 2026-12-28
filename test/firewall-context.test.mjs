@@ -6,8 +6,10 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { filterToolOutput } from '../src/core/firewall.mjs';
-import { computeContextImpact, getSessionCallTimestamps, getSessionCompactions, measureContextImpact, getUsage, invalidateUsageCache } from '../src/core/usage.mjs';
-import { openIndexDb, recordTelemetry, getFirewallEvents, getSavings, formatSavings } from '../src/core/index-db.mjs';
+import { getSessionCallTimestamps, getSessionCompactions, getUsage, invalidateUsageCache, measureSavings, tokensPerCall } from '../src/core/usage.mjs';
+import { openIndexDb, recordTelemetry, getContextEvents, getSavings, formatSavings } from '../src/core/index-db.mjs';
+import { savingsFor } from '../src/core/savings.mjs';
+import { dayKey, readDays } from '../src/core/savings-totals.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BIN = path.join(ROOT, 'bin', 'onecontext.mjs');
@@ -212,7 +214,7 @@ test('installClaude writes the expanded PostToolUse matcher (Read for dedupe; ne
   assert.equal(plugin.hooks.PostToolUse[0].matcher, post.matcher);
 });
 
-// ------------------------------------------------------------------ measured context impact
+// ------------------------------------------------------------------ savings against what the agents used
 const SESSION_C = '11111111-2222-4333-8444-555555555555';
 const SESSION_X = '01a26b02-92a5-73c2-a22c-a60948b0ed11';
 const T0 = Date.parse('2026-12-10T10:00:00.000Z');
@@ -230,8 +232,9 @@ function logs(base) {
     { type: 'user', message: { role: 'user', content: 'mentions "compact_boundary" in text only' }, timestamp: iso(T0 + 6.6 * M) },
     assistant('msg_7', T0 + 7 * M), assistant('msg_8', T0 + 8 * M),
   ]);
-  // A subagent's calls never re-read the parent context.
+  // A subagent has a context of its own: its calls never re-read the parent's, nor the other way round.
   write(path.join(proj, SESSION_C, 'subagents', 'agent-a.jsonl'), [assistant('msg_sub', T0 + 5.5 * M)]);
+  write(path.join(proj, SESSION_C, 'subagents', 'workflows', 'wf_1', 'agent-b.jsonl'), [20, 21, 22].map((n) => assistant('msg_wf' + n, T0 + n * M)));
   // Codex rollout: 4 real calls at +10..+13 min plus one duplicate snapshot.
   write(path.join(base, '.codex', 'sessions', '2026', '12', '10', `rollout-2026-12-10T10-00-00-${SESSION_X}.jsonl`), [
     { timestamp: iso(T0), type: 'session_meta', payload: { session_id: SESSION_X, id: SESSION_X } },
@@ -248,63 +251,88 @@ test('getSessionCallTimestamps reads real call times per Claude / Codex session 
   const map = await getSessionCallTimestamps({ homeDir, sources });
   assert.deepEqual(map.get(SESSION_C), [1, 2, 3, 4, 5, 6, 7, 8].map((n) => T0 + n * M));
   assert.deepEqual(map.get(SESSION_X), [10, 11, 12, 13].map((n) => T0 + n * M));
-  assert.equal(map.size, 2, 'subagent files are not sessions of their own');
+  assert.deepEqual(map.get(SESSION_C + '/a'), [T0 + 5.5 * M]);
+  assert.deepEqual(map.get(SESSION_C + '/b'), [20, 21, 22].map((n) => T0 + n * M), 'a workflow subagent, one folder deeper');
+  assert.equal(map.size, 4);
   const cuts = await getSessionCompactions({ homeDir, sources, sessionIds: [SESSION_C, SESSION_X] });
   assert.deepEqual(cuts.get(SESSION_C), [T0 + 6.5 * M]);
   assert.equal(cuts.has(SESSION_X), false);
 });
 
-test('computeContextImpact: exact estTokensSaved x remainingTurns, zero when unmatched, bounded by compaction', async (t) => {
-  const base = tmp(t), homeDir = path.join(base, 'oc');
-  const sources = logs(base);
+test('a trimmed output counts once for every later call of its own conversation, up to the compaction', async (t) => {
+  const base = tmp(t), homeDir = path.join(base, 'oc'), sources = logs(base);
   invalidateUsageCache();
-  const map = await getSessionCallTimestamps({ homeDir, sources });
-  const events = [
-    { ts: iso(T0 + 2.5 * M), estTokensSaved: 1000, sessionId: SESSION_C }, // calls after: 3..8 = 6
-    { ts: iso(T0 + 4 * M), estTokensSaved: 300, sessionId: SESSION_C }, // strictly after +4: 5..8 = 4
-    { ts: iso(T0 + 10.5 * M), estTokensSaved: 50, sessionId: SESSION_X }, // 11, 12, 13 = 3
-    { ts: iso(T0 + 2 * M), estTokensSaved: 777, sessionId: 'not-a-logged-session' },
-    { ts: iso(T0 + 2 * M), estTokensSaved: 23, sessionId: null },
-  ];
-  const plain = computeContextImpact(events, map);
-  assert.deepEqual(plain, {
-    directTokensSaved: 2150,
-    contextReadsAvoided: 1000 * 6 + 300 * 4 + 50 * 3,
-    totalContextAvoided: 2150 + 7350,
-    matchedEvents: 3, totalEvents: 5, avgRemainingTurns: 4.3, measuredFromLogs: true,
-  });
-  // After the compaction at +6.5 min the trimmed output is no longer in context: 3..6 = 4 and 5..6 = 2.
-  const measured = await measureContextImpact(events, { homeDir, sources });
-  assert.equal(measured.contextReadsAvoided, 1000 * 4 + 300 * 2 + 50 * 3);
-  assert.equal(measured.avgRemainingTurns, 3);
-  assert.deepEqual(computeContextImpact([{ ts: iso(T0), estTokensSaved: 9, sessionId: 'nope' }], map),
-    { directTokensSaved: 9, contextReadsAvoided: 0, totalContextAvoided: 9, matchedEvents: 0, totalEvents: 1, avgRemainingTurns: 0, measuredFromLogs: true });
-  assert.deepEqual(computeContextImpact([], new Map()).totalEvents, 0);
+  const calls = await getSessionCallTimestamps({ homeDir, sources }), cuts = await getSessionCompactions({ homeDir, sources });
+  const all = [T0, T0 + 60 * M], at = (min, tokens, sessionId, agentId = null) => ({ ts: iso(T0 + min * M), tokens, sessionId, agentId });
+  const one = (e, edges = all) => tokensPerCall([e], edges, calls, cuts);
+  assert.deepEqual(one(at(2.5, 1000, SESSION_C)), [4000], 'calls 3..6, then the context was compacted');
+  assert.deepEqual(tokensPerCall([at(2.5, 1000, SESSION_C)], all, calls), [6000], 'without a compaction: 3..8');
+  assert.deepEqual(one(at(6.5, 1000, SESSION_C)), [2000], 'after it: 7 and 8');
+  assert.deepEqual(one(at(10.5, 50, SESSION_X)), [150], 'Codex: 11, 12, 13');
+  assert.deepEqual(one(at(30, 1000, SESSION_C)), [0], 'no later call read it');
+  assert.deepEqual(one(at(2, 777, 'not-a-logged-session')), [777], 'no log: read at least once');
+  assert.deepEqual(one(at(2, 23, null)), [23]);
+  // Only the calls inside each window, also for an output from before it: that is what the use in the window covers too.
+  assert.deepEqual(one(at(2.5, 1000, SESSION_C), [T0, T0 + 4 * M, T0 + 5 * M, T0 + 60 * M]), [1000, 1000, 2000]);
+  assert.deepEqual(one(at(2.5, 1000, SESSION_C), [T0 + 5 * M, T0 + 60 * M]), [2000]);
+  // A subagent's output is in the subagent's calls, not in its parent's.
+  assert.deepEqual(one(at(20.5, 10, SESSION_C, 'b')), [20]);
+  assert.deepEqual(one(at(1.5, 10, SESSION_C, null)), [50], 'the main chat: 2..6');
+  // Events from before 0.4.60 do not name the agent: the conversation with calls right around it made it.
+  const old = (min) => ({ ts: iso(T0 + min * M), tokens: 10, sessionId: SESSION_C });
+  assert.deepEqual(one(old(20.5)), [20], 'calls at 20 and 21 are the subagent\'s');
+  assert.deepEqual(one(old(1.5)), [50], 'calls at 1 and 2 are the main chat\'s');
 });
 
-for (const forceFallback of [false, true]) test('getFirewallEvents exposes {ts, estTokensSaved, sessionId} and getSavings stays intact, fallback=' + forceFallback, async (t) => {
+test('measureSavings: use and savings of the same calls, per range, per day and per project', async (t) => {
+  const base = tmp(t), homeDir = path.join(base, 'oc'), sources = logs(base), now = T0 + 60 * M;
+  invalidateUsageCache();
+  const trimmed = [{ ts: iso(T0 + 2.5 * M), tokens: 1000, sessionId: SESSION_C, agentId: null }], recalled = [{ ts: iso(T0 + 0.5 * M), tokens: 100, sessionId: SESSION_C, agentId: null }];
+  const claude = 12 * 1025, codex = 640; // 12 calls of 5 + 1000 + 20 tokens; Codex counts up to 640
+  const s = await measureSavings({ trimmed, recalled, first: T0, homeDir, sources, now });
+  assert.deepEqual({ ...s, days: undefined }, { used: claude + codex, trimmed: 4000, recalled: 600, days: undefined });
+  assert.deepEqual(s.days, { [dayKey(T0)]: [claude + codex, 4000, 600] });
+  const late = await measureSavings({ trimmed, recalled, first: T0, since: T0 + 4.5 * M, homeDir, sources, now });
+  assert.deepEqual([late.used, late.trimmed, late.recalled], [claude - 4 * 1025 + codex, 2000, 200], 'calls 5 and 6');
+  assert.equal((await measureSavings({ first: T0 + 9 * M, homeDir, sources, now })).used, 3 * 1025 + codex, 'use from before OneContext is not its base');
+  const project = new Set([SESSION_C]);
+  assert.equal((await measureSavings({ trimmed, recalled, first: T0, sessionIds: project, homeDir, sources, now })).used, claude, 'its subagents included');
+  const u = await getUsage({ homeDir, sources, sessionIds: project });
+  assert.deepEqual([u.byAgent.map((a) => a.agent), u.totals.totalTokens], [['claude'], claude]);
+  assert.ok(JSON.parse(fs.readFileSync(path.join(homeDir, 'usage-cache.json'), 'utf8')).files, 'the log cache is written');
+});
+
+for (const forceFallback of [false, true]) test('savings are a share of everything the agents used, not of the trimmed output, fallback=' + forceFallback, async (t) => {
+  const base = tmp(t), homeDir = path.join(base, 'oc'), sources = logs(base), now = T0 + 60 * M;
+  invalidateUsageCache();
   const db = openIndexDb(':memory:', { forceFallback });
   t.after(() => db.close());
-  const before = getSavings(db);
-  recordTelemetry(db, { type: 'firewall', ts: iso(T0 + 4 * M), bytesIn: 9000, bytesOut: 1000, estTokensSaved: 2000, detail: { tool: 'Grep', sessionId: SESSION_C } });
+  assert.equal((await savingsFor(db, { homeDir, sources, now })).use, undefined, 'nothing recorded yet');
+  recordTelemetry(db, { type: 'context_injected', ts: iso(T0), bytesOut: 400, detail: { sessionId: SESSION_C, agentId: null } });
   recordTelemetry(db, { type: 'firewall', ts: iso(T0 + 2.5 * M), bytesIn: 5000, bytesOut: 1000, estTokensSaved: 1000, detail: { tool: 'Bash', sessionId: SESSION_C } });
-  recordTelemetry(db, { type: 'context_injected', ts: iso(T0), bytesOut: 400 });
-  const events = getFirewallEvents(db);
-  assert.deepEqual(events, [
-    { ts: iso(T0 + 2.5 * M), estTokensSaved: 1000, sessionId: SESSION_C, tool: 'Bash' },
-    { ts: iso(T0 + 4 * M), estTokensSaved: 2000, sessionId: SESSION_C, tool: 'Grep' },
-  ]);
-  assert.equal(getFirewallEvents(db, { since: iso(T0 + 3 * M) }).length, 1);
-  assert.deepEqual(Object.keys(getSavings(db)), Object.keys(before));
-  const s = getSavings(db);
-  assert.equal(s.saved.tokens, 3000);
-  s.contextImpact = computeContextImpact(events, new Map([[SESSION_C, [1, 2, 3, 4, 5, 6].map((n) => T0 + n * M)]]));
-  assert.equal(s.contextImpact.contextReadsAvoided, 1000 * 4 + 2000 * 2);
+  recordTelemetry(db, { type: 'firewall', ts: iso(T0 + 4 * M), bytesIn: 9000, bytesOut: 1000, estTokensSaved: 2000, detail: { tool: 'Grep', sessionId: SESSION_C, agentId: null } });
+  assert.deepEqual(getContextEvents(db), {
+    recalled: [{ ts: iso(T0), tokens: 100, sessionId: SESSION_C, agentId: null }],
+    trimmed: [{ ts: iso(T0 + 2.5 * M), tokens: 1000, sessionId: SESSION_C, agentId: undefined }, { ts: iso(T0 + 4 * M), tokens: 2000, sessionId: SESSION_C, agentId: null }],
+  });
+  const once = getSavings(db);
+  assert.deepEqual([once.net, once.withoutOneContext, once.percentSaved], [2900, 3500, 82.9], 'recorded alone: a share of the trimmed output');
+  const s = await savingsFor(db, { homeDir, sources, now }), used = 12 * 1025 + 640;
+  assert.equal(s.saved.tokens, 3000, 'what was cut, once');
+  assert.deepEqual([s.savedByFirewall, s.use.recalled, s.net], [1000 * 4 + 2000 * 2, 600, 7400]);
+  assert.deepEqual([s.withOneContext, s.withoutOneContext], [used, used + 7400], 'used + saved = without OneContext');
+  assert.equal(s.percentSaved, Math.round((7400 / (used + 7400)) * 1000) / 10);
+  assert.equal(s.use.since, iso(T0), 'all time starts with OneContext');
   const text = formatSavings(s);
-  assert.match(text, /^Context re-reads avoided: 8\.0k tokens \(2 of 2 trimmed outputs matched to session logs, avg 3 later model calls each\)\.$/m);
-  noDashes(text.split('\n').at(-1));
-  delete s.contextImpact;
-  assert.ok(!formatSavings(s).includes('Context re-reads'));
+  assert.match(text, /Saved: 3\.0k tokens trimmed from 2 large tool outputs \(3\.5k → 500; full output kept locally\)\. Left out of every later call: 8\.0k\./);
+  assert.match(text, /Net saved: 7\.4k tokens, 36\.4% of the 20k your agents would have used without OneContext\. They used 13k since 2026-12-10, when OneContext started\./);
+  noDashes(text);
+  // Claude Code deletes chats after 30 days. The all-time total must not shrink with them.
+  assert.deepEqual(readDays(homeDir), { [dayKey(T0)]: [used, 8000, 600] });
+  fs.rmSync(sources.claude[0], { recursive: true });
+  invalidateUsageCache();
+  const later = await savingsFor(db, { homeDir, sources, now });
+  assert.deepEqual([later.net, later.withOneContext, later.percentSaved], [s.net, s.withOneContext, s.percentSaved]);
 });
 
 test('getUsage byAgent carries firewallSupported / firewallNote per host', async (t) => {

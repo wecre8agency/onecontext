@@ -249,7 +249,7 @@ export async function renderBanner({ cwd = process.cwd(), source = 'startup', da
   const project = vaultsFor(cwd).find((v) => v.scope === 'project');
   const pages = scanVaults(cwd).filter((p) => !isRecallNoise(p) && ['verified', 'active'].includes(p.status));
   if (daemon === undefined) daemon = (await daemonUp()) ? 'running' : 'off';
-  const savings = daemon === 'running' ? (await daemonRequest('GET', '/api/savings?range=all', undefined, 600))?.json : null;
+  const savings = daemon === 'running' ? (await daemonRequest('GET', '/api/savings?range=all&wait=0', undefined, 600))?.json : null;
   let alert = '';
   try { if ((await loadCore('core/proxy-wiring.mjs'))?.readMarker?.()?.stopped) alert = 'Another tool turned the proxy off: run onecontext proxy enable'; } catch { /* never wired */ }
   try { if ((await loadCore('core/remote-db.mjs'))?.getSyncState?.().failing) alert = 'Database copy is out of date: run onecontext db status'; } catch { /* no database */ }

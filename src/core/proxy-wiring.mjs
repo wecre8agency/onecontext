@@ -63,7 +63,8 @@ export function claudeUsesProxy(file = wiredSettingsFile()) {
 
 /**
  * One look, by a running daemon (so the proxy is there to answer). Returns what it did: 'on', 'restored', or why not.
- * Only a line that was there before is put back; another gateway, an opt-out and a second removal are respected.
+ * Only a line that was there before is put back; an opt-out and a second removal are respected. Another gateway is left
+ * alone while it is set. When it goes (a trial of another provider is over), the proxy comes back.
  */
 export function keepWired({ home = getOneContextHome(), file = readMarker(home)?.file || wiredSettingsFile(home), port, now = Date.now() } = {}) {
   if (!file) return 'no-claude';
@@ -77,7 +78,7 @@ export function keepWired({ home = getOneContextHome(), file = readMarker(home)?
     return 'on';
   }
   if (!marker || marker.file !== file) return 'never-on';
-  if (url) { forgetWiring(home); return 'other-gateway'; }
+  if (url) { if (marker.restoredAt) writeMarker(home, { ...marker, restoredAt: null }); return 'other-gateway'; }
   if (marker.stopped) return 'left-off';
   if (OTHER_PROVIDER.some((k) => env[k] && env[k] !== '0')) return 'other-provider';
   if (marker.restoredAt && now - marker.restoredAt < INSISTS_MS) { writeMarker(home, { ...marker, stopped: true }); return 'left-off'; }

@@ -175,7 +175,7 @@ async function meterInjected(name, input, result) {
     await enqueue({
       type: 'context_injected', sessionId: input.session_id || null, projectDir: findProjectDir(input.cwd || process.cwd()),
       bytesIn: 0, bytesOut: Buffer.byteLength(text), estTokensSaved: 0,
-      detail: { hook: name, sessionId: input.session_id || null },
+      detail: { hook: name, sessionId: input.session_id || null, agentId: input.agent_id || null },
     }, { timeoutMs: 150 });
   } catch { /* metering never affects the hook */ }
 }

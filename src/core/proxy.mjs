@@ -930,7 +930,9 @@ export function createProxy({ isEnabled = () => true, record = () => {}, env = p
         }
       } catch { result = null; out = raw; bytesIn = raw.length; reason = 'failOpen'; stats.failOpen++; }
     }
-    if (result && out !== raw) {
+    // Metered once the API has answered: a refused or overloaded call used no tokens, and the agent sends it again.
+    let meter = null;
+    if (result && out !== raw) meter = () => {
       stats.requestsCompressed++;
       stats.tokensSavedSession += result.estTokensSaved;
       stats.schemaTokensSaved += result.schemaTokensSaved;
@@ -953,13 +955,14 @@ export function createProxy({ isEnabled = () => true, record = () => {}, env = p
               linkOpens: result.linkOpens, repeatFetches: result.repeatFetches } });
         } catch { /* metering never blocks a request */ }
       }
-    } else { stats.requestsPassthrough++; note(provider, rest, reason || 'noSavings', enc, raw.length, raw.length, 0); }
+    };
+    else { stats.requestsPassthrough++; note(provider, rest, reason || 'noSavings', enc, raw.length, raw.length, 0); }
     headers['content-length'] = String(out.length);
-    forward(req.method, null, res, target, headers, out, provider);
+    forward(req.method, null, res, target, headers, out, provider, false, meter);
     return true;
   }
 
-  function forward(method, req, res, target, headers, body, provider, pipeRest = false) {
+  function forward(method, req, res, target, headers, body, provider, pipeRest = false, onAnswer = null) {
     const lib = target.protocol === 'https:' ? https : http;
     // A buffered request can be sent again: a network blip (DNS, reset, refused, timeout) before any
     // response byte arrives is retried with backoff instead of failing the agent's whole session.
@@ -971,6 +974,7 @@ export function createProxy({ isEnabled = () => true, record = () => {}, env = p
       try {
         upReq = lib.request(target, { method, headers, agent: false }, (upRes) => {
           got = true;
+          if (upRes.statusCode >= 200 && upRes.statusCode < 300) onAnswer?.();
           const out = {};
           for (const [k, v] of Object.entries(upRes.headers)) if (!RES_HOP.has(k.toLowerCase())) out[k] = v;
           res.writeHead(upRes.statusCode || 502, out);

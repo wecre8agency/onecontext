@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createConnection } from 'node:net';
-import { savingsTotals, addProxy, proxySentTokens } from '../core/savings-totals.mjs';
+import { savingsTotals, addProxy, proxySentTokens, readDays, sumDays, withUse } from '../core/savings-totals.mjs';
 import { getOneContextHome, getToggleState } from '../core/toggle.mjs';
 
 // A single HTTP/1.0 request with close framing avoids loading the HTTP/TLS stack
@@ -26,7 +26,7 @@ function liveSavings(home) {
     socket.setTimeout(250, () => finish());
     socket.on('error', () => finish());
     socket.once('connect', () => socket.write(
-      'GET /api/savings?range=all HTTP/1.0\r\nHost: 127.0.0.1:' + port + '\r\nConnection: close\r\n\r\n'
+      'GET /api/savings?range=all&wait=0 HTTP/1.0\r\nHost: 127.0.0.1:' + port + '\r\nConnection: close\r\n\r\n'
     ));
     socket.setEncoding('utf8');
     socket.on('data', chunk => { raw += chunk; if (raw.length > 65536) finish(); });
@@ -39,7 +39,8 @@ function liveSavings(home) {
   });
 }
 
-const combineWithProxy = (f, p, added) => addProxy(savingsTotals(f, added), p);
+// Same sum as the daemon's: the days it measured last, with today's proxy savings on top.
+const combine = (home, f, p, added) => withUse(addProxy(savingsTotals(f, added), p), sumDays(readDays(home)));
 
 async function localSavings(home) {
   const sqlite = path.join(home, 'index.sqlite');
@@ -54,7 +55,7 @@ async function localSavings(home) {
           sum(est_tokens_saved) AS saved,
           sum(coalesce(json_extract(detail_json,'$.sentTokens'),bytes_out/4.0)) AS sent FROM telemetry_events
           WHERE event_type IN ('firewall','proxy_compress','context_injected') GROUP BY event_type`).all();
-        return combineWithProxy(
+        return combine(home,
           totals.find(row => row.event_type === 'firewall') || {},
           totals.find(row => row.event_type === 'proxy_compress') || {},
           { bytes: totals.find(row => row.event_type === 'context_injected')?.bout }
@@ -76,7 +77,7 @@ async function localSavings(home) {
       proxy.saved += event.est_tokens_saved;
     } else if (event.event_type === 'context_injected') added.bytes += event.bytes_out;
   }
-  return combineWithProxy(firewall, proxy, added);
+  return combine(home, firewall, proxy, added);
 }
 
 function compact(n) {
@@ -102,6 +103,7 @@ try {
   savings = Number.isFinite(live?.net) ? live : await localSavings(home);
 } catch { /* A missing index or a damaged install must never block Claude. */ }
 const net = Number.isFinite(savings?.net) ? savings.net : 0;
-const pct = enabled && net > 0 && Number.isFinite(savings?.percentSaved) ? ' (' + Math.round(savings.percentSaved) + '%)' : '';
+const share = Math.round(savings?.percentSaved);
+const pct = enabled && net > 0 && share > 0 ? ' (' + share + '%)' : '';
 try { fs.writeSync(1, `1C ${enabled ? 'ON' : 'OFF'} · ${compact(net)} saved${pct}\n`); } catch {}
 process.exit(0);

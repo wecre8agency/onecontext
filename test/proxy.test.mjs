@@ -26,6 +26,7 @@ const { main } = await import('../src/cli/commands.mjs');
 const seen = []; // every request an upstream received: {provider, method, url, headers, raw}
 let gate = null; // when set, streaming responses wait for it between the first and second event
 let lastUpstreamClosed = null;
+let refuse = 0; // when set, the next answer is this error status
 function mockUpstream(provider) {
   return http.createServer((req, res) => {
     const chunks = [];
@@ -34,6 +35,7 @@ function mockUpstream(provider) {
       const raw = Buffer.concat(chunks);
       seen.push({ provider, method: req.method, url: req.url, headers: req.headers, raw });
       let body = null; try { body = JSON.parse(raw.toString('utf8')); } catch { /* malformed on purpose */ }
+      if (refuse) { res.writeHead(refuse, { 'content-type': 'application/json' }); res.end('{"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}'); refuse = 0; return; }
       if (req.url.includes('hang')) {
         res.writeHead(200, { 'content-type': 'text/event-stream' });
         res.write('event: ping\ndata: {}\n\n');
@@ -310,6 +312,23 @@ test('client abort cancels the upstream stream', async () => {
   await Promise.race([lastUpstreamClosed, new Promise((_, rej) => setTimeout(() => rej(new Error('upstream not closed')), 3000))]);
 });
 
+test('a call the API refuses saves nothing: only the answered retry is counted', async () => {
+  const status = async () => (await fetch(url + '/api/proxy/status')).json(), events = async () => (await (await fetch(url + '/api/savings?range=all&wait=0')).json()).proxyEvents;
+  const body = { model: 'claude-opus-5-5', max_tokens: 10, system: 'refused once', tools: [bashTool(), mcpTool()], messages: conversation(4) };
+  const before = await status(), n = await events();
+  refuse = 529;
+  const r = await post('/proxy/anthropic/v1/messages', body);
+  assert.equal(r.status, 529);
+  assert.match(await r.text(), /overloaded_error/, 'the agent sees the real answer');
+  const refused = await status();
+  assert.deepEqual([refused.requestsTotal, refused.requestsCompressed, refused.tokensSavedSession, await events()], [before.requestsTotal + 1, before.requestsCompressed, before.tokensSavedSession, n]);
+  assert.equal((await post('/proxy/anthropic/v1/messages', body)).status, 200);
+  const answered = await status();
+  assert.equal(answered.requestsCompressed, before.requestsCompressed + 1);
+  assert.ok(answered.tokensSavedSession > before.tokensSavedSession);
+  assert.equal(await events(), n + 1);
+});
+
 test('proxy_compress telemetry reaches /api/savings and the CLI text; /api/health is unchanged', async () => {
   await new Promise((r) => setTimeout(r, 50));
   const s = await (await fetch(url + '/api/savings?range=all')).json();
@@ -324,7 +343,7 @@ test('proxy_compress telemetry reaches /api/savings and the CLI text; /api/healt
   assert.ok(st.requestsCompressed >= 3 && st.tokensSavedSession > 0);
   assert.deepEqual(st.providersSeen.sort(), ['anthropic', 'openai']);
   assert.equal(st.anthropicUrl, url + '/proxy/anthropic');
-  assert.deepEqual(await (await fetch(url + '/api/health')).json(), { ok: true, localOnly: true, host: '127.0.0.1', port: daemon.port, pid: process.pid, version: '0.4.59' });
+  assert.deepEqual(await (await fetch(url + '/api/health')).json(), { ok: true, localOnly: true, host: '127.0.0.1', port: daemon.port, pid: process.pid, version: '0.4.60' });
 });
 
 test('onecontext proxy enable/disable touches only ANTHROPIC_BASE_URL and restores the previous value', async () => {
@@ -586,7 +605,7 @@ test('max vs balanced: proxy.json + onecontext proxy mode / enable --mode switch
   assert.ok(!/[\u2013\u2014]/.test(text), 'no em or en dashes in CLI output');
   assert.equal(await main(['proxy', 'disable'], io), 0);
   await main(['proxy', 'mode', 'balanced'], io);
-  assert.deepEqual(await (await fetch(url + '/api/health')).json(), { ok: true, localOnly: true, host: '127.0.0.1', port: daemon.port, pid: process.pid, version: '0.4.59' });
+  assert.deepEqual(await (await fetch(url + '/api/health')).json(), { ok: true, localOnly: true, host: '127.0.0.1', port: daemon.port, pid: process.pid, version: '0.4.60' });
 });
 
 test('stub and marker strings carry no em or en dashes', () => {

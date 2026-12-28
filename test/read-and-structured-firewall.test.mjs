@@ -87,7 +87,7 @@ test('Read: first read lossless, identical re-read stubbed, immediate retry loss
   // Telemetry: firewall events carry the read mode.
   const queue = fs.readFileSync(path.join(env.ONECONTEXT_HOME, 'queue.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)).filter((e) => e.type === 'firewall');
   assert.ok(queue.length >= 2);
-  assert.deepEqual(queue[0].detail, { tool: 'Read', mode: 'read_dedupe', sessionId: sid });
+  assert.deepEqual(queue[0].detail, { tool: 'Read', mode: 'read_dedupe', sessionId: sid, agentId: null });
   assert.ok(queue[0].bytesIn > queue[0].bytesOut && queue[0].estTokensSaved > 1000);
 });
 

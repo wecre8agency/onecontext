@@ -146,7 +146,7 @@ Commands you'll actually use:
 | --- | --- |
 | `onecontext graph` | Open the memory graph in your browser (`http://127.0.0.1:41973`) |
 | `onecontext status` | What's connected, how many notes you have, database sync |
-| `onecontext savings` | Token meter: tokens saved, tokens added as context, and the net (`--range today\|7d\|30d\|all`) |
+| `onecontext savings` | Token meter: tokens saved, tokens added as context, and the net as a share of everything your agents used (`--range today\|7d\|30d\|all`) |
 | `onecontext search "deploy"` | Search your memory |
 | `onecontext teach --title "..." --steps "a; b; c"` | Save a workflow yourself |
 | `onecontext link "Page A" "Page B" --as "depends on"` | Connect two notes |
@@ -316,7 +316,7 @@ Your notes in `~/.onecontext/` stay until you delete them.
 | Only want some tools connected | `onecontext install --only claude,codex` |
 | A tool lost its OneContext connection | Nothing to do: if an update, a settings sync or another program removes OneContext's entry from any of the 42 tools, it is put back within about two minutes. `onecontext uninstall --only <tool>` keeps it off, `ONECONTEXT_KEEP_WIRED=0` turns the check off |
 | `API Error: 400 ... reading 'port'` in Claude Code | Fixed in 0.4.59: run `onecontext update`. Restarts, crashes and upgrades of the background service no longer reach your chat, in any tool |
-| The meter shows 0 saved | Run `onecontext proxy status`. If another tool rewrites Claude Code's settings and drops the proxy, OneContext puts it back within a minute. `onecontext proxy disable` keeps it off |
+| The meter shows 0 saved, or a low percentage | It is a share of every token your agents used, cached re-reads included, and most of the saving comes from the proxy. Run `onecontext proxy status`. If another tool rewrites Claude Code's settings and drops the proxy, OneContext puts it back within a minute, also after you tried another provider. `onecontext proxy disable` keeps it off |
 | A deleted vault should come back | Run `onecontext init` in that folder. Nothing else recreates it |
 | Port 41973 is already in use | Set `ONECONTEXT_PORT` to another port |
 | Don't want install to run automatically | Set `ONECONTEXT_SKIP_POSTINSTALL=1` before `npm i -g` |

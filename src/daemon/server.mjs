@@ -7,12 +7,13 @@ import {getOneContextHome,getPersonalVaultDir,getProjectVaultDir,projectRoot,reg
 import {ensureVault,seedStarterExamples,savePage,deletePage,readPageByPath,exportPlaybooksToClaudeSkills,vaultPath} from '../core/wiki.mjs';
 import {parseMarkdownPage} from '../core/markdown.mjs';
 import {redactText} from '../core/redactor.mjs';
-import {getPageRow,matchingPageIds,openIndexDb,syncAllVaults,syncVaultToDb,searchPages,buildGraph,getTelemetrySummary,projectNameFor,getSavings,getFirewallEvents,rangeSince,formatSavings,recordTelemetry,shrinkIndexDb} from '../core/index-db.mjs';
+import {getPageRow,matchingPageIds,openIndexDb,syncAllVaults,syncVaultToDb,searchPages,buildGraph,getTelemetrySummary,projectNameFor,getSavings,rangeSince,formatSavings,recordTelemetry,shrinkIndexDb} from '../core/index-db.mjs';
 import {createProxy} from '../core/proxy.mjs';
 import {claudeUsesProxy,keepWired,markProxyUsed} from '../core/proxy-wiring.mjs';
 import {keepToolsWired} from '../core/keep-wired.mjs';
 import {runLint} from '../core/compiler.mjs';
-import {computeContextImpact,measureContextImpact} from '../core/usage.mjs';
+import {measureUse,projectSessions} from '../core/savings.mjs';
+import {readDays,sumDays,withUse} from '../core/savings-totals.mjs';
 import {enqueueEvent,drainQueue} from './queue.mjs';
 import {snapshotStale} from '../core/repo-snapshot.mjs';
 import {maybeAutoLearn} from '../core/learn.mjs';
@@ -26,21 +27,6 @@ function error(status,message) {return Object.assign(new Error(message),{status}
 let connecting=null;
 function toolsReport(tools) {
   return {ok:true,total:tools.length,wiredCount:tools.filter((t)=>t.wired).length,detectedCount:tools.filter((t)=>t.detected).length,tools};
-}
-// Measured multi-turn context impact for /api/savings. The status line gives the daemon ~16 ms, so the
-// request never waits on the session-log join: it serves the last measured value (refreshed in the
-// background at most every 30 s, or at once when new firewall events arrive) or a pending placeholder.
-const impactCache=new Map();
-function contextImpact(events,key) {
-  if (!events.some(e=>e.sessionId)) return computeContextImpact(events,new Map());
-  let entry=impactCache.get(key);
-  if (!entry) {entry={value:null,at:0,n:-1,job:null};impactCache.set(key,entry);}
-  if (!entry.job && (entry.n!==events.length || Date.now()-entry.at>30000)) {
-    entry.job=measureContextImpact(events)
-      .then(v=>{entry.value=v;entry.at=Date.now();entry.n=events.length;})
-      .catch(()=>{}).finally(()=>{entry.job=null;});
-  }
-  return entry.value || {...computeContextImpact(events,new Map()),measuredFromLogs:false,pending:true};
 }
 // The local Chrome extension, or a page served from loopback on any port.
 const USAGE_ORIGIN=/^(?:chrome-extension:\/\/[a-z0-9]{1,64}|http:\/\/(?:127\.0\.0\.1|localhost)(?::\d{1,5})?)$/;
@@ -122,6 +108,20 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
     remoteTimer=setTimeout(()=>{remoteSync().finally(()=>scheduleRemoteSync(30000));},delay);
     remoteTimer.unref?.();
   }
+  // Savings against what the agents used. Reading their logs takes a moment, so a request gets the last measurement while
+  // a newer one is made, and waits only for one that is over a minute old. The status line (wait=0) has 16 ms: never.
+  const measured=new Map();
+  async function savings(range,projectId=null,wait=true) {
+    const base=getSavings(db,{since:rangeSince(range),projectId}),events=base.saved.calls+base.added.injections,key=range+'|'+(projectId || '');
+    let m=measured.get(key);
+    if (!m) measured.set(key,m={use:range==='all' && !projectId ? sumDays(readDays(getOneContextHome())) : null,at:0,events:-1,job:null});
+    const age=Date.now()-m.at;
+    if (!m.job && (age>30000 || (age>5000 && m.events!==events))) m.job=measureUse(db,base,{range,projectId})
+      .then(use=>{m.use=use;m.events=events;}).catch(err=>console.error('OneContext savings:',redactText(err.message).text))
+      .finally(()=>{m.at=Date.now();m.job=null;});
+    if (m.job && wait && age>60000) await m.job;
+    return withUse(base,m.use);
+  }
   // Loopback compression proxy: forwards with the caller's own auth (never stored), meters what it saved.
   const proxy=createProxy({isEnabled:()=>getToggleState().enabled,home:getOneContextHome(),record:(e)=>{if (!closed) recordTelemetry(db,e);}});
   let boundPort=0;
@@ -173,14 +173,14 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
         res.writeHead(200,{'content-type':mime[path.extname(file)] || 'application/octet-stream','x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-frame-options':'DENY','content-security-policy':csp,'cache-control':'no-store'});
         res.end(fs.readFileSync(file));return;
       }
-      if (method==='GET' && route==='/api/health') return json(200,{ok:true,localOnly:true,host:'127.0.0.1',port:ownPort,pid:process.pid,version:'0.4.59'});
+      if (method==='GET' && route==='/api/health') return json(200,{ok:true,localOnly:true,host:'127.0.0.1',port:ownPort,pid:process.pid,version:'0.4.60'});
       if (method==='GET' && route==='/api/learn/plan') {
         const {planLearn}=await import('../core/learn.mjs');
         return json(200,{ok:true,...planLearn(learnDir(q.projectDir))});
       }
       if (method==='GET' && route==='/api/usage') {
         const usage=await import('../core/usage.mjs');
-        return json(200,{ok:true,...await usage.getUsage({range:q.range,force:q.force==='1'})});
+        return json(200,{ok:true,...await usage.getUsage({range:q.range,force:q.force==='1',sessionIds:projectSessions(db,q.projectId)})});
       }
       if (method==='DELETE' && route==='/api/usage/platform') {
         const usage=await import('../core/usage.mjs');
@@ -233,8 +233,7 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
       }
       if (method==='GET' && route==='/api/savings') {
         const range=['today','7d','30d','all'].includes(q.range) ? q.range : 'all';
-        const sv=getSavings(db,{since:rangeSince(range),projectId:q.projectId || null});
-        sv.contextImpact=contextImpact(getFirewallEvents(db,{since:rangeSince(range),projectId:q.projectId || null}),range+'|'+(q.projectId || ''));
+        const sv=await savings(range,q.projectId || null,q.wait!=='0');
         return json(200,{range,...sv,proxyOn:claudeUsesProxy(),enabled:getToggleState().enabled,text:formatSavings(sv,{today:'today','7d':'last 7 days','30d':'last 30 days',all:'all time'}[range])});
       }
       if (method==='GET' && route==='/api/graph') return json(200,buildGraph(db,{...q,focusId:q.focus || q.focusId || null}));
@@ -311,7 +310,7 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
           // Usage: drop the in-memory copy so the next /api/usage re-checks every log against the disk cache.
           (await import('../core/usage.mjs')).invalidateUsageCache();
           const pagesSynced=syncAllVaults(db,projectDir);
-          return json(200,{ok:true,pagesSynced,...getToggleState(),savings:getSavings(db,{since:rangeSince('7d')})});
+          return json(200,{ok:true,pagesSynced,...getToggleState(),savings:(measured.clear(),await savings('7d'))});
         }
         if (route==='/api/ingest/event') {
           enqueueEvent(data);json(202,{queued:true});scheduleDrain();return;

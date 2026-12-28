@@ -16,7 +16,7 @@ import { PROXY_URL_RE, forgetWiring, keepWired, optOutFile, readMarker, wiredSet
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(HERE, '..', '..');
 const DEFAULT_PORT = 41973;
-const VERSION = '0.4.59';
+const VERSION = '0.4.60';
 
 const home = () => path.resolve(process.env.ONECONTEXT_HOME || path.join(os.homedir(), '.onecontext'));
 const personalDir = () => path.join(home(), 'personal');
@@ -1322,11 +1322,7 @@ async function cmdSavings(args, io) {
   const range = ['today', '7d', '30d', 'all'].includes(args.values.range) ? args.values.range : 'all';
   const db = idx.openIndexDb();
   try {
-    const s = idx.getSavings(db, { since: idx.rangeSince(range) });
-    try {
-      const usage = await core('core/usage.mjs');
-      s.contextImpact = await usage.measureContextImpact(idx.getFirewallEvents(db, { since: idx.rangeSince(range) }), { homeDir: home() });
-    } catch { /* the meter works without session logs */ }
+    const s = await (await core('core/savings.mjs')).savingsFor(db, { range });
     if (args.values.json) out(JSON.stringify({ range, ...s }, null, 2));
     else out(idx.formatSavings(s, { today: 'today', '7d': 'last 7 days', '30d': 'last 30 days', all: 'all time' }[range]));
   } finally { db.close?.(); }
@@ -1516,9 +1512,9 @@ async function homeState() {
     s.notes = personal + (project || 0); s.projectNotes = project;
   } catch { /* fresh machine */ }
   try {
-    const idx = await core('core/index-db.mjs'); const db = idx.openIndexDb();
-    s.savedToday = Number(idx.getSavings(db, { since: idx.rangeSince('today') })?.net) || 0;
-    s.savedAll = Number(idx.getSavings(db, {})?.net) || 0;
+    const { savingsFor } = await core('core/savings.mjs'), db = (await core('core/index-db.mjs')).openIndexDb();
+    s.savedToday = (await savingsFor(db, { range: 'today' })).net;
+    s.savedAll = (await savingsFor(db)).net;
     db.close?.();
   } catch { s.savedToday = null; }
   s.next = UI.nextStep(s);
@@ -1688,7 +1684,7 @@ async function telemetryTick(cmd) {
     await A.maybePing(async () => {
       let agents = [], saved = 0, notes = 0;
       try { const m = readJsonFile(path.join((await core('core/paths.mjs')).getOneContextHome(), 'install-manifest.json')) || {}; agents = Object.keys(m.targets || m || {}).filter((k) => /^[a-z0-9-]+$/.test(k)); } catch { /* none */ }
-      try { const idx = await core('core/index-db.mjs'); const db = idx.openIndexDb(); saved = Number(idx.getSavings(db, {})?.net) || 0; db.close?.(); } catch { /* none */ }
+      try { const db = (await core('core/index-db.mjs')).openIndexDb(); saved = (await (await core('core/savings.mjs')).savingsFor(db)).net; db.close?.(); } catch { /* none */ }
       try { const wiki = await core('core/wiki.mjs'); notes = fs.existsSync(personalDir()) ? wiki.listVaultPages(personalDir(), { scope: 'personal' }).length : 0; } catch { /* none */ }
       return { version: VERSION, agents, savedTokens: saved, notes };
     });

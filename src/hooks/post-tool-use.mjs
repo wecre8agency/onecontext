@@ -45,7 +45,7 @@ await runHook('post-tool-use', async (input) => {
           await enqueue({
             type: 'firewall', sessionId: input.session_id, tool, projectDir: vaults.find((v) => v.scope === 'project')?.projectDir || null,
             bytesIn: r.bytesBefore, bytesOut: r.bytesAfter, estTokensSaved: r.estTokensSaved, redactedCount: r.redactedCount, rawPath: r.rawPath,
-            detail: { tool, ...(r.mode ? { mode: r.mode } : {}), sessionId: input.session_id || null },
+            detail: { tool, ...(r.mode ? { mode: r.mode } : {}), sessionId: input.session_id || null, agentId: input.agent_id || null }, // whose context it is: a subagent has its own
           }, { timeoutMs: 200 });
         }
       }

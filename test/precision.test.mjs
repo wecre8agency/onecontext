@@ -208,8 +208,9 @@ test('the proxy comes back when another tool rewrites Claude settings, and stays
     put({ ANTHROPIC_BASE_URL: url }); assert.equal(look(300), 'on'); assert.ok(!readMarker(home).stopped);
     put({ CLAUDE_CODE_USE_BEDROCK: '1' }); assert.equal(look(301), 'other-provider');
     put({ ANTHROPIC_BASE_URL: 'https://gateway.example/v1' }); assert.equal(look(302), 'other-gateway'); assert.equal(read().env.ANTHROPIC_BASE_URL, 'https://gateway.example/v1');
-    put({}); assert.equal(look(303), 'never-on', 'a gateway of your own ends it');
-    put({ ANTHROPIC_BASE_URL: url }); look(304); fs.writeFileSync(optOutFile(home), 'x'); put({}); assert.equal(look(305), 'opted-out'); assert.equal(read().env.ANTHROPIC_BASE_URL, undefined);
+    put({}); assert.equal(look(303), 'restored', 'a trial of another provider is over: the proxy comes back');
+    put({ ANTHROPIC_BASE_URL: 'https://gateway.example/v1' }); assert.equal(look(304), 'other-gateway'); put({}); assert.equal(look(305), 'restored', 'also after a short one');
+    put({ ANTHROPIC_BASE_URL: url }); look(305); fs.writeFileSync(optOutFile(home), 'x'); put({}); assert.equal(look(305), 'opted-out'); assert.equal(read().env.ANTHROPIC_BASE_URL, undefined);
     fs.writeFileSync(file, '{broken'); fs.rmSync(optOutFile(home)); assert.equal(look(306), 'unreadable'); assert.equal(fs.readFileSync(file, 'utf8'), '{broken');
     if (process.platform !== 'win32') { // dotfiles: settings.json is often a link into a repo
       const real = path.join(home, 'dotfiles.json'); fs.writeFileSync(real, '{}'); fs.rmSync(file); fs.symlinkSync(real, file);

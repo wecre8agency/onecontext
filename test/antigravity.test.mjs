@@ -6,7 +6,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import {
-  getSessionCallTimestamps, getSessionCompactions, computeContextImpact, measureContextImpact, getUsage, invalidateUsageCache, firewallSupport,
+  getSessionCallTimestamps, getSessionCompactions, tokensPerCall, measureSavings, getUsage, invalidateUsageCache, firewallSupport,
 } from '../src/core/usage.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -255,8 +255,8 @@ test('onecontext off: every Antigravity hook returns {} immediately', (t) => {
   assert.equal(queued(env).length, 0);
 });
 
-// ------------------------------------------------------------------ measured context impact
-test('Antigravity transcripts feed getSessionCallTimestamps + computeContextImpact by conversationId, bounded by CHECKPOINT', async (t) => {
+// ------------------------------------------------------------------ savings against use
+test('Antigravity transcripts: savings count per call by conversationId, bounded by CHECKPOINT', async (t) => {
   const base = tmp(t), homeDir = path.join(base, 'oc');
   const T0 = Date.parse('2026-12-10T10:00:00.000Z'), M = 60e3;
   const agRoot = path.join(base, '.t3', 'userdata', 'providers', 'antigravity');
@@ -273,11 +273,11 @@ test('Antigravity transcripts feed getSessionCallTimestamps + computeContextImpa
   assert.deepEqual(map.get(CONV), [1, 2, 3, 4, 5, 6].map((n) => T0 + n * M));
   const cuts = await getSessionCompactions({ homeDir, sources, sessionIds: [CONV] });
   assert.deepEqual(cuts.get(CONV), [T0 + 4.5 * M]);
-  const events = [{ ts: iso(T0 + 1.5 * M), estTokensSaved: 1000, sessionId: CONV }];
-  assert.equal(computeContextImpact(events, map).contextReadsAvoided, 1000 * 5);
-  const measured = await measureContextImpact(events, { homeDir, sources });
-  assert.equal(measured.contextReadsAvoided, 1000 * 3, 'calls at +2, +3, +4 before the CHECKPOINT');
-  assert.equal(measured.matchedEvents, 1);
+  const trimmed = [{ ts: iso(T0 + 1.5 * M), tokens: 1000, sessionId: CONV }];
+  assert.deepEqual(tokensPerCall(trimmed, [T0, T0 + 60 * M], map), [1000 * 5]);
+  const measured = await measureSavings({ trimmed, first: T0, homeDir, sources, now: T0 + 60 * M });
+  assert.equal(measured.trimmed, 1000 * 3, 'calls at +2, +3, +4 before the CHECKPOINT');
+  assert.equal(measured.used, 6 * 21050);
   const u = await getUsage({ homeDir, sources });
   const ag = u.byAgent.find((a) => a.agent === 'antigravity');
   assert.equal(ag.firewallSupported, false, 'not installed in this isolated home');

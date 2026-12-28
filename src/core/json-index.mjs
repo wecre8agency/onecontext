@@ -1,6 +1,6 @@
 // Small-vault fallback. Serialize writers, reread under lock, and commit a whole
 // event (including page changes and telemetry) with one atomic rename.
-import { proxySentTokens } from './savings-totals.mjs';
+import { dayKey, proxySentTokens } from './savings-totals.mjs';
 import fs from 'node:fs';
 import { atomicWrite, withFileLock } from './paths.mjs';
 
@@ -85,13 +85,13 @@ export function jsonSavings(events, projectId, since) {
       p.compacted += Number(d.outputsCompacted) || 0; p.links += Number(d.linkOpens) || 0; p.repeats += Number(d.repeatFetches) || 0;
     }
   }
-  const days = jsonDaily(scoped);
-  return { f, i, p, firstInjected, activeSince, top:top.sort((a,b) => b.est_tokens_saved-a.est_tokens_saved).slice(0,5),
-    daysSaved:new Map(days.map(d=>[d.day,d.saved])), daysAdded:new Map(days.map(d=>[d.day,Math.round(d.added_bytes/4)])), rereads };
-}
-
-/** Firewall events as {ts, estTokensSaved, sessionId, tool}, oldest first. */
-export function jsonFirewallEvents(events, projectId, since) {
-  return events.filter((e) => e.event_type === 'firewall' && (!projectId || e.project_id === projectId) && (!since || e.ts >= since))
-    .sort((a, b) => String(a.ts).localeCompare(String(b.ts)));
+  const days = new Map(); // the machine's own days, like date(ts,'localtime') in SQLite
+  for (const e of scoped) {
+    const kind = { firewall:'trimmed', proxy_compress:'proxy', context_injected:'added' }[e.event_type];
+    if (!kind) continue;
+    const day = dayKey(e.ts);
+    if (!days.has(day)) days.set(day, { trimmed:0, proxy:0, added:0 });
+    days.get(day)[kind] += kind === 'added' ? e.bytes_out : e.est_tokens_saved;
+  }
+  return { f, i, p, firstInjected, activeSince, top:top.sort((a,b) => b.est_tokens_saved-a.est_tokens_saved).slice(0,5), days, rereads };
 }
