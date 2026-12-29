@@ -9,6 +9,7 @@
   - [[module-src-hooks|Module: src/hooks]] · knowledge · verified
   - [[module-web|Module: web]] · knowledge · verified
     - [[onecontext-website-phone-layout-and-404-rules|OneContext website: phone layout and 404 rules]] · knowledge · verified
+- [[conventions|Conventions]] · knowledge · verified
 - [[decision-log|Decision log]] · knowledge · verified
 - [[project-map|Project map: onecontext]] · knowledge · verified
 - [[project-snapshot|Project snapshot]] · knowledge · verified
