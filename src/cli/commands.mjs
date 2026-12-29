@@ -16,7 +16,7 @@ import { PROXY_URL_RE, forgetWiring, keepWired, optOutFile, readMarker, wiredSet
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(HERE, '..', '..');
 const DEFAULT_PORT = 41973;
-const VERSION = '0.4.60';
+const VERSION = '0.4.61';
 
 const home = () => path.resolve(process.env.ONECONTEXT_HOME || path.join(os.homedir(), '.onecontext'));
 const personalDir = () => path.join(home(), 'personal');

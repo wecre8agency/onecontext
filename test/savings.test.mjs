@@ -119,12 +119,16 @@ test('daemon: the percentage is a share of the same tokens /api/usage shows, for
     const q = '&projectId=' + encodeURIComponent(project.id), ps = await get('/api/savings?range=7d' + q), pu = await get('/api/usage?range=7d' + q);
     assert.deepEqual([ps.withOneContext, pu.totals.totalTokens, ps.net], [20000, 20000, 11000], 'one project: its own sessions only');
     assert.equal((await get('/api/savings?range=all&wait=0')).withOneContext, 100 * 1000, 'after that the last numbers are there at once');
+    // An agent keeps working while the meter is open: the total next to its use must move with it, not half a minute later.
+    session('elsewhere', 90, now + 60e3); invalidateUsageCache();
+    const [s2, u2] = await Promise.all([get('/api/savings?range=7d'), get('/api/usage?range=7d')]);
+    assert.deepEqual([u2.totals.totalTokens, s2.withOneContext, s2.withoutOneContext], [110 * 1000, 110 * 1000, 110 * 1000 + s2.net]);
   } finally {
     await daemon.close();
     for (const [k, v] of Object.entries(saved)) if (v === undefined) delete process.env[k]; else process.env[k] = v;
   }
   const line = () => spawnSync(process.execPath, [path.join(ROOT, 'src', 'hooks', 'statusline.mjs')], { input: '{}', encoding: 'utf8', env: { ...process.env, ONECONTEXT_PORT: '1' } }).stdout;
-  assert.match(line(), /11k saved \(10%\)/, 'the status line says the same with the daemon off');
+  assert.match(line(), /11k saved \(9%\)/, 'the status line says the same with the daemon off');
 });
 
 test('hooks record whose context an output or note went into: a subagent has its own', () => {

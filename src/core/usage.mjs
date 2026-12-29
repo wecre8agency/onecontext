@@ -595,7 +595,7 @@ export async function measureSavings({ trimmed = [], recalled = [], first, since
     const t = tokensPerCall(trimmed, edges, calls, compactions), a = tokensPerCall(recalled, edges, calls, compactions);
     return used.map((u, i) => [u, t[i], a[i]]);
   };
-  const days = [first], end = now + 1;
+  const days = [first], end = Infinity; // the last window is open, so it holds exactly the calls getUsage counts
   for (const d = new Date(first); d.setHours(24, 0, 0, 0) <= now;) days.push(+d);
   const [range] = sums([Math.max(first, since), end]);
   return { used: range[0], trimmed: range[1], recalled: range[2], days: Object.fromEntries(sums([...days, end]).map((v, i) => [dayKey(days[i]), v])) };

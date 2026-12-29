@@ -389,6 +389,8 @@ test('install wires ~/.claude AND $CLAUDE_CONFIG_DIR (e.g. an Orca profile); uni
 test('postinstall: runs only for real global installs, never fails npm', () => {
   const e = mkEnv();
   const post = path.join(ROOT, 'bin', 'postinstall.mjs');
+  // `onecontext install` run by hand in this repo leaves its Cursor rule here, so look for a write, not for the file.
+  const rule = () => fs.statSync(path.join(ROOT, '.cursor', 'rules', 'onecontext.mdc'), { throwIfNoEntry: false })?.mtimeMs, before = rule();
   const run = (extra) => spawnSync(process.execPath, [post], { env: { ...e.env, CI: '', ...extra }, cwd: ROOT, encoding: 'utf8', timeout: 60000 });
   try {
     const local = run({ npm_config_global: '', npm_config_location: '' });
@@ -410,7 +412,7 @@ test('postinstall: runs only for real global installs, never fails npm', () => {
       assert.match(g.stdout, /codex\s+: wired/);
       assert.equal(count(fs.readFileSync(path.join(e.dirs.codex, 'config.toml'), 'utf8'), '[mcp_servers.onecontext]'), 1);
       assert.ok(fs.existsSync(path.join(e.dirs.home, 'postinstall.log')));
-      assert.ok(!fs.existsSync(path.join(ROOT, '.cursor', 'rules', 'onecontext.mdc')), 'never writes into the package dir');
+      assert.equal(rule(), before, 'never writes into the package dir');
     }
   } finally { e.cleanup(); }
 });

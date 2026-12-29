@@ -3351,16 +3351,18 @@ const Meter = {
   range: ['today', '7d', '30d', 'all'].includes(store.get('meter.range')) ? store.get('meter.range') : '7d',
   data: null, tab: 'saved',
   fmt(n) { const a = Math.abs(n); return (n < 0 ? '−' : '') + (a >= 1e9 ? (a / 1e9).toFixed(2) + 'B' : a >= 1e6 ? (a / 1e6).toFixed(2) + 'M' : a >= 1e4 ? Math.round(a / 1e3) + 'k' : a >= 1e3 ? (a / 1e3).toFixed(1) + 'k' : String(a)); },
+  /** Savings, plus use where it is on screen: used + saved = without, so the two are always read together. */
   async refresh() {
     const open = $('#meterPop').classList.contains('on');
-    if (open && (this.tab === 'use' || !Usage.data || Usage.reqRange !== this.range)) Usage.load();
-    try { this.data = await api('GET', `/api/savings?range=${this.range}${vaultQuery()}`); } catch { return; }
-    const d = this.data, b = $('#meterBtn');
+    const [d] = await Promise.all([api('GET', `/api/savings?range=${this.range}${vaultQuery()}`).catch(() => null), open || HUD_GRAPH ? Usage.load() : null]);
+    if (!d || (d.range && d.range !== this.range)) return; // offline, or an answer for the range picked before
+    this.data = d;
+    const b = $('#meterBtn');
     $('#meterVal').textContent = this.fmt(d.net);
     b.classList.toggle('neg', d.net < 0);
     OC.from(d);
     this.title();
-    if (HUD_GRAPH) HudBar.paint();
+    if (HUD_GRAPH) { HudData.at = Date.now(); HudBar.paint(); }
     if (open) this.render();
   },
   paintSide() {
@@ -4157,9 +4159,9 @@ const HudData = {
   seq: 0, busy: false, at: 0,
   async load() {
     const my = ++this.seq; this.busy = true; this.paint();
-    await Promise.all([Meter.refresh(), Usage.load()]);
+    await Meter.refresh();
     if (my !== this.seq) return;
-    this.busy = false; this.at = Date.now(); this.paint();
+    this.busy = false; this.paint();
   },
   /** Notes and links counted exactly like the share card (no unresolved ghosts, no tags, deduplicated links). */
   counts() {

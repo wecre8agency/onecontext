@@ -326,7 +326,7 @@ test('share card ?hud=1 mode is self-contained and only uses the native bridge i
   assert.match(html, /const days = daily \? Meter\.days\(daily\) : '';\s*if \(days !== this\.daysHtml\)/, 'the Data tab shows the 14-day chart and keeps the hover value across repaints');
   assert.match(html, /fitGraph\(\) \{ requestAnimationFrame\(\(\) => \{ Graph\.resize\(\); Graph\.fit\(\); \}\); \}/);
   assert.match(html, /else if \(typeof HudTabs !== 'undefined'\) HudTabs\.shareClosed\(\)/);
-  assert.match(html, /await Promise\.all\(\[Meter\.refresh\(\), Usage\.load\(\)\]\)/, 'Data reads real /api/savings and /api/usage');
+  assert.match(html, /await Promise\.all\(\[api\('GET', `\/api\/savings[^\]]*open \|\| HUD_GRAPH \? Usage\.load\(\) : null\]\)/, 'Data reads real /api/savings and /api/usage, always together');
   assert.match(html, /html\.hud-mode\.hud-graph #shareModal\{top:44px;bottom:0;height:auto\}/, 'the Share tab keeps the tab bar visible');
   assert.match(html, /const url = location\.origin \+ '\/';\s*if \(Native\.post\(\{ type: 'openExternal', url, minimize: true \}\)\) return;/, 'Open full asks the native popup to minimize');
   assert.match(html, /if \(!ShareCard\.isOpen\(\)\) ShareCard\.open\(Meter\.range\)/);
@@ -373,5 +373,5 @@ test('bar, menu bar and Refresh all cover the last 7 days and say so', () => {
   assert.ok(!swift.includes('fetch("/api/savings?range=all")'));
   assert.ok(swift.includes('savings.percentShort + " · 7d"'), 'menu bar names its period');
   assert.equal(swift.split('", last 7 days"').length - 1, 3, 'every hover text names its period');
-  assert.ok(server.includes("savings:(measured.clear(),await savings('7d'))"), 'Refresh does not switch the bar to another period');
+  assert.ok(server.includes("savings:await savings('7d')"), 'Refresh does not switch the bar to another period');
 });

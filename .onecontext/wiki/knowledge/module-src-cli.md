@@ -21,7 +21,7 @@ origin: "learned"
 learned_hash: "7caba84d622fedd505153eaae7d4ed1de0e30fabc5fc79e538ed044f6674d0bf"
 anchorCommits: {}
 last_verified_at: "2026-12-18T12:44:28.492Z"
-updated_at: "2026-12-21T07:56:14.131Z"
+updated_at: "2026-12-28T19:11:42.263Z"
 ---
 
 # Module: src/cli
@@ -40,3 +40,7 @@ OneContext CLI. Core modules are imported lazily so `help` and `install-plugin` 
 - `src/cli/ui.mjs`
 
 Part of [[architecture-overview]]. Commands: [[dev-runbook]].
+
+## Subtopics
+
+- [[how-the-savings-numbers-are-worked-out|How the savings numbers are worked out]]

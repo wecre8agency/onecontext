@@ -108,18 +108,18 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
     remoteTimer=setTimeout(()=>{remoteSync().finally(()=>scheduleRemoteSync(30000));},delay);
     remoteTimer.unref?.();
   }
-  // Savings against what the agents used. Reading their logs takes a moment, so a request gets the last measurement while
-  // a newer one is made, and waits only for one that is over a minute old. The status line (wait=0) has 16 ms: never.
+  // Savings against what the agents used. Screens show it next to /api/usage, which reads the logs fresh, so this does too
+  // (about 15 ms): otherwise used + saved would not be the total next to them. The status line and the banner (wait=0) have
+  // no time for that: they get the last measurement, and a newer one is made after the answer.
   const measured=new Map();
   async function savings(range,projectId=null,wait=true) {
-    const base=getSavings(db,{since:rangeSince(range),projectId}),events=base.saved.calls+base.added.injections,key=range+'|'+(projectId || '');
+    const base=getSavings(db,{since:rangeSince(range),projectId}),key=range+'|'+(projectId || '');
     let m=measured.get(key);
-    if (!m) measured.set(key,m={use:range==='all' && !projectId ? sumDays(readDays(getOneContextHome())) : null,at:0,events:-1,job:null});
-    const age=Date.now()-m.at;
-    if (!m.job && (age>30000 || (age>5000 && m.events!==events))) m.job=measureUse(db,base,{range,projectId})
-      .then(use=>{m.use=use;m.events=events;}).catch(err=>console.error('OneContext savings:',redactText(err.message).text))
+    if (!m) measured.set(key,m={use:range==='all' && !projectId ? sumDays(readDays(getOneContextHome())) : null,at:0,job:null});
+    if (!m.job && (wait || Date.now()-m.at>5000)) m.job=new Promise(setImmediate).then(()=>closed ? m.use : measureUse(db,base,{range,projectId}))
+      .then(use=>{m.use=use;}).catch(err=>console.error('OneContext savings:',redactText(err.message).text))
       .finally(()=>{m.at=Date.now();m.job=null;});
-    if (m.job && wait && age>60000) await m.job;
+    if (wait) await m.job;
     return withUse(base,m.use);
   }
   // Loopback compression proxy: forwards with the caller's own auth (never stored), meters what it saved.
@@ -173,7 +173,7 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
         res.writeHead(200,{'content-type':mime[path.extname(file)] || 'application/octet-stream','x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-frame-options':'DENY','content-security-policy':csp,'cache-control':'no-store'});
         res.end(fs.readFileSync(file));return;
       }
-      if (method==='GET' && route==='/api/health') return json(200,{ok:true,localOnly:true,host:'127.0.0.1',port:ownPort,pid:process.pid,version:'0.4.60'});
+      if (method==='GET' && route==='/api/health') return json(200,{ok:true,localOnly:true,host:'127.0.0.1',port:ownPort,pid:process.pid,version:'0.4.61'});
       if (method==='GET' && route==='/api/learn/plan') {
         const {planLearn}=await import('../core/learn.mjs');
         return json(200,{ok:true,...planLearn(learnDir(q.projectDir))});
@@ -310,7 +310,7 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
           // Usage: drop the in-memory copy so the next /api/usage re-checks every log against the disk cache.
           (await import('../core/usage.mjs')).invalidateUsageCache();
           const pagesSynced=syncAllVaults(db,projectDir);
-          return json(200,{ok:true,pagesSynced,...getToggleState(),savings:(measured.clear(),await savings('7d'))});
+          return json(200,{ok:true,pagesSynced,...getToggleState(),savings:await savings('7d')});
         }
         if (route==='/api/ingest/event') {
           enqueueEvent(data);json(202,{queued:true});scheduleDrain();return;
