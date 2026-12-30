@@ -205,6 +205,11 @@ test('the proxy comes back when another tool rewrites Claude settings, and stays
     put({ TOKEN: 'next' }); assert.equal(look(60), 'restored', 'and again the next time');
     put({ TOKEN: 'next' }); assert.equal(look(61), 'left-off', 'removed again at once: someone means it'); assert.equal(look(200), 'left-off');
     assert.ok(readMarker(home).stopped);
+    // A new login is a token switch, however soon it follows the last one, and also after the proxy was left off.
+    put({ CLAUDE_CODE_OAUTH_TOKEN: 'tok-a' }); assert.equal(look(201), 'restored');
+    for (const [i, t] of ['tok-b', 'tok-c', 'tok-d'].entries()) { put({ CLAUDE_CODE_OAUTH_TOKEN: t }); assert.equal(look(202 + i), 'restored', t); assert.equal(read().env.CLAUDE_CODE_OAUTH_TOKEN, t); }
+    assert.ok(!fs.readFileSync(path.join(home, 'proxy-wired.json'), 'utf8').includes('tok-'), 'the marker never holds a token');
+    put({ CLAUDE_CODE_OAUTH_TOKEN: 'tok-d' }); assert.equal(look(206), 'left-off', 'the same login without the line, again at once: someone means it');
     put({ ANTHROPIC_BASE_URL: url }); assert.equal(look(300), 'on'); assert.ok(!readMarker(home).stopped);
     put({ CLAUDE_CODE_USE_BEDROCK: '1' }); assert.equal(look(301), 'other-provider');
     put({ ANTHROPIC_BASE_URL: 'https://gateway.example/v1' }); assert.equal(look(302), 'other-gateway'); assert.equal(read().env.ANTHROPIC_BASE_URL, 'https://gateway.example/v1');

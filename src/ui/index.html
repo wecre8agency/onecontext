@@ -2634,6 +2634,7 @@ async function loadFull() {
   S.full.stats = j.stats || {};
   S.full.byId = new Map(S.full.nodes.map((n) => [n.id, n]));
   buildResolver();
+  if (HUD_GRAPH && S.vault !== 'all') HudData.loadWhole().then(() => HudData.paint());
 }
 
 /* ----- Obsidian-style graph filter query -----
@@ -3236,17 +3237,17 @@ const ocLogo = (key, label, size) => {
   return `<svg class="lg mono" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2.5" y="2.5" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.5"/><text x="12" y="16.6" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="12" font-weight="600" fill="currentColor">${ch}</text></svg>`;
 };
 /* ---------- token meter, CONSUMPTION tab: live numbers from /api/usage (never placeholder data) ---------- */
-/** The vault picked in the nav bar, as a filter for the savings and usage APIs. */
-const vaultQuery = () => (S.vault && S.vault.startsWith('project:') ? `&projectId=${encodeURIComponent(S.vault.slice(8))}` : '');
+/** The vault picked in the nav bar, as a filter for the savings and usage APIs. Never in the popup: its numbers stand
+    under the bar's, which cover every project, and a vault picked in its Graph tab days ago read as lost data. */
+const vaultQuery = () => (!HUD && S.vault && S.vault.startsWith('project:') ? `&projectId=${encodeURIComponent(S.vault.slice(8))}` : '');
 const Usage = {
-  data: null, state: 'idle', err: '', reqRange: '', seq: 0, logOpen: false,
+  data: null, state: 'idle', err: '', seq: 0, logOpen: false,
   tk(n) { n = Number(n) || 0; const f = (v, d) => String(+v.toFixed(d)); return n >= 1e9 ? f(n / 1e9, 2) + 'B' : n >= 1e8 ? f(n / 1e6, 0) + 'M' : n >= 1e6 ? f(n / 1e6, 1) + 'M' : n >= 1e4 ? f(n / 1e3, 0) + 'k' : n >= 1e3 ? f(n / 1e3, 1) + 'k' : String(Math.round(n)); },
   num(n) { n = Number(n) || 0; return n.toLocaleString('en-US', { maximumFractionDigits: Number.isInteger(n) ? 0 : 2 }); },
   ago(t) { const ms = Date.now() - new Date(t).getTime(); if (!Number.isFinite(ms)) return ''; const m = Math.max(0, Math.round(ms / 6e4)); return m < 1 ? 'just now' : m < 60 ? m + 'm ago' : m < 1440 ? Math.round(m / 60) + 'h ago' : Math.round(m / 1440) + 'd ago'; },
   async load() {
     Tools.load();
     const range = Meter.range, seq = ++this.seq;
-    this.reqRange = range;
     if (!this.data) { this.state = 'loading'; this.paint(); }
     let next = null, state = 'ok', err = '';
     try {
@@ -3952,8 +3953,9 @@ const ShareCard = {
         if (!S.projects.length) await loadProjects().catch(() => {});
         await loadFull();
       }
-      const pid = S.vault.startsWith('project:') ? S.vault.slice(8) : S.activeProjectId;
-      return mgBuild(S.full.nodes, S.full.edges, pid);
+      const pid = !HUD && S.vault.startsWith('project:') ? S.vault.slice(8) : S.activeProjectId;
+      const full = HUD ? await HudData.loadWhole() : S.full;
+      return full && mgBuild(full.nodes, full.edges, pid);
     } catch { return null; }
   },
   size() {
@@ -4159,15 +4161,23 @@ const HudData = {
   seq: 0, busy: false, at: 0,
   async load() {
     const my = ++this.seq; this.busy = true; this.paint();
-    await Meter.refresh();
+    await Promise.all([Meter.refresh(), this.loadWhole()]);
     if (my !== this.seq) return;
     this.busy = false; this.paint();
   },
+  /** The graph of every vault, whichever one the Graph tab shows. */
+  whole: null,
+  async loadWhole() {
+    if (S.vault !== 'all') try { this.whole = await api('GET', '/api/graph?vault=all&depth=all&type=all&status=all'); } catch { /* the last one stays */ }
+    return S.vault === 'all' ? S.full : this.whole;
+  },
   /** Notes and links counted exactly like the share card (no unresolved ghosts, no tags, deduplicated links). */
   counts() {
-    const ids = new Set((S.full.nodes || []).filter((n) => n && n.id && !n.unresolved && n.type !== 'unresolved' && n.type !== 'tag').map((n) => n.id));
+    const full = S.vault === 'all' ? S.full : this.whole;
+    if (!full) return null;
+    const ids = new Set((full.nodes || []).filter((n) => n && n.id && !n.unresolved && n.type !== 'unresolved' && n.type !== 'tag').map((n) => n.id));
     const seen = new Set();
-    for (const e of S.full.edges || []) {
+    for (const e of full.edges || []) {
       const a = e?.source?.id ?? e?.source, b = e?.target?.id ?? e?.target;
       if (a === b || !ids.has(a) || !ids.has(b)) continue;
       seen.add(a < b ? a + '|' + b : b + '|' + a);
@@ -4180,14 +4190,15 @@ const HudData = {
     $$('#hdRange [data-hdr]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.hdr === R)));
     const rb = $('#hdRefresh'); rb.setAttribute('aria-busy', String(this.busy));
     const d = Meter.data && (!Meter.data.range || Meter.data.range === R) ? Meter.data : null;
-    const u = Usage.state === 'ok' && Usage.data && Usage.reqRange === R ? Usage.data : null;
+    // Read for this range, and kept through one failed read: a zero that is gone a moment later looks like lost data.
+    const u = Usage.data && Usage.data.range === R ? Usage.data : null, wait = this.busy;
     $('#hdAsOf').textContent = this.busy ? 'Updating' : !d ? 'Offline' : this.at ? 'Updated ' + new Date(this.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
 
     /* SAVED: tokens left out of the agents' calls, as a share of what they would have used without OneContext */
     const net = d ? Math.max(0, Math.round(Number(d.net) || 0)) : 0, pct = Number(d?.percentSaved) || 0;
     const fw = Number(d?.savedByFirewall ?? d?.saved?.tokens) || 0, px = Number(d?.savedByProxy) || 0, notes = Number(d?.use?.recalled ?? d?.added?.tokens) || 0;
-    $('#hdSavedN').textContent = d ? fmtC(net) : '0';
-    $('#hdSavedS1').innerHTML = d ? `<b>${Usage.tk(fw)}</b> trimmed${px > 0 ? ` + <b>${Usage.tk(px)}</b> proxy` : ''}${notes > 0 ? ` &minus; <b>${Usage.tk(notes)}</b> notes` : ''}` : 'Start the daemon to read savings';
+    $('#hdSavedN').textContent = d ? fmtC(net) : wait ? '\u2026' : '0';
+    $('#hdSavedS1').innerHTML = d ? `<b>${Usage.tk(fw)}</b> trimmed${px > 0 ? ` + <b>${Usage.tk(px)}</b> proxy` : ''}${notes > 0 ? ` &minus; <b>${Usage.tk(notes)}</b> notes` : ''}` : wait ? 'Reading savings' : 'Start the daemon to read savings';
     // More notes recalled than output trimmed: say so, a negative percentage explains nothing.
     $('#hdSavedS2').innerHTML = !d ? '' : pct < 0 ? 'more recalled than trimmed so far' : `<b>${fmtPct(pct)}%</b> saved out of <b>${fmtC(Number(d.withoutOneContext) || 0)}</b>`;
 
@@ -4204,9 +4215,9 @@ const HudData = {
     } else {
       const wo = Number(d?.withoutOneContext) || 0;
       k.textContent = wo > 0 ? 'Would use \u00b7 without OneContext' : 'Used \u00b7 consumed';
-      $('#hdUsedN').textContent = wo > 0 ? fmtC(wo) : '0';
+      $('#hdUsedN').textContent = wo > 0 ? fmtC(wo) : wait ? '\u2026' : '0';
       $('#hdUsedS1').innerHTML = wo > 0 ? `<b>${fmtC(Number(d.withOneContext) || 0)}</b> with OneContext` : '';
-      $('#hdUsedS2').textContent = Usage.state === 'unsupported' ? 'Update OneContext for per-agent usage' : Usage.state === 'error' ? 'Usage logs unreadable right now' : Usage.state === 'loading' ? 'Reading agent logs' : 'No agent usage logged in this range';
+      $('#hdUsedS2').textContent = Usage.state === 'unsupported' ? 'Update OneContext for per-agent usage' : Usage.state === 'error' ? 'Usage logs unreadable right now' : Usage.state === 'loading' || wait ? 'Reading agent logs' : 'No agent usage logged in this range';
     }
 
     /* AGENTS & CREDITS: real agents by tokens, then tracked web platforms' credits */
@@ -4241,11 +4252,11 @@ const HudData = {
 
     /* MEMORY & PROOF: real vault counts, firewall and proxy work */
     const c = this.counts(), recalls = Math.max(0, Math.round(Number(d?.added?.injections) || 0));
-    $('#hdVaultN').textContent = shCounts({ notes: c.notes, links: c.links, recalls }) || 'No notes yet. Teach one to start.';
+    $('#hdVaultN').textContent = !c ? 'Counting notes' : shCounts({ notes: c.notes, links: c.links, recalls }) || 'No notes yet. Teach one to start.';
     const fwCalls = Number(d?.saved?.calls) || 0, pxCalls = Number(d?.proxy?.calls ?? d?.proxyEvents) || 0;
-    $('#hdFw').textContent = d ? (fwCalls > 0 ? `${num(fwCalls)} outputs trimmed \u00b7 ${fmtC(fw)}` : fw > 0 ? `Earlier trims still saving \u00b7 ${fmtC(fw)}` : 'Armed, nothing trimmed yet') : 'Offline';
+    $('#hdFw').textContent = d ? (fwCalls > 0 ? `${num(fwCalls)} outputs trimmed \u00b7 ${fmtC(fw)}` : fw > 0 ? `Earlier trims still saving \u00b7 ${fmtC(fw)}` : 'Armed, nothing trimmed yet') : wait ? 'Reading' : 'Offline';
     const off = d?.proxyOn === false; // most of the saving comes from it, so off is worth seeing in every range
-    $('#hdProxy').textContent = !d ? 'Offline' : pxCalls > 0 ? `${off ? 'Off now \u00b7 ' : ''}${num(pxCalls)} calls \u00b7 ${fmtC(px)}` : off ? 'Off \u00b7 run onecontext proxy enable' : 'No proxied calls in range';
+    $('#hdProxy').textContent = !d ? (wait ? 'Reading' : 'Offline') : pxCalls > 0 ? `${off ? 'Off now \u00b7 ' : ''}${num(pxCalls)} calls \u00b7 ${fmtC(px)}` : off ? 'Off \u00b7 run onecontext proxy enable' : 'No proxied calls in range';
     $('#hdProxy').classList.toggle('warn', off);
     this.edge();
   },
@@ -4716,7 +4727,7 @@ const VaultUi = {
     if (!keepSel) { S.sel = null; S.hist = []; S.hi = -1; }
     await reloadAll({ keepSel, refit: !keepSel });
     lastSig = sigOf(S.full);
-    Usage.data = null; // use is about this vault now
+    if (!HUD) Usage.data = null; // use is about this vault now
     HudBar.paint();
     if (HUD_GRAPH) HudData.load(); else Meter.refresh();
   },

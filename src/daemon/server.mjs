@@ -9,7 +9,7 @@ import {parseMarkdownPage} from '../core/markdown.mjs';
 import {redactText} from '../core/redactor.mjs';
 import {getPageRow,matchingPageIds,openIndexDb,syncAllVaults,syncVaultToDb,searchPages,buildGraph,getTelemetrySummary,projectNameFor,getSavings,rangeSince,formatSavings,recordTelemetry,shrinkIndexDb} from '../core/index-db.mjs';
 import {createProxy} from '../core/proxy.mjs';
-import {claudeUsesProxy,keepWired,markProxyUsed} from '../core/proxy-wiring.mjs';
+import {claudeUsesProxy,keepWired,markProxyUsed,wiredSettingsFile} from '../core/proxy-wiring.mjs';
 import {keepToolsWired} from '../core/keep-wired.mjs';
 import {runLint} from '../core/compiler.mjs';
 import {measureUse,projectSessions} from '../core/savings.mjs';
@@ -173,7 +173,7 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
         res.writeHead(200,{'content-type':mime[path.extname(file)] || 'application/octet-stream','x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-frame-options':'DENY','content-security-policy':csp,'cache-control':'no-store'});
         res.end(fs.readFileSync(file));return;
       }
-      if (method==='GET' && route==='/api/health') return json(200,{ok:true,localOnly:true,host:'127.0.0.1',port:ownPort,pid:process.pid,version:'0.4.61'});
+      if (method==='GET' && route==='/api/health') return json(200,{ok:true,localOnly:true,host:'127.0.0.1',port:ownPort,pid:process.pid,version:'0.4.62'});
       if (method==='GET' && route==='/api/learn/plan') {
         const {planLearn}=await import('../core/learn.mjs');
         return json(200,{ok:true,...planLearn(learnDir(q.projectDir))});
@@ -380,6 +380,18 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
     } catch(err) {console.error('OneContext keep connected:',redactText(String(err.message || err)).text);}
     finally {keeping=false;}
   }
+  // A session started right after a token switch must find the proxy, so its settings file is also watched. Two seconds
+  // after the last write: a tool that saves several times is answered once.
+  let settingsWatch=null,settingsTimer=null;
+  const settingsFile=process.env.ONECONTEXT_KEEP_WIRED==='0' ? null : wiredSettingsFile();
+  if (settingsFile) try {
+    settingsWatch=fs.watch(path.dirname(settingsFile),{persistent:false},(_,name)=>{
+      if (closed || name!==path.basename(settingsFile)) return;
+      clearTimeout(settingsTimer);
+      settingsTimer=setTimeout(()=>{if (!closed) keepConnected();},2000);settingsTimer.unref();
+    });
+    settingsWatch.on('error',()=>{});
+  } catch {/* no such folder yet: the look once a minute is enough */}
   const sweepRepos=()=>{
     if (closed) return;
     keepConnected();
@@ -483,7 +495,7 @@ export async function startDaemonServer({port=Number(process.env.ONECONTEXT_PORT
   let closing;
   function close() {
     if (!closing) {
-      closed=true;clearInterval(timer);clearInterval(repoTimer);clearInterval(pruneTimer);if (autoLearnTimer) clearInterval(autoLearnTimer);clearTimeout(remoteTimer);clearTimeout(cloudTimer);
+      closed=true;settingsWatch?.close();clearTimeout(settingsTimer);clearInterval(timer);clearInterval(repoTimer);clearInterval(pruneTimer);if (autoLearnTimer) clearInterval(autoLearnTimer);clearTimeout(remoteTimer);clearTimeout(cloudTimer);
       closing=new Promise((resolve,reject)=>server.close(err=>{
         try {drainQueue(db);} catch(e) {err ||= e;} finally {db.close();}
         if (err) reject(err);else resolve();

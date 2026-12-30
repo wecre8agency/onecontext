@@ -321,6 +321,11 @@ test('share card ?hud=1 mode is self-contained and only uses the native bridge i
   // One pill click lands on Data; Graph and Share are one tab away and Share returns to the tab it came from.
   assert.match(html, /HudTabs\.set\(HudTabs\.TABS\.includes\(HUD_TAB\) && HUD_TAB !== 'share' \? HUD_TAB : 'data'\)/);
   assert.match(html, /aria-selected="true" aria-controls="hudData">Data</);
+  // The popup sits under the bar, whose numbers cover every project: a vault picked in the Graph tab must not filter them.
+  const query = (hud, vault) => new Function('HUD', 'S', html.match(/const vaultQuery = [^\n]+/)[0] + '; return vaultQuery();')(hud, { vault });
+  assert.equal(query(true, 'project:one'), ''); assert.equal(query(false, 'project:one'), '&projectId=one'); assert.equal(query(false, 'all'), '');
+  assert.match(html, /const full = S\.vault === 'all' \? S\.full : this\.whole;/, 'notes and links are counted over every vault too');
+  assert.match(html, /const u = Usage\.data && Usage\.data\.range === R \? Usage\.data : null/, 'one failed read never shows as zero use');
   assert.equal(html.match(/class="mt-days"/g).length, 1, 'the 14-day chart has one renderer');
   assert.match(html, /\.mt-days i:hover \.mt-tip\{display:flex\}/, 'hovering a day shows its numbers in the page: native titles are unreliable in the popup');
   assert.match(html, /const days = daily \? Meter\.days\(daily\) : '';\s*if \(days !== this\.daysHtml\)/, 'the Data tab shows the 14-day chart and keeps the hover value across repaints');
